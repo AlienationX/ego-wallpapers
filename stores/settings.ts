@@ -1,0 +1,76 @@
+// stores/settings.ts —— 应用设置 store（由 stores/settings.js 迁移）
+import { defineStore } from 'pinia';
+import { ref, reactive, computed } from 'vue';
+
+/**
+ * 跨平台安全获取当前宿主环境/操作系统的实际主题 ('light' | 'dark')
+ * uni-app x：App 端用 getDeviceInfo().osTheme，Web/小程序用 getAppBaseInfo().hostTheme
+ */
+export function getSystemTheme(): 'light' | 'dark' {
+    try {
+        const dev = uni.getDeviceInfo();
+        if (dev.osTheme === 'dark' || dev.osTheme === 'light') return dev.osTheme;
+    } catch (e) {}
+
+    try {
+        const app = uni.getAppBaseInfo();
+        if (app.hostTheme === 'dark' || app.hostTheme === 'light') return app.hostTheme;
+    } catch (e) {}
+
+    return 'light';
+}
+
+export const useSettingsStore = defineStore(
+    'settings',
+    () => {
+        const installBanner = ref(true); // PWA 安装提示条
+
+        const options = reactive({
+            view: 'window', // window / waterfall
+            column: 2,
+            width: 100,
+
+            theme: 'dark',
+            language: 'auto',
+            previewType: 'classic',
+            clockStyle: 'ios-classic',
+            showWatermark: false,
+            customTabBar: true,
+            avatarRadius: 374,
+
+            navBarFlat: false,
+            navBarBehavior: [] as unknown[],
+            sideBarOrder: 0,
+            sideBarOverlay: false,
+            sideBarExpand: false,
+            showLayoutMsg: false,
+            showSideBar: false,
+            showNavBarSetting: false,
+            showSideBarSetting: false,
+            refresh: false,
+            firstLogin: false,
+        });
+
+        // 跨平台统一获取系统/宿主当前主题
+        const osTheme = ref<'light' | 'dark'>(getSystemTheme());
+        const osLanguage = ref(uni.getDeviceInfo().osLanguage || uni.getAppBaseInfo().hostLanguage || 'en');
+
+        const switchViewIcon = computed(() => (options.view === 'window' ? 'map-filled' : 'list'));
+        const switchIcon = computed(() => (options.theme === 'light' ? 'mdi-weather-night' : 'mdi-weather-sunny'));
+
+        // 全局深色模式判定
+        const isDark = computed(() => {
+            if (options.theme === 'auto') {
+                return osTheme.value === 'dark';
+            }
+            return options.theme === 'dark';
+        });
+
+        return { options, switchViewIcon, switchIcon, installBanner, isDark, osTheme, osLanguage };
+    },
+    {
+        persist: {
+            paths: ['options'],
+        },
+    },
+);

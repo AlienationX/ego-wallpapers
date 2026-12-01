@@ -1,0 +1,308 @@
+<template>
+    <view class="classLayout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'">
+        <glass-status-bar
+            :is-scrolled="isScrolled"
+            :theme="settingsStore.isDark ? 'dark' : 'light'"
+        ></glass-status-bar>
+
+        <view class="page-content" :style="{ paddingBottom: pagePaddingBottom }">
+            <!-- 沉浸式头部区域 -->
+            <view class="hero-section" :style="{ paddingTop: `${heroTopPadding}px` }">
+                <view class="hero-header">
+                    <view class="title-group">
+                        <view class="title-row">
+                            <mdi-icon path="/static/icons/view-dashboard.svg" size="44px" color="var(--text-primary)"></mdi-icon>
+                            <text class="hero-title">{{ $t('category.title') }}</text>
+                        </view>
+                        <text class="hero-desc">{{ $t('category.desc') }}</text>
+                    </view>
+                </view>
+
+                <view class="search-container">
+                    <search-bar></search-bar>
+                </view>
+
+                <view class="channel-filter-bar">
+                    <view class="channel-pill" :class="{ 'is-active': activeType === 0 }" @click="selectType(0)">
+                        <text class="channel-pill__text" :class="{ 'is-active': activeType === 0 }">{{ $t('common.all') }}</text>
+                    </view>
+                    <view class="channel-pill" :class="{ 'is-active': activeType === 1 }" @click="selectType(1)">
+                        <text class="channel-pill__text" :class="{ 'is-active': activeType === 1 }">{{ $t('channels.mobile') }}</text>
+                    </view>
+                    <view class="channel-pill" :class="{ 'is-active': activeType === 4 }" @click="selectType(4)">
+                        <text class="channel-pill__text" :class="{ 'is-active': activeType === 4 }">{{ $t('channels.avatar') }}</text>
+                    </view>
+                    <view class="channel-pill" :class="{ 'is-active': activeType === 2 }" @click="selectType(2)">
+                        <text class="channel-pill__text" :class="{ 'is-active': activeType === 2 }">{{ $t('channels.desktop') }}</text>
+                    </view>
+                </view>
+            </view>
+
+            <!-- TODO(S6): 分类页横版原生广告卡片（custom-ad 组件待迁移，暂不渲染） -->
+
+            <!-- 加载骨架屏 -->
+            <view v-if="isLoading" class="classify-grid-padding">
+                <view class="skeleton-grid">
+                    <view v-for="i in 8" :key="i" class="skeleton-item">
+                        <view class="skeleton-pic"></view>
+                        <view class="skeleton-label"></view>
+                    </view>
+                </view>
+            </view>
+
+            <!-- 空状态 -->
+            <view v-else-if="!classifyComputed.length" class="empty-container">
+                <text class="empty-title">{{ $t('category.empty') }}</text>
+                <text class="empty-desc">{{ $t('category.emptyDesc') }}</text>
+            </view>
+
+            <!-- 分类网格 -->
+            <view v-else class="classify-grid-padding">
+                <classify-grid :items="classifyComputed" :key="activeType" />
+            </view>
+        </view>
+
+        <glass-tab-bar
+            current-path="/pages/category/index"
+            :theme="settingsStore.isDark ? 'dark' : 'light'"
+        ></glass-tab-bar>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { apiGetClassify } from '@/api/wallpaper';
+import { handlePicUrl } from '@/utils/common';
+import { getStatusBarHeight, getTabBarHeight } from '@/utils/layout';
+import { useSettingsStore } from '@/stores/settings';
+import { useAppStore } from '@/stores/app';
+
+const isScrolled = ref(false);
+
+onPageScroll((e: any) => {
+    isScrolled.value = e.scrollTop > 8;
+});
+
+const pagePaddingBottom = computed(() => {
+    const baseTabSpace = getTabBarHeight();
+    return `${baseTabSpace + 20}px`;
+});
+
+const { t, locale } = useI18n();
+const isEn = computed(() => locale.value === 'en');
+const settingsStore = useSettingsStore();
+const appStore = useAppStore();
+
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const heroTopPadding = computed(() => {
+    // #ifdef MP-WEIXIN
+    try {
+        if (uni.getMenuButtonBoundingClientRect) {
+            const menuBtn = uni.getMenuButtonBoundingClientRect();
+            if (menuBtn && menuBtn.top) {
+                return menuBtn.top + 2;
+            }
+        }
+    } catch (e) {}
+    // #endif
+    return statusBarHeight.value > 0 ? statusBarHeight.value + 16 : 24;
+});
+
+const classifyList = computed<any[]>({
+    get: () => appStore.classifyList as any[],
+    set: (val) => {
+        appStore.classifyList = val;
+    },
+});
+
+const isLoading = ref(true);
+const activeType = ref(0);
+
+const selectType = (type: number) => {
+    activeType.value = type;
+};
+
+const classifyComputed = computed(() => {
+    let list = classifyList.value;
+    if (activeType.value > 0) {
+        list = list.filter((item) => {
+            if (activeType.value === 1) {
+                return !item.classify_type || item.classify_type === 1;
+            }
+            return item.classify_type === activeType.value;
+        });
+    }
+    return list.map((item) => ({
+        ...item,
+        classify_name: isEn.value && item.classify_name_en ? item.classify_name_en : item.classify_name,
+        name: isEn.value && item.name_en ? item.name_en : item.name,
+        name_en: item.name_en,
+    }));
+});
+
+const getClassify = async () => {
+    try {
+        isLoading.value = true;
+        const res = await apiGetClassify();
+        classifyList.value = (res.data || []).map((item: any) => handlePicUrl(item));
+    } catch (error) {
+        console.error('获取分类数据失败:', error);
+    } finally {
+        isLoading.value = false;
+    }
+};
+
+onLoad(() => {
+    getClassify();
+});
+
+onShow(() => {
+    const pendingType = uni.getStorageSync('classifyActiveType');
+    if (pendingType === 2 || pendingType === 4) {
+        activeType.value = pendingType;
+        uni.removeStorageSync('classifyActiveType');
+    }
+});
+</script>
+
+<style lang="scss">
+.classLayout {
+    background: var(--page-background);
+    position: relative;
+    overflow: hidden;
+}
+
+.page-content {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.hero-section {
+    position: relative;
+    padding: 0 20rpx;
+    z-index: 10;
+    overflow: hidden;
+}
+
+.hero-header {
+    display: flex;
+    flex-direction: column;
+}
+
+.title-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.title-row {
+    display: flex;
+    align-items: center;
+}
+
+.hero-title {
+    font-size: 46rpx;
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1.2;
+    margin-left: 12rpx;
+}
+
+.hero-desc {
+    font-size: 26rpx;
+    font-weight: 400;
+    color: var(--text-secondary);
+    line-height: 1.4;
+    margin-top: 8rpx;
+}
+
+.search-container {
+    margin: 20rpx 0 0;
+}
+
+.channel-filter-bar {
+    display: flex;
+    align-items: center;
+    margin-top: 24rpx;
+    margin-bottom: 10rpx;
+    white-space: nowrap;
+}
+
+.channel-pill {
+    padding: 10rpx 26rpx;
+    border-radius: 30rpx;
+    background: var(--panel-background-strong);
+    border: 1rpx solid var(--panel-border);
+    margin-right: 16rpx;
+    flex-shrink: 0;
+}
+
+.channel-pill__text {
+    font-size: 24rpx;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.channel-pill.is-active {
+    background: #4f46e5;
+    border: 1rpx solid #4f46e5;
+}
+
+.channel-pill__text.is-active {
+    color: #ffffff;
+}
+
+.empty-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 120rpx 60rpx;
+}
+
+.empty-title {
+    font-size: 34rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 16rpx;
+}
+
+.empty-desc {
+    font-size: 26rpx;
+    line-height: 1.7;
+    color: var(--text-tertiary);
+    max-width: 520rpx;
+    text-align: center;
+}
+
+.classify-grid-padding {
+    padding: 10rpx 20rpx;
+}
+
+.skeleton-grid {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+.skeleton-item {
+    width: 345rpx;
+    margin-bottom: 20rpx;
+}
+
+.skeleton-pic {
+    width: 100%;
+    height: 345rpx;
+    border-radius: 24rpx;
+    background: linear-gradient(to right, var(--panel-background) 25%, rgba(200, 200, 200, 0.12) 50%, var(--panel-background) 75%);
+}
+
+.skeleton-label {
+    width: 60%;
+    height: 28rpx;
+    border-radius: 8rpx;
+    margin-top: 14rpx;
+    background: linear-gradient(to right, var(--panel-background) 25%, rgba(200, 200, 200, 0.12) 50%, var(--panel-background) 75%);
+}
+</style>

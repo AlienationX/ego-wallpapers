@@ -1,0 +1,96 @@
+<template>
+    <view class="search-bar-wrap" :class="themeClass">
+        <view class="search-bar" @click="goSearch">
+            <view class="search-bar__left">
+                <mdi-icon
+                    path="/static/icons/magnify.svg"
+                    size="20px"
+                    :color="settingsStore.isDark ? 'rgba(247, 247, 251, 0.45)' : 'rgba(30, 41, 59, 0.45)'"
+                ></mdi-icon>
+                <text class="search-bar__placeholder">{{ placeholder || $t('search.placeholder') || '搜索壁纸、分类、标签...' }}</text>
+            </view>
+            <view class="search-bar__action" :class="{ 'is-dark': settingsStore.isDark }" @click.stop="goSearch">
+                <mdi-icon
+                    path="/static/icons/tune-variant.svg"
+                    size="20px"
+                    :color="settingsStore.isDark ? '#f1f5f9' : 'rgba(30, 41, 59, 0.75)'"
+                ></mdi-icon>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useSettingsStore } from '@/stores/settings';
+
+defineProps({
+    placeholder: {
+        type: String,
+        default: '',
+    },
+});
+
+const settingsStore = useSettingsStore();
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+
+const goSearch = () => {
+    uni.navigateTo({
+        url: '/pages/wallpaper/search',
+    });
+};
+</script>
+
+<style lang="scss">
+.search-bar-wrap {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.search-bar {
+    height: 94rpx;
+    background: var(--panel-background-solid);
+    border-radius: 30rpx;
+    border: 1rpx solid var(--panel-border);
+    box-shadow: 0 6rpx 24rpx rgba(15, 23, 42, 0.04);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24rpx 0 30rpx;
+    box-sizing: border-box;
+}
+
+.search-bar__left {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex: 1;
+    overflow: hidden;
+}
+
+.search-bar__placeholder {
+    font-size: 26rpx;
+    color: var(--text-tertiary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-left: 18rpx;
+}
+
+.search-bar__action {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    width: 54rpx;
+    height: 54rpx;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.04);
+    flex-shrink: 0;
+}
+
+.search-bar__action.is-dark {
+    background: rgba(255, 255, 255, 0.08);
+}
+</style>

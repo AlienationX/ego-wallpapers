@@ -1,0 +1,98 @@
+import { SetWallpaper, SetWallpaperOptions, StartAutoRotate, AutoRotateOptions, StopAutoRotate, InitAutoRotate, IsWallpaperSupported } from '../interface.uts';
+
+export const setWallpaper: SetWallpaper = (options: SetWallpaperOptions) => {
+    try {
+        const context = UTSAndroid.getAppContext();
+        if (context == null) {
+            options.fail?.({ errMsg: 'Context is null' });
+            options.complete?.();
+            return;
+        }
+
+        const target = options.target != null ? options.target! : 'lock';
+        WallpaperHelper.setWallpaper(
+            context,
+            options.url,
+            target,
+            () => {
+                options.success?.({ errMsg: 'setWallpaper:ok' });
+                options.complete?.();
+            },
+            (err: string) => {
+                options.fail?.({ errMsg: err });
+                options.complete?.();
+            }
+        );
+    } catch (e) {
+        let msg = 'Unknown error';
+        if (e instanceof Error && e.message != null && e.message.length > 0) {
+            msg = e.message;
+        }
+        options.fail?.({ errMsg: msg });
+        options.complete?.();
+    }
+};
+
+export const startAutoRotate: StartAutoRotate = (options: AutoRotateOptions) => {
+    try {
+        const context = UTSAndroid.getAppContext();
+        if (context == null) {
+            options.fail?.({ errMsg: 'Context is null' });
+            options.complete?.();
+            return;
+        }
+
+        const freq = options.frequency != null ? options.frequency! : 'unlock';
+        const target = options.target != null ? options.target! : 'lock';
+        const wifiOnly = options.wifiOnly != null ? options.wifiOnly! : true;
+        const mode = options.mode != null ? options.mode! : 'board';
+        const lightUrl = options.lightWallpaperUrl != null ? options.lightWallpaperUrl! : '';
+        const darkUrl = options.darkWallpaperUrl != null ? options.darkWallpaperUrl! : '';
+
+        WallpaperHelper.startAutoRotate(
+            context,
+            options.feedUrl,
+            freq,
+            target,
+            wifiOnly,
+            mode,
+            lightUrl,
+            darkUrl
+        );
+        options.success?.({ errMsg: 'startAutoRotate:ok' });
+    } catch (e) {
+        let msg = 'Unknown error';
+        if (e instanceof Error && e.message != null && e.message.length > 0) {
+            msg = e.message;
+        }
+        options.fail?.({ errMsg: msg });
+    } finally {
+        options.complete?.();
+    }
+};
+
+export const stopAutoRotate: StopAutoRotate = () => {
+    try {
+        const context = UTSAndroid.getAppContext();
+        if (context != null) {
+            WallpaperHelper.stopAutoRotate(context);
+        }
+    } catch (e) {
+        console.error('Failed to stopAutoRotate', e);
+    }
+};
+
+export const initAutoRotate: InitAutoRotate = () => {
+    try {
+        const context = UTSAndroid.getAppContext();
+        if (context != null) {
+            WallpaperHelper.init(context);
+        }
+    } catch (e) {
+        console.error('Failed to initAutoRotate', e);
+    }
+};
+
+export const isWallpaperSupported: IsWallpaperSupported = (): boolean => {
+    return true;
+};

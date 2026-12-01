@@ -1,0 +1,61 @@
+<template>
+    <text :class="['mdi-icon', 'mdi-icon-font']" :style="iconStyle">{{ iconChar }}</text>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import { ICON_MAP } from './iconmap';
+
+const props = defineProps({
+    path: {
+        type: String,
+        required: true,
+    },
+    size: {
+        type: [Number, String],
+        default: '24px',
+    },
+    color: {
+        type: String,
+        default: 'currentColor',
+    },
+});
+
+const sizeValue = computed(() => {
+    const s = String(props.size);
+    return isNaN(Number(s)) ? s : `${s}px`;
+});
+
+const iconName = computed(() => {
+    const source = String(props.path || '');
+    const parts = source.split('/');
+    const filename = parts[parts.length - 1] || '';
+    return filename.replace(/\.svg$/i, '');
+});
+
+// uni-app x 不支持伪元素，改为 unicode 直显
+const iconChar = computed(() => ICON_MAP[iconName.value] ?? '');
+
+const iconStyle = computed(() => ({
+    color: props.color || 'inherit',
+    fontSize: sizeValue.value,
+    width: sizeValue.value,
+    height: sizeValue.value,
+    lineHeight: sizeValue.value,
+}));
+</script>
+
+<style>
+.mdi-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: row;
+}
+
+.mdi-icon-font {
+    font-family: 'appicons';
+    text-align: center;
+    flex-shrink: 0;
+}
+</style>

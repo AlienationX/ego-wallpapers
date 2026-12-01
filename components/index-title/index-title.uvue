@@ -1,0 +1,30 @@
+<template>
+    <view class="common-title">
+        <view class="common-title__name">
+            <slot name="name"></slot>
+        </view>
+        <view class="common-title__custom">
+            <slot name="custom"></slot>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts"></script>
+
+<style lang="scss">
+.common-title {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 20rpx;
+    margin-bottom: 24rpx;
+}
+
+.common-title__name {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+    padding-left: 10rpx;
+}
+</style>

@@ -1,0 +1,229 @@
+<template>
+    <view v-if="visible" class="share-sheet-overlay" @click="close">
+        <view class="share-sheet" :class="themeClass" @click.stop="noop">
+            <view class="sheet-header">
+                <text class="sheet-title">{{ title || t('common.share') }}</text>
+                <view class="sheet-close" @click="close">
+                    <mdi-icon path="/static/icons/close.svg" size="32px" :color="settingsStore.isDark ? '#a1a1aa' : '#888888'"></mdi-icon>
+                </view>
+            </view>
+
+            <view class="share-grid">
+                <!-- #ifndef MP-WEIXIN -->
+                <view class="share-item" @click="shareToWechat('WXSceneSession')">
+                    <view class="share-icon share-icon--weixin">
+                        <mdi-icon path="/static/icons/share-variant.svg" size="40px" color="#ffffff"></mdi-icon>
+                    </view>
+                    <text class="share-label">{{ t('shareSheet.weixinFriend') }}</text>
+                </view>
+
+                <view class="share-item" @click="shareToWechat('WXSceneTimeline')">
+                    <view class="share-icon share-icon--pyq">
+                        <mdi-icon path="/static/icons/image.svg" size="40px" color="#ffffff"></mdi-icon>
+                    </view>
+                    <text class="share-label">{{ t('shareSheet.weixinTimeline') }}</text>
+                </view>
+
+                <view class="share-item" @click="shareToWeibo">
+                    <view class="share-icon share-icon--weibo">
+                        <mdi-icon path="/static/icons/share.svg" size="40px" color="#ffffff"></mdi-icon>
+                    </view>
+                    <text class="share-label">{{ t('shareSheet.weibo') }}</text>
+                </view>
+
+                <view class="share-item" @click="shareToQQ">
+                    <view class="share-icon share-icon--qq">
+                        <mdi-icon path="/static/icons/export.svg" size="40px" color="#ffffff"></mdi-icon>
+                    </view>
+                    <text class="share-label">{{ t('shareSheet.qq') }}</text>
+                </view>
+
+                <view class="share-item" @click="shareToSystem">
+                    <view class="share-icon share-icon--system">
+                        <mdi-icon path="/static/icons/export.svg" size="40px" color="#ffffff"></mdi-icon>
+                    </view>
+                    <text class="share-label">{{ t('shareSheet.systemShare') }}</text>
+                </view>
+                <!-- #endif -->
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useSettingsStore } from '@/stores/settings';
+import { useUserStore } from '@/stores/user';
+import { apiPostEarnEnergy } from '@/api/wallpaper';
+
+const props = defineProps({
+    title: { type: String, default: '' },
+    shareTitle: { type: String, default: '' },
+    shareSummary: { type: String, default: '' },
+    shareImage: { type: String, default: '' },
+    shareUrl: { type: String, default: '' },
+});
+
+const emit = defineEmits(['open', 'close', 'success']);
+
+const { t } = useI18n();
+const settingsStore = useSettingsStore();
+const userStore = useUserStore();
+
+const visible = ref(false);
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+const noop = () => {};
+
+const open = () => {
+    visible.value = true;
+    emit('open');
+};
+
+const close = () => {
+    visible.value = false;
+    emit('close');
+};
+
+const awardEnergy = (scene?: string) => {
+    if (!userStore.isLoggedIn || !scene) return;
+    const actionType = scene === 'WXSceneTimeline' ? 'share_timeline' : 'share_image';
+    const amount = scene === 'WXSceneTimeline' ? 3 : 1;
+    apiPostEarnEnergy({ action_type: actionType, amount })
+        .then((energyRes) => {
+            if (energyRes.data?.energy !== undefined) {
+                userStore.updateEnergy(energyRes.data.energy);
+                uni.showToast({ title: t('shareSheet.shareSuccessWithEnergy', { amount }), icon: 'none' });
+            }
+        })
+        .catch(() => {});
+};
+
+const shareFallback = (provider: string, scene?: string) => {
+    // TODO(S6): 接入 uni-share uts 插件（微信/微博/QQ 定向分享），当前统一用系统分享兜底
+    uni.shareWithSystem({
+        type: 'text',
+        summary: props.shareSummary || t('about.introText'),
+        href: props.shareUrl || 'https://egowallpaper.space',
+        success: () => {
+            awardEnergy(scene);
+            uni.showToast({ title: t('shareSheet.shareSuccess') || '分享成功', icon: 'none' });
+            emit('success', { type: provider });
+            close();
+        },
+        fail: (err) => {
+            console.error('share fail:', err);
+        },
+    });
+};
+
+const shareToWechat = (scene: string) => shareFallback('weixin', scene);
+const shareToWeibo = () => shareFallback('weibo');
+const shareToQQ = () => shareFallback('qq');
+const shareToSystem = () => shareFallback('system');
+
+defineExpose({
+    open,
+    close,
+});
+</script>
+
+<style lang="scss">
+.share-sheet-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 9998;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.share-sheet {
+    background: var(--panel-background-solid);
+    border-radius: 36rpx 36rpx 0 0;
+    padding: 36rpx 32rpx 50rpx 32rpx;
+    box-sizing: border-box;
+}
+
+.sheet-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 40rpx;
+}
+
+.sheet-title {
+    font-size: 34rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.sheet-close {
+    width: 60rpx;
+    height: 60rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+}
+
+.share-grid {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 20rpx;
+}
+
+.share-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.share-icon {
+    width: 108rpx;
+    height: 108rpx;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16rpx;
+    box-shadow: 0 8rpx 20rpx rgba(0, 0, 0, 0.08);
+}
+
+.share-icon--weixin {
+    background: #07c160;
+}
+
+.share-icon--pyq {
+    background: linear-gradient(to bottom right, #10b981 0%, #059669 100%);
+}
+
+.share-icon--weibo {
+    background: #e6162d;
+}
+
+.share-icon--qq {
+    background: #1296db;
+}
+
+.share-icon--system {
+    background: linear-gradient(to bottom right, #6366f1 0%, #8b5cf6 100%);
+}
+
+.share-label {
+    font-size: 24rpx;
+    font-weight: 500;
+    text-align: center;
+    color: var(--text-secondary);
+}
+</style>

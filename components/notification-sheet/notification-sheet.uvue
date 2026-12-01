@@ -1,0 +1,440 @@
+<template>
+    <view v-if="visible" class="notification-sheet-root">
+        <view class="notification-sheet-mask" @click="close"></view>
+
+        <view class="notification-sheet" :style="{ paddingTop: sheetPaddingTop }">
+            <!-- 头部标题栏 -->
+            <view class="sheet-header">
+                <view class="sheet-header__left">
+                    <mdi-icon path="/static/icons/bell.svg" size="22px" color="var(--text-primary)"></mdi-icon>
+                    <text class="sheet-header__title">{{ t('index.notificationCenter') }}</text>
+                    <view v-if="hasUnread" class="sheet-header__unread"></view>
+                </view>
+                <view class="sheet-header__close" @click="close">
+                    <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-secondary)"></mdi-icon>
+                </view>
+            </view>
+
+            <!-- 分类选项卡 -->
+            <view class="tab-segment">
+                <view class="tab-segment__item" :class="{ 'tab-segment__item--active': activeTab === 'all' }" @click="activeTab = 'all'">
+                    <text class="tab-segment__label">{{ t('common.all') }}</text>
+                </view>
+                <view class="tab-segment__item" :class="{ 'tab-segment__item--active': activeTab === 'wallpapers' }" @click="activeTab = 'wallpapers'">
+                    <text class="tab-segment__label">{{ t('index.newWallpapersNoticeTitle') }}</text>
+                    <text v-if="statusStore.newWallpapersCount > 0" class="tab-segment__count">{{ statusStore.newWallpapersCount }}</text>
+                </view>
+                <view class="tab-segment__item" :class="{ 'tab-segment__item--active': activeTab === 'notices' }" @click="activeTab = 'notices'">
+                    <text class="tab-segment__label">{{ t('index.notice') }}</text>
+                </view>
+            </view>
+
+            <!-- 滚动内容区 -->
+            <scroll-view direction="vertical" class="sheet-body" show-scrollbar="false">
+                <!-- 1. 壁纸更新卡片 -->
+                <view
+                    v-if="(activeTab === 'all' || activeTab === 'wallpapers') && statusStore.newWallpapersCount > 0"
+                    class="notify-card"
+                    @click="goTimeline"
+                >
+                    <view class="notify-card__icon notify-card__icon--wallpaper">
+                        <mdi-icon path="/static/icons/image.svg" size="24px" color="#3b82f6"></mdi-icon>
+                    </view>
+                    <view class="notify-card__content">
+                        <view class="notify-card__row">
+                            <text class="notify-card__title">{{ t('index.newWallpapersNoticeTitle') }}</text>
+                            <text class="notify-card__badge">{{ statusStore.newWallpapersCount }}P</text>
+                        </view>
+                        <text class="notify-card__desc">
+                            {{ tp('index.newWallpapersNoticeDesc', { count: statusStore.newWallpapersCount }) }}
+                        </text>
+                    </view>
+                    <view class="notify-card__arrow">
+                        <mdi-icon path="/static/icons/chevron-right.svg" size="18px" color="var(--text-tertiary)"></mdi-icon>
+                    </view>
+                </view>
+
+                <!-- 2. 系统公告列表 -->
+                <view v-if="activeTab === 'all' || activeTab === 'notices'">
+                    <view
+                        v-for="item in noticeList"
+                        :key="item.id"
+                        class="notify-card"
+                        @click="goNoticeDetail(item)"
+                    >
+                        <view class="notify-card__icon notify-card__icon--notice">
+                            <mdi-icon path="/static/icons/alert-box.svg" size="22px" color="#f59e0b"></mdi-icon>
+                        </view>
+                        <view class="notify-card__content">
+                            <view class="notify-card__row">
+                                <text class="notify-card__title">{{ getNoticeTitle(item) }}</text>
+                                <text v-if="item.created_at || item.publish_date" class="notify-card__time">
+                                    {{ formatTime(item.publish_date || item.created_at) }}
+                                </text>
+                            </view>
+                            <text class="notify-card__desc">{{ getNoticeDesc(item) }}</text>
+                        </view>
+                        <view class="notify-card__arrow">
+                            <mdi-icon path="/static/icons/chevron-right.svg" size="18px" color="var(--text-tertiary)"></mdi-icon>
+                        </view>
+                    </view>
+                </view>
+
+                <!-- 空状态 -->
+                <view v-if="isListEmpty" class="notification-empty">
+                    <mdi-icon path="/static/icons/bell.svg" size="48px" color="var(--text-tertiary)"></mdi-icon>
+                    <text class="notification-empty__text">{{ t('common.noData') }}</text>
+                </view>
+            </scroll-view>
+
+            <!-- 底部拖拽收起指示条 -->
+            <view class="sheet-drag-bar" @click="close"></view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useTranslateParams } from '@/utils/i18n';
+import { useStatusStore } from '@/stores/status';
+import { apiGetNotice } from '@/api/wallpaper';
+import { getStatusBarHeight } from '@/utils/layout';
+
+interface NoticeItem {
+    id: number | string;
+    title?: string;
+    title_en?: string;
+    summary?: string;
+    summary_en?: string;
+    created_at?: string;
+    publish_date?: string;
+    [key: string]: unknown;
+}
+
+const { t, locale } = useI18n();
+const isEn = computed(() => locale.value === 'en');
+const { tp } = useTranslateParams();
+const statusStore = useStatusStore();
+
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const sheetPaddingTop = computed(() => `${statusBarHeight.value + 12}px`);
+
+const visible = ref(false);
+const activeTab = ref<'all' | 'wallpapers' | 'notices'>('all');
+const noticeList = ref<NoticeItem[]>([]);
+
+const getNoticeTitle = (item: NoticeItem): string => {
+    if (!item) return '';
+    if (isEn.value && item.title_en) return item.title_en;
+    return item.title || '';
+};
+
+const getNoticeDesc = (item: NoticeItem): string => {
+    if (!item) return '';
+    if (isEn.value) {
+        return item.summary_en || item.title_en || item.summary || item.title || '';
+    }
+    return item.summary || item.title || '';
+};
+
+const hasUnread = computed(() => {
+    return statusStore.newWallpapersCount > 0 || noticeList.value.length > 0;
+});
+
+const isListEmpty = computed(() => {
+    if (activeTab.value === 'wallpapers') {
+        return statusStore.newWallpapersCount <= 0;
+    }
+    if (activeTab.value === 'notices') {
+        return noticeList.value.length === 0;
+    }
+    return statusStore.newWallpapersCount <= 0 && noticeList.value.length === 0;
+});
+
+const formatTime = (timeStr: string): string => {
+    if (!timeStr) return '';
+    const date = new Date(timeStr);
+    if (isNaN(date.getTime())) return timeStr;
+    const m = date.getMonth() + 1;
+    const d = date.getDate();
+    return `${m < 10 ? '0' + m : m}-${d < 10 ? '0' + d : d}`;
+};
+
+const fetchNotices = async () => {
+    try {
+        const res = await apiGetNotice();
+        if (res?.data) {
+            noticeList.value = Array.isArray(res.data) ? (res.data as NoticeItem[]) : [];
+        }
+    } catch (e) {
+        console.warn('fetchNotices error:', e);
+    }
+};
+
+const open = () => {
+    visible.value = true;
+    fetchNotices();
+};
+
+const close = () => {
+    visible.value = false;
+};
+
+const goTimeline = () => {
+    close();
+    uni.navigateTo({
+        url: `/pages/wallpaper/timeline?unreadCount=${statusStore.newWallpapersCount || 0}`,
+    });
+};
+
+const goNoticeDetail = (item: NoticeItem) => {
+    close();
+    const title = getNoticeTitle(item);
+    uni.navigateTo({
+        url: `/pages/wallpaper/notice-detail?id=${item.id}&name=${encodeURIComponent(title)}`,
+    });
+};
+
+defineExpose({
+    open,
+    close,
+});
+</script>
+
+<style lang="scss">
+.notification-sheet-root {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 999;
+}
+
+.notification-sheet-mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.45);
+}
+
+.notification-sheet {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    background: var(--popup-background);
+    border-bottom-left-radius: 44rpx;
+    border-bottom-right-radius: 44rpx;
+    padding: 20rpx 36rpx 24rpx;
+    max-height: 1200rpx;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20rpx 50rpx var(--popup-shadow);
+    animation-name: notification-sheet-in;
+    animation-duration: 0.28s;
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+    animation-fill-mode: forwards;
+}
+
+@keyframes notification-sheet-in {
+    0% {
+        transform: translateY(-100%);
+    }
+    100% {
+        transform: translateY(0);
+    }
+}
+
+.sheet-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24rpx;
+}
+
+.sheet-header__left {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    position: relative;
+}
+
+.sheet-header__title {
+    font-size: 36rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: 0.5rpx;
+    margin-left: 14rpx;
+}
+
+.sheet-header__unread {
+    width: 12rpx;
+    height: 12rpx;
+    background: #ef4444;
+    border-radius: 50%;
+    margin-left: 12rpx;
+}
+
+.sheet-header__close {
+    width: 60rpx;
+    height: 60rpx;
+    border-radius: 50%;
+    background: rgba(120, 120, 128, 0.1);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.tab-segment {
+    display: flex;
+    flex-direction: row;
+    background: var(--panel-background-strong);
+    border-radius: 20rpx;
+    padding: 6rpx;
+    margin-bottom: 28rpx;
+}
+
+.tab-segment__item {
+    flex: 1;
+    text-align: center;
+    padding: 14rpx 0;
+    font-size: 26rpx;
+    font-weight: 600;
+    color: var(--text-secondary);
+    border-radius: 16rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.tab-segment__item--active {
+    background: var(--popup-background);
+    color: var(--text-primary);
+    box-shadow: 0 4rpx 14rpx var(--shadow-color);
+}
+
+.tab-segment__count {
+    padding: 2rpx 10rpx;
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 20rpx;
+    font-weight: 700;
+    border-radius: 20rpx;
+    margin-left: 8rpx;
+}
+
+.sheet-body {
+    max-height: 900rpx;
+}
+
+.notify-card {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 24rpx;
+    background: var(--panel-background);
+    border-radius: 24rpx;
+    margin-bottom: 20rpx;
+    border: 1rpx solid var(--panel-border);
+}
+
+.notify-card__icon {
+    width: 80rpx;
+    height: 80rpx;
+    border-radius: 20rpx;
+    background: rgba(59, 130, 246, 0.12);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.notify-card__icon--notice {
+    background: rgba(245, 158, 11, 0.12);
+}
+
+.notify-card__content {
+    flex: 1;
+    overflow: hidden;
+    margin-left: 20rpx;
+}
+
+.notify-card__row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8rpx;
+}
+
+.notify-card__title {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.notify-card__badge {
+    font-size: 20rpx;
+    font-weight: 700;
+    color: #3b82f6;
+    background: rgba(59, 130, 246, 0.12);
+    padding: 2rpx 12rpx;
+    border-radius: 12rpx;
+}
+
+.notify-card__time {
+    font-size: 22rpx;
+    color: var(--text-tertiary);
+}
+
+.notify-card__desc {
+    font-size: 24rpx;
+    color: var(--text-secondary);
+    line-height: 1.4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.notify-card__arrow {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-left: 12rpx;
+}
+
+.notification-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80rpx 0;
+}
+
+.notification-empty__text {
+    font-size: 26rpx;
+    color: var(--text-tertiary);
+    margin-top: 20rpx;
+}
+
+.sheet-drag-bar {
+    width: 72rpx;
+    height: 8rpx;
+    background: rgba(120, 120, 128, 0.3);
+    border-radius: 4rpx;
+    align-self: center;
+    margin-top: 20rpx;
+    margin-bottom: 8rpx;
+}
+</style>

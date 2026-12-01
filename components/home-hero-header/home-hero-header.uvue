@@ -1,0 +1,505 @@
+<template>
+    <view class="hero-header" :class="themeClass" :style="{ paddingTop: headerPaddingTop }">
+        <!-- #ifdef MP-WEIXIN -->
+        <view class="mp-capsule-bar" :style="capsuleBarStyle">
+            <view
+                v-if="statusStore.newWallpapersCount > 0 && isBubbleVisible"
+                class="dynamic-drawer"
+                :style="{ height: `${capsuleInfo.height}px` }"
+                @click="goTimeline"
+            >
+                <text class="drawer-spark">✨</text>
+                <text class="drawer-text">{{ isEn ? `+${statusStore.newWallpapersCount} New` : `上新 ${statusStore.newWallpapersCount} 张` }}</text>
+                <text class="drawer-arrow">›</text>
+            </view>
+
+            <view class="bell-btn" :style="capsuleBellStyle" @click="emit('open-notifications')">
+                <mdi-icon
+                    path="/static/icons/bell.svg"
+                    :size="capsuleIconSize"
+                    :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"
+                ></mdi-icon>
+                <view v-if="statusStore.newWallpapersCount > 0" class="bell-badge" :class="{ 'is-single': isSingleBadge }">
+                    <text class="badge-num">{{ badgeText }}</text>
+                </view>
+            </view>
+        </view>
+        <!-- #endif -->
+
+        <view class="hero-header__greeting-row" :style="greetingRowStyle">
+            <view class="user-block" @click="goUser">
+                <view class="avatar-wrap">
+                    <image class="avatar-img" :src="userAvatar" mode="aspectFill"></image>
+                    <view v-if="userStore.isVip" class="vip-crown">
+                        <mdi-icon path="/static/icons/crown-circle.svg" size="14px" color="#fbbf24"></mdi-icon>
+                    </view>
+                </view>
+                <view class="greeting-info">
+                    <text class="greeting-name">{{ userTitleText }}</text>
+                    <text class="greeting-sub">{{ userSubText }}</text>
+                </view>
+            </view>
+
+            <!-- #ifndef MP-WEIXIN -->
+            <view class="notify-wrap">
+                <view
+                    v-if="statusStore.newWallpapersCount > 0 && isBubbleVisible"
+                    class="dynamic-drawer"
+                    @click="goTimeline"
+                >
+                    <text class="drawer-spark">✨</text>
+                    <text class="drawer-text">{{ isEn ? `+${statusStore.newWallpapersCount} New` : `上新 ${statusStore.newWallpapersCount} 张` }}</text>
+                    <text class="drawer-arrow">›</text>
+                </view>
+
+                <view class="bell-btn" @click="emit('open-notifications')">
+                    <mdi-icon path="/static/icons/bell.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
+                    <view v-if="statusStore.newWallpapersCount > 0" class="bell-badge" :class="{ 'is-single': isSingleBadge }">
+                        <text class="badge-num">{{ badgeText }}</text>
+                    </view>
+                </view>
+            </view>
+            <!-- #endif -->
+        </view>
+
+        <view class="hero-header__search-row">
+            <view class="search-bar" @click="goSearch">
+                <view class="search-bar__left">
+                    <mdi-icon path="/static/icons/magnify.svg" size="20px" :color="settingsStore.isDark ? 'rgba(247, 247, 251, 0.45)' : 'rgba(30, 41, 59, 0.45)'"></mdi-icon>
+                    <text class="search-bar__placeholder">{{ t('search.placeholder') || '搜索壁纸、分类、标签...' }}</text>
+                </view>
+                <view class="search-bar__action" :class="{ 'is-dark': settingsStore.isDark }" @click.stop="goSearch">
+                    <mdi-icon
+                        path="/static/icons/tune-variant.svg"
+                        size="20px"
+                        :color="settingsStore.isDark ? '#f1f5f9' : 'rgba(30, 41, 59, 0.75)'"
+                    ></mdi-icon>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useTranslateParams } from '@/utils/i18n';
+import { useUserStore } from '@/stores/user';
+import { useStatusStore } from '@/stores/status';
+import { useSettingsStore } from '@/stores/settings';
+import { getStatusBarHeight } from '@/utils/layout';
+
+const props = defineProps({
+    statusBarHeight: {
+        type: Number,
+        default: 0,
+    },
+});
+
+const emit = defineEmits(['open-notifications']);
+
+const { t, locale } = useI18n();
+const { tp } = useTranslateParams();
+const userStore = useUserStore();
+const statusStore = useStatusStore();
+const settingsStore = useSettingsStore();
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+
+const isBubbleVisible = ref(false);
+let bubbleTimer: ReturnType<typeof setTimeout> | null = null;
+let foldTimer: ReturnType<typeof setTimeout> | null = null;
+
+const isEn = computed(() => locale.value === 'en');
+
+const actualStatusBarHeight = computed(() => props.statusBarHeight || getStatusBarHeight() || 0);
+
+const headerPaddingTop = computed(() => {
+    const sHeight = actualStatusBarHeight.value;
+    return `${sHeight + 14}px`;
+});
+
+const capsuleInfo = ref({
+    top: 48,
+    height: 32,
+    rightOffset: 100,
+    safeGreetingPadding: 140,
+});
+
+const updateCapsuleInfo = () => {
+    // #ifdef MP-WEIXIN
+    try {
+        if (uni.getMenuButtonBoundingClientRect) {
+            const menuBtn = uni.getMenuButtonBoundingClientRect();
+            if (menuBtn && menuBtn.top && menuBtn.height) {
+                const sysInfo = uni.getWindowInfo();
+                const screenWidth = sysInfo.windowWidth || 375;
+                const rightOffset = Math.max(0, screenWidth - menuBtn.left + 8);
+                capsuleInfo.value = {
+                    top: menuBtn.top,
+                    height: menuBtn.height,
+                    rightOffset,
+                    safeGreetingPadding: Math.round(rightOffset + menuBtn.height + 12),
+                };
+                return;
+            }
+        }
+    } catch (e) {}
+    const sHeight = actualStatusBarHeight.value;
+    capsuleInfo.value = {
+        top: sHeight + 6,
+        height: 32,
+        rightOffset: 103,
+        safeGreetingPadding: 145,
+    };
+    // #endif
+};
+
+updateCapsuleInfo();
+
+onMounted(() => {
+    updateCapsuleInfo();
+});
+
+const capsuleBarStyle = computed(() => ({
+    top: `${capsuleInfo.value.top}px`,
+    right: `${capsuleInfo.value.rightOffset}px`,
+    height: `${capsuleInfo.value.height}px`,
+}));
+
+const capsuleBellStyle = computed(() => {
+    const h = capsuleInfo.value.height;
+    return { width: `${h}px`, height: `${h}px` };
+});
+
+const capsuleIconSize = computed(() => `${Math.round(capsuleInfo.value.height * 0.58)}px`);
+
+const greetingRowStyle = computed(() => {
+    // #ifdef MP-WEIXIN
+    return { paddingRight: `${capsuleInfo.value.safeGreetingPadding}px` };
+    // #endif
+    return {};
+});
+
+const userAvatar = computed(() => userStore.userinfo?.profile?.avatar || '/static/logo.svg');
+
+const userTitleText = computed(() => {
+    const nickname = userStore.userinfo?.profile?.nickname as string | undefined;
+    const hour = new Date().getHours();
+
+    if (isEn.value) {
+        let greeting = 'Hello';
+        if (hour >= 5 && hour < 12) greeting = 'Good morning';
+        else if (hour >= 12 && hour < 18) greeting = 'Good afternoon';
+        else if (hour >= 18 && hour < 22) greeting = 'Good evening';
+        return nickname ? `${greeting}, ${nickname}` : 'Hello, Explorer';
+    }
+
+    let timePrefix = '你好';
+    if (hour >= 5 && hour < 12) timePrefix = '早上好';
+    else if (hour >= 12 && hour < 14) timePrefix = '中午好';
+    else if (hour >= 14 && hour < 18) timePrefix = '下午好';
+    else if (hour >= 18 && hour < 22) timePrefix = '晚上好';
+    else timePrefix = '夜深了';
+
+    return nickname ? `${timePrefix}，${nickname}` : `${timePrefix}，探索者`;
+});
+
+const userSubText = computed(() => (isEn.value ? 'What aesthetic fits you today?' : '今天想探索什么美学风格？'));
+
+const isSingleBadge = computed(() => {
+    const count = Number(statusStore.newWallpapersCount) || 0;
+    return count > 0 && count < 10;
+});
+
+const badgeText = computed(() => {
+    const count = Number(statusStore.newWallpapersCount) || 0;
+    if (count > 99) return '99+';
+    return count > 0 ? String(count) : '';
+});
+
+const triggerBubbleAnimation = () => {
+    if (bubbleTimer) clearTimeout(bubbleTimer);
+    if (foldTimer) clearTimeout(foldTimer);
+    isBubbleVisible.value = true;
+    bubbleTimer = setTimeout(() => {
+        foldTimer = setTimeout(() => {
+            isBubbleVisible.value = false;
+        }, 400);
+    }, 6000);
+};
+
+watch(
+    () => statusStore.newWallpapersCount,
+    (count) => {
+        if (count > 0) {
+            triggerBubbleAnimation();
+        } else {
+            isBubbleVisible.value = false;
+        }
+    },
+    { immediate: true },
+);
+
+onUnmounted(() => {
+    if (bubbleTimer) clearTimeout(bubbleTimer);
+    if (foldTimer) clearTimeout(foldTimer);
+});
+
+const goUser = () => {
+    // uni-app x 自定义 tabBar：switchTab → reLaunch
+    uni.reLaunch({ url: '/pages/user/index' });
+};
+
+const goSearch = () => {
+    uni.navigateTo({ url: '/pages/wallpaper/search' });
+};
+
+const goTimeline = () => {
+    uni.navigateTo({ url: `/pages/wallpaper/timeline?unreadCount=${statusStore.newWallpapersCount || 0}` });
+};
+</script>
+
+<style lang="scss">
+.hero-header {
+    padding-left: 20rpx;
+    padding-right: 20rpx;
+    padding-bottom: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+
+.hero-header__greeting-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 6rpx;
+}
+
+.user-block {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    margin-right: 16rpx;
+}
+
+.avatar-wrap {
+    position: relative;
+    width: 92rpx;
+    height: 92rpx;
+    border-radius: 50%;
+    background: var(--panel-background-solid);
+    border: 2rpx solid var(--panel-border);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 6rpx 20rpx rgba(15, 23, 42, 0.08);
+    margin-right: 22rpx;
+}
+
+.avatar-img {
+    width: 86rpx;
+    height: 86rpx;
+    border-radius: 50%;
+}
+
+.vip-crown {
+    position: absolute;
+    bottom: -4rpx;
+    right: -4rpx;
+    background: #ffffff;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.12);
+}
+
+.greeting-info {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.greeting-name {
+    font-size: 34rpx;
+    line-height: 1.25;
+    font-weight: 800;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.greeting-sub {
+    font-size: 24rpx;
+    line-height: 1.4;
+    color: var(--text-tertiary);
+    margin-top: 6rpx;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.notify-wrap {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    position: relative;
+    flex-shrink: 0;
+}
+
+.dynamic-drawer {
+    height: 78rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding: 0 22rpx;
+    border-radius: 999rpx;
+    white-space: nowrap;
+    box-sizing: border-box;
+    background: var(--panel-background-solid);
+    border: 1rpx solid var(--panel-border);
+    box-shadow: 0 4rpx 16rpx rgba(15, 23, 42, 0.06);
+    margin-right: 14rpx;
+}
+
+.drawer-spark {
+    font-size: 24rpx;
+    line-height: 1;
+    margin-right: 8rpx;
+}
+
+.drawer-text {
+    font-size: 24rpx;
+    font-weight: 650;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--text-primary);
+}
+
+.drawer-arrow {
+    font-size: 24rpx;
+    opacity: 0.5;
+    line-height: 1;
+    margin-left: 2rpx;
+    color: var(--text-primary);
+}
+
+.bell-btn {
+    width: 78rpx;
+    height: 78rpx;
+    border-radius: 50%;
+    background: var(--panel-background-solid);
+    border: 1rpx solid var(--panel-border);
+    box-shadow: 0 4rpx 16rpx rgba(15, 23, 42, 0.06);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    flex-shrink: 0;
+    box-sizing: border-box;
+}
+
+.bell-badge {
+    position: absolute;
+    top: -6rpx;
+    right: -6rpx;
+    background: #ef4444;
+    color: #ffffff;
+    height: 34rpx;
+    min-width: 34rpx;
+    padding: 0 8rpx;
+    border-radius: 999rpx;
+    border: 3rpx solid #ffffff;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    z-index: 10;
+    box-shadow: 0 2rpx 8rpx rgba(239, 68, 68, 0.35);
+}
+
+.bell-badge.is-single {
+    width: 34rpx;
+    min-width: 34rpx;
+    height: 34rpx;
+    padding: 0;
+    border-radius: 50%;
+}
+
+.badge-num {
+    font-size: 18rpx;
+    font-weight: 700;
+    line-height: 1;
+    text-align: center;
+}
+
+.hero-header__search-row {
+    margin-top: 24rpx;
+}
+
+.search-bar {
+    height: 94rpx;
+    background: var(--panel-background-solid);
+    border-radius: 30rpx;
+    border: 1rpx solid var(--panel-border);
+    box-shadow: 0 6rpx 24rpx rgba(15, 23, 42, 0.04);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24rpx 0 30rpx;
+}
+
+.search-bar__left {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex: 1;
+    overflow: hidden;
+}
+
+.search-bar__placeholder {
+    font-size: 26rpx;
+    color: var(--text-tertiary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-left: 18rpx;
+}
+
+.search-bar__action {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    width: 54rpx;
+    height: 54rpx;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.04);
+    flex-shrink: 0;
+}
+
+.search-bar__action.is-dark {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.mp-capsule-bar {
+    position: fixed;
+    z-index: 995;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+</style>

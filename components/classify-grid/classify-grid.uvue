@@ -1,0 +1,327 @@
+<template>
+    <view class="classify-grid-wrapper">
+        <view class="classify-grid">
+            <view v-for="(item, index) in items" :key="item.id" class="classify-item">
+                <view class="classify-item__box" @click="handleClick(item)" @longpress="handleLongPress(item)">
+                    <image
+                        class="classify-item__pic"
+                        :class="{ 'classify-item__pic--loaded': loadedMap[item.id] }"
+                        :src="item.mediumPicurl"
+                        mode="aspectFill"
+                        lazy-load
+                        @load="onImageLoad(item.id)"
+                    ></image>
+                    <view class="classify-item__mask">
+                        <view class="classify-item__mask-info">
+                            <text class="classify-item__name">{{ isEn ? (item.name_en || item.name) : item.name }}</text>
+                            <text class="classify-item__count" v-if="item.wallpapers_count">{{ item.wallpapers_count }}{{ t('common.items') }}</text>
+                        </view>
+                    </view>
+                    <view class="classify-item__tab" v-if="compareTimestamp(item.updateTime)">
+                        <text class="classify-item__tab-text">{{ compareTimestamp(item.updateTime) }}{{ t('common.ago') }}更新</text>
+                    </view>
+                    <view class="classify-item__vip" v-if="item.is_locked">
+                        <mdi-icon path="/static/icons/crown-circle.svg" size="18px" color="#F9E9B5"></mdi-icon>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <!-- Quick Look 悬浮放大预览 -->
+        <view v-if="activeQuickLookItem" class="quick-look-mask" @click="closeQuickLook">
+            <view class="quick-look-card" @click.stop>
+                <image class="quick-look-pic" :src="activeQuickLookItem.mediumPicurl" mode="aspectFill"></image>
+                <view class="quick-look-overlay">
+                    <view class="quick-look-header">
+                        <view class="quick-look-badge" v-if="activeQuickLookItem.is_locked">
+                            <mdi-icon path="/static/icons/crown-circle.svg" size="14px" color="#F9E9B5"></mdi-icon>
+                            <text class="quick-look-badge__text">VIP ONLY</text>
+                        </view>
+                        <view class="quick-look-badge" v-else-if="compareTimestamp(activeQuickLookItem.updateTime)">
+                            <text class="quick-look-badge__text">{{ compareTimestamp(activeQuickLookItem.updateTime) }}前更新</text>
+                        </view>
+                    </view>
+
+                    <view class="quick-look-info">
+                        <text class="quick-look-title">{{ isEn ? (activeQuickLookItem.name_en || activeQuickLookItem.name) : activeQuickLookItem.name }}</text>
+                        <text class="quick-look-count" v-if="activeQuickLookItem.wallpapers_count">{{ activeQuickLookItem.wallpapers_count }}{{ t('common.items') }}壁纸</text>
+                    </view>
+
+                    <view class="quick-look-actions">
+                        <view class="quick-look-btn quick-look-btn--primary" @click="goClasslistFromQuickLook(activeQuickLookItem)">
+                            <text class="quick-look-btn__text is-primary">{{ t('common.seeAll') }}</text>
+                        </view>
+                        <view class="quick-look-btn quick-look-btn--secondary" @click="closeQuickLook">
+                            <text class="quick-look-btn__text is-secondary">{{ t('common.cancel') }}</text>
+                        </view>
+                    </view>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { compareTimestamp } from '@/utils/common';
+
+const { t, locale } = useI18n();
+const isEn = computed(() => locale.value === 'en');
+
+const props = defineProps({
+    items: {
+        type: Array,
+        default: () => [],
+    },
+});
+
+const loadedMap = reactive<Record<string, boolean>>({});
+const activeQuickLookItem = ref<any>(null);
+const isLongPressing = ref(false);
+
+const onImageLoad = (id: string | number) => {
+    loadedMap[id] = true;
+};
+
+const handleLongPress = (item: any) => {
+    isLongPressing.value = true;
+    activeQuickLookItem.value = item;
+};
+
+const handleClick = (item: any) => {
+    if (isLongPressing.value) {
+        isLongPressing.value = false;
+        return;
+    }
+    uni.navigateTo({
+        url: `/pages/wallpaper/classlist?id=${item.id}&name=${item.name}`,
+    });
+};
+
+const closeQuickLook = () => {
+    activeQuickLookItem.value = null;
+    setTimeout(() => {
+        isLongPressing.value = false;
+    }, 150);
+};
+
+const goClasslistFromQuickLook = (item: any) => {
+    const targetItem = item || activeQuickLookItem.value;
+    closeQuickLook();
+    if (targetItem) {
+        uni.navigateTo({
+            url: `/pages/wallpaper/classlist?id=${targetItem.id}&name=${targetItem.name}`,
+        });
+    }
+};
+</script>
+
+<style lang="scss">
+.classify-grid {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+.classify-item {
+    width: 345rpx;
+    height: 345rpx;
+    position: relative;
+    border-radius: 24rpx;
+    overflow: hidden;
+    margin-bottom: 20rpx;
+}
+
+.classify-item__box {
+    width: 100%;
+    height: 100%;
+    border-radius: 24rpx;
+    overflow: hidden;
+    position: relative;
+    background: linear-gradient(to right, rgba(200, 200, 200, 0.08) 25%, rgba(200, 200, 200, 0.18) 50%, rgba(200, 200, 200, 0.08) 75%);
+}
+
+.classify-item__pic {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+}
+
+.classify-item__pic--loaded {
+    opacity: 1;
+}
+
+.classify-item__mask {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    min-height: 80rpx;
+    padding: 24rpx 18rpx 16rpx;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.18) 55%, rgba(0, 0, 0, 0) 100%);
+    display: flex;
+    align-items: flex-end;
+    z-index: 2;
+}
+
+.classify-item__mask-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.classify-item__name {
+    color: rgba(248, 250, 252, 0.94);
+    font-size: 24rpx;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.classify-item__count {
+    font-size: 19rpx;
+    color: rgba(255, 255, 255, 0.65);
+    margin-top: 2rpx;
+}
+
+.classify-item__tab {
+    position: absolute;
+    top: 0;
+    left: 0;
+    background: rgba(40, 179, 137, 0.85);
+    padding: 4rpx 12rpx;
+    border-radius: 0 0 16rpx 0;
+    z-index: 2;
+}
+
+.classify-item__tab-text {
+    color: #ffffff;
+    font-size: 19rpx;
+}
+
+.classify-item__vip {
+    position: absolute;
+    top: 10rpx;
+    right: 10rpx;
+    z-index: 2;
+}
+
+.quick-look-mask {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 99999;
+    background: rgba(0, 0, 0, 0.75);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40rpx;
+}
+
+.quick-look-card {
+    width: 620rpx;
+    height: 840rpx;
+    border-radius: 40rpx;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 30rpx 80rpx rgba(0, 0, 0, 0.45);
+}
+
+.quick-look-pic {
+    width: 100%;
+    height: 100%;
+}
+
+.quick-look-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.1) 40%, rgba(0, 0, 0, 0.9) 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 36rpx 32rpx;
+    box-sizing: border-box;
+}
+
+.quick-look-header {
+    display: flex;
+    justify-content: flex-start;
+}
+
+.quick-look-badge {
+    display: flex;
+    align-items: center;
+    padding: 8rpx 20rpx;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1rpx solid rgba(255, 255, 255, 0.18);
+    border-radius: 100rpx;
+    color: #ffffff;
+    font-size: 22rpx;
+    font-weight: 700;
+}
+
+.quick-look-badge__text {
+    margin-left: 6rpx;
+}
+
+.quick-look-info {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 24rpx;
+}
+
+.quick-look-title {
+    font-size: 46rpx;
+    font-weight: 900;
+    color: #ffffff;
+}
+
+.quick-look-count {
+    font-size: 26rpx;
+    color: rgba(255, 255, 255, 0.82);
+    margin-top: 8rpx;
+}
+
+.quick-look-actions {
+    display: flex;
+}
+
+.quick-look-btn {
+    flex: 1;
+    height: 88rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 100rpx;
+    margin-right: 20rpx;
+}
+
+.quick-look-btn--primary {
+    background: #ffffff;
+}
+
+.quick-look-btn--secondary {
+    background: rgba(255, 255, 255, 0.2);
+    margin-right: 0;
+}
+
+.quick-look-btn__text.is-primary {
+    color: #111111;
+    font-size: 28rpx;
+    font-weight: 700;
+}
+
+.quick-look-btn__text.is-secondary {
+    color: #ffffff;
+    font-size: 28rpx;
+    font-weight: 700;
+}
+</style>

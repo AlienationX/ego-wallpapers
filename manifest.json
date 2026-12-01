@@ -1,0 +1,134 @@
+{
+	"name": "本我壁纸",
+	"appid": "__UNI__098B24F",
+	"description": "探索壁纸，亦探索自我。",
+	"versionName": "1.5.6",
+	"versionCode": 156,
+	"locale": "auto",
+	"fallbackLocale": "en",
+	"uni-app-x": {
+		"vapor": true,
+		"styleIsolationVersion": "2",
+		"vapor-render-target": "bytecode",
+		"vapor-default-script-lang": "ts"
+	},
+	"app": {
+		"defaultAppTheme": "auto",
+		"distribute": {
+			"icons": {}
+		}
+	},
+	"quickapp": {},
+	"mp-weixin": {
+		"appid": "wx74c392f8525b9268",
+		"darkmode": true,
+		"themeLocation": "theme.json",
+		"setting": {
+			"urlCheck": false,
+			"es6": true,
+			"minified": true
+		},
+		"optimization": {
+			"subPackages": true
+		},
+		"usingComponents": true
+	},
+	"mp-alipay": {
+		"usingComponents": true
+	},
+	"mp-baidu": {
+		"usingComponents": true
+	},
+	"mp-toutiao": {
+		"usingComponents": true,
+		"setting": {
+			"minified": true
+		}
+	},
+	"vueVersion": "3",
+	"app-android": {
+		"distribute": {
+			"modules": {},
+			"minSdkVersion": 24,
+			"targetSdkVersion": 36,
+			"abiFilters": [
+				"arm64-v8a"
+			],
+			"icons": {
+				"hdpi": "",
+				"xhdpi": "",
+				"xxhdpi": "",
+				"xxxhdpi": ""
+			},
+			"splashScreens": {
+				"default": {}
+			}
+		}
+	},
+	"app-ios": {
+		"distribute": {
+			"modules": {},
+			"icons": {},
+			"splashScreens": {}
+		}
+	},
+	"app-harmony": {
+		"distribute": {
+			"bundleName": "com.ego.app.hmos.wallpaper",
+			"deviceTypes": [
+				"phone",
+				"tablet"
+			],
+			"splashScreens": {
+				"startWindowIcon": "/Users/tangzy/Documents/apps/wallpapers/harmonyOS/launch.png"
+			},
+			"icons": {
+				"foreground": "/Users/tangzy/Documents/apps/wallpapers/harmonyOS/logo-foreground.png",
+				"background": "/Users/tangzy/Documents/apps/wallpapers/harmonyOS/logo-background.png"
+			},
+			"signingConfigs": {
+				"default": {
+					"certpath": "/Users/tangzy/Library/Application Support/HBuilder X/extensions/launcher/agc-certs/1790156644377.cer",
+					"keyAlias": "debugKey",
+					"keyPassword": "0000001BEFE152AC61DFB5EF8DF7DD5B73F7A4AE65C93D3985ADD5341DF5990890F98BD15885948FA2B5FB",
+					"profile": "/Users/tangzy/Library/Application Support/HBuilder X/extensions/launcher/agc-certs/1793083167305.p7b",
+					"signAlg": "SHA256withECDSA",
+					"storeFile": "/Users/tangzy/Library/Application Support/HBuilder X/extensions/launcher/agc-certs/1790156644377.p12",
+					"storePassword": "0000001BEFE152AC61DFB5EF8DF7DD5B73F7A4AE65C93D3985ADD5341DF5990890F98BD15885948FA2B5FB"
+				},
+				"release": {
+					"certpath": "/Users/tangzy/Documents/apps/wallpapers/harmonyOS/wallpaper.cer",
+					"keyAlias": "wp",
+					"keyPassword": "00000023DC327F2B24C5A6B5AD0A78C80FCC7E701D3713362E25140F7AF0159D1E80808CC677EBEEE26720FBA81A9D3B7B4234",
+					"profile": "/Users/tangzy/Documents/apps/wallpapers/harmonyOS/wallpaper-profileRelease.p7b",
+					"signAlg": "SHA256withECDSA",
+					"storeFile": "/Users/tangzy/Documents/apps/wallpapers/harmonyOS/wallpaper.p12",
+					"storePassword": "00000023E5A2CA26358069CADF876CDC9A0A4D2C36C79ABCBF370DDB5A5943C17A1C95190C7BFF3E9B5DA5335FB82B3DD382B9"
+				}
+			},
+			"modules": {
+				"uni-share": {
+					"weixin": {
+						"appid": "wx74c392f8525b9268"
+					}
+				},
+				"uni-oauth": {
+					"weixin": {
+						"appid": "wx74c392f8525b9268"
+					},
+					"huawei": {
+						"client_id": "6917608410154588197"
+					}
+				}
+			}
+		}
+	},
+	"web": {
+		"title": "benwo",
+		"darkmode": true,
+		"themeLocation": "theme.json",
+		"router": {
+			"mode": ""
+		}
+	}
+}

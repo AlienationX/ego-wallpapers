@@ -1,0 +1,46 @@
+/* Unified Light and Dark Theme Variable Definitions
+ * 色值与 theme.json 保持一致（theme.json 供原生 tabBar/导航栏）*/
+
+.theme-light {
+    --page-background: #eef1f4;
+    --tabbar-background: #f8fafc;
+    --chrome-background: #f8fafc;
+    --page-background-secondary: #ffffff;
+    --panel-background: rgba(255, 255, 255, 0.94);
+    --panel-background-strong: #ffffff;
+    --panel-background-solid: #ffffff;
+    --panel-border: rgba(30, 41, 59, 0.06);
+    --text-primary: #15171c;
+    --text-secondary: rgba(21, 23, 28, 0.72);
+    --text-tertiary: rgba(21, 23, 28, 0.52);
+    --accent-primary: #ff8db3;
+    --accent-secondary: #ffd38f;
+    --accent-highlight: #7df7c4;
+    --shadow-color: rgba(19, 25, 39, 0.06);
+
+    --popup-background: #ffffff;
+    --popup-border: rgba(17, 17, 17, 0.08);
+    --popup-shadow: rgba(0, 0, 0, 0.12);
+}
+
+.theme-dark {
+    --page-background: #181818;
+    --tabbar-background: #222226;
+    --chrome-background: #222226;
+    --page-background-secondary: #16161a;
+    --panel-background: rgba(255, 255, 255, 0.06);
+    --panel-background-strong: rgba(255, 255, 255, 0.1);
+    --panel-background-solid: #222228;
+    --panel-border: rgba(255, 255, 255, 0.1);
+    --text-primary: #f7f7fb;
+    --text-secondary: rgba(247, 247, 251, 0.72);
+    --text-tertiary: rgba(247, 247, 251, 0.52);
+    --accent-primary: #ffd7e6;
+    --accent-secondary: #ffd38f;
+    --accent-highlight: #7df7c4;
+    --shadow-color: rgba(0, 0, 0, 0.28);
+
+    --popup-background: #24252c;
+    --popup-border: rgba(255, 255, 255, 0.15);
+    --popup-shadow: rgba(0, 0, 0, 0.6);
+}

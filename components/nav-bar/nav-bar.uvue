@@ -1,0 +1,97 @@
+<template>
+    <view class="navbar-layout">
+        <view class="navbar">
+            <view class="navbar-status" :style="{ height: getStatusBarHeight() + 'px' }"></view>
+            <view
+                class="navbar-titlebar"
+                :style="{
+                    height: getTitleBarHeight() + 'px',
+                    marginLeft: getLeftIconWidth() + 'px',
+                    marginRight: getRightIconWidth() + 'px',
+                }"
+            >
+                <text class="navbar-title">{{ title }}</text>
+                <navigator url="/pages/wallpaper/search" class="navbar-search" v-if="showSearch">
+                    <mdi-icon class="navbar-search-icon" path="/static/icons/magnify.svg" color="#888888" size="18px"></mdi-icon>
+                    <text class="navbar-search-text">{{ $t('common.search') }}</text>
+                </navigator>
+            </view>
+        </view>
+
+        <!-- 该区域是为了把内容顶到 navbar 下面，因为 navbar 是绝对定位 -->
+        <view class="navbar-fill" :style="{ height: getNavBarHeight() + 'px' }"></view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { getStatusBarHeight, getTitleBarHeight, getNavBarHeight, getLeftIconWidth, getRightIconWidth } from '@/utils/layout';
+
+defineProps({
+    title: {
+        type: String,
+        default: '壁纸',
+    },
+    showSearch: {
+        type: Boolean,
+        default: true,
+    },
+});
+</script>
+
+<style lang="scss">
+.navbar-layout {
+    /* 占位容器 */
+}
+
+.navbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 10;
+    background: linear-gradient(to bottom, transparent, #ffffff 400rpx), linear-gradient(to right, #beecd8 20%, #f4e2d8);
+}
+
+.navbar-status {
+    /* 占位：状态栏高度 */
+}
+
+.navbar-titlebar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 30rpx;
+}
+
+.navbar-title {
+    font-size: 40rpx;
+    font-weight: 700;
+    color: #333333;
+}
+
+.navbar-search {
+    width: 220rpx;
+    height: 58rpx;
+    background: rgba(255, 255, 255, 0.4);
+    border-radius: 60rpx;
+    margin-left: 30rpx;
+    color: #999999;
+    font-size: 28rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.navbar-search-icon {
+    margin-left: 5rpx;
+}
+
+.navbar-search-text {
+    padding-left: 10rpx;
+}
+
+.navbar-fill {
+    /* 占位：导航栏总高度 */
+}
+</style>

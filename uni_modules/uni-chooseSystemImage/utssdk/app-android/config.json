@@ -1,0 +1,10 @@
+{
+	"dependencies": [
+		"androidx.appcompat:appcompat:1.6.1",
+		"androidx.activity:activity:1.8.2",
+		"androidx.activity:activity-ktx:1.8.2",
+		"androidx.fragment:fragment:1.6.2",
+		"androidx.fragment:fragment-ktx:1.6.2"
+	],
+	"minSdkVersion": "21"
+}

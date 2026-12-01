@@ -1,0 +1,353 @@
+<template>
+    <view v-if="visible" class="redeem-root">
+        <view class="redeem-mask" @click="close"></view>
+        <view class="redeem-sheet">
+            <view class="sheet-drag-handle"></view>
+            <view class="sheet-header">
+                <view class="sheet-title-group">
+                    <text class="sheet-title">{{ t('redeem.title') }}</text>
+                    <text class="sheet-subtitle">{{ t('redeem.subtitle') }}</text>
+                </view>
+                <view class="close-btn" @click="close">
+                    <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-secondary)"></mdi-icon>
+                </view>
+            </view>
+
+            <view class="input-card">
+                <view class="input-icon">
+                    <mdi-icon path="/static/icons/credit-card-chip.svg" size="20px" color="#d9487d"></mdi-icon>
+                </view>
+                <input
+                    class="code-input"
+                    v-model="code"
+                    type="text"
+                    :placeholder="t('redeem.inputPlaceholder')"
+                    :placeholder-style="placeholderStyle"
+                    :maxlength="32"
+                    confirm-type="done"
+                    @confirm="handleRedeem"
+                    @input="onInput"
+                />
+                <view v-if="code" class="clear-btn" @click="clearCode">
+                    <mdi-icon path="/static/icons/close-circle.svg" size="16px" color="var(--text-tertiary)"></mdi-icon>
+                </view>
+                <view class="paste-btn" @click="pasteFromClipboard">
+                    <text class="paste-btn__text">{{ t('redeem.paste') }}</text>
+                </view>
+            </view>
+
+            <view class="redeem-btn" :class="{ 'is-disabled': !canSubmit || loading }" @click="handleRedeem">
+                <rotate-loading v-if="loading" :size="28" color="#ffffff"></rotate-loading>
+                <text class="redeem-btn__text">{{ loading ? t('redeem.submitting') : t('redeem.submit') }}</text>
+            </view>
+
+            <view class="tips-box">
+                <view class="tips-title-row">
+                    <mdi-icon path="/static/icons/information-outline.svg" size="14px" color="var(--text-tertiary)"></mdi-icon>
+                    <text class="tips-title">{{ t('redeem.tipTitle') }}</text>
+                </view>
+                <view class="tips-list">
+                    <text class="tip-item">1. {{ t('redeem.tip1') }}</text>
+                    <text class="tip-item">2. {{ t('redeem.tip2') }}</text>
+                    <text class="tip-item">3. {{ t('redeem.tip3') }}</text>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue';
+import { useTranslateParams } from '@/utils/i18n';
+import { useSettingsStore } from '@/stores/settings';
+import { useUserStore } from '@/stores/user';
+import { apiPostRedeemCode } from '@/api/payment';
+
+const { t, tp } = useTranslateParams();
+const settingsStore = useSettingsStore();
+const userStore = useUserStore();
+
+const emit = defineEmits(['success', 'change']);
+
+const visible = ref(false);
+const code = ref('');
+const loading = ref(false);
+
+const canSubmit = computed(() => !!code.value.trim());
+
+const placeholderStyle = computed(() => {
+    return settingsStore.isDark ? 'color: #64748b; font-size: 26rpx;' : 'color: #94a3b8; font-size: 26rpx;';
+});
+
+const onInput = (e: any) => {
+    const val = e.detail?.value || '';
+    code.value = val.trim().toUpperCase();
+};
+
+const clearCode = () => {
+    code.value = '';
+};
+
+const pasteFromClipboard = () => {
+    uni.getClipboardData({
+        success: (res: any) => {
+            if (res.data) {
+                code.value = String(res.data).trim().toUpperCase();
+                uni.showToast({ title: '已粘贴', icon: 'none', duration: 1000 });
+            }
+        },
+    });
+};
+
+const open = () => {
+    const pendingCode = uni.getStorageSync('pending_redeem_code');
+    if (pendingCode) {
+        code.value = pendingCode;
+        uni.removeStorageSync('pending_redeem_code');
+    } else {
+        code.value = '';
+    }
+    visible.value = true;
+    emit('change', true);
+};
+
+const close = () => {
+    if (!visible.value) return;
+    visible.value = false;
+    emit('change', false);
+};
+
+const handleRedeem = async () => {
+    if (!userStore.isLoggedIn) {
+        const currentCode = code.value.trim().toUpperCase();
+        if (currentCode) {
+            uni.setStorageSync('pending_redeem_code', currentCode);
+        }
+        uni.showToast({ title: t('user.profile.loginRequired') || '请先登录', icon: 'none' });
+        setTimeout(() => {
+            close();
+            uni.navigateTo({ url: '/pages/auth/signin' });
+        }, 500);
+        return;
+    }
+
+    const codeVal = code.value.trim().toUpperCase();
+    if (!codeVal) {
+        uni.showToast({ title: t('redeem.emptyCode'), icon: 'none' });
+        return;
+    }
+
+    loading.value = true;
+    try {
+        const res = await apiPostRedeemCode({ code: codeVal });
+        if (res.code === 200 || res.code === 0) {
+            const rewardDays = res.data?.reward_days || 3;
+            uni.showToast({
+                title: tp('redeem.successTip', { days: rewardDays }),
+                icon: 'none',
+                duration: 3000,
+            });
+            if (userStore.userinfo && userStore.userinfo.profile) {
+                (userStore.userinfo.profile as any).is_vip = true;
+                if (res.data?.vip_expire_time) {
+                    (userStore.userinfo.profile as any).vip_expire_time = res.data.vip_expire_time;
+                }
+            }
+            emit('success', res.data);
+            setTimeout(() => {
+                close();
+            }, 1200);
+        } else {
+            uni.showToast({ title: res.message || '兑换失败', icon: 'none' });
+        }
+    } catch (err: any) {
+        const errMsg = err?.data?.message || err?.message || '兑换失败，请检查体验码是否正确';
+        uni.showToast({ title: errMsg, icon: 'none' });
+    } finally {
+        loading.value = false;
+    }
+};
+
+defineExpose({ open, close });
+</script>
+
+<style lang="scss">
+.redeem-root {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1000;
+}
+
+.redeem-mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.redeem-sheet {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    border-top-left-radius: 40rpx;
+    border-top-right-radius: 40rpx;
+    padding: 20rpx 36rpx 56rpx;
+    box-sizing: border-box;
+    background: var(--popup-background);
+    box-shadow: 0 -16rpx 48rpx rgba(0, 0, 0, 0.18);
+}
+
+.sheet-drag-handle {
+    width: 64rpx;
+    height: 8rpx;
+    border-radius: 100rpx;
+    background: rgba(120, 120, 128, 0.3);
+    margin: 8rpx auto 24rpx;
+}
+
+.sheet-header {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 36rpx;
+}
+
+.sheet-title-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.sheet-title {
+    font-size: 38rpx;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -0.5rpx;
+}
+
+.sheet-subtitle {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+    margin-top: 8rpx;
+}
+
+.close-btn {
+    width: 60rpx;
+    height: 60rpx;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--panel-background-strong);
+}
+
+.input-card {
+    height: 104rpx;
+    box-sizing: border-box;
+    border-radius: 24rpx;
+    padding: 0 20rpx 0 24rpx;
+    background: var(--panel-background);
+    border: 2rpx solid var(--panel-border);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 32rpx;
+}
+
+.input-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.code-input {
+    flex: 1;
+    height: 100%;
+    font-size: 30rpx;
+    font-weight: 700;
+    letter-spacing: 1rpx;
+    color: var(--text-primary);
+    margin-left: 16rpx;
+}
+
+.clear-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8rpx;
+}
+
+.paste-btn {
+    padding: 10rpx 20rpx;
+    border-radius: 100rpx;
+    background: rgba(217, 72, 125, 0.1);
+}
+
+.paste-btn__text {
+    color: #d9487d;
+    font-size: 22rpx;
+    font-weight: 700;
+}
+
+.redeem-btn {
+    width: 100%;
+    height: 92rpx;
+    border-radius: 100rpx;
+    background: linear-gradient(to right, #d9487d 0%, #b83265 100%);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 10rpx 24rpx rgba(217, 72, 125, 0.35);
+    margin-bottom: 36rpx;
+}
+
+.redeem-btn.is-disabled {
+    opacity: 0.45;
+    box-shadow: none;
+}
+
+.redeem-btn__text {
+    color: #ffffff;
+    font-size: 30rpx;
+    font-weight: 800;
+}
+
+.tips-box {
+    padding: 24rpx;
+    border-radius: 20rpx;
+    background: var(--page-background-secondary);
+}
+
+.tips-title-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 12rpx;
+}
+
+.tips-title {
+    font-size: 22rpx;
+    font-weight: 700;
+    color: var(--text-tertiary);
+    margin-left: 8rpx;
+}
+
+.tips-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.tip-item {
+    font-size: 20rpx;
+    color: var(--text-tertiary);
+    line-height: 1.5;
+    margin-bottom: 8rpx;
+}
+</style>

@@ -1,0 +1,902 @@
+<template>
+    <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="layoutStyle">
+        <glass-status-bar
+            :is-scrolled="isScrolled"
+            :theme="settingsStore.isDark ? 'dark' : 'light'"
+        ></glass-status-bar>
+
+        <view class="page-content" :style="{ paddingBottom: userPaddingBottom }">
+            <view class="userInfo" :style="{ paddingTop: `${userHeaderPaddingTop}px` }">
+                <template v-if="userStore.userinfo.id">
+                    <view class="user-content">
+                        <view class="avatar">
+                            <image class="avatar__img" :src="userStore.userinfo.profile.avatar" mode="aspectFill"></image>
+                        </view>
+
+                        <view class="user-details">
+                            <view class="details-top">
+                                <view class="name-row">
+                                    <text class="name">{{ userStore.userinfo.profile.nickname }}</text>
+                                    <view v-if="userStore.isVip" class="vip-badge">
+                                        <text class="vip-text">VIP</text>
+                                    </view>
+                                </view>
+                            </view>
+
+                            <view class="user-description">
+                                {{ userStore.userinfo.profile.description || t('user.profile.noDescription') }}
+                            </view>
+
+                            <view class="user-info-row">
+                                <view v-if="userStore.userinfo.email" class="info-item">
+                                    <mdi-icon path="/static/icons/email.svg" size="16px" color="var(--text-tertiary)"></mdi-icon>
+                                    <text class="info-item__text">{{ userStore.userinfo.email }}</text>
+                                </view>
+                            </view>
+                        </view>
+                    </view>
+
+                    <view class="checkin-section">
+                        <view class="energy-info" @click="showEnergyHint">
+                            <view class="energy-hint">
+                                <mdi-icon path="/static/icons/help-circle.svg" size="20px" color="var(--text-tertiary)"></mdi-icon>
+                            </view>
+                            <text class="energy-text">
+                                {{ t('user.profile.currentEnergy') }}: {{ userStore.userinfo.profile.energy || 0 }}
+                            </text>
+                        </view>
+                        <view class="checkin-btn" :class="{ 'checked-in': hasCheckedInToday }" @click="checkin">
+                            <mdi-icon path="/static/icons/refresh.svg" size="18px" color="#28B389"></mdi-icon>
+                            <text class="checkin-btn__text" :class="{ 'is-checked': hasCheckedInToday }">{{ hasCheckedInToday ? t('user.profile.checkedIn') : t('user.profile.checkin') }}</text>
+                        </view>
+                    </view>
+                </template>
+
+                <view v-else class="user-content user-content--guest" @click="toLogin">
+                    <view class="avatar avatar--guest">
+                        <image class="avatar__img avatar__img--guest" src="/static/logo.svg" mode="aspectFill"></image>
+                        <view class="avatar-ring"></view>
+                    </view>
+
+                    <view class="user-details">
+                        <view class="details-top">
+                            <view class="name-row">
+                                <text class="name guest-name">{{ t('user.profile.clickToLogin') }}</text>
+                            </view>
+                        </view>
+
+                        <view class="user-description guest-desc">
+                            {{ t('user.profile.loginBenefits') }}
+                        </view>
+                    </view>
+
+                    <view class="guest-arrow">
+                        <mdi-icon path="/static/icons/chevron-right.svg" size="18px" color="var(--text-tertiary)"></mdi-icon>
+                    </view>
+                </view>
+
+                <view v-if="appStore.versionConfig?.pay_enabled" class="vip-banner-card"
+                    :class="{ 'is-active-vip': vipInfo.isVip, 'is-near-expiry': vipInfo.isNearExpiry }"
+                    @click="toMembership">
+                    <view class="vip-banner-content">
+                        <view class="vip-banner-title-row">
+                            <mdi-icon path="/static/icons/crown-circle.svg" size="22px" color="#FBBF24"></mdi-icon>
+                            <text class="vip-banner-title">
+                                {{ locale === 'en' ? 'Ego VIP Membership' : '尊享 VIP 会员' }}
+                            </text>
+                        </view>
+                        <text class="vip-banner-desc">{{ vipInfo.desc }}</text>
+                    </view>
+                    <view class="vip-action-pill">
+                        <text class="action-text">{{ vipInfo.actionText }}</text>
+                        <mdi-icon path="/static/icons/chevron-right.svg" size="14px" color="#FBBF24"></mdi-icon>
+                    </view>
+                </view>
+            </view>
+
+            <view class="stats-section">
+                <view class="stats-card heart-card" @click="toMyFavorite">
+                    <view class="stats-row">
+                        <view class="stats-icon heart">
+                            <mdi-icon path="/static/icons/heart.svg" size="32px" color="#ff6b9d"></mdi-icon>
+                        </view>
+                        <view class="stats-number">{{ userStore.userinfo.count ? userStore.userinfo.count.favorite_count : 0 }}</view>
+                    </view>
+                    <text class="stats-label">{{ t('user.profile.myFavorite') }}</text>
+                </view>
+                <view class="stats-card download-card" @click="toMyDownload">
+                    <view class="stats-row">
+                        <view class="stats-icon download">
+                            <mdi-icon path="/static/icons/download.svg" size="32px" color="#28B389"></mdi-icon>
+                        </view>
+                        <view class="stats-number">{{ userStore.userinfo.count ? userStore.userinfo.count.download_count : 0 }}</view>
+                    </view>
+                    <text class="stats-label">{{ t('user.profile.myDownload') }}</text>
+                </view>
+                <view class="stats-card star-card" @click="toMyScore">
+                    <view class="stats-row">
+                        <view class="stats-icon star">
+                            <mdi-icon path="/static/icons/star.svg" size="32px" color="#ffc107"></mdi-icon>
+                        </view>
+                        <view class="stats-number">{{ userStore.userinfo.count ? userStore.userinfo.count.rate_count : 0 }}</view>
+                    </view>
+                    <text class="stats-label">{{ t('user.profile.myScore') }}</text>
+                </view>
+            </view>
+
+            <!-- TODO(S6): 我的页横版原生广告卡片（custom-ad 组件待迁移，暂不渲染） -->
+
+            <view class="menu-section">
+                <view v-for="group in menuGroups" :key="group.key" class="menu-card">
+                    <view
+                        v-for="(item, idx) in group.items"
+                        :key="item.left_text"
+                        class="menu-row"
+                        :class="{ 'is-last': idx === group.items.length - 1 }"
+                        @click="item.click"
+                    >
+                        <view class="menu-row__left">
+                            <view class="menu-icon-wrap">
+                                <mdi-icon :path="item.left_icon" size="22px" color="var(--text-secondary)"></mdi-icon>
+                            </view>
+                            <text class="menu-title">{{ item.left_text }}</text>
+                        </view>
+
+                        <view class="menu-row__right">
+                            <view v-if="item.badge === 'vip'" class="vip-badge-pill">
+                                <text class="badge-text">VIP</text>
+                            </view>
+                            <text v-else-if="item.right_text" class="menu-extra">{{ item.right_text }}</text>
+                            <mdi-icon path="/static/icons/chevron-right.svg" size="18px" color="var(--text-tertiary)"></mdi-icon>
+                        </view>
+                    </view>
+                </view>
+
+                <view class="menu-card">
+                    <view v-for="(item, idx) in exitMenus" :key="item.left_text" class="menu-row" :class="{ 'is-last': idx === exitMenus.length - 1 }" @click="item.click">
+                        <view class="menu-row__left">
+                            <view class="menu-icon-wrap">
+                                <mdi-icon :path="item.left_icon" size="22px" color="#ff6b6b"></mdi-icon>
+                            </view>
+                            <text class="menu-title">{{ item.left_text }}</text>
+                        </view>
+                        <view class="menu-row__right">
+                            <text class="menu-extra">{{ item.right_text }}</text>
+                        </view>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <popup-redeem-code ref="redeemPopup" @change="onRedeemChange" @success="onRedeemSuccess"></popup-redeem-code>
+
+        <glass-tab-bar
+            current-path="/pages/user/index"
+            :theme="settingsStore.isDark ? 'dark' : 'light'"
+            :visible="isTabBarVisible"
+        ></glass-tab-bar>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { apiPostEarnEnergy } from '@/api/wallpaper';
+import { getStatusBarHeight, getTabBarHeight } from '@/utils/layout';
+import { useUserStore } from '@/stores/user';
+import { useLibraryStore } from '@/stores/library';
+import { useSettingsStore } from '@/stores/settings';
+import { useStatusStore } from '@/stores/status';
+import { useAppStore } from '@/stores/app';
+
+const { t, locale } = useI18n();
+
+const isScrolled = ref(false);
+onPageScroll((e: any) => {
+    isScrolled.value = Number(e?.scrollTop || 0) > 8;
+});
+
+const userStore = useUserStore();
+const libraryStore = useLibraryStore();
+const settingsStore = useSettingsStore();
+const statusStore = useStatusStore();
+const appStore = useAppStore();
+
+const userPaddingBottom = computed(() => `${getTabBarHeight() + 20}px`);
+const hasCheckedInToday = ref(false);
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const tabBarHeight = ref(getTabBarHeight() || 0);
+
+const userHeaderPaddingTop = computed(() => {
+    // #ifdef MP-WEIXIN
+    try {
+        if (uni.getMenuButtonBoundingClientRect) {
+            const menuBtn = uni.getMenuButtonBoundingClientRect();
+            if (menuBtn && menuBtn.top) {
+                return menuBtn.top + 2;
+            }
+        }
+    } catch (e) {}
+    // #endif
+    return statusBarHeight.value > 0 ? statusBarHeight.value + 14 : 24;
+});
+
+const layoutStyle = computed(() => ({
+    '--tab-bar-height': `${tabBarHeight.value}px`,
+}));
+
+const showNavDialog = (config: {
+    title?: string;
+    content?: string;
+    confirmText?: string;
+    cancelText?: string;
+    onConfirm?: () => void;
+    onCancel?: () => void;
+}) => {
+    uni.showModal({
+        title: config.title || t('common.tip'),
+        content: config.content || '',
+        confirmText: config.confirmText || t('common.confirm'),
+        cancelText: config.cancelText || t('common.cancel'),
+        success: (res: any) => {
+            if (res.confirm) {
+                config.onConfirm?.();
+            } else if (res.cancel) {
+                config.onCancel?.();
+            }
+        },
+    });
+};
+
+const showEnergyHint = () => {
+    uni.showModal({
+        title: t('user.profile.currentEnergy'),
+        content: t('user.profile.energyHintContent'),
+        showCancel: false,
+    });
+};
+
+const toLogin = () => {
+    uni.navigateTo({ url: '/pages/auth/signin' });
+};
+
+const openLoginPrompt = () => {
+    showNavDialog({
+        title: t('user.profile.loginPromptTitle'),
+        content: t('user.profile.loginRequired'),
+        confirmText: t('user.profile.loginPromptConfirm'),
+        cancelText: t('user.profile.loginPromptCancel'),
+        onConfirm: toLogin,
+    });
+};
+
+const toSettings = () => uni.navigateTo({ url: '/pages/settings/settings' });
+
+const toMyFavorite = () => {
+    if (!userStore.userinfo.id) return openLoginPrompt();
+    uni.navigateTo({ url: '/pages/wallpaper/favorite' });
+};
+
+const toMyDownload = () => {
+    if (!userStore.userinfo.id) return openLoginPrompt();
+    uni.navigateTo({ url: '/pages/wallpaper/download' });
+};
+
+const toMyScore = () => {
+    if (!userStore.userinfo.id) return openLoginPrompt();
+    uni.navigateTo({ url: '/pages/wallpaper/rate' });
+};
+
+const toHistory = () => uni.navigateTo({ url: '/pages/wallpaper/history' });
+const toWatchLater = () => uni.navigateTo({ url: '/pages/wallpaper/watch-later' });
+const toSubscriptions = () => uni.navigateTo({ url: '/pages/user/subscriptions' });
+const toPreferences = () => uni.navigateTo({ url: '/pages/user/preferences' });
+const toMembership = () => uni.navigateTo({ url: '/pages/member/payment' });
+
+const vipInfo = computed(() => {
+    const expireTime = (userStore.userinfo?.profile as any)?.vip_expire_time;
+    if (!expireTime) {
+        return {
+            isVip: false,
+            remainingDays: 0,
+            formattedDate: '',
+            desc: t('membership.subtitle'),
+            actionText: locale.value === 'en' ? 'Unlock Now' : '立即开通',
+            isNearExpiry: false,
+        };
+    }
+
+    let safeDateStr = expireTime;
+    if (typeof expireTime === 'string') {
+        const trimmed = expireTime.trim();
+        safeDateStr = trimmed.includes(' ') && !trimmed.includes('T') ? trimmed.replace(/-/g, '/') : trimmed;
+    }
+    const expireDate = new Date(safeDateStr);
+    const now = new Date();
+    const diffMs = expireDate.getTime() - now.getTime();
+    const remainingDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+
+    const y = expireDate.getFullYear();
+    const m = String(expireDate.getMonth() + 1).padStart(2, '0');
+    const d = String(expireDate.getDate()).padStart(2, '0');
+    const formattedDate = `${y}-${m}-${d}`;
+
+    const isVipActive = userStore.isVip && remainingDays > 0;
+    if (!isVipActive) {
+        return {
+            isVip: false,
+            remainingDays: 0,
+            formattedDate,
+            desc: locale.value === 'en' ? `Expired on ${formattedDate}` : `您的会员已于 ${formattedDate} 到期`,
+            actionText: locale.value === 'en' ? 'Renew' : '重新开通',
+            isNearExpiry: false,
+        };
+    }
+
+    const isNearExpiry = remainingDays <= 7;
+    let desc = '';
+    if (locale.value === 'en') {
+        desc = isNearExpiry
+            ? `Expiring soon · ${remainingDays} ${remainingDays === 1 ? 'day' : 'days'} left (${formattedDate})`
+            : `Valid until ${formattedDate} · ${remainingDays} days left`;
+    } else {
+        desc = isNearExpiry
+            ? `会员即将到期 · 仅剩 ${remainingDays} 天（${formattedDate} 到期）`
+            : `有效期至 ${formattedDate} · 剩余 ${remainingDays} 天`;
+    }
+
+    return {
+        isVip: true,
+        remainingDays,
+        formattedDate,
+        desc,
+        actionText: locale.value === 'en' ? 'Extend' : '立即续费',
+        isNearExpiry,
+    };
+});
+
+const toFAQ = () => {
+    const title = locale.value === 'en' ? 'FAQ' : '常见问题';
+    uni.navigateTo({ url: `/pages/wallpaper/notice-detail?id=2&name=${encodeURIComponent(title)}` });
+};
+
+const toFeedback = () => uni.navigateTo({ url: '/pages/settings/feedback' });
+
+const toTest = () => uni.navigateTo({ url: '/pages/test/test' });
+
+const onExit = () => {
+    showNavDialog({
+        content: t('user.profile.exitConfirm'),
+        onConfirm: () => {
+            userStore.clearUserData();
+        },
+    });
+};
+
+const checkin = async () => {
+    if (hasCheckedInToday.value) {
+        uni.showToast({ title: t('user.profile.alreadyCheckedInToday'), icon: 'none' });
+        return;
+    }
+    const res = await apiPostEarnEnergy({ action_type: 'check_in', amount: 1 });
+    if (res.data?.energy !== undefined) {
+        userStore.updateEnergy(res.data.energy);
+        hasCheckedInToday.value = true;
+        const today = new Date().toISOString().split('T')[0];
+        statusStore.appStatus.lastCheckinDate = today;
+        uni.showToast({ title: t('user.profile.checkinSuccess'), icon: 'success' });
+    } else {
+        uni.showToast({ title: '签到失败', icon: 'none' });
+    }
+};
+
+const redeemPopup = ref<any>(null);
+const isTabBarVisible = ref(true);
+
+const openRedeemPopup = () => {
+    isTabBarVisible.value = false;
+    redeemPopup.value?.open();
+};
+
+const onRedeemChange = (show: boolean) => {
+    isTabBarVisible.value = !show;
+};
+
+const onRedeemSuccess = async () => {
+    try {
+        await userStore.setUserInfo();
+    } catch (e) {}
+};
+
+interface MenuItem {
+    left_icon: string;
+    left_text: string;
+    right_text?: string;
+    badge?: string;
+    click: () => void;
+}
+
+const menuGroups = computed<Array<{ key: string; items: MenuItem[] }>>(() => [
+    {
+        key: 'features',
+        items: [
+            ...(userStore.isAdmin
+                ? [
+                      {
+                          left_icon: '/static/icons/bell.svg',
+                          left_text: t('user.profile.subscription'),
+                          right_text: `${libraryStore.subscriptions.classifyIds.length + libraryStore.subscriptions.tags.length}`,
+                          click: toSubscriptions,
+                      },
+                      {
+                          left_icon: '/static/icons/tag.svg',
+                          left_text: t('settings.preferences'),
+                          right_text: `${libraryStore.preferredTags.length}`,
+                          click: toPreferences,
+                      },
+                      {
+                          left_icon: '/static/icons/bookmark.svg',
+                          left_text: t('historyPage.watchLaterTitle'),
+                          right_text: `${libraryStore.watchLater.length}`,
+                          click: toWatchLater,
+                      },
+                  ]
+                : []),
+            {
+                left_icon: '/static/icons/clock.svg',
+                left_text: t('historyPage.title'),
+                right_text: `${libraryStore.recentViewed.length}`,
+                click: toHistory,
+            },
+            {
+                left_icon: '/static/icons/widgets.svg',
+                left_text: t('widgets.title'),
+                right_text: '',
+                click: () => uni.navigateTo({ url: '/pages/settings/widgets' }),
+            },
+            ...(appStore.versionConfig?.pay_enabled
+                ? [
+                      {
+                          left_icon: '/static/icons/credit-card-chip.svg',
+                          left_text: t('redeem.title'),
+                          right_text: '',
+                          click: openRedeemPopup,
+                      },
+                  ]
+                : []),
+        ],
+    },
+    {
+        key: 'preferences',
+        items: [
+            {
+                left_icon: '/static/icons/cog.svg',
+                left_text: t('user.profile.settings'),
+                right_text: '',
+                click: toSettings,
+            },
+        ],
+    },
+    {
+        key: 'support',
+        items: [
+            {
+                left_icon: '/static/icons/help-circle.svg',
+                left_text: t('user.profile.question'),
+                right_text: '',
+                click: toFAQ,
+            },
+            {
+                left_icon: '/static/icons/comment-processing.svg',
+                left_text: t('user.profile.feedback'),
+                right_text: '',
+                click: toFeedback,
+            },
+            ...(userStore.isAdmin
+                ? [
+                      {
+                          left_icon: '/static/icons/ab-testing.svg',
+                          left_text: t('user.profile.testLab'),
+                          right_text: '',
+                          click: toTest,
+                      },
+                  ]
+                : []),
+        ],
+    },
+]);
+
+const exitMenus = computed<MenuItem[]>(() => [
+    {
+        left_icon: '/static/icons/exit-to-app.svg',
+        left_text: t('user.profile.exit'),
+        right_text: t('user.profile.exitText'),
+        click: onExit,
+    },
+]);
+
+onShow(() => {
+    if (userStore.userinfo.id && !userStore.isFetchedRecently(3000)) {
+        userStore.setUserInfo();
+    }
+    const lastCheckinDate = statusStore.appStatus.lastCheckinDate;
+    const today = new Date().toISOString().split('T')[0];
+    hasCheckedInToday.value = lastCheckinDate === today;
+
+    isTabBarVisible.value = true;
+
+    if (appStore.versionConfig?.pay_enabled && userStore.isLoggedIn && uni.getStorageSync('pending_redeem_code')) {
+        setTimeout(() => {
+            openRedeemPopup();
+        }, 350);
+    }
+});
+</script>
+
+<style lang="scss">
+.layout {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--page-background);
+}
+
+.page-content {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.userInfo {
+    padding: 0 20rpx 20rpx;
+    box-sizing: border-box;
+}
+
+.user-content {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 24rpx 0 32rpx;
+}
+
+.user-content--guest {
+    background: var(--panel-background);
+    border-radius: 32rpx;
+    padding: 36rpx 28rpx;
+    margin-bottom: 24rpx;
+    border: 1rpx solid var(--panel-border);
+}
+
+.avatar {
+    width: 128rpx;
+    height: 128rpx;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+    position: relative;
+    background: var(--panel-background-strong);
+}
+
+.avatar__img {
+    width: 100%;
+    height: 100%;
+}
+
+.avatar-ring {
+    position: absolute;
+    top: -6rpx;
+    left: -6rpx;
+    right: -6rpx;
+    bottom: -6rpx;
+    border-radius: 50%;
+    border: 2rpx solid #fbbf24;
+}
+
+.avatar__img--guest {
+    opacity: 0.6;
+}
+
+.user-details {
+    flex: 1;
+    margin-left: 24rpx;
+    overflow: hidden;
+}
+
+.details-top {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.name-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.name {
+    font-size: 36rpx;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.guest-name {
+    color: var(--text-secondary);
+}
+
+.vip-badge {
+    margin-left: 12rpx;
+    padding: 2rpx 12rpx;
+    border-radius: 999rpx;
+    background: linear-gradient(to bottom right, #fbbf24 0%, #f59e0b 100%);
+}
+
+.vip-text {
+    font-size: 18rpx;
+    font-weight: 900;
+    color: #ffffff;
+}
+
+.user-description {
+    font-size: 24rpx;
+    color: var(--text-secondary);
+    margin-top: 8rpx;
+    overflow: hidden;
+}
+
+.guest-desc {
+    color: var(--text-tertiary);
+}
+
+.user-info-row {
+    margin-top: 10rpx;
+}
+
+.info-item {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.info-item__text {
+    font-size: 22rpx;
+    color: var(--text-tertiary);
+    margin-left: 6rpx;
+}
+
+.guest-arrow {
+    display: flex;
+    align-items: center;
+}
+
+.checkin-section {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--panel-background);
+    border-radius: 24rpx;
+    padding: 16rpx 20rpx;
+    margin-bottom: 24rpx;
+    border: 1rpx solid var(--panel-border);
+}
+
+.energy-info {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.energy-hint {
+    display: flex;
+    align-items: center;
+    margin-right: 8rpx;
+}
+
+.energy-text {
+    font-size: 24rpx;
+    color: var(--text-secondary);
+}
+
+.checkin-btn {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 10rpx 20rpx;
+    border-radius: 999rpx;
+    background: rgba(40, 179, 137, 0.1);
+}
+
+.checkin-btn.checked-in {
+    background: var(--panel-background-strong);
+}
+
+.checkin-btn__text {
+    font-size: 22rpx;
+    font-weight: 700;
+    color: #28b389;
+    margin-left: 6rpx;
+}
+
+.checkin-btn__text.is-checked {
+    color: var(--text-tertiary);
+}
+
+.vip-banner-card {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24rpx 28rpx;
+    border-radius: 28rpx;
+    background: linear-gradient(to bottom right, rgba(251, 191, 36, 0.14) 0%, rgba(245, 158, 11, 0.08) 100%);
+    border: 1rpx solid rgba(251, 191, 36, 0.28);
+}
+
+.vip-banner-card.is-active-vip {
+    background: linear-gradient(to bottom right, rgba(251, 191, 36, 0.24) 0%, rgba(245, 158, 11, 0.14) 100%);
+}
+
+.vip-banner-card.is-near-expiry {
+    border-color: rgba(239, 68, 68, 0.4);
+}
+
+.vip-banner-content {
+    flex: 1;
+    overflow: hidden;
+}
+
+.vip-banner-title-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.vip-banner-title {
+    font-size: 28rpx;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin-left: 10rpx;
+}
+
+.vip-banner-desc {
+    font-size: 22rpx;
+    color: var(--text-secondary);
+    margin-top: 6rpx;
+}
+
+.vip-action-pill {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 10rpx 18rpx;
+    border-radius: 999rpx;
+    background: rgba(251, 191, 36, 0.16);
+    flex-shrink: 0;
+}
+
+.action-text {
+    font-size: 22rpx;
+    font-weight: 700;
+    color: #f59e0b;
+    margin-right: 4rpx;
+}
+
+.stats-section {
+    display: flex;
+    flex-direction: row;
+    padding: 0 4rpx 0 20rpx;
+    margin-bottom: 24rpx;
+}
+
+.stats-card {
+    flex: 1;
+    padding: 22rpx 16rpx;
+    border-radius: 24rpx;
+    background: var(--panel-background);
+    border: 1rpx solid var(--panel-border);
+    margin-right: 16rpx;
+}
+
+.stats-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.stats-icon {
+    width: 52rpx;
+    height: 52rpx;
+    border-radius: 16rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--page-background-secondary);
+}
+
+.stats-number {
+    font-size: 36rpx;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin-left: 12rpx;
+}
+
+.stats-label {
+    font-size: 22rpx;
+    color: var(--text-secondary);
+    margin-top: 12rpx;
+    text-align: center;
+}
+
+.menu-section {
+    padding: 0 20rpx;
+}
+
+.menu-card {
+    background: var(--panel-background);
+    border: 1rpx solid var(--panel-border);
+    border-radius: 28rpx;
+    overflow: hidden;
+    margin-bottom: 24rpx;
+}
+
+.menu-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 100rpx;
+    padding: 0 24rpx;
+    border-bottom: 1rpx solid var(--panel-border);
+}
+
+.menu-row.is-last {
+    border-bottom: none;
+}
+
+.menu-row__left {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.menu-icon-wrap {
+    width: 52rpx;
+    height: 52rpx;
+    border-radius: 16rpx;
+    background: var(--page-background-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.menu-title {
+    font-size: 28rpx;
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-left: 18rpx;
+}
+
+.menu-row__right {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.vip-badge-pill {
+    padding: 2rpx 12rpx;
+    border-radius: 999rpx;
+    background: linear-gradient(to bottom right, #fbbf24 0%, #f59e0b 100%);
+    margin-right: 10rpx;
+}
+
+.badge-text {
+    font-size: 18rpx;
+    font-weight: 900;
+    color: #ffffff;
+}
+
+.menu-extra {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+    margin-right: 10rpx;
+}
+</style>

@@ -1,0 +1,252 @@
+<template>
+    <view
+        class="custom-tab-bar"
+        :class="[isFloatingMode ? 'mode-floating' : 'mode-classic', `theme-${theme}`, { 'is-hidden': !visible }]"
+        :style="tabBarStyle"
+    >
+        <view
+            v-for="item in items"
+            :key="item.pagePath"
+            class="tab-item"
+            :class="{ 'tab-item--active': isItemActive(item) }"
+            @click="handleSwitch(item)"
+        >
+            <image class="tab-icon" :class="{ 'is-active': isItemActive(item) }" :src="getItemIcon(item)" mode="aspectFit" />
+            <text class="tab-text" :class="{ 'is-active': isItemActive(item) }">{{ item.text }}</text>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useSettingsStore } from '@/stores/settings';
+import { getSafeAreaBottom } from '@/utils/layout';
+
+interface TabItem {
+    key: string;
+    text: string;
+    pagePath: string;
+    lightIcon: string;
+    darkIcon: string;
+    activeIcon: string;
+}
+
+const settingsStore = useSettingsStore();
+
+const isFloatingMode = computed(() => {
+    return settingsStore.options.customTabBar !== false;
+});
+
+const props = defineProps({
+    currentPath: { type: String, default: '' },
+    placeholder: { type: Boolean, default: false },
+    theme: { type: String, default: 'light' },
+    disableNavigation: { type: Boolean, default: false },
+    visible: { type: Boolean, default: true },
+});
+
+const emit = defineEmits(['change', 'tab-reclick']);
+const { locale, t } = useI18n();
+
+const items = computed<TabItem[]>(() => {
+    void locale.value;
+    return [
+        {
+            key: 'home',
+            text: t('tabbar.index'),
+            pagePath: '/pages/index/index',
+            lightIcon: '/static/tabbar/Light_Home.png',
+            darkIcon: '/static/tabbar/Dark_Home.png',
+            activeIcon: '/static/tabbar/Fill_Home_Green.png',
+        },
+        {
+            key: 'category',
+            text: t('tabbar.category'),
+            pagePath: '/pages/category/index',
+            lightIcon: '/static/tabbar/Light_Category.png',
+            darkIcon: '/static/tabbar/Dark_Category.png',
+            activeIcon: '/static/tabbar/Fill_Category_Green.png',
+        },
+        {
+            key: 'creation',
+            text: t('tabbar.creation'),
+            pagePath: '/pages/creation/index',
+            lightIcon: '/static/tabbar/Light_Creation.png',
+            darkIcon: '/static/tabbar/Dark_Creation.png',
+            activeIcon: '/static/tabbar/Fill_Creation_Green.png',
+        },
+        {
+            key: 'user',
+            text: t('tabbar.user'),
+            pagePath: '/pages/user/index',
+            lightIcon: '/static/tabbar/Light_User.png',
+            darkIcon: '/static/tabbar/Dark_User.png',
+            activeIcon: '/static/tabbar/Fill_User_Green.png',
+        },
+    ];
+});
+
+const tabBarStyle = computed(() => {
+    const safe = getSafeAreaBottom();
+    if (isFloatingMode.value) {
+        return { bottom: `${Math.max(34, safe)}px` };
+    }
+    return { paddingBottom: `${safe}px` };
+});
+
+const isItemActive = (item: TabItem) => {
+    if (!props.currentPath) return false;
+    const normalize = (path: string) => (path || '').replace(/^\//, '').split('?')[0];
+    return normalize(props.currentPath) === normalize(item.pagePath);
+};
+
+const getItemIcon = (item: TabItem) => {
+    const isActive = isItemActive(item);
+    if (!isFloatingMode.value && isActive && item.activeIcon) {
+        return item.activeIcon;
+    }
+    if (isFloatingMode.value && isActive) {
+        // 悬浮模式选中态优先用填充图标，避免仅靠背景区分
+        return item.activeIcon || (props.theme === 'dark' ? item.darkIcon : item.lightIcon);
+    }
+    return props.theme === 'dark' ? item.darkIcon : item.lightIcon;
+};
+
+const handleSwitch = (item: TabItem) => {
+    if (isItemActive(item)) {
+        emit('tab-reclick', item);
+        return;
+    }
+    emit('change', item);
+    if (props.disableNavigation) return;
+    // uni-app x 自定义 tabBar：不声明原生 tabBar，用 reLaunch 切换
+    uni.reLaunch({ url: item.pagePath });
+};
+</script>
+
+<style lang="scss">
+.custom-tab-bar {
+    position: fixed;
+    z-index: 999;
+}
+
+.custom-tab-bar.is-hidden {
+    opacity: 0;
+}
+
+/* 悬浮毛玻璃胶囊模式（根元素复合类，合法） */
+.custom-tab-bar.mode-floating {
+    left: 0;
+    right: 0;
+    margin-left: auto;
+    margin-right: auto;
+    width: calc(100% - 88rpx);
+    max-width: 750rpx;
+    height: 120rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10rpx;
+    box-sizing: border-box;
+    border-radius: 9999rpx;
+}
+
+.custom-tab-bar.mode-floating.theme-light {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1rpx solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 16rpx 36rpx rgba(15, 23, 42, 0.08);
+    --tab-text-color: #64748b;
+    --tab-text-active: #0f172a;
+    --tab-active-bg: rgba(15, 23, 42, 0.08);
+    --tab-icon-opacity: 0.65;
+    /* #ifdef H5 || MP */
+    backdrop-filter: blur(28rpx) saturate(190%);
+    /* #endif */
+}
+
+.custom-tab-bar.mode-floating.theme-dark {
+    background: rgba(18, 18, 20, 0.92);
+    border: 1rpx solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 20rpx 44rpx rgba(0, 0, 0, 0.6);
+    --tab-text-color: rgba(255, 255, 255, 0.7);
+    --tab-text-active: #ffffff;
+    --tab-active-bg: rgba(255, 255, 255, 0.18);
+    --tab-icon-opacity: 0.75;
+    /* #ifdef H5 || MP */
+    backdrop-filter: blur(28rpx) saturate(190%);
+    /* #endif */
+}
+
+/* 经典贴底底栏模式 */
+.custom-tab-bar.mode-classic {
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-around;
+    padding-top: 12rpx;
+}
+
+.custom-tab-bar.mode-classic.theme-light {
+    background-color: var(--tabbar-background, #f8fafc);
+    box-shadow: 0 -4rpx 16rpx rgba(0, 0, 0, 0.05);
+    --tab-text-color: #94a3b8;
+    --tab-text-active: #28b389;
+    --tab-active-bg: transparent;
+    --tab-icon-opacity: 1;
+}
+
+.custom-tab-bar.mode-classic.theme-dark {
+    background-color: var(--tabbar-background, #222226);
+    box-shadow: 0 -4rpx 24rpx rgba(0, 0, 0, 0.45);
+    --tab-text-color: #71717a;
+    --tab-text-active: #28b389;
+    --tab-active-bg: transparent;
+    --tab-icon-opacity: 1;
+}
+
+.tab-item {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999rpx;
+    box-sizing: border-box;
+    padding: 4rpx 8rpx;
+}
+
+.tab-item--active {
+    background: var(--tab-active-bg);
+}
+
+.tab-icon {
+    width: 44rpx;
+    height: 44rpx;
+    flex-shrink: 0;
+    opacity: var(--tab-icon-opacity);
+}
+
+.tab-icon.is-active {
+    opacity: 1;
+}
+
+.tab-text {
+    font-size: 22rpx;
+    line-height: 1;
+    margin-top: 8rpx;
+    text-align: center;
+    color: var(--tab-text-color);
+}
+
+.tab-text.is-active {
+    color: var(--tab-text-active);
+    font-weight: 700;
+}
+</style>

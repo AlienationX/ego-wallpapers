@@ -1,0 +1,165 @@
+<template>
+    <view class="menu-bar-container">
+        <view class="status-bar-bg" :style="{ height: getStatusBarHeight() + 'px' }"></view>
+
+        <view
+            class="box"
+            :class="{ 'with-border': showBorder }"
+            :style="{ top: getStatusBarHeight() + 'px', height: getTitleBarHeight() + 'px' }"
+        >
+            <view class="navbar">
+                <view class="navbar-left">
+                    <view class="navbar-back" @click="goBack">
+                        <mdi-icon path="/static/icons/arrow-left.svg" :color="settingsStore.isDark ? '#f7f7fb' : '#333333'" size="20px"></mdi-icon>
+                    </view>
+                    <view class="navbar-title">
+                        <slot name="title"></slot>
+                    </view>
+                </view>
+
+                <view v-if="showToggleMenu" class="navbar-right">
+                    <view class="navbar-menu" @click="toggleMenu">
+                        <mdi-icon
+                            path="/static/icons/menu-open.svg"
+                            size="20px"
+                            :color="settingsStore.isDark ? 'rgba(247, 247, 251, 0.72)' : '#666666'"
+                        ></mdi-icon>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <view class="fill" :style="{ height: getNavBarHeight() + 'px' }"></view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { getStatusBarHeight, getNavBarHeight, getTitleBarHeight } from '@/utils/layout';
+import { useSettingsStore } from '@/stores/settings';
+
+const settingsStore = useSettingsStore();
+
+defineProps({
+    showBorder: {
+        type: Boolean,
+        default: false,
+    },
+    showToggleMenu: {
+        type: Boolean,
+        default: false,
+    },
+});
+
+const goBack = () => {
+    uni.navigateBack({
+        fail: () => {
+            uni.reLaunch({
+                url: '/pages/index/index',
+            });
+        },
+    });
+};
+
+const toggleMenu = () => {
+    uni.showActionSheet({
+        itemList: ['分享', '刷新'],
+        success: (res) => {
+            if (res.tapIndex === 0) {
+                console.log('分享');
+            } else if (res.tapIndex === 1) {
+                console.log('刷新');
+            }
+        },
+    });
+};
+</script>
+
+<style lang="scss">
+.menu-bar-container {
+    width: 100%;
+}
+
+.status-bar-bg {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    z-index: 101;
+    background: var(--chrome-background);
+}
+
+.box {
+    position: fixed;
+    left: 0;
+    width: 100%;
+    z-index: 100;
+    background: var(--chrome-background);
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+}
+
+.box.with-border {
+    border-bottom: 1px solid var(--panel-border);
+}
+
+.navbar {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding: 0 30rpx;
+}
+
+.navbar-left {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+}
+
+.navbar-back {
+    width: 64rpx;
+    height: 64rpx;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.navbar-title {
+    padding-left: 24rpx;
+    font-size: 36rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+}
+
+.navbar-right {
+    flex-shrink: 0;
+}
+
+.navbar-menu {
+    width: 64rpx;
+    height: 64rpx;
+    background: transparent;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+}
+
+.fill {
+    width: 100%;
+}
+</style>

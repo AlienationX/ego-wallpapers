@@ -1,0 +1,371 @@
+<template>
+    <view class="creation-page" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'">
+        <glass-status-bar :is-scrolled="isScrolled" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
+
+        <!-- 沉浸式顶部安全区与标题 -->
+        <view class="creation-header" :style="{ paddingTop: `${headerPaddingTop}px` }">
+            <view class="header-main">
+                <view class="title-row">
+                    <mdi-icon path="/static/icons/creation.svg" size="44px" color="var(--text-primary)"></mdi-icon>
+                    <text class="title-text">{{ t('creation.title') }}</text>
+                </view>
+                <text class="subtitle-text">{{ t('creation.subtitle') }}</text>
+            </view>
+        </view>
+
+        <!-- 工具卡片列表 -->
+        <view class="card-container" :style="{ paddingBottom: pagePaddingBottom }">
+            <!-- 2. 艺术拼图 -->
+            <view class="tool-card tool-card--puzzle" :class="settingsStore.isDark ? 'is-dark' : 'is-light'" @click="goToPuzzle">
+                <view class="card-text-block">
+                    <text class="card-title">{{ t('creation.puzzleTitle') }}</text>
+                    <text class="card-desc">{{ t('creation.puzzleDesc') }}</text>
+                </view>
+                <view class="puzzle-visual">
+                    <view class="polaroid-stack polaroid-stack--1">
+                        <image class="stack-img" src="https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=260&q=80" mode="aspectFill" />
+                    </view>
+                    <view class="polaroid-stack polaroid-stack--2">
+                        <image class="stack-img" src="https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=260&q=80" mode="aspectFill" />
+                    </view>
+                </view>
+            </view>
+
+            <!-- 3. 磨砂伴侣 -->
+            <view class="tool-card tool-card--blur" :class="settingsStore.isDark ? 'is-dark' : 'is-light'" @click="goToFrosted">
+                <view class="card-text-block">
+                    <text class="card-title">{{ t('creation.frostedTitle') }}</text>
+                    <text class="card-desc">{{ t('creation.frostedDesc') }}</text>
+                </view>
+                <view class="blur-visual">
+                    <view class="blur-img-wrapper">
+                        <image class="blur-demo-img" src="https://images.unsplash.com/photo-1465146344425-f00d5f5c8f07?w=300&q=80" mode="aspectFill" />
+                    </view>
+                </view>
+            </view>
+
+            <!-- TODO(S6): 创作页横版原生广告卡片（custom-ad 组件待迁移，暂不渲染） -->
+
+            <!-- 5. 灵感美学探索 -->
+            <view v-if="isAiEnabled" class="tool-card tool-card--explore" :class="settingsStore.isDark ? 'is-dark' : 'is-light'" @click="goToDiscover">
+                <view class="card-text-block">
+                    <view class="explore-tag-row">
+                        <text class="explore-badge">AI EXPLORE</text>
+                    </view>
+                    <text class="card-title">{{ t('creation.exploreTitle') }}</text>
+                    <text class="card-desc">{{ t('creation.exploreDesc') }}</text>
+                </view>
+                <view class="explore-visual">
+                    <view class="explore-orb">
+                        <image class="orb-cover" src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=280&q=80" mode="aspectFill" />
+                        <text class="sparkle-chip">✦</text>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <glass-tab-bar
+            current-path="/pages/creation/index"
+            :theme="settingsStore.isDark ? 'dark' : 'light'"
+        />
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useSettingsStore } from '@/stores/settings';
+import { useAppStore } from '@/stores/app';
+import { getStatusBarHeight, getTabBarHeight } from '@/utils/layout';
+
+const { t } = useI18n();
+const settingsStore = useSettingsStore();
+const appStore = useAppStore();
+
+const isScrolled = ref(false);
+onPageScroll((e: any) => {
+    isScrolled.value = Number(e?.scrollTop || 0) > 8;
+});
+
+const isAiEnabled = computed(() => appStore.versionConfig?.ai_enabled !== false);
+
+const statusBarHeight = computed(() => getStatusBarHeight() || 0);
+const headerPaddingTop = computed(() => {
+    // #ifdef MP-WEIXIN
+    try {
+        if (uni.getMenuButtonBoundingClientRect) {
+            const menuBtn = uni.getMenuButtonBoundingClientRect();
+            if (menuBtn && menuBtn.top) {
+                return menuBtn.top + 2;
+            }
+        }
+    } catch (e) {}
+    // #endif
+    return statusBarHeight.value > 0 ? statusBarHeight.value + 16 : 24;
+});
+
+const pagePaddingBottom = computed(() => {
+    const baseTabSpace = getTabBarHeight();
+    return `${baseTabSpace + 20}px`;
+});
+
+const goToPuzzle = () => {
+    uni.navigateTo({
+        url: '/pages/creation/puzzle',
+    });
+};
+
+const goToFrosted = () => {
+    uni.navigateTo({
+        url: '/pages/creation/frosted',
+    });
+};
+
+const goToDiscover = () => {
+    if (!isAiEnabled.value) return;
+    uni.navigateTo({
+        url: '/pages/creation/discover',
+    });
+};
+</script>
+
+<style lang="scss">
+.creation-page {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    background-color: var(--page-background);
+}
+
+.creation-header {
+    padding: 0 20rpx 20rpx;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+
+.header-main {
+    display: flex;
+    flex-direction: column;
+}
+
+.title-row {
+    display: flex;
+    align-items: center;
+}
+
+.title-text {
+    font-size: 46rpx;
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--text-primary);
+    margin-left: 12rpx;
+}
+
+.subtitle-text {
+    font-size: 26rpx;
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--text-secondary);
+    margin-top: 8rpx;
+}
+
+.card-container {
+    padding: 12rpx 20rpx;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+
+.tool-card {
+    position: relative;
+    width: 100%;
+    border-radius: 40rpx;
+    box-sizing: border-box;
+    overflow: hidden;
+    margin-bottom: 32rpx;
+}
+
+.card-text-block {
+    display: flex;
+    flex-direction: column;
+    z-index: 2;
+}
+
+.card-title {
+    font-size: 38rpx;
+    font-weight: 800;
+    line-height: 1.25;
+    color: var(--text-primary);
+}
+
+.card-desc {
+    font-size: 25rpx;
+    font-weight: 400;
+    line-height: 1.4;
+    opacity: 0.72;
+    color: var(--text-secondary);
+    margin-top: 8rpx;
+}
+
+/* 艺术拼图卡片 */
+.tool-card--puzzle {
+    padding: 38rpx 40rpx;
+    height: 220rpx;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.tool-card--puzzle.is-light {
+    background: linear-gradient(to bottom right, #fdfbf7 0%, #f6f1e8 100%);
+    box-shadow: 0 18rpx 42rpx -8rpx rgba(180, 150, 110, 0.22);
+}
+
+.tool-card--puzzle.is-dark {
+    background: linear-gradient(to bottom right, #262422 0%, #1e1d1b 100%);
+    box-shadow: 0 18rpx 44rpx -8rpx rgba(0, 0, 0, 0.7);
+}
+
+.puzzle-visual {
+    position: relative;
+    width: 220rpx;
+    height: 160rpx;
+}
+
+.polaroid-stack {
+    position: absolute;
+    border-radius: 20rpx;
+    overflow: hidden;
+    box-shadow: 0 12rpx 28rpx rgba(0, 0, 0, 0.22);
+}
+
+.polaroid-stack--1 {
+    width: 110rpx;
+    height: 110rpx;
+    left: 10rpx;
+    bottom: 8rpx;
+    transform: rotate(-8deg);
+    z-index: 1;
+}
+
+.polaroid-stack--2 {
+    width: 130rpx;
+    height: 130rpx;
+    right: 12rpx;
+    top: 4rpx;
+    transform: rotate(6deg);
+    z-index: 2;
+}
+
+.stack-img {
+    width: 100%;
+    height: 100%;
+}
+
+/* 磨砂伴侣卡片 */
+.tool-card--blur {
+    padding: 38rpx 40rpx;
+    height: 220rpx;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.tool-card--blur.is-light {
+    background: linear-gradient(to bottom right, #f0fdf4 0%, #e6f9f0 100%);
+    box-shadow: 0 18rpx 42rpx -8rpx rgba(34, 197, 94, 0.2);
+}
+
+.tool-card--blur.is-dark {
+    background: linear-gradient(to bottom right, #063c2f 0%, #03211a 100%);
+    box-shadow: 0 18rpx 44rpx -8rpx rgba(0, 0, 0, 0.7);
+}
+
+.blur-visual {
+    position: relative;
+    width: 220rpx;
+    height: 160rpx;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.blur-img-wrapper {
+    position: relative;
+    width: 170rpx;
+    height: 130rpx;
+    border-radius: 24rpx;
+    overflow: hidden;
+    box-shadow: 0 12rpx 28rpx rgba(0, 0, 0, 0.2);
+}
+
+.blur-demo-img {
+    width: 100%;
+    height: 100%;
+}
+
+/* 灵感美学探索卡片 */
+.tool-card--explore {
+    padding: 38rpx 40rpx;
+    height: 220rpx;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.tool-card--explore.is-light {
+    background: linear-gradient(to bottom right, #faf5ff 0%, #f3e8ff 100%);
+    box-shadow: 0 18rpx 42rpx -8rpx rgba(168, 85, 247, 0.22);
+}
+
+.tool-card--explore.is-dark {
+    background: linear-gradient(to bottom right, #2e1065 0%, #1e1438 100%);
+    box-shadow: 0 18rpx 44rpx -8rpx rgba(0, 0, 0, 0.75);
+}
+
+.explore-tag-row {
+    margin-bottom: 2rpx;
+}
+
+.explore-badge {
+    font-size: 18rpx;
+    font-weight: 800;
+    padding: 2rpx 14rpx;
+    border-radius: 999rpx;
+    background: #8b5cf6;
+    color: #ffffff;
+}
+
+.explore-visual {
+    position: relative;
+    width: 180rpx;
+    height: 160rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.explore-orb {
+    position: relative;
+    width: 130rpx;
+    height: 130rpx;
+    border-radius: 50%;
+    overflow: hidden;
+    box-shadow: 0 10rpx 32rpx rgba(168, 85, 247, 0.45);
+}
+
+.orb-cover {
+    width: 100%;
+    height: 100%;
+}
+
+.sparkle-chip {
+    position: absolute;
+    top: 8rpx;
+    right: 8rpx;
+    color: #ffd38f;
+    font-size: 26rpx;
+}
+</style>

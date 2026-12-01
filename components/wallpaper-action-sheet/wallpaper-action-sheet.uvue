@@ -1,0 +1,324 @@
+<template>
+    <view v-if="visible" class="wallpaper-sheet-overlay" @click="handleCancel">
+        <view class="wallpaper-sheet" :class="themeClass" @click.stop="noop">
+            <view class="wallpaper-sheet__handle-wrap">
+                <view class="wallpaper-sheet__handle"></view>
+            </view>
+            <view class="wallpaper-sheet__header">
+                <view class="wallpaper-sheet__header-content">
+                    <text class="wallpaper-sheet__title">{{ t('wallpaper.sheetTitle') }}</text>
+                    <text class="wallpaper-sheet__subtitle">{{ t('wallpaper.sheetSubtitle') }}</text>
+                </view>
+                <view class="wallpaper-sheet__close-btn" @click="handleCancel">
+                    <mdi-icon path="/static/icons/close.svg" size="32px" :color="settingsStore.isDark ? '#a1a1aa' : '#888888'"></mdi-icon>
+                </view>
+            </view>
+            <view class="wallpaper-sheet__options">
+                <view class="wallpaper-sheet__option" @click="handleSelect(0)">
+                    <view class="wallpaper-sheet__option-icon wallpaper-sheet__option-icon--home">
+                        <mdi-icon path="/static/icons/cellphone.svg" size="26px" color="#ffffff"></mdi-icon>
+                    </view>
+                    <view class="wallpaper-sheet__option-info">
+                        <text class="wallpaper-sheet__option-title">{{ t('wallpaper.setSystem') }}</text>
+                        <text class="wallpaper-sheet__option-desc">{{ t('wallpaper.setSystemDesc') }}</text>
+                    </view>
+                    <view class="wallpaper-sheet__vip-badge">
+                        <text class="wallpaper-sheet__vip-text">VIP</text>
+                    </view>
+                </view>
+                <view class="wallpaper-sheet__divider"></view>
+                <view class="wallpaper-sheet__option" @click="handleSelect(1)">
+                    <view class="wallpaper-sheet__option-icon wallpaper-sheet__option-icon--lock">
+                        <mdi-icon path="/static/icons/lock.svg" size="22px" color="#ffffff"></mdi-icon>
+                    </view>
+                    <view class="wallpaper-sheet__option-info">
+                        <text class="wallpaper-sheet__option-title">{{ t('wallpaper.setLock') }}</text>
+                        <text class="wallpaper-sheet__option-desc">{{ t('wallpaper.setLockDesc') }}</text>
+                    </view>
+                    <view class="wallpaper-sheet__vip-badge">
+                        <text class="wallpaper-sheet__vip-text">VIP</text>
+                    </view>
+                </view>
+                <view class="wallpaper-sheet__divider"></view>
+                <view class="wallpaper-sheet__option" @click="handleSelect(2)">
+                    <view class="wallpaper-sheet__option-icon wallpaper-sheet__option-icon--both">
+                        <mdi-icon path="/static/icons/layers-triple.svg" size="22px" color="#ffffff"></mdi-icon>
+                    </view>
+                    <view class="wallpaper-sheet__option-info">
+                        <text class="wallpaper-sheet__option-title">{{ t('wallpaper.setBoth') }}</text>
+                        <text class="wallpaper-sheet__option-desc">{{ t('wallpaper.setBothDesc') }}</text>
+                    </view>
+                    <view class="wallpaper-sheet__vip-badge">
+                        <text class="wallpaper-sheet__vip-text">VIP</text>
+                    </view>
+                </view>
+                <view class="wallpaper-sheet__divider"></view>
+                <view class="wallpaper-sheet__option" @click="handleSelect(3)">
+                    <view class="wallpaper-sheet__option-icon wallpaper-sheet__option-icon--save">
+                        <mdi-icon path="/static/icons/download.svg" size="22px" color="#ffffff"></mdi-icon>
+                    </view>
+                    <view class="wallpaper-sheet__option-info">
+                        <text class="wallpaper-sheet__option-title">{{ t('wallpaper.saveOnly') }}</text>
+                        <text class="wallpaper-sheet__option-desc">{{ t('wallpaper.saveOnlyDesc') }}</text>
+                    </view>
+                    <view class="wallpaper-sheet__free-badge">
+                        <text class="wallpaper-sheet__free-text">{{ t('common.free') }}</text>
+                    </view>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useSettingsStore } from '@/stores/settings';
+import { useUserStore } from '@/stores/user';
+import { setWallpaper } from '@/platform/native';
+
+const { t } = useI18n();
+const settingsStore = useSettingsStore();
+const userStore = useUserStore();
+
+const visible = ref(false);
+const picUrl = ref('');
+const currentItem = ref<unknown>(null);
+
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+
+const noop = () => {};
+
+const open = (url: string, item: unknown = null) => {
+    picUrl.value = url;
+    currentItem.value = item;
+    visible.value = true;
+};
+
+const close = () => {
+    visible.value = false;
+    picUrl.value = '';
+    currentItem.value = null;
+};
+
+const handleCancel = () => close();
+
+const handleSelect = (tapIndex: number) => {
+    const targetUrl = picUrl.value;
+
+    // 选项 4（仅保存到相册）：触发与 preview 相同的下载校验与广告流程
+    if (tapIndex === 3) {
+        close();
+        uni.$emit('triggerClickDownload');
+        return;
+    }
+
+    const targetMap = ['home', 'lock', 'both'] as const;
+    const wallpaperTarget = targetMap[tapIndex];
+
+    const executeSetWallpaper = () => {
+        close();
+        uni.showLoading({ title: t('wallpaper.applying') || '设置中...', mask: true });
+
+        // uni-app x：设壁纸直接传 url，由 uts 插件下载解码（无需 plus.io 转本地路径）
+        setWallpaper(targetUrl, { target: wallpaperTarget })
+            .then((ok) => {
+                uni.hideLoading();
+                uni.showToast({
+                    title: ok ? t('wallpaper.setSuccess') || '壁纸设置成功' : t('wallpaper.setFailed') || '设置失败，请重试',
+                    icon: 'none',
+                });
+            })
+            .catch(() => {
+                uni.hideLoading();
+                uni.showToast({ title: t('wallpaper.setFailed') || '设置失败，请重试', icon: 'none' });
+            });
+    };
+
+    if (userStore.isVip) {
+        executeSetWallpaper();
+    } else {
+        close();
+        uni.showModal({
+            title: t('wallpaper.vipRequiredTitle') || 'VIP 专属功能',
+            content: t('wallpaper.vipRequiredHint') || '一键设置手机桌面与锁屏壁纸为 VIP 专属功能，开通会员后可无限次享用。',
+            confirmText: t('previewPage.openVipNow') || '立即开通 VIP',
+            cancelText: t('common.cancel') || '取消',
+            success: (res) => {
+                if (res.confirm) {
+                    uni.navigateTo({ url: '/pages/member/payment' });
+                }
+            },
+        });
+    }
+};
+
+onMounted(() => {
+    uni.$on('showWallpaperSheet', ({ picUrl: url, itemInfo }: { picUrl: string; itemInfo: unknown }) => open(url, itemInfo));
+});
+onUnmounted(() => {
+    uni.$off('showWallpaperSheet');
+});
+defineExpose({ open, close });
+</script>
+
+<style lang="scss">
+.wallpaper-sheet-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 9999;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.wallpaper-sheet {
+    border-radius: 28rpx 28rpx 0 0;
+    background: var(--panel-background-solid);
+}
+
+.wallpaper-sheet__handle-wrap {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    padding: 16rpx 0 8rpx;
+}
+
+.wallpaper-sheet__handle {
+    width: 72rpx;
+    height: 8rpx;
+    border-radius: 100rpx;
+    background: var(--panel-border);
+}
+
+.wallpaper-sheet__header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20rpx 36rpx 28rpx 44rpx;
+}
+
+.wallpaper-sheet__header-content {
+    display: flex;
+    flex-direction: column;
+}
+
+.wallpaper-sheet__close-btn {
+    width: 60rpx;
+    height: 60rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+}
+
+.wallpaper-sheet__title {
+    font-size: 36rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 6rpx;
+}
+
+.wallpaper-sheet__subtitle {
+    font-size: 26rpx;
+    color: var(--text-secondary);
+}
+
+.wallpaper-sheet__options {
+    margin: 0 24rpx;
+    border-radius: 20rpx;
+    overflow: hidden;
+}
+
+.wallpaper-sheet__option {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 28rpx 24rpx;
+}
+
+.wallpaper-sheet__option-icon {
+    width: 80rpx;
+    height: 80rpx;
+    border-radius: 20rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-right: 24rpx;
+}
+
+.wallpaper-sheet__option-icon--home {
+    background: linear-gradient(to bottom right, #6366f1, #8b5cf6);
+}
+
+.wallpaper-sheet__option-icon--lock {
+    background: linear-gradient(to bottom right, #ec4899, #f43f5e);
+}
+
+.wallpaper-sheet__option-icon--both {
+    background: linear-gradient(to bottom right, #f59e0b, #ef4444);
+}
+
+.wallpaper-sheet__option-icon--save {
+    background: linear-gradient(to bottom right, #10b981, #0ea5e9);
+}
+
+.wallpaper-sheet__option-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.wallpaper-sheet__option-title {
+    font-size: 32rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.wallpaper-sheet__option-desc {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+    margin-top: 6rpx;
+}
+
+.wallpaper-sheet__divider {
+    height: 1rpx;
+    margin: 0 24rpx;
+    background: var(--panel-border);
+}
+
+.wallpaper-sheet__vip-badge {
+    background: linear-gradient(to bottom right, #f59e0b 0%, #d97706 100%);
+    border-radius: 10rpx;
+    padding: 6rpx 14rpx;
+    flex-shrink: 0;
+}
+
+.wallpaper-sheet__vip-text {
+    font-size: 20rpx;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: 1rpx;
+}
+
+.wallpaper-sheet__free-badge {
+    background: linear-gradient(to bottom right, #10b981 0%, #059669 100%);
+    border-radius: 10rpx;
+    padding: 6rpx 14rpx;
+    flex-shrink: 0;
+}
+
+.wallpaper-sheet__free-text {
+    font-size: 20rpx;
+    font-weight: 700;
+    color: #ffffff;
+}
+</style>

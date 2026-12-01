@@ -1,0 +1,72 @@
+<template>
+    <view
+        v-if="show"
+        class="fab-back-top"
+        :class="{ 'fab-back-top--embedded': embedded }"
+        :style="computedStyle"
+        @click="handleClick"
+    >
+        <mdi-icon path="/static/icons/arrow-up.svg" size="24px" color="#ffffff"></mdi-icon>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import { getTabBarHeight } from '@/utils/layout';
+
+const props = defineProps({
+    show: {
+        type: Boolean,
+        default: false,
+    },
+    embedded: {
+        type: Boolean,
+        default: false,
+    },
+    adHeight: {
+        type: Number,
+        default: 0,
+    },
+    bottomOffset: {
+        type: Number,
+        default: 0,
+    },
+});
+
+const emit = defineEmits(['click']);
+
+const computedStyle = computed(() => {
+    if (props.bottomOffset > 0) {
+        return { bottom: `${props.bottomOffset}px` };
+    }
+    if (props.embedded) {
+        const tabH = getTabBarHeight();
+        const adH = props.adHeight > 0 ? props.adHeight : 0;
+        return { bottom: `${tabH + adH + 16}px` };
+    }
+    const adH = props.adHeight > 0 ? props.adHeight : 0;
+    return { bottom: `${adH + 16}px` };
+});
+
+const handleClick = (e: TouchEvent) => {
+    emit('click', e);
+};
+</script>
+
+<style lang="scss">
+.fab-back-top {
+    position: fixed;
+    right: 32rpx;
+    width: 88rpx;
+    height: 88rpx;
+    border-radius: 999rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    background: #2b8cee;
+    box-shadow: 0 12rpx 32rpx rgba(43, 140, 238, 0.4);
+    z-index: 1000;
+    pointer-events: auto;
+}
+</style>
