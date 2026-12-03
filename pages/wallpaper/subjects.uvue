@@ -1,0 +1,709 @@
+<template>
+    <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+        <glass-status-bar
+            :is-scrolled="isScrolled"
+            :theme="settingsStore.isDark ? 'dark' : 'light'"
+        ></glass-status-bar>
+
+        <view class="subjects-container" :style="{ paddingTop: `${statusBarHeight + 8}px`, paddingBottom: pagePaddingBottom }">
+            <!-- 顶部返回栏 -->
+            <view class="page-topbar">
+                <view class="back-btn" @click="goBack">
+                    <mdi-icon
+                        path="/static/icons/arrow-left.svg"
+                        size="18px"
+                        :color="settingsStore.isDark ? '#f4f8ff' : '#1f2937'"
+                    ></mdi-icon>
+                </view>
+                <text v-if="isScrolled" class="topbar-title">{{ t('subjects.title') }}</text>
+                <view class="topbar-placeholder"></view>
+            </view>
+
+            <!-- Editorial 杂志感大标题区 -->
+            <view class="hero-header">
+                <view class="hero-header__badge">
+                    <text class="hero-header__badge-dot">✦</text>
+                    <text class="hero-header__badge-text">{{ t('subjects.badge') }}</text>
+                </view>
+                <text class="hero-header__title">{{ t('subjects.title') }}</text>
+                <text class="hero-header__subtitle">{{ t('subjects.subtitle') }}</text>
+
+                <!-- 推荐过滤胶囊筛选栏 -->
+                <view class="hero-header__filter-bar">
+                    <view
+                        class="filter-pill"
+                        :class="{ 'is-active': !isFeaturedOnly }"
+                        @click="setFeaturedFilter(false)"
+                    >
+                        <text class="filter-pill__text" :class="{ 'is-active': !isFeaturedOnly }">{{ t('subjects.filterAll') }}</text>
+                    </view>
+                    <view
+                        class="filter-pill filter-pill--featured"
+                        :class="{ 'is-active': isFeaturedOnly }"
+                        @click="toggleFeaturedFilter"
+                    >
+                        <text class="filter-pill__icon" :class="{ 'is-active': isFeaturedOnly }">✦</text>
+                        <text class="filter-pill__text" :class="{ 'is-active': isFeaturedOnly }">{{ t('subjects.filterFeatured') }}</text>
+                    </view>
+                </view>
+            </view>
+
+            <!-- 骨架屏 -->
+            <view v-if="isLoading && !subjectsList.length" class="skeleton-list">
+                <view v-for="i in 3" :key="i" class="skeleton-card">
+                    <view class="skeleton-badge-row">
+                        <view class="skeleton-badge"></view>
+                        <view class="skeleton-meta"></view>
+                    </view>
+                    <view class="skeleton-title"></view>
+                    <view class="skeleton-desc"></view>
+                    <view class="skeleton-previews">
+                        <view v-for="j in 3" :key="j" class="skeleton-preview"></view>
+                    </view>
+                </view>
+            </view>
+
+            <!-- 空状态 -->
+            <view v-else-if="!subjectsList.length" class="empty-state">
+                <mdi-icon path="/static/icons/image.svg" size="56px" color="var(--text-tertiary)"></mdi-icon>
+                <text class="empty-title">{{ isFeaturedOnly ? t('subjects.emptyFeaturedTitle') : t('subjects.emptyTitle') }}</text>
+                <text class="empty-desc">{{ isFeaturedOnly ? t('subjects.emptyFeaturedDesc') : t('subjects.emptyDesc') }}</text>
+                <view v-if="isFeaturedOnly" class="empty-reset-btn" @click="setFeaturedFilter(false)">
+                    <text class="empty-reset-btn__text">{{ t('subjects.viewAll') }}</text>
+                </view>
+            </view>
+
+            <!-- 专题卡片列表 -->
+            <view v-else class="subjects-list">
+                <view
+                    v-for="item in subjectsList"
+                    :key="item.id"
+                    class="subject-card"
+                    @click="goDetail(item)"
+                >
+                    <view class="subject-card__header">
+                        <view class="subject-card__badge-row">
+                            <view class="subject-card__badges-group">
+                                <view class="subject-card__badge subject-card__badge--featured" v-if="item.select">
+                                    <text class="badge-icon">✦</text>
+                                    <text class="badge-text">{{ isEn ? 'FEATURED' : t('subjects.featuredBadge') }}</text>
+                                </view>
+                                <view class="subject-card__badge subject-card__badge--vip" v-if="item.is_locked">
+                                    <mdi-icon path="/static/icons/crown-circle.svg" size="11px" color="#fbbf24"></mdi-icon>
+                                    <text class="badge-text badge-text--vip">PREMIUM</text>
+                                </view>
+                                <view class="subject-card__badge subject-card__badge--neutral" v-else-if="item.tags">
+                                    <text class="badge-text badge-text--neutral">{{ String(item.tags).split(',')[0] }}</text>
+                                </view>
+                            </view>
+                            <view class="subject-card__meta">
+                                <text class="meta-item">{{ item.wall_count || 0 }} {{ isEn ? 'Walls' : t('subjects.walls') }}</text>
+                                <text class="meta-separator">·</text>
+                                <text class="meta-item">{{ formatUpdateDate(item.updated_at) }}</text>
+                            </view>
+                        </view>
+
+                        <text class="subject-card__title">{{ isEn ? (item.name_en || item.name) : item.name }}</text>
+                        <text class="subject-card__desc">{{ isEn ? (item.content_en || item.content) : item.content }}</text>
+                    </view>
+
+                    <!-- 预览图三宫格 -->
+                    <view class="subject-card__previews" v-if="item.preview_walls && item.preview_walls.length">
+                        <view class="preview-item" v-for="(img, imgIdx) in item.preview_walls.slice(0, 3)" :key="imgIdx">
+                            <image
+                                class="preview-img"
+                                :src="String(img).includes('.jpg') ? String(img).replace('.jpg', '_small.webp') : img"
+                                mode="aspectFill"
+                                lazy-load
+                            ></image>
+                        </view>
+                    </view>
+                    <view class="subject-card__previews-placeholder" v-else>
+                        <view class="placeholder-mesh"></view>
+                    </view>
+                </view>
+
+                <!-- TODO(S6): 专题列表穿插原生横版广告（custom-ad 待迁移） -->
+
+                <view class="loading-more">
+                    <text v-if="isLoading" class="loading-more__text">{{ t('common.loading') }}</text>
+                    <text v-else-if="noMore" class="loading-more__text">{{ t('subjects.noMore') }}</text>
+                </view>
+            </view>
+        </view>
+
+        <!-- 悬浮回顶/返回胶囊 -->
+        <view
+            v-if="showScrollTop"
+            class="floating-nav-capsule"
+            :style="{ bottom: fabBottom }"
+        >
+            <view class="fab-nav-btn" @click="scrollToTop">
+                <mdi-icon path="/static/icons/arrow-up.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
+            </view>
+            <view class="fab-nav-divider"></view>
+            <view class="fab-nav-btn" @click="goBack">
+                <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { apiGetSubjects } from '@/api/wallpaper';
+import { useSettingsStore } from '@/stores/settings';
+import { getSafeAreaBottom, getStatusBarHeight } from '@/utils/layout';
+import { handlePicUrl } from '@/utils/common';
+
+interface SubjectItem {
+    id: number | string;
+    name?: string;
+    name_en?: string;
+    content?: string;
+    content_en?: string;
+    select?: boolean;
+    is_locked?: boolean;
+    tags?: string;
+    wall_count?: number;
+    updated_at?: string;
+    preview_walls?: string[];
+    [key: string]: any;
+}
+
+const { t, locale } = useI18n();
+const settingsStore = useSettingsStore();
+const isEn = computed(() => locale.value === 'en');
+
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const isScrolled = ref(false);
+const showScrollTop = ref(false);
+const currentScrollTop = ref(0);
+
+const pagePaddingBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 20)}px`);
+const pageMinHeight = computed(() => `${(uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 800) || 800}px`);
+const fabBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 16)}px`);
+
+const subjectsList = ref<SubjectItem[]>([]);
+const isLoading = ref(false);
+const pageNum = ref(1);
+const noMore = ref(false);
+const isFeaturedOnly = ref(false);
+
+const fetchSubjects = async (isAppend = false) => {
+    try {
+        if (!isAppend) {
+            pageNum.value = 1;
+            noMore.value = false;
+            isLoading.value = true;
+        }
+        const params: Record<string, any> = {
+            is_active: true,
+            pageNum: pageNum.value,
+            pageSize: 10,
+        };
+        if (isFeaturedOnly.value) {
+            params.select = true;
+        }
+        const res = await apiGetSubjects(params);
+        if (res.code === 200 && res.data) {
+            const mapped = (res.data as any[]).map((item) => handlePicUrl(item)) as SubjectItem[];
+            subjectsList.value = isAppend ? [...subjectsList.value, ...mapped] : mapped;
+            const totalPages = Number(res.pagination?.total_pages || 1);
+            noMore.value = pageNum.value >= totalPages || res.data.length === 0;
+        }
+    } catch (err) {
+        console.error('Failed to fetch subjects list:', err);
+    } finally {
+        isLoading.value = false;
+    }
+};
+
+const setFeaturedFilter = (val: boolean) => {
+    if (isFeaturedOnly.value === val) return;
+    isFeaturedOnly.value = val;
+    fetchSubjects(false);
+};
+
+const toggleFeaturedFilter = () => {
+    isFeaturedOnly.value = !isFeaturedOnly.value;
+    fetchSubjects(false);
+};
+
+const formatUpdateDate = (dateStr?: string) => {
+    if (!dateStr) return '';
+    const date = new Date(dateStr);
+    if (Number.isNaN(date.getTime())) return '';
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
+
+const goBack = () => {
+    uni.navigateBack({
+        fail: () => uni.reLaunch({ url: '/pages/index/index' }),
+    });
+};
+
+const goDetail = (item: SubjectItem) => {
+    const title = isEn.value ? (item.name_en || item.name || '') : (item.name || '');
+    uni.navigateTo({
+        url: `/pages/wallpaper/subject-detail?id=${item.id}&name=${encodeURIComponent(title)}`,
+    });
+};
+
+const scrollToTop = () => {
+    showScrollTop.value = false;
+    currentScrollTop.value = 0;
+    uni.pageScrollTo({ scrollTop: 0, duration: 350 });
+};
+
+onLoad((options: any) => {
+    if (options?.select === 'true' || options?.select === true) {
+        isFeaturedOnly.value = true;
+    }
+    fetchSubjects(false);
+});
+
+onPageScroll((e: any) => {
+    const top = Number(e?.scrollTop || 0);
+    isScrolled.value = top > 16;
+    currentScrollTop.value = top;
+    const windowHeight = (uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 800) || 800;
+    const nextVisible = top > windowHeight / 2;
+    if (showScrollTop.value !== nextVisible) {
+        showScrollTop.value = nextVisible;
+    }
+});
+
+onReachBottom(() => {
+    if (isLoading.value || noMore.value) return;
+    pageNum.value += 1;
+    fetchSubjects(true);
+});
+
+onPullDownRefresh(async () => {
+    await fetchSubjects(false);
+    uni.stopPullDownRefresh();
+});
+
+onShow(() => {
+    const windowHeight = (uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 0) || 0;
+    if (windowHeight > 0 && currentScrollTop.value > windowHeight / 2) {
+        showScrollTop.value = true;
+    }
+});
+</script>
+
+<style lang="scss">
+.layout {
+    width: 100%;
+    background: var(--page-background);
+    box-sizing: border-box;
+}
+
+.subjects-container {
+    padding-left: 24rpx;
+    padding-right: 24rpx;
+    box-sizing: border-box;
+}
+
+.page-topbar {
+    height: 84rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.back-btn {
+    width: 72rpx;
+    height: 72rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background);
+    border: 1rpx solid var(--panel-border);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.topbar-title {
+    font-size: 30rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.topbar-placeholder {
+    width: 72rpx;
+}
+
+.hero-header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 12rpx 0 28rpx;
+}
+
+.hero-header__badge {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 6rpx 18rpx;
+    border-radius: 999rpx;
+    background: rgba(139, 92, 246, 0.14);
+    margin-bottom: 14rpx;
+}
+
+.hero-header__badge-dot {
+    font-size: 20rpx;
+    color: #a78bfa;
+    margin-right: 8rpx;
+}
+
+.hero-header__badge-text {
+    font-size: 20rpx;
+    font-weight: 800;
+    color: #a78bfa;
+}
+
+.hero-header__title {
+    font-size: 50rpx;
+    font-weight: 900;
+    color: var(--text-primary);
+    line-height: 1.2;
+}
+
+.hero-header__subtitle {
+    font-size: 26rpx;
+    color: var(--text-secondary);
+    margin-top: 8rpx;
+    line-height: 1.45;
+}
+
+.hero-header__filter-bar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-top: 24rpx;
+}
+
+.filter-pill {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding: 10rpx 24rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background);
+    border: 1rpx solid var(--panel-border);
+    margin-right: 16rpx;
+}
+
+.filter-pill.is-active {
+    background: #8b5cf6;
+    border-color: #8b5cf6;
+}
+
+.filter-pill__icon {
+    font-size: 20rpx;
+    color: var(--text-secondary);
+    margin-right: 6rpx;
+}
+
+.filter-pill__icon.is-active {
+    color: #ffffff;
+}
+
+.filter-pill__text {
+    font-size: 24rpx;
+    font-weight: 700;
+    color: var(--text-secondary);
+}
+
+.filter-pill__text.is-active {
+    color: #ffffff;
+}
+
+.subjects-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.subject-card {
+    background: var(--panel-background);
+    border: 1rpx solid var(--panel-border);
+    border-radius: 32rpx;
+    padding: 26rpx;
+    margin-bottom: 24rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.subject-card__header {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 20rpx;
+}
+
+.subject-card__badge-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14rpx;
+}
+
+.subject-card__badges-group {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.subject-card__badge {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 4rpx 14rpx;
+    border-radius: 999rpx;
+    margin-right: 10rpx;
+}
+
+.subject-card__badge--featured {
+    background: rgba(139, 92, 246, 0.16);
+}
+
+.subject-card__badge--vip {
+    background: rgba(251, 191, 36, 0.16);
+}
+
+.subject-card__badge--neutral {
+    background: var(--page-background-secondary);
+}
+
+.badge-icon {
+    font-size: 18rpx;
+    color: #a78bfa;
+    margin-right: 6rpx;
+}
+
+.badge-text {
+    font-size: 18rpx;
+    font-weight: 800;
+    color: #a78bfa;
+}
+
+.badge-text--vip {
+    color: #fbbf24;
+    margin-left: 4rpx;
+}
+
+.badge-text--neutral {
+    color: var(--text-secondary);
+}
+
+.subject-card__meta {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.meta-item {
+    font-size: 20rpx;
+    color: var(--text-tertiary);
+}
+
+.meta-separator {
+    font-size: 20rpx;
+    color: var(--text-tertiary);
+    margin: 0 8rpx;
+}
+
+.subject-card__title {
+    font-size: 34rpx;
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1.3;
+}
+
+.subject-card__desc {
+    font-size: 24rpx;
+    color: var(--text-secondary);
+    line-height: 1.45;
+    margin-top: 8rpx;
+    max-height: 70rpx;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.subject-card__previews {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.preview-item {
+    width: 204rpx;
+    height: 280rpx;
+    border-radius: 20rpx;
+    overflow: hidden;
+    background: var(--page-background-secondary);
+}
+
+.preview-img {
+    width: 100%;
+    height: 100%;
+}
+
+.subject-card__previews-placeholder {
+    height: 180rpx;
+    border-radius: 20rpx;
+    background: var(--page-background-secondary);
+}
+
+.placeholder-mesh {
+    width: 100%;
+    height: 100%;
+}
+
+.empty-state {
+    padding: 120rpx 40rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.empty-title {
+    font-size: 32rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-top: 20rpx;
+}
+
+.empty-desc {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+    margin-top: 10rpx;
+    text-align: center;
+}
+
+.empty-reset-btn {
+    margin-top: 28rpx;
+    padding: 14rpx 36rpx;
+    border-radius: 999rpx;
+    background: #8b5cf6;
+}
+
+.empty-reset-btn__text {
+    font-size: 24rpx;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.loading-more {
+    padding: 30rpx 0;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+}
+
+.loading-more__text {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+}
+
+/* 骨架屏 */
+.skeleton-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.skeleton-card {
+    background: var(--panel-background);
+    border-radius: 32rpx;
+    padding: 26rpx;
+    margin-bottom: 24rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.skeleton-badge-row {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 16rpx;
+}
+
+.skeleton-badge {
+    width: 120rpx;
+    height: 30rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background-strong);
+}
+
+.skeleton-meta {
+    width: 140rpx;
+    height: 24rpx;
+    border-radius: 8rpx;
+    background: var(--panel-background-strong);
+}
+
+.skeleton-title {
+    width: 60%;
+    height: 36rpx;
+    border-radius: 8rpx;
+    background: var(--panel-background-strong);
+    margin-bottom: 12rpx;
+}
+
+.skeleton-desc {
+    width: 88%;
+    height: 26rpx;
+    border-radius: 8rpx;
+    background: var(--panel-background-strong);
+    margin-bottom: 22rpx;
+}
+
+.skeleton-previews {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.skeleton-preview {
+    width: 204rpx;
+    height: 280rpx;
+    border-radius: 20rpx;
+    background: var(--panel-background-strong);
+}
+
+/* 悬浮回顶/返回胶囊 */
+.floating-nav-capsule {
+    position: fixed;
+    right: 28rpx;
+    z-index: 95;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 6rpx;
+    border-radius: 999rpx;
+    background: var(--chrome-background);
+    border: 1rpx solid var(--panel-border);
+    box-shadow: 0 10rpx 28rpx var(--shadow-color);
+}
+
+.fab-nav-btn {
+    width: 72rpx;
+    height: 72rpx;
+    border-radius: 999rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.fab-nav-divider {
+    width: 1rpx;
+    height: 32rpx;
+    background: var(--panel-border);
+}
+</style>

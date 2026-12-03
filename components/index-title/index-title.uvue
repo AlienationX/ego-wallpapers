@@ -1,7 +1,8 @@
 <template>
     <view class="common-title">
         <view class="common-title__name">
-            <slot name="name"></slot>
+            <text v-if="title" class="common-title__text">{{ title }}</text>
+            <slot v-else name="name"></slot>
         </view>
         <view class="common-title__custom">
             <slot name="custom"></slot>
@@ -9,7 +10,14 @@
     </view>
 </template>
 
-<script setup lang="ts"></script>
+<script setup lang="ts">
+defineProps({
+    title: {
+        type: String,
+        default: '',
+    },
+});
+</script>
 
 <style lang="scss">
 .common-title {
@@ -22,9 +30,15 @@
 }
 
 .common-title__name {
-    font-size: 30rpx;
-    font-weight: 600;
-    color: var(--text-primary);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
     padding-left: 10rpx;
+}
+
+.common-title__text {
+    font-size: 32rpx;
+    font-weight: 700;
+    color: var(--text-primary);
 }
 </style>

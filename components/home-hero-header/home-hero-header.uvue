@@ -180,7 +180,7 @@ const greetingRowStyle = computed(() => {
     return {};
 });
 
-const userAvatar = computed(() => userStore.userinfo?.profile?.avatar || '/static/logo.svg');
+const userAvatar = computed(() => userStore.userinfo?.profile?.avatar || '/static/logo.png');
 
 const userTitleText = computed(() => {
     const nickname = userStore.userinfo?.profile?.nickname as string | undefined;
@@ -411,36 +411,31 @@ const goTimeline = () => {
 
 .bell-badge {
     position: absolute;
-    top: -6rpx;
-    right: -6rpx;
+    top: -4rpx;
+    right: -4rpx;
     background: #ef4444;
-    color: #ffffff;
-    height: 34rpx;
-    min-width: 34rpx;
-    padding: 0 8rpx;
+    height: 36rpx;
+    width: 36rpx;
     border-radius: 999rpx;
-    border: 3rpx solid #ffffff;
+    border: 2rpx solid #ffffff;
     box-sizing: border-box;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    line-height: 1;
     z-index: 10;
-    box-shadow: 0 2rpx 8rpx rgba(239, 68, 68, 0.35);
 }
 
 .bell-badge.is-single {
     width: 34rpx;
-    min-width: 34rpx;
     height: 34rpx;
-    padding: 0;
-    border-radius: 50%;
+    border-radius: 999rpx;
 }
 
 .badge-num {
     font-size: 18rpx;
     font-weight: 700;
+    color: #ffffff;
     line-height: 1;
     text-align: center;
 }

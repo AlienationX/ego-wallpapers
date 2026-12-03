@@ -70,15 +70,14 @@
             <!-- Inspiration / Random Pick -->
             <view class="select">
                 <text class="select-watermark">Inspire</text>
-                <index-title>
-                    <template #name>{{ $t('index.randomRecommend') }}</template>
+                <index-title :title="t('index.randomRecommend')">
                     <template #custom>
                         <view class="date">
                             <mdi-icon path="/static/icons/calendar.svg" size="20px" :color="settingsStore.isDark ? 'rgba(255, 255, 255, 0.9)' : '#334155'"></mdi-icon>
-                            <text class="date__text"> {{ todayDateStr }}{{ $t('common.day') }} </text>
+                            <text class="date__text"> {{ todayDateStr }}{{ t('common.day') }} </text>
                             <view class="refresh-btn" :class="{ 'is-loading': isRefreshing }" @click="refreshRandom">
                                 <mdi-icon path="/static/icons/refresh.svg" size="13px" class="refresh-icon" :class="{ 'is-spinning': isRefreshing }" :color="settingsStore.isDark ? '#f1f5f9' : '#1e293b'"></mdi-icon>
-                                <text class="refresh-text">{{ $t('common.refresh') }}</text>
+                                <text class="refresh-text">{{ t('common.refresh') }}</text>
                             </view>
                         </view>
                     </template>
@@ -89,23 +88,26 @@
                         <view class="sk-card sk-card--hero"></view>
                         <view v-for="i in 4" :key="i" class="sk-card"></view>
                     </view>
-                    <scroll-view v-else direction="horizontal" class="home-scroll" :class="{ 'is-stagger-entering': isDailyStaggerEntering }" show-scrollbar="false">
-                        <view class="box" v-for="(item, idx) in randomDailyList" :key="item.id"
-                            :class="{ 'is-hero': idx === 0 }" @click="goPreview(item.id, randomDailyList)">
-                            <image class="box-image" :src="idx === 0 ? item.mediumPicurl : item.smallPicurl" mode="aspectFill"
-                                lazy-load @load="idx === 0 ? (heroImageLoaded = true) : null"></image>
-                            <template v-if="idx === 0">
-                                <view class="box-hero-overlay" :class="{ 'is-visible': heroImageLoaded }"></view>
-                                <view class="box-hero-content" :class="{ 'is-visible': heroImageLoaded }">
-                                    <text class="day-tag">{{ todayDate }}</text>
-                                    <text class="pick-text">PICK OF THE DAY</text>
-                                </view>
-                            </template>
-                            <template v-else>
-                                <view v-if="item._timeBadgeKey || item._timeBadge" class="box-badge box-badge--subtle">
-                                    <text class="box-badge__text">{{ item._timeBadgeKey ? $t(`index.${item._timeBadgeKey}`) : item._timeBadge }}</text>
-                                </view>
-                            </template>
+                    <scroll-view v-else direction="horizontal" class="home-scroll" :class="{ 'is-stagger-entering': isDailyStaggerEntering }" :show-scrollbar="false">
+                        <view class="home-scroll__inner">
+                            <view class="box" v-for="(item, idx) in randomDailyList" :key="item.id"
+                                :id="`home-daily-${item.id}`"
+                                :class="{ 'is-hero': idx === 0 }" @click="goPreview(item.id, randomDailyList, `#home-daily-${item.id}`)">
+                                <image class="box-image" :src="idx === 0 ? item.mediumPicurl : item.smallPicurl" mode="aspectFill"
+                                    lazy-load @load="idx === 0 ? (heroImageLoaded = true) : null"></image>
+                                <template v-if="idx === 0">
+                                    <view class="box-hero-overlay" :class="{ 'is-visible': heroImageLoaded }"></view>
+                                    <view class="box-hero-content" :class="{ 'is-visible': heroImageLoaded }">
+                                        <text class="day-tag">{{ todayDate }}</text>
+                                        <text class="pick-text">PICK OF THE DAY</text>
+                                    </view>
+                                </template>
+                                <template v-else>
+                                    <view v-if="item._timeBadgeKey || item._timeBadge" class="box-badge box-badge--subtle">
+                                        <text class="box-badge__text">{{ item._timeBadgeKey ? t(`index.${item._timeBadgeKey}`) : item._timeBadge }}</text>
+                                    </view>
+                                </template>
+                            </view>
                         </view>
                     </scroll-view>
                 </view>
@@ -114,11 +116,10 @@
             <!-- Latest Release -->
             <view class="select">
                 <text class="select-watermark">Latest</text>
-                <index-title>
-                    <template #name>{{ $t('index.latestRelease') }}</template>
+                <index-title :title="t('index.latestRelease')">
                     <template #custom>
                         <view class="more-btn" @click="goTimeline">
-                            <text class="more-btn__text">{{ $t('common.seeAll') }}</text>
+                            <text class="more-btn__text">{{ t('common.seeAll') }}</text>
                             <mdi-icon path="/static/icons/chevron-right.svg" size="16px" color="var(--text-secondary)"></mdi-icon>
                         </view>
                     </template>
@@ -128,11 +129,13 @@
                     <view v-if="!latestList.length" class="sk-scroll-row">
                         <view v-for="i in 5" :key="i" class="sk-card"></view>
                     </view>
-                    <scroll-view v-else direction="horizontal" class="home-scroll" show-scrollbar="false">
-                        <view class="box" v-for="(item, idx) in latestList" :key="item.id" @click="goPreview(item.id, latestList)">
-                            <image class="box-image" :src="item.smallPicurl" mode="aspectFill" lazy-load></image>
-                            <view v-if="item._timeBadgeKey || item._timeBadge" class="box-badge box-badge--latest">
-                                <text class="box-badge__text">{{ item._timeBadgeKey ? $t(`index.${item._timeBadgeKey}`) : item._timeBadge }}</text>
+                    <scroll-view v-else direction="horizontal" class="home-scroll" :show-scrollbar="false">
+                        <view class="home-scroll__inner">
+                            <view class="box" v-for="(item, idx) in latestList" :key="item.id" :id="`home-latest-${item.id}`" @click="goPreview(item.id, latestList, `#home-latest-${item.id}`)">
+                                <image class="box-image" :src="item.smallPicurl" mode="aspectFill" lazy-load></image>
+                                <view v-if="item._timeBadgeKey || item._timeBadge" class="box-badge box-badge--latest">
+                                    <text class="box-badge__text">{{ item._timeBadgeKey ? t(`index.${item._timeBadgeKey}`) : item._timeBadge }}</text>
+                                </view>
                             </view>
                         </view>
                     </scroll-view>
@@ -142,10 +145,9 @@
             <!-- Daily Benefits -->
             <view class="select daily-benefits-section">
                 <text class="select-watermark">Benefit</text>
-                <index-title>
-                    <template #name>{{ $t('index.dailyBenefits') }}</template>
+                <index-title :title="t('index.dailyBenefits')">
                     <template #custom>
-                        <text class="benefit-text-tip">{{ $t('index.dailyBenefitsTip') }}</text>
+                        <text class="benefit-text-tip">{{ t('index.dailyBenefitsTip') }}</text>
                     </template>
                 </index-title>
 
@@ -153,17 +155,19 @@
                     <view v-if="!dailyFeaturedList.length" class="sk-scroll-row">
                         <view v-for="i in 5" :key="i" class="sk-card"></view>
                     </view>
-                    <scroll-view v-else direction="horizontal" class="home-scroll" show-scrollbar="false">
-                        <view class="box" v-for="item in dailyFeaturedList" :key="item.id" @click="goPreview(item.id, dailyFeaturedList)">
-                            <image class="box-image" :src="item.smallPicurl" mode="aspectFill" lazy-load></image>
-                            <view v-if="item.is_daily_free" class="box-badge box-badge--free">
-                                <text class="box-badge__text">{{ $t('index.todayFree') }}</text>
-                            </view>
-                            <view v-else-if="item.is_daily_ad" class="box-badge box-badge--ad">
-                                <text class="box-badge__text">{{ $t('index.watchUnlock') }}</text>
-                            </view>
-                            <view v-else-if="item._timeBadgeKey || item._timeBadge" class="box-badge box-badge--subtle">
-                                <text class="box-badge__text">{{ item._timeBadgeKey ? $t(`index.${item._timeBadgeKey}`) : item._timeBadge }}</text>
+                    <scroll-view v-else direction="horizontal" class="home-scroll" :show-scrollbar="false">
+                        <view class="home-scroll__inner">
+                            <view class="box" v-for="item in dailyFeaturedList" :key="item.id" :id="`home-benefit-${item.id}`" @click="goPreview(item.id, dailyFeaturedList, `#home-benefit-${item.id}`)">
+                                <image class="box-image" :src="item.smallPicurl" mode="aspectFill" lazy-load></image>
+                                <view v-if="item.is_daily_free" class="box-badge box-badge--free">
+                                    <text class="box-badge__text">{{ t('index.todayFree') }}</text>
+                                </view>
+                                <view v-else-if="item.is_daily_ad" class="box-badge box-badge--ad">
+                                    <text class="box-badge__text">{{ t('index.watchUnlock') }}</text>
+                                </view>
+                                <view v-else-if="item._timeBadgeKey || item._timeBadge" class="box-badge box-badge--subtle">
+                                    <text class="box-badge__text">{{ item._timeBadgeKey ? t(`index.${item._timeBadgeKey}`) : item._timeBadge }}</text>
+                                </view>
                             </view>
                         </view>
                     </scroll-view>
@@ -175,28 +179,29 @@
             <!-- 桌面壁纸专区 -->
             <view class="select desktop-section">
                 <text class="select-watermark">Desktop</text>
-                <index-title>
-                    <template #name>{{ $t('channels.desktop') }}</template>
+                <index-title :title="t('channels.desktop')">
                     <template #custom>
                         <view class="more-btn" @click="goClassifyType(2)">
-                            <text class="more-btn__text">{{ $t('common.seeAll') }}</text>
+                            <text class="more-btn__text">{{ t('common.seeAll') }}</text>
                             <mdi-icon path="/static/icons/chevron-right.svg" size="16px" color="var(--text-secondary)"></mdi-icon>
                         </view>
                     </template>
                 </index-title>
 
                 <view class="content desktop-content">
-                    <view v-if="!desktopList.length" class="sk-scroll-row">
+                    <view v-if="!desktopList.length" class="sk-scroll-row sk-scroll-row--desktop">
                         <view v-for="i in 4" :key="i" class="sk-card sk-card--desktop"></view>
                     </view>
-                    <scroll-view v-else direction="horizontal" class="home-scroll" show-scrollbar="false">
-                        <view class="desktop-box" v-for="item in desktopList" :key="item.id" @click="goPreview(item.id, desktopList)">
-                            <image class="desktop-image" :src="item.smallPicurl" mode="aspectFill" lazy-load></image>
-                            <view class="desktop-badge">
-                                <text class="desktop-badge__icon">4K</text>
-                                <text class="desktop-badge__text">ULTRA HD</text>
+                    <scroll-view v-else direction="horizontal" class="home-scroll" :show-scrollbar="false">
+                        <view class="home-scroll__inner">
+                            <view class="desktop-box" v-for="item in desktopList" :key="item.id" :id="`home-desktop-${item.id}`" @click="goPreview(item.id, desktopList, `#home-desktop-${item.id}`)">
+                                <image class="desktop-image" :src="item.smallPicurl" mode="aspectFill" lazy-load></image>
+                                <view class="desktop-badge">
+                                    <text class="desktop-badge__icon">4K</text>
+                                    <text class="desktop-badge__text">ULTRA HD</text>
+                                </view>
+                                <view class="desktop-overlay"></view>
                             </view>
-                            <view class="desktop-overlay"></view>
                         </view>
                     </scroll-view>
                 </view>
@@ -205,23 +210,24 @@
             <!-- 头像专区 -->
             <view class="select avatar-section">
                 <text class="select-watermark">Avatar</text>
-                <index-title>
-                    <template #name>{{ $t('channels.avatar') }}</template>
+                <index-title :title="t('channels.avatar')">
                     <template #custom>
                         <view class="more-btn" @click="goClassifyType(4)">
-                            <text class="more-btn__text">{{ $t('common.seeAll') }}</text>
+                            <text class="more-btn__text">{{ t('common.seeAll') }}</text>
                             <mdi-icon path="/static/icons/chevron-right.svg" size="16px" color="var(--text-secondary)"></mdi-icon>
                         </view>
                     </template>
                 </index-title>
 
                 <view class="content avatar-content">
-                    <view v-if="!avatarList.length" class="sk-scroll-row">
+                    <view v-if="!avatarList.length" class="sk-scroll-row sk-scroll-row--avatar">
                         <view v-for="i in 5" :key="i" class="sk-card sk-card--avatar"></view>
                     </view>
-                    <scroll-view v-else direction="horizontal" class="home-scroll" show-scrollbar="false">
-                        <view class="avatar-box" v-for="item in avatarList" :key="item.id" @click="goPreview(item.id, avatarList)">
-                            <image class="avatar-image" :src="item.smallPicurl" mode="aspectFill" lazy-load></image>
+                    <scroll-view v-else direction="horizontal" class="home-scroll" :show-scrollbar="false">
+                        <view class="home-scroll__inner">
+                            <view class="avatar-box" v-for="item in avatarList" :key="item.id" :id="`home-avatar-${item.id}`" @click="goPreview(item.id, avatarList, `#home-avatar-${item.id}`, 90)">
+                                <image class="avatar-image" :src="item.smallPicurl" mode="aspectFill" lazy-load></image>
+                            </view>
                         </view>
                     </scroll-view>
                 </view>
@@ -267,7 +273,7 @@
                     </view>
 
                     <view class="signal-manage-new" @click="goSubscriptions">
-                        <text>{{ t('index.followingManage') }}</text>
+                        <text class="signal-manage-new__text">{{ t('index.followingManage') }}</text>
                         <mdi-icon path="/static/icons/chevron-right.svg" size="10px" color="var(--text-primary)"></mdi-icon>
                     </view>
                 </view>
@@ -285,7 +291,7 @@
                     <scroll-view
                         direction="horizontal"
                         class="tags-scroll"
-                        show-scrollbar="false"
+                        :show-scrollbar="false"
                         :scroll-left="tagsScrollLeft"
                         @scroll="onTagsScroll"
                         @scrolltolower="onTagsScrollToLower"
@@ -338,13 +344,14 @@
                         <view
                             v-for="(item, idx) in recommendLeftCol"
                             :key="'l-' + item.id + '-' + idx"
+                            :id="`home-rec-${item.id}`"
                             class="waterfall-card"
                             :class="{
                                 'is-loading': !item.loaded && !item.loadError,
                                 'is-error': item.loadError
                             }"
                             :style="{ height: item.displayHeight + 'rpx' }"
-                            @click="goPreview(item.id, recommendWallpapers)"
+                            @click="goPreview(item.id, recommendWallpapers, `#home-rec-${item.id}`)"
                         >
                             <image
                                 class="waterfall-card__img"
@@ -357,7 +364,7 @@
                             ></image>
                             <view class="waterfall-card__overlay"></view>
                             <view class="waterfall-card__meta">
-                                <text class="meta-title">{{ getWallTitle(item) }}</text>
+                                <text class="meta-title" max-lines="2">{{ getWallTitle(item) }}</text>
                                 <view class="meta-footer">
                                     <text class="meta-tag">{{ getWallTag(item) }}</text>
                                     <view class="meta-score" v-if="item.score">
@@ -381,13 +388,14 @@
                         <view
                             v-for="(item, idx) in recommendRightCol"
                             :key="'r-' + item.id + '-' + idx"
+                            :id="`home-rec-${item.id}`"
                             class="waterfall-card"
                             :class="{
                                 'is-loading': !item.loaded && !item.loadError,
                                 'is-error': item.loadError
                             }"
                             :style="{ height: item.displayHeight + 'rpx' }"
-                            @click="goPreview(item.id, recommendWallpapers)"
+                            @click="goPreview(item.id, recommendWallpapers, `#home-rec-${item.id}`)"
                         >
                             <image
                                 class="waterfall-card__img"
@@ -400,7 +408,7 @@
                             ></image>
                             <view class="waterfall-card__overlay"></view>
                             <view class="waterfall-card__meta">
-                                <text class="meta-title">{{ getWallTitle(item) }}</text>
+                                <text class="meta-title" max-lines="2">{{ getWallTitle(item) }}</text>
                                 <view class="meta-footer">
                                     <text class="meta-tag">{{ getWallTag(item) }}</text>
                                     <view class="meta-score" v-if="item.score">
@@ -434,11 +442,10 @@
             <view v-show="activeFeedTab === 'classify'" class="feed-classify-container">
                 <view class="select" v-for="classify in randomRecommendComputed" :key="classify.id">
                     <text class="select-watermark">{{ classify.name }}</text>
-                    <index-title>
-                        <template #name>{{ classify.name }}</template>
+                    <index-title :title="classify.name">
                         <template #custom>
                             <view class="more-btn" @click="goClasslist(classify.id, classify.name)">
-                                <text class="more-btn__text">{{ $t('common.seeAll') }}</text>
+                                <text class="more-btn__text">{{ t('common.seeAll') }}</text>
                                 <mdi-icon path="/static/icons/chevron-right.svg" size="16px" color="var(--text-secondary)"></mdi-icon>
                             </view>
                         </template>
@@ -446,11 +453,13 @@
 
                     <view class="content select-content">
                         <rotate-loading v-if="!classify.data?.length" style="height: 100%"></rotate-loading>
-                        <scroll-view direction="horizontal" class="home-scroll" show-scrollbar="false">
-                            <view class="box" v-for="item in classify.data" :key="item.id" @click="goPreview(item.id, classify.data)">
+                        <scroll-view v-else direction="horizontal" class="home-scroll" :show-scrollbar="false">
+                            <view class="home-scroll__inner">
+                                <view class="box" v-for="item in classify.data" :key="item.id" :id="`home-cls-${classify.id}-${item.id}`" @click="goPreview(item.id, classify.data, `#home-cls-${classify.id}-${item.id}`)">
                                 <image class="box-image" :src="item.smallPicurl" mode="aspectFill" lazy-load></image>
                                 <view v-if="item._timeBadgeKey || item._timeBadge" class="box-badge box-badge--subtle">
-                                    <text class="box-badge__text">{{ item._timeBadgeKey ? $t(`index.${item._timeBadgeKey}`) : item._timeBadge }}</text>
+                                    <text class="box-badge__text">{{ item._timeBadgeKey ? t(`index.${item._timeBadgeKey}`) : item._timeBadge }}</text>
+                                </view>
                                 </view>
                             </view>
                         </scroll-view>
@@ -472,11 +481,14 @@
             :placeholder="false"
             @tab-reclick="scrollToTop"
         ></glass-tab-bar>
+
+        <!-- 全局共享元素平滑预览浮层 -->
+        <wallpaper-preview-modal />
     </view>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch, isRef } from 'vue';
+import { ref, computed, onMounted, watch, isRef, getCurrentInstance } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useTranslateParams } from '@/utils/i18n';
 import {
@@ -489,6 +501,7 @@ import {
     apiPostRecommend,
 } from '@/api/wallpaper';
 import { handlePicUrl } from '@/utils/common';
+import { openWallpaperPreview } from '@/utils/preview';
 import { getStatusBarHeight, getTabBarHeight } from '@/utils/layout';
 import { useLibraryStore } from '@/stores/library';
 import { useUserStore } from '@/stores/user';
@@ -959,7 +972,7 @@ const getAvatarList = async () => {
     try {
         const res = await apiGetClassList({ classify_type: 4, pageNum: 1, pageSize: 12, ordering: '-created_at' });
         if (res && res.data) {
-            avatarList.value = (res.data as any[]).map((item) => handlePicUrl(item));
+            avatarList.value = (res.data as any[]).map((item) => ({ ...handlePicUrl(item), classify_type: 4 }));
         }
     } catch (e) {
         console.warn('apiGetClassList(avatar) failed:', e);
@@ -970,7 +983,7 @@ const getDesktopList = async () => {
     try {
         const res = await apiGetClassList({ classify_type: 2, pageNum: 1, pageSize: 8, ordering: '-created_at' });
         if (res && res.data) {
-            desktopList.value = (res.data as any[]).map((item) => handlePicUrl(item));
+            desktopList.value = (res.data as any[]).map((item) => ({ ...handlePicUrl(item), classify_type: 2 }));
         }
     } catch (e) {
         console.warn('apiGetClassList(desktop) failed:', e);
@@ -1037,15 +1050,17 @@ const goBannerPreview = (data: any) => {
     uni.navigateTo({ url: data.url });
 };
 
-const goPreview = (id: number | string, data: any) => {
+const pageInstance = getCurrentInstance();
+
+const goPreview = (id: number | string, data: any, selector?: string, borderRadius = 14) => {
     const list = isRef(data) ? data.value : (Array.isArray(data) ? data : []);
-    appStore.wallList = list;
-    uni.navigateTo({
-        url: `/pages/wallpaper/preview?id=${id}`,
+    openWallpaperPreview({
+        id,
+        list,
+        selector,
+        instance: pageInstance?.proxy,
+        borderRadius,
     });
-    try {
-        uni.setStorage({ key: 'classList', data: list });
-    } catch (e) {}
 };
 
 const goSearchByTag = (tag: string) => {
@@ -1219,6 +1234,7 @@ onShareTimeline(() => ({
     right: 44rpx;
     z-index: 10;
     display: flex;
+    flex-direction: row;
     align-items: center;
     padding: 6rpx 14rpx;
     border-radius: 999rpx;
@@ -1230,7 +1246,7 @@ onShareTimeline(() => ({
 .banner-dot {
     width: 8rpx;
     height: 8rpx;
-    border-radius: 50%;
+    border-radius: 999rpx;
     background: rgba(255, 255, 255, 0.45);
     margin-right: 8rpx;
 }
@@ -1245,11 +1261,12 @@ onShareTimeline(() => ({
     width: 100%;
     height: 100%;
     display: flex;
+    flex-direction: column;
     position: relative;
     overflow: hidden;
     border-radius: 32rpx;
     box-sizing: border-box;
-    box-shadow: 0 16rpx 40rpx -8rpx rgba(15, 23, 42, 0.16), 0 4rpx 14rpx rgba(0, 0, 0, 0.06);
+    box-shadow: 0 12rpx 32rpx rgba(15, 23, 42, 0.16);
 }
 
 .banner-card__image {
@@ -1272,10 +1289,15 @@ onShareTimeline(() => ({
     right: 28rpx;
     bottom: 26rpx;
     z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
 }
 
 .banner-card__tag-row {
+    width: 100%;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: space-between;
     margin-bottom: 14rpx;
@@ -1284,10 +1306,11 @@ onShareTimeline(() => ({
 .banner-card__tag,
 .banner-card__target {
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
     min-height: 40rpx;
-    padding: 0 16rpx;
+    padding: 4rpx 16rpx;
     border-radius: 999rpx;
     font-size: 20rpx;
     font-weight: 700;
@@ -1323,16 +1346,19 @@ onShareTimeline(() => ({
 
 .banner-card__meta {
     margin-top: 18rpx;
+    width: 100%;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: space-between;
 }
 
 .banner-card__meta-chip {
     display: flex;
+    flex-direction: row;
     align-items: center;
     min-height: 42rpx;
-    padding: 0 16rpx;
+    padding: 4rpx 16rpx;
     border-radius: 999rpx;
     font-size: 22rpx;
     color: #dbe7f5;
@@ -1362,7 +1388,7 @@ onShareTimeline(() => ({
     margin: 16rpx 20rpx 32rpx;
     padding: 28rpx;
     border-radius: 36rpx;
-    background: linear-gradient(to bottom right, rgba(40, 179, 137, 0.04) 0%, rgba(97, 154, 239, 0.04) 100%);
+    background: linear-gradient(to bottom, rgba(40, 179, 137, 0.04) 0%, rgba(97, 154, 239, 0.04) 100%);
     border: 1rpx solid rgba(40, 179, 137, 0.12);
     display: flex;
     flex-direction: column;
@@ -1377,12 +1403,14 @@ onShareTimeline(() => ({
 
 .signal-callout-new__header {
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: space-between;
 }
 
 .signal-callout-new__left {
     display: flex;
+    flex-direction: row;
     align-items: center;
 }
 
@@ -1390,7 +1418,7 @@ onShareTimeline(() => ({
     width: 12rpx;
     height: 12rpx;
     background: #28b389;
-    border-radius: 50%;
+    border-radius: 999rpx;
     margin-right: 12rpx;
 }
 
@@ -1404,6 +1432,7 @@ onShareTimeline(() => ({
 
 .signal-callout-new__right {
     display: flex;
+    flex-direction: row;
     align-items: center;
 }
 
@@ -1448,30 +1477,31 @@ onShareTimeline(() => ({
 
 .signal-group-new__chips {
     display: flex;
+    flex-direction: row;
     flex-wrap: wrap;
 }
 
 .signal-chip-new {
     display: flex;
+    flex-direction: row;
     align-items: center;
     padding: 8rpx 20rpx;
     background: var(--page-background-secondary);
     border: 1rpx solid var(--panel-border);
     border-radius: 100rpx;
-    color: var(--text-primary);
-    font-size: 22rpx;
-    font-weight: 700;
     margin-right: 12rpx;
     margin-bottom: 12rpx;
 }
 
 .signal-chip-new--tag {
-    color: #28b389;
     background: rgba(40, 179, 137, 0.06);
     border-color: rgba(40, 179, 137, 0.16);
 }
 
 .chip-text {
+    color: var(--text-primary);
+    font-size: 22rpx;
+    font-weight: 700;
     line-height: 1;
     margin-left: 8rpx;
 }
@@ -1480,13 +1510,18 @@ onShareTimeline(() => ({
     min-height: 72rpx;
     border-radius: 20rpx;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
     background: var(--panel-background-strong);
     border: 1rpx solid var(--panel-border);
+}
+
+.signal-manage-new__text {
     color: var(--text-primary);
     font-size: 24rpx;
     font-weight: 800;
+    margin-right: 6rpx;
 }
 
 .select {
@@ -1513,6 +1548,7 @@ onShareTimeline(() => ({
 
 .date {
     display: flex;
+    flex-direction: row;
     align-items: center;
 }
 
@@ -1526,19 +1562,18 @@ onShareTimeline(() => ({
 .refresh-btn {
     padding: 0 20rpx;
     height: 48rpx;
-    font-size: 21rpx;
-    font-weight: 600;
     border-radius: 999rpx;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
     background-color: var(--panel-background-strong);
-    color: var(--text-primary);
     box-shadow: 0 4rpx 14rpx rgba(15, 23, 42, 0.08);
 }
 
 .refresh-icon {
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
     margin-right: 8rpx;
@@ -1559,9 +1594,9 @@ onShareTimeline(() => ({
 
 .more-btn {
     display: flex;
+    flex-direction: row;
     align-items: center;
     padding: 6rpx 0 6rpx 16rpx;
-    line-height: 1;
 }
 
 .more-btn__text {
@@ -1578,20 +1613,31 @@ onShareTimeline(() => ({
 }
 
 .home-scroll {
+    /* App 端 scroll-view 自身就是 flex 容器，横向滚动必须显式声明 row + nowrap，否则内容宽等于容器宽，滚不动 */
     width: 100%;
-    white-space: nowrap;
     height: 100%;
+    flex-direction: row;
+    flex-wrap: nowrap;
     box-sizing: border-box;
-    overflow: hidden;
+}
+
+.home-scroll__inner {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    flex-shrink: 0;
+    padding-left: 20rpx;
+    padding-right: 20rpx;
 }
 
 .box {
     width: 280rpx;
-    height: calc(100% - 50rpx);
+    height: 514rpx;
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: flex-start;
-    margin: 20rpx 20rpx 50rpx 0;
+    margin: 20rpx 20rpx 46rpx 0;
     position: relative;
     overflow: hidden;
     border-radius: 28rpx;
@@ -1601,7 +1647,7 @@ onShareTimeline(() => ({
 
 .box.is-hero {
     width: 460rpx;
-    box-shadow: 0 10rpx 28rpx -6rpx rgba(15, 23, 42, 0.12);
+    box-shadow: 0 10rpx 28rpx rgba(15, 23, 42, 0.12);
 }
 
 .box-image {
@@ -1618,11 +1664,12 @@ onShareTimeline(() => ({
     top: 14rpx;
     left: 14rpx;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
     padding: 6rpx 14rpx;
     background: rgba(0, 0, 0, 0.6);
-    border-radius: 9999rpx;
+    border-radius: 999rpx;
     z-index: 2;
 }
 
@@ -1685,6 +1732,7 @@ onShareTimeline(() => ({
 
 .tags-header {
     display: flex;
+    flex-direction: row;
     align-items: center;
     margin: 0 20rpx 10rpx;
 }
@@ -1734,6 +1782,8 @@ onShareTimeline(() => ({
 
 .tags-scroll {
     width: 100%;
+    flex-direction: row;
+    flex-wrap: nowrap;
     white-space: nowrap;
     box-sizing: border-box;
 }
@@ -1742,6 +1792,7 @@ onShareTimeline(() => ({
     display: flex;
     flex-direction: row;
     align-items: center;
+    flex-shrink: 0;
     padding: 10rpx 20rpx;
     box-sizing: border-box;
 }
@@ -1752,12 +1803,12 @@ onShareTimeline(() => ({
     padding: 0 24rpx;
     border-radius: 100rpx;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
     background: var(--panel-background);
     border: 1rpx solid var(--panel-border);
     box-shadow: 0 4rpx 10rpx var(--shadow-color);
-    white-space: nowrap;
     flex-shrink: 0;
     margin-right: 16rpx;
 }
@@ -1782,12 +1833,14 @@ onShareTimeline(() => ({
 .feed-switcher-section {
     padding: 16rpx 32rpx 28rpx;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
 }
 
 .feed-switcher {
     display: flex;
+    flex-direction: row;
     align-items: center;
     padding: 8rpx;
     border-radius: 999rpx;
@@ -1797,6 +1850,7 @@ onShareTimeline(() => ({
 
 .feed-tab {
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
     height: 60rpx;
@@ -1807,6 +1861,7 @@ onShareTimeline(() => ({
 .feed-tab__icon {
     font-size: 20rpx;
     line-height: 1;
+    color: #ffffff;
     margin-right: 8rpx;
 }
 
@@ -1834,6 +1889,7 @@ onShareTimeline(() => ({
 
 .feed-waterfall {
     display: flex;
+    flex-direction: row;
     justify-content: space-between;
     align-items: flex-start;
     width: 100%;
@@ -1907,10 +1963,12 @@ onShareTimeline(() => ({
     color: #ffffff;
     line-height: 1.34;
     overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .meta-footer {
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: space-between;
     margin-top: 8rpx;
@@ -1927,6 +1985,7 @@ onShareTimeline(() => ({
 
 .meta-score {
     display: flex;
+    flex-direction: row;
     align-items: center;
 }
 
@@ -1943,16 +2002,18 @@ onShareTimeline(() => ({
     z-index: 3;
     width: 44rpx;
     height: 44rpx;
-    border-radius: 50%;
+    border-radius: 999rpx;
     background: rgba(0, 0, 0, 0.5);
     border: 1rpx solid rgba(255, 255, 255, 0.2);
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
 }
 
 .feed-skeleton {
     display: flex;
+    flex-direction: row;
     justify-content: space-between;
     width: 100%;
 }
@@ -1966,12 +2027,14 @@ onShareTimeline(() => ({
 .feed-load-state {
     padding: 40rpx 0 20rpx;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
 }
 
 .feed-loading-pill {
     display: flex;
+    flex-direction: row;
     align-items: center;
     padding: 8rpx 24rpx;
     border-radius: 999rpx;
@@ -2003,6 +2066,7 @@ onShareTimeline(() => ({
     width: 560rpx;
     height: 315rpx;
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: flex-start;
     margin: 20rpx 20rpx 45rpx 0;
@@ -2010,7 +2074,7 @@ onShareTimeline(() => ({
     overflow: hidden;
     border-radius: 28rpx;
     box-sizing: border-box;
-    box-shadow: 0 10rpx 28rpx -6rpx rgba(15, 23, 42, 0.12);
+    box-shadow: 0 10rpx 28rpx rgba(15, 23, 42, 0.12);
     flex-shrink: 0;
 }
 
@@ -2026,6 +2090,7 @@ onShareTimeline(() => ({
     left: 16rpx;
     z-index: 2;
     display: flex;
+    flex-direction: row;
     align-items: center;
     padding: 6rpx 14rpx;
     border-radius: 999rpx;
@@ -2070,26 +2135,26 @@ onShareTimeline(() => ({
     width: 180rpx;
     height: 180rpx;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
     margin: 20rpx 24rpx 40rpx 0;
-    border-radius: 50%;
+    border-radius: 999rpx;
+    border: 4rpx solid var(--panel-border);
     position: relative;
     box-sizing: border-box;
-    box-shadow: 0 0 0 6rpx var(--page-background), 0 0 0 8rpx var(--panel-border);
     flex-shrink: 0;
 }
 
 .avatar-image {
     width: 100%;
     height: 100%;
-    border-radius: 50%;
+    border-radius: 999rpx;
 }
 
 /* 骨架屏 */
 .sk-banner {
     margin: 0 20rpx;
-    width: calc(100% - 40rpx);
     height: 100%;
     border-radius: 28rpx;
     overflow: hidden;
@@ -2117,6 +2182,7 @@ onShareTimeline(() => ({
 
 .sk-banner__tag-row {
     display: flex;
+    flex-direction: row;
     margin-bottom: 14rpx;
 }
 
@@ -2154,12 +2220,21 @@ onShareTimeline(() => ({
 
 .sk-scroll-row {
     display: flex;
+    flex-direction: row;
     align-items: flex-start;
-    height: calc(100% - 66rpx);
+    height: 554rpx;
     padding: 20rpx;
-    white-space: nowrap;
     width: 100%;
     box-sizing: border-box;
+    overflow: hidden;
+}
+
+.sk-scroll-row--desktop {
+    height: 355rpx;
+}
+
+.sk-scroll-row--avatar {
+    height: 220rpx;
 }
 
 .sk-card {

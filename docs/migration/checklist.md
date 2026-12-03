@@ -10,7 +10,7 @@
 - [x] `constants/` 常量、`utils/` 纯工具 TS 化
 - [x] `platform/` 能力收口骨架
 - [x] 删除死代码（`stores/adapter.js` vuetify）—— vapor 工程 stores 下无 adapter.js
-- [x] 安装依赖：`@types/crypto-js` —— 已在 devDependencies
+- [x] `crypto-js` 清理：uni-app x 不可用，已改用纯 TS `XOR + Hex` 混淆（`utils/encryption.ts`），并从 `package.json` 移除 `crypto-js` 与 `@types/crypto-js`
 
 ## S1 工程基座（已完成）
 - [x] `main.ts`：Pinia + vue-i18n + 持久化 + 全局 `mdi-icon`
@@ -38,10 +38,9 @@
 - [x] `mp-html` → rich-text
 
 ## S5 页面（进行中 —— 4 个 tabbar 页已迁移并完成目录重组）
-- [x] `pages/index/index`（首页：毛玻璃降级/flex 瀑布流/下拉刷新/骨架屏/通知抽屉/回到顶部）
-- [x] `pages/category/index`（分类页：频道筛选 + `classify-grid` flex 重写 + 骨架屏）
-- [x] `pages/creation/index`（创作页：拼图/磨砂/AI 探索工具卡片）
-- [x] `pages/user/index`（我的页：登录态/VIP/统计/菜单分组 + 兑换码）
+- [x] `pages/index/index`、`pages/category/index`、`pages/creation/index`、`pages/user/index`（4 个 Tabbar 页已修复横排/文本渲染/背景铺满/主题状态栏与 Logo 资源）
+- [x] `pages/wallpaper/top`、`pages/wallpaper/timeline`、`pages/wallpaper/subjects`、`pages/wallpaper/subject-detail`（排行榜 / 时间线 / 专题列表 / 专题详情已迁移并注册）
+- [x] `pages/settings/settings`（设置页，含主题/语言/预览模式自绘弹层、白名单缓存清理）
 - [x] 目录结构标准化（主流 `pages/{模块}/index.uvue`）：
   - tabbar：`pages/index/index`、`pages/category/index`、`pages/creation/index`、`pages/user/index`
   - 子页面规划：`pages/wallpaper/*`（preview/classlist/search/timeline/notice-detail/favorite/download/rate/history/watch-later）、`pages/auth/*`、`pages/member/*`、`pages/settings/*`

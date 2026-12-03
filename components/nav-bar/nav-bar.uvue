@@ -13,7 +13,7 @@
                 <text class="navbar-title">{{ title }}</text>
                 <navigator url="/pages/wallpaper/search" class="navbar-search" v-if="showSearch">
                     <mdi-icon class="navbar-search-icon" path="/static/icons/magnify.svg" color="#888888" size="18px"></mdi-icon>
-                    <text class="navbar-search-text">{{ $t('common.search') }}</text>
+                    <text class="navbar-search-text">{{ t('common.search') }}</text>
                 </navigator>
             </view>
         </view>
@@ -24,7 +24,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { getStatusBarHeight, getTitleBarHeight, getNavBarHeight, getLeftIconWidth, getRightIconWidth } from '@/utils/layout';
+
+const { t } = useI18n();
 
 defineProps({
     title: {

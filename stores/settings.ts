@@ -66,7 +66,20 @@ export const useSettingsStore = defineStore(
             return options.theme === 'dark';
         });
 
-        return { options, switchViewIcon, switchIcon, installBanner, isDark, osTheme, osLanguage };
+        /** 统一切换并应用主题（驱动 Pinia + 本地存储 + uni.setAppTheme） */
+        const applyTheme = (theme?: 'auto' | 'light' | 'dark') => {
+            const raw = theme || options.theme || 'auto';
+            const target: 'auto' | 'light' | 'dark' = raw === 'auto' ? 'auto' : raw === 'dark' ? 'dark' : 'light';
+            options.theme = target;
+            try {
+                uni.setStorageSync('theme', target);
+            } catch (e) {}
+            try {
+                uni.setAppTheme({ theme: target });
+            } catch (e) {}
+        };
+
+        return { options, switchViewIcon, switchIcon, installBanner, isDark, osTheme, osLanguage, applyTheme };
     },
     {
         persist: {

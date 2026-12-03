@@ -1,5 +1,5 @@
 <template>
-    <view class="classLayout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'">
+    <view class="classLayout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
         <glass-status-bar
             :is-scrolled="isScrolled"
             :theme="settingsStore.isDark ? 'dark' : 'light'"
@@ -12,9 +12,9 @@
                     <view class="title-group">
                         <view class="title-row">
                             <mdi-icon path="/static/icons/view-dashboard.svg" size="44px" color="var(--text-primary)"></mdi-icon>
-                            <text class="hero-title">{{ $t('category.title') }}</text>
+                            <text class="hero-title">{{ t('category.title') }}</text>
                         </view>
-                        <text class="hero-desc">{{ $t('category.desc') }}</text>
+                        <text class="hero-desc">{{ t('category.desc') }}</text>
                     </view>
                 </view>
 
@@ -24,16 +24,16 @@
 
                 <view class="channel-filter-bar">
                     <view class="channel-pill" :class="{ 'is-active': activeType === 0 }" @click="selectType(0)">
-                        <text class="channel-pill__text" :class="{ 'is-active': activeType === 0 }">{{ $t('common.all') }}</text>
+                        <text class="channel-pill__text" :class="{ 'is-active': activeType === 0 }">{{ t('common.all') }}</text>
                     </view>
                     <view class="channel-pill" :class="{ 'is-active': activeType === 1 }" @click="selectType(1)">
-                        <text class="channel-pill__text" :class="{ 'is-active': activeType === 1 }">{{ $t('channels.mobile') }}</text>
+                        <text class="channel-pill__text" :class="{ 'is-active': activeType === 1 }">{{ t('channels.mobile') }}</text>
                     </view>
                     <view class="channel-pill" :class="{ 'is-active': activeType === 4 }" @click="selectType(4)">
-                        <text class="channel-pill__text" :class="{ 'is-active': activeType === 4 }">{{ $t('channels.avatar') }}</text>
+                        <text class="channel-pill__text" :class="{ 'is-active': activeType === 4 }">{{ t('channels.avatar') }}</text>
                     </view>
                     <view class="channel-pill" :class="{ 'is-active': activeType === 2 }" @click="selectType(2)">
-                        <text class="channel-pill__text" :class="{ 'is-active': activeType === 2 }">{{ $t('channels.desktop') }}</text>
+                        <text class="channel-pill__text" :class="{ 'is-active': activeType === 2 }">{{ t('channels.desktop') }}</text>
                     </view>
                 </view>
             </view>
@@ -52,8 +52,8 @@
 
             <!-- 空状态 -->
             <view v-else-if="!classifyComputed.length" class="empty-container">
-                <text class="empty-title">{{ $t('category.empty') }}</text>
-                <text class="empty-desc">{{ $t('category.emptyDesc') }}</text>
+                <text class="empty-title">{{ t('category.empty') }}</text>
+                <text class="empty-desc">{{ t('category.emptyDesc') }}</text>
             </view>
 
             <!-- 分类网格 -->
@@ -95,6 +95,7 @@ const settingsStore = useSettingsStore();
 const appStore = useAppStore();
 
 const statusBarHeight = ref(getStatusBarHeight() || 0);
+const pageMinHeight = computed(() => `${(uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 800) || 800}px`);
 const heroTopPadding = computed(() => {
     // #ifdef MP-WEIXIN
     try {
@@ -197,6 +198,7 @@ onShow(() => {
 
 .title-row {
     display: flex;
+    flex-direction: row;
     align-items: center;
 }
 
@@ -222,18 +224,24 @@ onShow(() => {
 
 .channel-filter-bar {
     display: flex;
+    flex-direction: row;
     align-items: center;
+    flex-wrap: wrap;
     margin-top: 24rpx;
     margin-bottom: 10rpx;
-    white-space: nowrap;
 }
 
 .channel-pill {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
     padding: 10rpx 26rpx;
     border-radius: 30rpx;
     background: var(--panel-background-strong);
     border: 1rpx solid var(--panel-border);
     margin-right: 16rpx;
+    margin-bottom: 10rpx;
     flex-shrink: 0;
 }
 

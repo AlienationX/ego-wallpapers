@@ -1,24 +1,39 @@
 <script setup lang="ts">
+import { watch } from 'vue';
 import { useSettingsStore, getSystemTheme } from '@/stores/settings';
 import { applyLanguagePreference, getLanguagePreference, LANGUAGE_PREF_AUTO } from '@/utils/i18n';
 
 const settingsStore = useSettingsStore();
 
+function syncStatusBarColor(dark: boolean) {
+    try {
+        uni.setNavigationBarColor({
+            frontColor: dark ? '#ffffff' : '#000000',
+            backgroundColor: dark ? '#181818' : '#eef1f4',
+        });
+    } catch (e) {}
+}
+
 function applyAppTheme(theme: string) {
     const target: 'auto' | 'light' | 'dark' = theme === 'auto' ? 'auto' : theme === 'dark' ? 'dark' : 'light';
-    // uni-app x：驱动原生 UI + theme.json + @media 查询
-    uni.setAppTheme({
-        theme: target,
-    });
+    settingsStore.applyTheme(target);
 }
+
+watch(
+    () => settingsStore.isDark,
+    (dark) => {
+        syncStatusBarColor(dark);
+    },
+    { immediate: true },
+);
 
 onLaunch(() => {
     console.log('App Launch');
 
-    // 主题初始化（支持 auto/light/dark）
-    const savedTheme = uni.getStorageSync('theme') || settingsStore.options.theme || 'auto';
-    settingsStore.options.theme = savedTheme;
+    // 主题初始化（优先读取持久化 store，其次读取本地 theme）
+    const savedTheme = (settingsStore.options.theme || uni.getStorageSync('theme') || 'auto') as string;
     applyAppTheme(savedTheme);
+    syncStatusBarColor(settingsStore.isDark);
 
     // 语言初始化
     applyLanguagePreference(getLanguagePreference());

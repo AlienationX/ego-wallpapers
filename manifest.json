@@ -48,7 +48,12 @@
 	"vueVersion": "3",
 	"app-android": {
 		"distribute": {
-			"modules": {},
+			"modules": {
+				"uni-payment": {
+					"alipay": {},
+					"wxpay": {}
+				}
+			},
 			"minSdkVersion": 24,
 			"targetSdkVersion": 36,
 			"abiFilters": [
@@ -119,8 +124,14 @@
 					"huawei": {
 						"client_id": "6917608410154588197"
 					}
+				},
+				"uni-payment": {
+					"huawei": {}
 				}
-			}
+			},
+			"deviceArchs": [
+				"arm64-v8a"
+			]
 		}
 	},
 	"web": {

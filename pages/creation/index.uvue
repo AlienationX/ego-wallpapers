@@ -1,5 +1,5 @@
 <template>
-    <view class="creation-page" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'">
+    <view class="creation-page" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
         <glass-status-bar :is-scrolled="isScrolled" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
 
         <!-- 沉浸式顶部安全区与标题 -->
@@ -104,6 +104,7 @@ const headerPaddingTop = computed(() => {
     return statusBarHeight.value > 0 ? statusBarHeight.value + 16 : 24;
 });
 
+const pageMinHeight = computed(() => `${(uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 800) || 800}px`);
 const pagePaddingBottom = computed(() => {
     const baseTabSpace = getTabBarHeight();
     return `${baseTabSpace + 20}px`;
@@ -152,6 +153,7 @@ const goToDiscover = () => {
 
 .title-row {
     display: flex;
+    flex-direction: row;
     align-items: center;
 }
 
@@ -190,6 +192,8 @@ const goToDiscover = () => {
 .card-text-block {
     display: flex;
     flex-direction: column;
+    flex: 1;
+    margin-right: 20rpx;
     z-index: 2;
 }
 
@@ -211,27 +215,29 @@ const goToDiscover = () => {
 
 /* 艺术拼图卡片 */
 .tool-card--puzzle {
-    padding: 38rpx 40rpx;
+    padding: 32rpx 36rpx;
     height: 220rpx;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: space-between;
 }
 
 .tool-card--puzzle.is-light {
     background: linear-gradient(to bottom right, #fdfbf7 0%, #f6f1e8 100%);
-    box-shadow: 0 18rpx 42rpx -8rpx rgba(180, 150, 110, 0.22);
+    box-shadow: 0 18rpx 42rpx rgba(180, 150, 110, 0.22);
 }
 
 .tool-card--puzzle.is-dark {
     background: linear-gradient(to bottom right, #262422 0%, #1e1d1b 100%);
-    box-shadow: 0 18rpx 44rpx -8rpx rgba(0, 0, 0, 0.7);
+    box-shadow: 0 18rpx 44rpx rgba(0, 0, 0, 0.7);
 }
 
 .puzzle-visual {
     position: relative;
     width: 220rpx;
     height: 160rpx;
+    flex-shrink: 0;
 }
 
 .polaroid-stack {
@@ -266,21 +272,22 @@ const goToDiscover = () => {
 
 /* 磨砂伴侣卡片 */
 .tool-card--blur {
-    padding: 38rpx 40rpx;
+    padding: 32rpx 36rpx;
     height: 220rpx;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: space-between;
 }
 
 .tool-card--blur.is-light {
     background: linear-gradient(to bottom right, #f0fdf4 0%, #e6f9f0 100%);
-    box-shadow: 0 18rpx 42rpx -8rpx rgba(34, 197, 94, 0.2);
+    box-shadow: 0 18rpx 42rpx rgba(34, 197, 94, 0.2);
 }
 
 .tool-card--blur.is-dark {
     background: linear-gradient(to bottom right, #063c2f 0%, #03211a 100%);
-    box-shadow: 0 18rpx 44rpx -8rpx rgba(0, 0, 0, 0.7);
+    box-shadow: 0 18rpx 44rpx rgba(0, 0, 0, 0.7);
 }
 
 .blur-visual {
@@ -288,8 +295,10 @@ const goToDiscover = () => {
     width: 220rpx;
     height: 160rpx;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: flex-end;
+    flex-shrink: 0;
 }
 
 .blur-img-wrapper {
@@ -308,31 +317,35 @@ const goToDiscover = () => {
 
 /* 灵感美学探索卡片 */
 .tool-card--explore {
-    padding: 38rpx 40rpx;
+    padding: 32rpx 36rpx;
     height: 220rpx;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: space-between;
 }
 
 .tool-card--explore.is-light {
     background: linear-gradient(to bottom right, #faf5ff 0%, #f3e8ff 100%);
-    box-shadow: 0 18rpx 42rpx -8rpx rgba(168, 85, 247, 0.22);
+    box-shadow: 0 18rpx 42rpx rgba(168, 85, 247, 0.22);
 }
 
 .tool-card--explore.is-dark {
     background: linear-gradient(to bottom right, #2e1065 0%, #1e1438 100%);
-    box-shadow: 0 18rpx 44rpx -8rpx rgba(0, 0, 0, 0.75);
+    box-shadow: 0 18rpx 44rpx rgba(0, 0, 0, 0.75);
 }
 
 .explore-tag-row {
-    margin-bottom: 2rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 6rpx;
 }
 
 .explore-badge {
     font-size: 18rpx;
     font-weight: 800;
-    padding: 2rpx 14rpx;
+    padding: 4rpx 14rpx;
     border-radius: 999rpx;
     background: #8b5cf6;
     color: #ffffff;
@@ -340,18 +353,20 @@ const goToDiscover = () => {
 
 .explore-visual {
     position: relative;
-    width: 180rpx;
+    width: 160rpx;
     height: 160rpx;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
 }
 
 .explore-orb {
     position: relative;
     width: 130rpx;
     height: 130rpx;
-    border-radius: 50%;
+    border-radius: 999rpx;
     overflow: hidden;
     box-shadow: 0 10rpx 32rpx rgba(168, 85, 247, 0.45);
 }

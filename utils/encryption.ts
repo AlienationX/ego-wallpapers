@@ -23,11 +23,11 @@ const xorHexDecode = (hex: string): string => {
     return out;
 };
 
-/** 混淆加密（返回带前缀的 hex 字符串） */
+/** 混淆加密（返回带前缀的 hex 字符串，先 encodeURIComponent 避免非 ASCII 字符高位截断） */
 export const encrypt = (data: string | object): string => {
     const input = typeof data === 'object' ? JSON.stringify(data) : String(data ?? '');
     if (!input) return '';
-    return PREFIX + xorHexEncode(input);
+    return PREFIX + xorHexEncode(encodeURIComponent(input));
 };
 
 /** 解密（兼容未混淆的旧明文） */
@@ -40,5 +40,10 @@ export const decrypt = (ciphertext: string): string => {
     const hex = ciphertext.substring(PREFIX.length);
     const isHex = hex.length > 0 && hex.length % 2 === 0 && /^[0-9a-f]+$/i.test(hex);
     if (!isHex) return ciphertext;
-    return xorHexDecode(hex);
+    const decoded = xorHexDecode(hex);
+    try {
+        return decodeURIComponent(decoded);
+    } catch (e) {
+        return decoded;
+    }
 };

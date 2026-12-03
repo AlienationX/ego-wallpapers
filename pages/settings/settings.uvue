@@ -1,0 +1,1276 @@
+<template>
+    <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+        <!-- 顶部导航栏 -->
+        <view class="header" :style="{ paddingTop: `${statusBarHeight}px` }">
+            <view class="header-inner" :style="{ height: `${titleBarHeight}px` }">
+                <view class="back-btn" @click="goBack">
+                    <mdi-icon
+                        path="/static/icons/arrow-left.svg"
+                        size="18px"
+                        :color="settingsStore.isDark ? '#e5e7eb' : '#374151'"
+                    ></mdi-icon>
+                </view>
+                <text class="header-title">{{ t('settings.title') }}</text>
+                <view class="header-placeholder"></view>
+            </view>
+        </view>
+
+        <view class="content" :style="{ paddingBottom: contentPaddingBottom }">
+            <!-- 个人资料卡（已登录） -->
+            <view class="section" v-if="userStore.isLoggedIn">
+                <text class="section-title">{{ t('settings.sections.profile') }}</text>
+                <view class="card">
+                    <view class="profile-card">
+                        <view class="avatar-wrap">
+                            <image class="avatar" :src="profileAvatar" mode="aspectFill"></image>
+                            <view class="avatar-dot"></view>
+                        </view>
+                        <view class="profile-meta">
+                            <text class="profile-name">{{ profileName }}</text>
+                            <text class="profile-line">{{ profileEmail }}</text>
+                            <text class="profile-line">{{ profilePhone }}</text>
+                        </view>
+                    </view>
+
+                    <view
+                        v-for="(item, index) in profileItems"
+                        :key="item.key"
+                        class="row"
+                        :class="{ 'row-last': index === profileItems.length - 1 }"
+                        @click="handleClick(item)"
+                    >
+                        <view class="row-left">
+                            <view class="icon-box">
+                                <mdi-icon
+                                    :path="item.icon"
+                                    size="22px"
+                                    :color="settingsStore.isDark ? '#94a3b8' : '#64748b'"
+                                ></mdi-icon>
+                            </view>
+                            <view class="label-block">
+                                <text class="label">{{ item.label }}</text>
+                                <text class="sublabel">{{ item.sublabel }}</text>
+                            </view>
+                        </view>
+                        <view class="row-right">
+                            <mdi-icon
+                                path="/static/icons/chevron-right.svg"
+                                size="17px"
+                                :color="settingsStore.isDark ? '#4b5563' : '#C4C9D4'"
+                            ></mdi-icon>
+                        </view>
+                    </view>
+                </view>
+            </view>
+
+            <!-- 设置分组列表 -->
+            <view v-for="section in sections" v-show="section.items.length > 0" :key="section.key" class="section">
+                <text class="section-title">{{ section.title }}</text>
+                <view class="card">
+                    <view
+                        v-for="(item, index) in section.items"
+                        :key="item.key"
+                        class="row"
+                        :class="{ 'row-last': index === section.items.length - 1 }"
+                        @click="handleClick(item)"
+                    >
+                        <view class="row-left">
+                            <view class="icon-box" :class="{ destructive: item.destructive }">
+                                <mdi-icon
+                                    :path="item.icon"
+                                    size="22px"
+                                    :color="item.destructive ? '#E5322D' : settingsStore.isDark ? '#94a3b8' : '#64748b'"
+                                ></mdi-icon>
+                            </view>
+                            <view class="label-block">
+                                <text class="label" :class="{ 'label--destructive': item.destructive }">{{ item.label }}</text>
+                                <text class="sublabel">{{ item.sublabel }}</text>
+                            </view>
+                        </view>
+                        <view class="row-right">
+                            <template v-if="item.type === 'toggle' && item.toggleKey">
+                                <view class="switch" :class="{ on: !!toggles[item.toggleKey] }" @click.stop="toggleSwitch(item.toggleKey)">
+                                    <view class="switch-dot" :class="{ on: !!toggles[item.toggleKey] }"></view>
+                                </view>
+                            </template>
+                            <template v-else>
+                                <text v-if="item.value" class="value">{{ item.value }}</text>
+                                <mdi-icon
+                                    path="/static/icons/chevron-right.svg"
+                                    size="17px"
+                                    :color="settingsStore.isDark ? '#4b5563' : '#C4C9D4'"
+                                ></mdi-icon>
+                            </template>
+                        </view>
+                    </view>
+                </view>
+            </view>
+
+            <!-- 底部法务与备案信息 -->
+            <view class="about-legal">
+                <view class="about-legal__links">
+                    <text class="about-legal__link" @click="openLegalAgreement('privacy')">{{ t('about.privacy') }}</text>
+                    <text class="about-legal__divider">|</text>
+                    <text class="about-legal__link" @click="openLegalAgreement('terms')">{{ t('about.agreement') }}</text>
+                </view>
+                <text class="about-record">{{ rightICP }}</text>
+                <text class="about-copyright">{{ copyrightText }}</text>
+            </view>
+        </view>
+
+        <!-- 弹窗 1：主题模式选择 -->
+        <view v-if="themePopupVisible" class="sheet-mask" @click="themePopupVisible = false">
+            <view class="sheet-panel" @click.stop>
+                <view class="sheet-head">
+                    <text class="sheet-title">{{ t('settings.items.theme.label') }}</text>
+                    <view class="sheet-close" @click="themePopupVisible = false">
+                        <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-tertiary)"></mdi-icon>
+                    </view>
+                </view>
+                <view class="option-list">
+                    <view
+                        v-for="opt in themeOptions"
+                        :key="opt.value"
+                        class="option-row"
+                        :class="{ 'is-active': settingsStore.options.theme === opt.value }"
+                        @click="selectTheme(opt.value)"
+                    >
+                        <view class="option-left">
+                            <mdi-icon
+                                :path="opt.icon"
+                                size="20px"
+                                :color="settingsStore.options.theme === opt.value ? '#e5322d' : 'var(--text-secondary)'"
+                            ></mdi-icon>
+                            <view class="option-text-group">
+                                <text class="option-label">{{ opt.label }}</text>
+                                <text class="option-desc">{{ opt.desc }}</text>
+                            </view>
+                        </view>
+                        <mdi-icon
+                            v-if="settingsStore.options.theme === opt.value"
+                            path="/static/icons/check.svg"
+                            size="18px"
+                            color="#e5322d"
+                        ></mdi-icon>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <!-- 弹窗 2：语言选择 -->
+        <view v-if="languagePopupVisible" class="sheet-mask" @click="languagePopupVisible = false">
+            <view class="sheet-panel" @click.stop>
+                <view class="sheet-head">
+                    <text class="sheet-title">{{ t('settings.items.language.label') }}</text>
+                    <view class="sheet-close" @click="languagePopupVisible = false">
+                        <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-tertiary)"></mdi-icon>
+                    </view>
+                </view>
+                <view class="option-list">
+                    <view
+                        v-for="opt in languageOptions"
+                        :key="opt.value"
+                        class="option-row"
+                        :class="{ 'is-active': languagePreference === opt.value }"
+                        @click="selectLanguage(opt.value)"
+                    >
+                        <view class="option-left">
+                            <mdi-icon
+                                :path="opt.icon"
+                                size="20px"
+                                :color="languagePreference === opt.value ? '#e5322d' : 'var(--text-secondary)'"
+                            ></mdi-icon>
+                            <view class="option-text-group">
+                                <text class="option-label">{{ opt.label }}</text>
+                                <text class="option-desc">{{ opt.desc }}</text>
+                            </view>
+                        </view>
+                        <mdi-icon
+                            v-if="languagePreference === opt.value"
+                            path="/static/icons/check.svg"
+                            size="18px"
+                            color="#e5322d"
+                        ></mdi-icon>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <!-- 弹窗 3：预览模式选择 -->
+        <view v-if="previewTypePopupVisible" class="sheet-mask" @click="previewTypePopupVisible = false">
+            <view class="sheet-panel" @click.stop>
+                <view class="sheet-head">
+                    <text class="sheet-title">{{ t('settings.preview.title') }}</text>
+                    <view class="sheet-close" @click="previewTypePopupVisible = false">
+                        <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-tertiary)"></mdi-icon>
+                    </view>
+                </view>
+                <view class="preview-list">
+                    <view
+                        class="preview-item"
+                        :class="{ 'is-active': settingsStore.options.previewType === 'classic' }"
+                        @click="setPreviewType('classic')"
+                    >
+                        <view class="phone-mock">
+                            <text class="mock-clock">08:00</text>
+                            <view class="mock-bar mock-bar--classic"></view>
+                        </view>
+                        <text class="preview-name">{{ t('settings.preview.classic') }}</text>
+                    </view>
+                    <view
+                        class="preview-item"
+                        :class="{ 'is-active': settingsStore.options.previewType === 'floating' }"
+                        @click="setPreviewType('floating')"
+                    >
+                        <view class="phone-mock">
+                            <text class="mock-clock">08:00</text>
+                            <view class="mock-bar mock-bar--floating"></view>
+                        </view>
+                        <text class="preview-name">{{ t('settings.preview.floating') }}</text>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <!-- 弹窗 4：关于本我壁纸 -->
+        <view v-if="aboutPopupVisible" class="sheet-mask sheet-mask--center" @click="aboutPopupVisible = false">
+            <view class="about-popup" @click.stop>
+                <view class="sheet-head">
+                    <text class="sheet-title">{{ t('about.title') }}</text>
+                    <view class="sheet-close" @click="aboutPopupVisible = false">
+                        <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-tertiary)"></mdi-icon>
+                    </view>
+                </view>
+                <view class="about-app">
+                    <image src="/static/logo.png" mode="aspectFit" class="about-logo"></image>
+                    <text class="about-name">{{ t('common.appName') }}</text>
+                    <text class="about-slogan">{{ t('about.slogan') }}</text>
+                    <view class="about-version">
+                        <view class="about-version-item">
+                            <text class="about-version-label">{{ t('about.version') }}</text>
+                            <text class="about-version-value">{{ APP_INFO.appVersion || '1.5.6' }}</text>
+                        </view>
+                        <view class="about-version-item">
+                            <text class="about-version-label">{{ t('about.build') }}</text>
+                            <text class="about-version-value">{{ APP_INFO.appVersionCode || '156' }}</text>
+                        </view>
+                    </view>
+                </view>
+                <view class="about-actions">
+                    <view class="about-action-btn" @click="contactSupport">
+                        <mdi-icon path="/static/icons/forum.svg" size="18px" color="#e5322d"></mdi-icon>
+                        <text class="about-action-text">{{ t('about.feedback') }}</text>
+                    </view>
+                    <view class="about-action-btn" @click="copyEmail">
+                        <mdi-icon path="/static/icons/email.svg" size="18px" color="#3b82f6"></mdi-icon>
+                        <text class="about-action-text">{{ SERVICE_EMAIL }}</text>
+                    </view>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useSettingsStore, getSystemTheme } from '@/stores/settings';
+import { useUserStore } from '@/stores/user';
+import { getSafeAreaBottom, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
+import { RIGHT_ICP, SERVICE_EMAIL } from '@/constants';
+import {
+    LANGUAGE_PREF_AUTO,
+    LANGUAGE_PREF_EN,
+    LANGUAGE_PREF_ZH,
+    applyLanguagePreference,
+    getLanguagePreference,
+    useTranslateParams,
+} from '@/utils/i18n';
+import { openLegalAgreement } from '@/utils/common';
+
+interface SettingItem {
+    key: string;
+    icon: string;
+    label: string;
+    sublabel: string;
+    value?: string;
+    type?: 'toggle';
+    toggleKey?: 'waterfallView' | 'wallpaperWatermark' | 'customTabBar';
+    destructive?: boolean;
+    action?: () => void;
+}
+
+const { t, locale } = useI18n();
+const { tp } = useTranslateParams();
+const settingsStore = useSettingsStore();
+const userStore = useUserStore();
+
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
+const pageMinHeight = computed(() => `${(uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 800) || 800}px`);
+const contentPaddingBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 16)}px`);
+
+const APP_INFO = uni.getAppBaseInfo();
+const rightICP = RIGHT_ICP;
+const copyrightText = computed(() => tp('about.copyright', { year: new Date().getFullYear() }));
+
+const themePopupVisible = ref(false);
+const languagePopupVisible = ref(false);
+const previewTypePopupVisible = ref(false);
+const aboutPopupVisible = ref(false);
+
+const cacheSizeText = ref('0.00 KB');
+
+const getCacheSizeBeforeClear = async (): Promise<string> => {
+    try {
+        const res = uni.getStorageInfoSync();
+        const currentKB = res.currentSize || 0;
+        if (currentKB > 0) {
+            return currentKB >= 1024 ? `${(currentKB / 1024).toFixed(2)} MB` : `${Number(currentKB).toFixed(2)} KB`;
+        }
+    } catch (e) {}
+    return '0.00 KB';
+};
+
+const updateCacheSize = async () => {
+    try {
+        cacheSizeText.value = await getCacheSizeBeforeClear();
+    } catch (e) {
+        cacheSizeText.value = '0.00 KB';
+    }
+};
+
+const languagePreference = computed(() => {
+    const pref = settingsStore.options.language;
+    if (pref === 'zh-CN') return LANGUAGE_PREF_ZH;
+    if (pref) return pref;
+    return getLanguagePreference();
+});
+
+const languageValueLabel = computed(() => {
+    const pref = languagePreference.value;
+    if (pref === LANGUAGE_PREF_AUTO) return t('settings.items.language.auto');
+    if (pref === LANGUAGE_PREF_EN) return 'English';
+    return '简体中文';
+});
+
+const themeValueLabel = computed(() => {
+    const theme = settingsStore.options.theme;
+    if (theme === 'auto') return t('settings.items.theme.auto');
+    if (theme === 'dark') return t('settings.items.theme.dark');
+    return t('settings.items.theme.light');
+});
+
+const themeOptions = computed(() => [
+    {
+        value: 'auto' as const,
+        icon: '/static/icons/theme-light-dark.svg',
+        label: t('settings.items.theme.auto'),
+        desc: t('settings.items.theme.autoDesc'),
+    },
+    {
+        value: 'light' as const,
+        icon: '/static/icons/weather-sunny.svg',
+        label: t('settings.items.theme.light'),
+        desc: t('settings.items.theme.lightDesc'),
+    },
+    {
+        value: 'dark' as const,
+        icon: '/static/icons/weather-night.svg',
+        label: t('settings.items.theme.dark'),
+        desc: t('settings.items.theme.darkDesc'),
+    },
+]);
+
+const languageOptions = computed(() => {
+    const isSystemZh = String(settingsStore.osLanguage || '').toLowerCase().startsWith('zh');
+    const systemLangText = isSystemZh ? '简体中文' : 'English';
+    return [
+        {
+            value: LANGUAGE_PREF_AUTO,
+            icon: '/static/icons/translate.svg',
+            label: t('settings.items.language.auto'),
+            desc: `${t('settings.items.language.sublabel')} (${systemLangText})`,
+        },
+        {
+            value: LANGUAGE_PREF_EN,
+            icon: '/static/icons/translate.svg',
+            label: 'English',
+            desc: t('settings.items.language.valueEn'),
+        },
+        {
+            value: LANGUAGE_PREF_ZH,
+            icon: '/static/icons/translate.svg',
+            label: '简体中文',
+            desc: t('settings.items.language.valueZh'),
+        },
+    ];
+});
+
+const toggles = reactive({
+    waterfallView: settingsStore.options.view === 'waterfall',
+    wallpaperWatermark: !!settingsStore.options.showWatermark,
+    customTabBar: settingsStore.options.customTabBar !== false,
+});
+
+const profileName = computed(
+    () => userStore.userinfo?.profile?.nickname || userStore.userinfo?.username || t('settings.defaultName'),
+);
+const profileEmail = computed(() => userStore.userinfo?.email || '');
+const profilePhone = computed(() => userStore.userinfo?.profile?.phone_number || '');
+const profileAvatar = computed(() => userStore.userinfo?.profile?.avatar || '/static/logo.png');
+
+const profileItems = computed<SettingItem[]>(() => [
+    {
+        key: 'edit_profile',
+        icon: '/static/icons/account.svg',
+        label: t('settings.items.editProfile.label'),
+        sublabel: t('settings.items.editProfile.sublabel'),
+        action: () => uni.navigateTo({ url: '/pages/user/edit-profile' }),
+    },
+]);
+
+const PRESERVED_STORAGE_KEYS = new Set([
+    'user',
+    'settings',
+    'deviceId',
+    'version_config',
+    'theme',
+    'lang',
+]);
+
+async function clearCache() {
+    uni.showLoading({
+        title: t('settings.toast.clearing') || '清理中...',
+        mask: true,
+    });
+    try {
+        const beforeSizeText = await getCacheSizeBeforeClear();
+        await new Promise((resolve) => setTimeout(resolve, 600));
+
+        try {
+            const { keys } = uni.getStorageInfoSync();
+            if (Array.isArray(keys)) {
+                keys.forEach((k) => {
+                    if (!PRESERVED_STORAGE_KEYS.has(k)) {
+                        uni.removeStorageSync(k);
+                    }
+                });
+            }
+        } catch (e) {}
+
+        await updateCacheSize();
+        uni.hideLoading();
+
+        const isEn = String(locale.value || '').startsWith('en');
+        const successTip = beforeSizeText
+            ? (isEn ? `Cleared ${beforeSizeText} of cache` : `清理完成，已释放 ${beforeSizeText} 缓存`)
+            : (isEn ? 'Cache is already optimal' : '清理完成，缓存已处于最佳状态');
+
+        uni.showToast({ title: successTip, icon: 'none', duration: 2500 });
+    } catch (error) {
+        uni.hideLoading();
+        uni.showToast({ title: t('settings.toast.clearFailed'), icon: 'none' });
+    }
+}
+
+function showIntroduction() {
+    uni.showModal({
+        title: t('about.introduction'),
+        content: t('about.introText'),
+        showCancel: false,
+    });
+}
+
+function checkUpdate() {
+    uni.showLoading({ title: t('about.checking') });
+    setTimeout(() => {
+        uni.hideLoading();
+        uni.showModal({
+            title: t('common.tip'),
+            content: t('about.alreadyLatest'),
+            showCancel: false,
+        });
+    }, 600);
+}
+
+function contactSupport() {
+    aboutPopupVisible.value = false;
+    uni.navigateTo({ url: '/pages/settings/feedback' });
+}
+
+function copyEmail() {
+    uni.setClipboardData({
+        data: SERVICE_EMAIL,
+        success: () => {
+            uni.showToast({ title: t('about.copied'), icon: 'success' });
+        },
+    });
+}
+
+const sections = computed(() => {
+    const allSections: { key: string; title: string; items: SettingItem[] }[] = [
+        {
+            key: 'security',
+            title: t('settings.sections.security'),
+            items: [
+                {
+                    key: 'change_password',
+                    icon: '/static/icons/lock.svg',
+                    label: t('settings.items.changePassword.label'),
+                    sublabel: t('settings.items.changePassword.sublabel'),
+                    action: () => uni.navigateTo({ url: '/pages/auth/change-password' }),
+                },
+                {
+                    key: 'reset_password',
+                    icon: '/static/icons/autorenew.svg',
+                    label: t('settings.items.resetPassword.label'),
+                    sublabel: t('settings.items.resetPassword.sublabel'),
+                    action: () => uni.navigateTo({ url: '/pages/auth/forget-password' }),
+                },
+            ],
+        },
+        {
+            key: 'preferences',
+            title: t('settings.sections.preferences'),
+            items: [
+                ...(userStore.isAdmin
+                    ? [
+                        {
+                            key: 'preference_center',
+                            icon: '/static/icons/tag.svg',
+                            label: t('settings.preferences'),
+                            sublabel: t('settings.managePreferences'),
+                            action: () => uni.navigateTo({ url: '/pages/user/preferences' }),
+                        },
+                    ]
+                    : []),
+                {
+                    key: 'language',
+                    icon: '/static/icons/translate.svg',
+                    label: t('settings.items.language.label'),
+                    sublabel: t('settings.items.language.sublabel'),
+                    value: languageValueLabel.value,
+                    action: () => {
+                        languagePopupVisible.value = true;
+                    },
+                },
+                {
+                    key: 'theme',
+                    icon: '/static/icons/theme-light-dark.svg',
+                    label: t('settings.items.theme.label'),
+                    sublabel: t('settings.items.theme.sublabel'),
+                    value: themeValueLabel.value,
+                    action: () => {
+                        themePopupVisible.value = true;
+                    },
+                },
+                {
+                    key: 'preview_type',
+                    icon: '/static/icons/image.svg',
+                    label: t('settings.items.previewType.label'),
+                    sublabel: t('settings.items.previewType.sublabel'),
+                    value:
+                        settingsStore.options.previewType === 'floating'
+                            ? t('settings.preview.floating')
+                            : t('settings.preview.classic'),
+                    action: () => {
+                        previewTypePopupVisible.value = true;
+                    },
+                },
+                {
+                    key: 'view_type',
+                    icon: '/static/icons/view-dashboard.svg',
+                    label: t('settings.items.viewType.label'),
+                    sublabel: toggles.waterfallView
+                        ? t('settings.items.viewType.waterfall')
+                        : t('settings.items.viewType.window'),
+                    type: 'toggle',
+                    toggleKey: 'waterfallView',
+                },
+                {
+                    key: 'wallpaper_watermark',
+                    icon: '/static/icons/tag.svg',
+                    label: t('settings.items.wallpaperWatermark.label'),
+                    sublabel: t('settings.items.wallpaperWatermark.sublabel'),
+                    type: 'toggle',
+                    toggleKey: 'wallpaperWatermark',
+                },
+                {
+                    key: 'custom_tab_bar',
+                    icon: '/static/icons/page-layout-footer.svg',
+                    label: t('settings.items.customTabBar.label'),
+                    sublabel: t('settings.items.customTabBar.sublabel'),
+                    type: 'toggle',
+                    toggleKey: 'customTabBar',
+                },
+            ],
+        },
+        {
+            key: 'data',
+            title: t('settings.sections.data'),
+            items: [
+                {
+                    key: 'clear_cache',
+                    icon: '/static/icons/delete-empty.svg',
+                    label: t('settings.items.clearCache.label'),
+                    sublabel: t('settings.items.clearCache.sublabel'),
+                    value: cacheSizeText.value,
+                    action: clearCache,
+                },
+            ],
+        },
+        {
+            key: 'support',
+            title: t('settings.sections.support'),
+            items: [
+                {
+                    key: 'help_centre',
+                    icon: '/static/icons/help-circle.svg',
+                    label: t('settings.items.helpCentre.label'),
+                    sublabel: t('settings.items.helpCentre.sublabel'),
+                    action: () => uni.navigateTo({ url: '/pages/settings/help-centre' }),
+                },
+                {
+                    key: 'about_page',
+                    icon: '/static/icons/information.svg',
+                    label: t('settings.items.about.label'),
+                    sublabel: t('settings.items.about.sublabel'),
+                    action: () => {
+                        aboutPopupVisible.value = true;
+                    },
+                },
+                {
+                    key: 'privacy_permissions',
+                    icon: '/static/icons/shield-check.svg',
+                    label: t('settings.items.privacyPermissions.label'),
+                    sublabel: t('settings.items.privacyPermissions.sublabel'),
+                    action: () => uni.navigateTo({ url: '/pages/settings/revoke-auth' }),
+                },
+                {
+                    key: 'privacy',
+                    icon: '/static/icons/lock.svg',
+                    label: t('settings.items.privacy.label'),
+                    sublabel: t('settings.items.privacy.sublabel'),
+                    action: () => openLegalAgreement('privacy'),
+                },
+                {
+                    key: 'agreement',
+                    icon: '/static/icons/wallet-bifold.svg',
+                    label: t('settings.items.agreement.label'),
+                    sublabel: t('settings.items.agreement.sublabel'),
+                    action: () => openLegalAgreement('terms'),
+                },
+            ],
+        },
+        {
+            key: 'app_information',
+            title: t('settings.sections.appInformation'),
+            items: [
+                {
+                    key: 'introduction',
+                    icon: '/static/icons/information.svg',
+                    label: t('settings.items.introduction.label'),
+                    sublabel: t('settings.items.introduction.sublabel'),
+                    action: showIntroduction,
+                },
+                {
+                    key: 'check_update',
+                    icon: '/static/icons/cached.svg',
+                    label: t('settings.items.checkUpdate.label'),
+                    sublabel: t('settings.items.checkUpdate.sublabel'),
+                    action: checkUpdate,
+                },
+            ],
+        },
+        {
+            key: 'account',
+            title: t('settings.sections.account'),
+            items: [
+                {
+                    key: 'logout',
+                    icon: '/static/icons/exit-to-app.svg',
+                    label: t('settings.items.logout.label'),
+                    sublabel: t('settings.items.logout.sublabel'),
+                    destructive: true,
+                    action: () => uni.navigateTo({ url: '/pages/auth/logout' }),
+                },
+                {
+                    key: 'deactivate',
+                    icon: '/static/icons/account-remove.svg',
+                    label: t('settings.items.deactivate.label'),
+                    sublabel: t('settings.items.deactivate.sublabel'),
+                    destructive: true,
+                    action: () => uni.navigateTo({ url: '/pages/auth/deactivate' }),
+                },
+            ],
+        },
+    ];
+
+    return allSections.filter((section) => !['security', 'account'].includes(section.key) || userStore.isLoggedIn);
+});
+
+function toggleSwitch(key: 'waterfallView' | 'wallpaperWatermark' | 'customTabBar') {
+    toggles[key] = !toggles[key];
+    if (key === 'waterfallView') {
+        settingsStore.options.view = toggles.waterfallView ? 'waterfall' : 'window';
+    } else if (key === 'wallpaperWatermark') {
+        settingsStore.options.showWatermark = toggles.wallpaperWatermark;
+    } else if (key === 'customTabBar') {
+        settingsStore.options.customTabBar = toggles.customTabBar;
+    }
+}
+
+function handleClick(item: SettingItem) {
+    if (item.type === 'toggle') return;
+    if (typeof item.action === 'function') item.action();
+}
+
+function goBack() {
+    uni.navigateBack({
+        fail: () => {
+            uni.reLaunch({ url: '/pages/user/index' });
+        },
+    });
+}
+
+function syncLanguagePreference() {
+    const storePref = settingsStore.options.language === 'zh-CN' ? LANGUAGE_PREF_ZH : settingsStore.options.language;
+    const stored = getLanguagePreference();
+    const currentPref = storePref || stored || LANGUAGE_PREF_AUTO;
+    settingsStore.options.language = currentPref;
+    applyLanguagePreference(currentPref);
+}
+
+function selectLanguage(pref: string) {
+    settingsStore.options.language = pref;
+    applyLanguagePreference(pref);
+    uni.showToast({ title: t('settings.toast.languageChanged'), icon: 'none' });
+    languagePopupVisible.value = false;
+}
+
+function selectTheme(theme: 'auto' | 'light' | 'dark') {
+    if (theme === 'auto') {
+        settingsStore.osTheme = getSystemTheme();
+    }
+    settingsStore.applyTheme(theme);
+    uni.showToast({ title: t('settings.toast.themeChanged'), icon: 'none' });
+    themePopupVisible.value = false;
+}
+
+function setPreviewType(type: 'classic' | 'floating') {
+    settingsStore.options.previewType = type;
+    previewTypePopupVisible.value = false;
+}
+
+onLoad(() => {
+    syncLanguagePreference();
+    updateCacheSize();
+});
+
+onShow(() => {
+    updateCacheSize();
+});
+</script>
+
+<style lang="scss">
+.layout {
+    width: 100%;
+    background: var(--page-background);
+    box-sizing: border-box;
+}
+
+.header {
+    background: var(--chrome-background);
+    border-bottom: 1rpx solid var(--panel-border);
+}
+
+.header-inner {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24rpx;
+}
+
+.back-btn {
+    width: 68rpx;
+    height: 68rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.header-title {
+    font-size: 32rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.header-placeholder {
+    width: 68rpx;
+}
+
+.content {
+    padding: 24rpx;
+    box-sizing: border-box;
+}
+
+.section {
+    margin-bottom: 32rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.section-title {
+    font-size: 24rpx;
+    font-weight: 700;
+    color: var(--text-tertiary);
+    margin-bottom: 14rpx;
+    padding-left: 12rpx;
+}
+
+.card {
+    background: var(--panel-background);
+    border: 1rpx solid var(--panel-border);
+    border-radius: 28rpx;
+    overflow: hidden;
+}
+
+.profile-card {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 28rpx 24rpx;
+    border-bottom: 1rpx solid var(--panel-border);
+}
+
+.avatar-wrap {
+    position: relative;
+    width: 104rpx;
+    height: 104rpx;
+    border-radius: 999rpx;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.avatar {
+    width: 100%;
+    height: 100%;
+}
+
+.avatar-dot {
+    position: absolute;
+    right: 4rpx;
+    bottom: 4rpx;
+    width: 20rpx;
+    height: 20rpx;
+    border-radius: 999rpx;
+    background: #e5322d;
+    border: 3rpx solid #ffffff;
+}
+
+.profile-meta {
+    flex: 1;
+    margin-left: 22rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.profile-name {
+    font-size: 32rpx;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.profile-line {
+    font-size: 22rpx;
+    color: var(--text-tertiary);
+    margin-top: 6rpx;
+}
+
+.row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24rpx;
+    border-bottom: 1rpx solid var(--panel-border);
+}
+
+.row-last {
+    border-bottom: none;
+}
+
+.row-left {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex: 1;
+    margin-right: 16rpx;
+}
+
+.icon-box {
+    width: 60rpx;
+    height: 60rpx;
+    border-radius: 18rpx;
+    background: var(--page-background-secondary);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.icon-box.destructive {
+    background: rgba(229, 50, 45, 0.12);
+}
+
+.label-block {
+    flex: 1;
+    margin-left: 18rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.label {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.label--destructive {
+    color: #ef4444;
+}
+
+.sublabel {
+    font-size: 22rpx;
+    color: var(--text-tertiary);
+    margin-top: 4rpx;
+}
+
+.row-right {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.value {
+    font-size: 24rpx;
+    color: var(--text-secondary);
+    margin-right: 8rpx;
+}
+
+.switch {
+    width: 88rpx;
+    height: 48rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background-strong);
+    border: 1rpx solid var(--panel-border);
+    padding: 4rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    box-sizing: border-box;
+}
+
+.switch.on {
+    background: #e5322d;
+    border-color: #e5322d;
+    justify-content: flex-end;
+}
+
+.switch-dot {
+    width: 38rpx;
+    height: 38rpx;
+    border-radius: 999rpx;
+    background: #ffffff;
+}
+
+.about-legal {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24rpx 0 40rpx;
+}
+
+.about-legal__links {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 12rpx;
+}
+
+.about-legal__link {
+    font-size: 24rpx;
+    color: #e5322d;
+    font-weight: 600;
+}
+
+.about-legal__divider {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+    margin: 0 16rpx;
+}
+
+.about-record {
+    font-size: 22rpx;
+    color: var(--text-tertiary);
+    margin-bottom: 6rpx;
+}
+
+.about-copyright {
+    font-size: 22rpx;
+    color: var(--text-tertiary);
+}
+
+/* 弹层 */
+.sheet-mask {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 999;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.sheet-mask--center {
+    justify-content: center;
+    align-items: center;
+    padding: 40rpx;
+}
+
+.sheet-panel {
+    background: var(--popup-background);
+    border-top-left-radius: 36rpx;
+    border-top-right-radius: 36rpx;
+    padding: 32rpx 28rpx 56rpx;
+    border-top: 1rpx solid var(--popup-border);
+}
+
+.sheet-head {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24rpx;
+}
+
+.sheet-title {
+    font-size: 32rpx;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.sheet-close {
+    width: 56rpx;
+    height: 56rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.option-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.option-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24rpx 20rpx;
+    border-radius: 22rpx;
+    margin-bottom: 12rpx;
+    background: var(--panel-background);
+    border: 1rpx solid var(--panel-border);
+}
+
+.option-row.is-active {
+    border-color: #e5322d;
+    background: rgba(229, 50, 45, 0.08);
+}
+
+.option-left {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex: 1;
+}
+
+.option-text-group {
+    margin-left: 18rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.option-label {
+    font-size: 28rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.option-desc {
+    font-size: 22rpx;
+    color: var(--text-tertiary);
+    margin-top: 4rpx;
+}
+
+.preview-list {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.preview-item {
+    width: 320rpx;
+    padding: 24rpx;
+    border-radius: 24rpx;
+    background: var(--panel-background);
+    border: 2rpx solid var(--panel-border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-sizing: border-box;
+}
+
+.preview-item.is-active {
+    border-color: #e5322d;
+    background: rgba(229, 50, 45, 0.08);
+}
+
+.phone-mock {
+    width: 140rpx;
+    height: 220rpx;
+    border-radius: 20rpx;
+    background: #1e293b;
+    padding: 20rpx 12rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+    margin-bottom: 16rpx;
+}
+
+.mock-clock {
+    font-size: 24rpx;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.mock-bar {
+    width: 100%;
+    height: 24rpx;
+    background: rgba(255, 255, 255, 0.28);
+    border-radius: 8rpx;
+}
+
+.mock-bar--floating {
+    width: 84%;
+    border-radius: 999rpx;
+}
+
+.preview-name {
+    font-size: 26rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.about-popup {
+    width: 100%;
+    background: var(--popup-background);
+    border-radius: 36rpx;
+    padding: 32rpx;
+    border: 1rpx solid var(--popup-border);
+    box-sizing: border-box;
+}
+
+.about-app {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16rpx 0 28rpx;
+}
+
+.about-logo {
+    width: 120rpx;
+    height: 120rpx;
+    border-radius: 28rpx;
+    margin-bottom: 16rpx;
+}
+
+.about-name {
+    font-size: 34rpx;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.about-slogan {
+    font-size: 24rpx;
+    color: var(--text-secondary);
+    margin-top: 8rpx;
+}
+
+.about-version {
+    display: flex;
+    flex-direction: row;
+    margin-top: 24rpx;
+}
+
+.about-version-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12rpx 28rpx;
+    margin: 0 10rpx;
+    border-radius: 18rpx;
+    background: var(--panel-background);
+}
+
+.about-version-label {
+    font-size: 20rpx;
+    color: var(--text-tertiary);
+}
+
+.about-version-value {
+    font-size: 24rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-top: 4rpx;
+}
+
+.about-actions {
+    display: flex;
+    flex-direction: column;
+}
+
+.about-action-btn {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 20rpx;
+    border-radius: 20rpx;
+    background: var(--panel-background);
+    margin-top: 12rpx;
+}
+
+.about-action-text {
+    font-size: 24rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-left: 14rpx;
+}
+</style>

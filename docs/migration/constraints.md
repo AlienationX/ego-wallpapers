@@ -39,13 +39,17 @@
 | `rotate.vue` | `plus.io.convertLocalFileSystemURL` | uts 插件统一处理 |
 | `app-splash-screen` | `plus.navigator.closeSplashscreen` | manifest splashScreens + 首屏组件 |
 
-## 三、CSS 限制（App 端）
+## 三、CSS 与模板限制（App 端）
 
 - **只支持 class 选择器**（简单/分组）；禁止 tag、`#id`、`[attr]`、关系选择器、伪元素、伪类。
 - 布局仅 **flex + 绝对定位**；单位仅 **px / rpx / %**（line-height 可 em）。
+- **默认 `flex-direction: column`**：与 Web/小程序相反，所有横向排列容器（含按钮行、标签栏、瀑布流外层、轮播指示器等）**必须显式声明 `flex-direction: row`**。
+- **文本必须写在 `<text>` 内**：`<view>` 或 `<slot>` 内直接放文本在 App 端可能不渲染；样式**不继承**，`inherit`/`unset` 不支持，文字样式（`color`/`font-size`/`font-weight`）必须直接写在 `<text>` 的 class 上。
+- **横滑 `<scroll-view direction="horizontal">`** 内部应包裹一层 `display: flex; flex-direction: row` 的容器（子项加 `flex-shrink: 0`）。
+- **多语言模板写法**：蒸汽模式不支持模板内直接调用 `$t(...)`（会报 `ReferenceError: $t is not defined`），必须在 `<script setup>` 中 `const { t } = useI18n()` 后在模板使用 `t(...)`。
+- **页面滚动与高度**：页面根容器**禁止写 `flex: 1` 或 `min-height: 100%` / `100vh`**（`flex: 1` 会锁死高度导致页面无法上下滑动；`min-height` 只支持 `number`/`px`/`rpx`）。需要铺满首屏背景时，用 `uni.getWindowInfo().windowHeight + 'px'` 动态绑定 `:style="{ minHeight: pageMinHeight }"`。
+- **不支持的 CSS**：`calc()`、`vh`/`vw`、`lines`、`align-items: baseline`（仅支持 `center`/`flex-start`/`flex-end`/`stretch`）、`backdrop-filter`、`filter: blur`、`mask-image`、`mix-blend-mode`、多重逗号分隔 `box-shadow`（及 `inset`）、`linear-gradient` 的角度值（如 `135deg`，需改用 `to bottom` / `to bottom right` 等方向关键字）。圆形圆角建议用具体大值（如 `999rpx`）或宽高一半，避免部分端 `50%` 异常。
 - `scoped` 不支持 → 用**样式隔离策略 2.0**（`styleIsolation` 在 `defineOptions`）。
-- **`backdrop-filter` / `filter: blur` / `mask-image` / `mix-blend-mode` 不支持**（本项视觉核心，见下）。
-- 样式**不继承**；`inherit`/`unset` 不支持；文字样式必须写在 `<text>` 上。
 - `z-index` 仅同层兄弟生效；`position: fixed` 需按官方 position 文档核对。
 - `!important` 仅 class 选择器内支持；内联 style 不支持。
 
@@ -72,7 +76,7 @@
 - **Pinia**：蒸汽模式全平台可用。
 - **vue-i18n**：蒸汽模式全平台可用（内置 11.4.6）。
 - **pinia-plugin-persistedstate**：需把 storage 换成 `uni.storage` 适配器（老项目已适配）。
-- **crypto-js**：纯 JS，可用（需 `@types/crypto-js`）。
+- **crypto-js**：**不可用**（CommonJS/UMD 模块，uni-app x 不支持）。经核查 `ego-server` 后端未使用 AES 加解密，原项目仅用于本地 Token 混淆；现已在 `utils/encryption.ts` 改为纯 TS 实现的 `XOR + Hex` 可逆混淆（如后续需硬件级强加密，App 端再接 Keystore/Keychain uts 插件）。
 - **vuetify**（`stores/adapter.js`）：死代码，删除。
 - `Intl.NumberFormat/DateTimeFormat`：App JS 引擎待验证，需自写兜底。
 
@@ -80,7 +84,7 @@
 
 - `ego-wallpaper-manager`、`ego-widget`、`uni-chooseSystemImage`：标准模式 uts API 插件，直接复用。
 - 注意：uni-app x Android 每页一个 Activity，插件内 Activity 相关代码需验证。
-- `c-permission-listener`：JS + 原生回调，需重写为 uts。
+- `c-permission-listener`：**不可直接使用**（内部强依赖 `plus.android.runtimeMainActivity()` 与 `plus.nativeObj.View` 悬浮窗）。**是否需要**：若需上架国内 Android 应用市场（华为/小米/OPPO/vivo/应用宝等），**需要**在请求敏感权限时同步展示用途说明，需在 S6 阶段改用 `UTSAndroid` 权限 API + `uni.openDialogPage` 顶部浮层重写；iOS / 鸿蒙 / 小程序由系统托管，无需该组件。
 - 鸿蒙门槛 API 20+（鸿蒙 6.0）；iOS 15+；Android 6.0+。
 
 ## 七、平台差异（App vs 小程序）

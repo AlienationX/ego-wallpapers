@@ -30,7 +30,7 @@
             </view>
 
             <!-- 滚动内容区 -->
-            <scroll-view direction="vertical" class="sheet-body" show-scrollbar="false">
+            <scroll-view direction="vertical" class="sheet-body" :show-scrollbar="false">
                 <!-- 1. 壁纸更新卡片 -->
                 <view
                     v-if="(activeTab === 'all' || activeTab === 'wallpapers') && statusStore.newWallpapersCount > 0"

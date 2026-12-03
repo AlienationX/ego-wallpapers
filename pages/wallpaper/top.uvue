@@ -1,0 +1,861 @@
+<template>
+    <view class="top10-page" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+        <glass-status-bar
+            :is-scrolled="isScrolled"
+            :theme="settingsStore.isDark ? 'dark' : 'light'"
+        ></glass-status-bar>
+
+        <view class="top10-wrap" :style="{ paddingTop: top10WrapPaddingTop }">
+            <!-- 顶部返回栏 -->
+            <view class="topbar">
+                <view class="topbar__back" @click="goBack">
+                    <mdi-icon
+                        path="/static/icons/arrow-left.svg"
+                        size="20px"
+                        :color="settingsStore.isDark ? '#f4f8ff' : '#1f2937'"
+                    ></mdi-icon>
+                </view>
+            </view>
+
+            <!-- 大标题区 -->
+            <view class="hero-header">
+                <view class="hero-header__badge">
+                    <text class="badge-icon">{{ activeMetric === 'views' ? '🔥' : '⬇️' }}</text>
+                    <text class="badge-text">{{ metricBadge }}</text>
+                </view>
+                <text class="hero-header__title">{{ t('top10.title') }}</text>
+                <text class="hero-header__desc">{{ metricDescription }}</text>
+            </view>
+
+            <!-- 骨架屏 -->
+            <view v-if="currentLoading && !currentList.length" class="skeleton-wrap">
+                <view class="skeleton-hero-first"></view>
+                <view class="skeleton-hero-grid">
+                    <view class="skeleton-hero-secondary"></view>
+                    <view class="skeleton-hero-secondary"></view>
+                </view>
+                <view class="skeleton-rank-list">
+                    <view v-for="i in 4" :key="i" class="skeleton-rank-item">
+                        <view class="skeleton-rank-thumb"></view>
+                        <view class="skeleton-rank-body">
+                            <view class="skeleton-rank-title"></view>
+                            <view class="skeleton-rank-title skeleton-rank-title--short"></view>
+                            <view class="skeleton-rank-meta"></view>
+                        </view>
+                    </view>
+                </view>
+            </view>
+
+            <!-- 榜单主体（views / downloads 共用视图） -->
+            <template v-else-if="currentList.length">
+                <view class="hero-section">
+                    <!-- TOP 1 -->
+                    <view :id="`top-hero-${currentList[0].id}`" class="hero-card hero-card--first" @click="goPreview(currentList[0].id, currentList, `#top-hero-${currentList[0].id}`)">
+                        <image class="hero-card__image" :src="currentList[0].mediumPicurl" mode="aspectFill"></image>
+                        <view class="hero-card__overlay"></view>
+                        <view class="hero-card__rank hero-card__rank--first">
+                            <text class="hero-card__rank-text">1</text>
+                        </view>
+                        <view class="hero-card__content">
+                            <view class="hero-card__tag">
+                                <text class="hero-card__tag-text">{{ t('top10.heroTag') }}</text>
+                            </view>
+                            <text class="hero-card__title">{{ getItemTitle(currentList[0]) }}</text>
+                            <view class="hero-card__meta">
+                                <view class="hero-card__meta-item">
+                                    <mdi-icon path="/static/icons/fire.svg" size="14px" color="#cbd5e1"></mdi-icon>
+                                    <text class="hero-card__meta-text">{{ formatCount(currentList[0].views) }}</text>
+                                </view>
+                                <view class="hero-card__meta-item">
+                                    <mdi-icon path="/static/icons/download.svg" size="14px" color="#cbd5e1"></mdi-icon>
+                                    <text class="hero-card__meta-text">{{ formatCount(currentList[0].downloads) }}</text>
+                                </view>
+                            </view>
+                        </view>
+                    </view>
+
+                    <!-- TOP 2 & TOP 3 -->
+                    <view class="hero-grid" v-if="currentList.length > 1">
+                        <view
+                            v-for="(item, idx) in currentList.slice(1, 3)"
+                            :key="`${activeMetric}-sec-${item.id}`"
+                            :id="`top-sec-${item.id}`"
+                            class="hero-card hero-card--secondary"
+                            :class="idx === 0 ? 'hero-card--second' : 'hero-card--third'"
+                            @click="goPreview(item.id, currentList, `#top-sec-${item.id}`)"
+                        >
+                            <image class="hero-card__image" :src="item.mediumPicurl || item.smallPicurl" mode="aspectFill"></image>
+                            <view class="hero-card__overlay hero-card__overlay--soft"></view>
+                            <view class="hero-card__rank" :class="idx === 0 ? 'hero-card__rank--second' : 'hero-card__rank--third'">
+                                <text class="hero-card__rank-text">{{ idx + 2 }}</text>
+                            </view>
+                            <view class="hero-card__content hero-card__content--compact">
+                                <text class="hero-card__title hero-card__title--compact">{{ getItemTitle(item) }}</text>
+                                <text class="hero-card__sub">{{ formatMetric(item, activeMetric) }}</text>
+                            </view>
+                        </view>
+                    </view>
+                </view>
+
+                <!-- TODO(S6): TOP 3 后横版原生卡片广告（custom-ad 待迁移） -->
+
+                <!-- TOP 4+ 列表 -->
+                <view class="rank-section" v-if="currentList.length > 3">
+                    <view class="rank-section__header">
+                        <text class="rank-section__title">{{ t('top10.listTitle') }}</text>
+                        <view class="rank-section__line"></view>
+                    </view>
+
+                    <view class="rank-list">
+                        <view
+                            v-for="(item, idx) in currentList.slice(3)"
+                            :key="`${activeMetric}-${item.id}`"
+                            :id="`top-rank-${item.id}`"
+                            class="rank-item"
+                            @click="goPreview(item.id, currentList, `#top-rank-${item.id}`)"
+                        >
+                            <view class="rank-item__media">
+                                <image class="rank-item__thumb" :src="item.smallPicurl" mode="aspectFill"></image>
+                                <view class="rank-item__index">
+                                    <text class="rank-item__index-text">{{ idx + 4 }}</text>
+                                </view>
+                            </view>
+                            <view class="rank-item__body">
+                                <text class="rank-item__title">{{ getItemTitle(item) }}</text>
+                                <view class="rank-item__meta">
+                                    <text class="rank-item__category">{{
+                                        getLocalizedItem(item).classify_name || t('top10.wallpaper')
+                                    }}</text>
+                                    <text class="rank-item__metric">{{ formatMetric(item, activeMetric) }}</text>
+                                </view>
+                            </view>
+                            <view class="rank-item__action">
+                                <mdi-icon path="/static/icons/chevron-right.svg" size="16px" color="#9fb4d1"></mdi-icon>
+                            </view>
+                        </view>
+                    </view>
+                </view>
+            </template>
+
+            <!-- 空状态 -->
+            <empty-state v-else :title="t('common.empty')" :description="t('top10.descViews')" />
+        </view>
+
+        <!-- 底部悬浮切换胶囊 -->
+        <view class="bottom-dock" :class="{ 'is-expanded': showScrollTop }" :style="{ bottom: dockBottom }">
+            <view class="capsule-item" :class="{ 'is-active': activeMetric === 'views' }" @click="switchMetric('views')">
+                <mdi-icon
+                    path="/static/icons/fire.svg"
+                    size="15px"
+                    :color="activeMetric === 'views' ? '#ffffff' : (settingsStore.isDark ? '#94a3b8' : '#64748b')"
+                ></mdi-icon>
+                <text class="capsule-label" :class="{ 'is-active': activeMetric === 'views' }">{{ t('top10.tabs.views') }}</text>
+            </view>
+
+            <view class="capsule-item" :class="{ 'is-active': activeMetric === 'downloads' }" @click="switchMetric('downloads')">
+                <mdi-icon
+                    path="/static/icons/download.svg"
+                    size="15px"
+                    :color="activeMetric === 'downloads' ? '#ffffff' : (settingsStore.isDark ? '#94a3b8' : '#64748b')"
+                ></mdi-icon>
+                <text class="capsule-label" :class="{ 'is-active': activeMetric === 'downloads' }">{{ t('top10.tabs.downloads') }}</text>
+            </view>
+
+            <template v-if="showScrollTop">
+                <view class="capsule-divider"></view>
+                <view class="capsule-item capsule-item--icon" @click="scrollToTop">
+                    <mdi-icon path="/static/icons/arrow-up.svg" size="17px" :color="settingsStore.isDark ? '#cbd5e1' : '#334155'"></mdi-icon>
+                </view>
+                <view class="capsule-divider"></view>
+                <view class="capsule-item capsule-item--icon" @click="goBack">
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="17px" :color="settingsStore.isDark ? '#cbd5e1' : '#334155'"></mdi-icon>
+                </view>
+            </template>
+        </view>
+
+        <wallpaper-preview-modal />
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, getCurrentInstance, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { apiGetTopWall } from '@/api/wallpaper';
+import { handlePicUrl } from '@/utils/common';
+import { openWallpaperPreview } from '@/utils/preview';
+import { getSafeAreaBottom, getStatusBarHeight } from '@/utils/layout';
+import { useSettingsStore } from '@/stores/settings';
+import { useAppStore } from '@/stores/app';
+
+type MetricType = 'views' | 'downloads';
+
+interface WallItem {
+    id: number | string;
+    views?: number;
+    downloads?: number;
+    description?: string;
+    description_en?: string;
+    classify_name?: string;
+    classify_name_en?: string;
+    smallPicurl?: string;
+    mediumPicurl?: string;
+    [key: string]: any;
+}
+
+const { t, locale } = useI18n();
+const settingsStore = useSettingsStore();
+const appStore = useAppStore();
+
+const isEn = computed(() => locale.value === 'en');
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const isScrolled = ref(false);
+const showScrollTop = ref(false);
+const currentScrollTop = ref(0);
+
+const top10WrapPaddingTop = computed(() => `${statusBarHeight.value + 10}px`);
+const pageMinHeight = computed(() => `${(uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 800) || 800}px`);
+const dockBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 12)}px`);
+
+const activeMetric = ref<MetricType>('views');
+const viewsList = ref<WallItem[]>([]);
+const viewsLoading = ref(false);
+const downloadsList = ref<WallItem[]>([]);
+const downloadsLoading = ref(false);
+
+const currentList = computed(() => (activeMetric.value === 'views' ? viewsList.value : downloadsList.value));
+const currentLoading = computed(() => (activeMetric.value === 'views' ? viewsLoading.value : downloadsLoading.value));
+const metricBadge = computed(() => (activeMetric.value === 'views' ? t('top10.badgeViews') : t('top10.badgeDownloads')));
+const metricDescription = computed(() => (activeMetric.value === 'views' ? t('top10.descViews') : t('top10.descDownloads')));
+
+const getLocalizedItem = (item: WallItem) => {
+    if (!item) return item;
+    return {
+        ...item,
+        description: isEn.value && item.description_en ? item.description_en : item.description,
+        classify_name: isEn.value && item.classify_name_en ? item.classify_name_en : item.classify_name,
+    };
+};
+
+const getItemTitle = (item: WallItem) => {
+    const loc = getLocalizedItem(item);
+    return loc?.description || loc?.classify_name || String(item?.id || '');
+};
+
+const formatCount = (value?: number) => {
+    const num = Number(value) || 0;
+    const isZh = locale.value === 'zh-Hans';
+    if (isZh) {
+        if (num >= 100000000) return `${(num / 100000000).toFixed(num >= 1000000000 ? 0 : 1).replace(/\.0$/, '')}亿`;
+        if (num >= 10000) return `${(num / 10000).toFixed(num >= 100000 ? 0 : 1).replace(/\.0$/, '')}万`;
+        return `${num}`;
+    }
+    if (num >= 1000000000) return `${(num / 1000000000).toFixed(1).replace(/\.0$/, '')}B`;
+    if (num >= 1000000) return `${(num / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
+    if (num >= 1000) return `${(num / 1000).toFixed(1).replace(/\.0$/, '')}K`;
+    return `${num}`;
+};
+
+const formatMetric = (item: WallItem, metric: MetricType = activeMetric.value) => {
+    const isViews = metric === 'views';
+    const count = isViews ? item.views : item.downloads;
+    return `${formatCount(count)} ${isViews ? t('top10.metricViews') : t('top10.metricDownloads')}`;
+};
+
+const fetchMetricList = async (metric: MetricType, isRefresh = false) => {
+    const isViews = metric === 'views';
+    const targetList = isViews ? viewsList : downloadsList;
+    const targetLoading = isViews ? viewsLoading : downloadsLoading;
+
+    if (targetLoading.value) return;
+    if (!isRefresh && targetList.value.length > 0) return;
+
+    if (!targetList.value.length) {
+        targetLoading.value = true;
+    }
+    try {
+        const res = await apiGetTopWall({
+            type: isViews ? 'views' : 'downloads',
+            n: 20,
+        });
+        const list = ((res.data as any[]) || [])
+            .map((item) => handlePicUrl(item))
+            .sort((a: any, b: any) => {
+                const aVal = Number(isViews ? a.views : a.downloads) || 0;
+                const bVal = Number(isViews ? b.views : b.downloads) || 0;
+                return bVal - aVal;
+            })
+            .slice(0, 20);
+        targetList.value = list;
+    } catch (e) {
+        if (!targetList.value.length) {
+            targetList.value = [];
+        }
+    } finally {
+        targetLoading.value = false;
+    }
+};
+
+const scrollToTop = () => {
+    showScrollTop.value = false;
+    currentScrollTop.value = 0;
+    uni.pageScrollTo({ scrollTop: 0, duration: 300 });
+};
+
+const switchMetric = (metric: MetricType) => {
+    if (activeMetric.value === metric) {
+        scrollToTop();
+        return;
+    }
+    activeMetric.value = metric;
+    scrollToTop();
+    if (metric === 'downloads' && !downloadsList.value.length && !downloadsLoading.value) {
+        fetchMetricList('downloads');
+    }
+};
+
+const pageInstance = getCurrentInstance();
+
+const goPreview = (id: number | string, list: WallItem[], selector?: string) => {
+    openWallpaperPreview({
+        id,
+        list: list || currentList.value,
+        selector,
+        instance: pageInstance?.proxy,
+        borderRadius: 14,
+    });
+};
+
+const goBack = () => {
+    uni.navigateBack({
+        fail: () => {
+            uni.reLaunch({ url: '/pages/index/index' });
+        },
+    });
+};
+
+onPageScroll((e: any) => {
+    const top = Number(e?.scrollTop || 0);
+    isScrolled.value = top > 8;
+    currentScrollTop.value = top;
+    const windowHeight = (uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 800) || 800;
+    const nextVisible = top > windowHeight / 2;
+    if (showScrollTop.value !== nextVisible) {
+        showScrollTop.value = nextVisible;
+    }
+});
+
+onPullDownRefresh(async () => {
+    await fetchMetricList(activeMetric.value, true);
+    uni.stopPullDownRefresh();
+});
+
+onLoad(async () => {
+    await fetchMetricList('views');
+    fetchMetricList('downloads');
+});
+
+onShow(() => {
+    const windowHeight = (uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 0) || 0;
+    if (windowHeight > 0 && currentScrollTop.value > windowHeight / 2) {
+        showScrollTop.value = true;
+    }
+});
+</script>
+
+<style lang="scss">
+.top10-page {
+    width: 100%;
+    background: var(--page-background);
+    box-sizing: border-box;
+}
+
+.top10-wrap {
+    padding-left: 24rpx;
+    padding-right: 24rpx;
+    padding-bottom: 180rpx;
+    box-sizing: border-box;
+}
+
+.topbar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    height: 88rpx;
+}
+
+.topbar__back {
+    width: 72rpx;
+    height: 72rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background);
+    border: 1rpx solid var(--panel-border);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.hero-header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: 16rpx;
+    margin-bottom: 28rpx;
+}
+
+.hero-header__badge {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 8rpx 18rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background-strong);
+    border: 1rpx solid var(--panel-border);
+    margin-bottom: 16rpx;
+}
+
+.badge-icon {
+    font-size: 22rpx;
+    margin-right: 8rpx;
+}
+
+.badge-text {
+    font-size: 22rpx;
+    font-weight: 700;
+    color: var(--text-secondary);
+}
+
+.hero-header__title {
+    font-size: 52rpx;
+    font-weight: 900;
+    color: var(--text-primary);
+    line-height: 1.2;
+}
+
+.hero-header__desc {
+    font-size: 26rpx;
+    color: var(--text-secondary);
+    margin-top: 10rpx;
+    line-height: 1.45;
+}
+
+.hero-section {
+    display: flex;
+    flex-direction: column;
+}
+
+.hero-card {
+    position: relative;
+    border-radius: 32rpx;
+    overflow: hidden;
+    background: var(--panel-background);
+}
+
+.hero-card--first {
+    width: 100%;
+    height: 460rpx;
+    margin-bottom: 20rpx;
+}
+
+.hero-grid {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.hero-card--secondary {
+    width: 342rpx;
+    height: 320rpx;
+}
+
+.hero-card__image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.hero-card__overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 20%, rgba(0, 0, 0, 0.72) 100%);
+}
+
+.hero-card__overlay--soft {
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 30%, rgba(0, 0, 0, 0.72) 100%);
+}
+
+.hero-card__rank {
+    position: absolute;
+    top: 20rpx;
+    left: 20rpx;
+    width: 52rpx;
+    height: 52rpx;
+    border-radius: 999rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+}
+
+.hero-card__rank--first {
+    background: #f59e0b;
+}
+
+.hero-card__rank--second {
+    background: #94a3b8;
+}
+
+.hero-card__rank--third {
+    background: #b45309;
+}
+
+.hero-card__rank-text {
+    font-size: 26rpx;
+    font-weight: 900;
+    color: #ffffff;
+}
+
+.hero-card__content {
+    position: absolute;
+    left: 24rpx;
+    right: 24rpx;
+    bottom: 22rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    z-index: 2;
+}
+
+.hero-card__content--compact {
+    left: 18rpx;
+    right: 18rpx;
+    bottom: 18rpx;
+}
+
+.hero-card__tag {
+    padding: 4rpx 14rpx;
+    border-radius: 999rpx;
+    background: rgba(245, 158, 11, 0.25);
+    border: 1rpx solid rgba(251, 191, 36, 0.5);
+    margin-bottom: 10rpx;
+}
+
+.hero-card__tag-text {
+    font-size: 20rpx;
+    font-weight: 700;
+    color: #fde68a;
+}
+
+.hero-card__title {
+    font-size: 32rpx;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.3;
+    max-height: 84rpx;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.hero-card__title--compact {
+    font-size: 24rpx;
+    font-weight: 600;
+    line-height: 1.32;
+    max-height: 64rpx;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.hero-card__sub {
+    font-size: 20rpx;
+    color: rgba(226, 232, 240, 0.85);
+    margin-top: 6rpx;
+}
+
+.hero-card__meta {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-top: 12rpx;
+}
+
+.hero-card__meta-item {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-right: 24rpx;
+}
+
+.hero-card__meta-text {
+    font-size: 22rpx;
+    color: #e2e8f0;
+    margin-left: 6rpx;
+}
+
+.rank-section {
+    margin-top: 36rpx;
+}
+
+.rank-section__header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 20rpx;
+}
+
+.rank-section__title {
+    font-size: 30rpx;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin-right: 16rpx;
+}
+
+.rank-section__line {
+    flex: 1;
+    height: 1rpx;
+    background: var(--panel-border);
+}
+
+.rank-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.rank-item {
+    height: 280rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    margin-bottom: 28rpx;
+    border-radius: 28rpx;
+    overflow: hidden;
+    background: var(--panel-background);
+    border: 1rpx solid var(--panel-border);
+}
+
+.rank-item__media {
+    position: relative;
+    width: 214rpx;
+    height: 280rpx;
+    flex-shrink: 0;
+}
+
+.rank-item__thumb {
+    width: 214rpx;
+    height: 280rpx;
+}
+
+.rank-item__index {
+    position: absolute;
+    top: 14rpx;
+    left: 14rpx;
+    width: 56rpx;
+    height: 56rpx;
+    border-radius: 999rpx;
+    background: rgba(13, 19, 30, 0.9);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.rank-item__index-text {
+    font-size: 24rpx;
+    font-weight: 800;
+    color: #f8fafc;
+}
+
+.rank-item__body {
+    flex: 1;
+    padding: 22rpx 18rpx;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.rank-item__title {
+    font-size: 26rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.36;
+    max-height: 108rpx;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rank-item__meta {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 12rpx;
+}
+
+.rank-item__category {
+    font-size: 22rpx;
+    color: var(--text-secondary);
+}
+
+.rank-item__metric {
+    font-size: 22rpx;
+    color: var(--text-tertiary);
+}
+
+.rank-item__action {
+    width: 48rpx;
+    height: 48rpx;
+    border-radius: 999rpx;
+    background: rgba(159, 180, 209, 0.12);
+    align-self: center;
+    margin-right: 16rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* 骨架屏 */
+.skeleton-wrap {
+    display: flex;
+    flex-direction: column;
+}
+
+.skeleton-hero-first {
+    width: 100%;
+    height: 460rpx;
+    border-radius: 32rpx;
+    background: var(--panel-background);
+    margin-bottom: 20rpx;
+}
+
+.skeleton-hero-grid {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 32rpx;
+}
+
+.skeleton-hero-secondary {
+    width: 342rpx;
+    height: 320rpx;
+    border-radius: 32rpx;
+    background: var(--panel-background);
+}
+
+.skeleton-rank-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.skeleton-rank-item {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 16rpx;
+    margin-bottom: 16rpx;
+    border-radius: 24rpx;
+    background: var(--panel-background);
+}
+
+.skeleton-rank-thumb {
+    width: 112rpx;
+    height: 140rpx;
+    border-radius: 18rpx;
+    background: var(--panel-background-strong);
+}
+
+.skeleton-rank-body {
+    flex: 1;
+    margin-left: 20rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.skeleton-rank-title {
+    width: 80%;
+    height: 28rpx;
+    border-radius: 8rpx;
+    background: var(--panel-background-strong);
+    margin-bottom: 12rpx;
+}
+
+.skeleton-rank-title--short {
+    width: 50%;
+}
+
+.skeleton-rank-meta {
+    width: 35%;
+    height: 22rpx;
+    border-radius: 8rpx;
+    background: var(--panel-background-strong);
+}
+
+/* 底部悬浮切换胶囊 */
+.bottom-dock {
+    position: fixed;
+    left: 110rpx;
+    right: 110rpx;
+    z-index: 90;
+    height: 76rpx;
+    padding: 6rpx 10rpx;
+    border-radius: 999rpx;
+    background: var(--chrome-background);
+    border: 1rpx solid var(--panel-border);
+    box-shadow: 0 12rpx 32rpx var(--shadow-color);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.bottom-dock.is-expanded {
+    left: 60rpx;
+    right: 60rpx;
+}
+
+.capsule-item {
+    flex: 1;
+    height: 64rpx;
+    border-radius: 999rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.capsule-item.is-active {
+    background: #2b8cee;
+}
+
+.capsule-item--icon {
+    flex: none;
+    width: 60rpx;
+    height: 60rpx;
+    border-radius: 999rpx;
+    background: rgba(148, 163, 184, 0.14);
+}
+
+.capsule-label {
+    font-size: 24rpx;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin-left: 8rpx;
+}
+
+.capsule-label.is-active {
+    color: #ffffff;
+}
+
+.capsule-divider {
+    width: 1rpx;
+    height: 36rpx;
+    background: var(--panel-border);
+    margin: 0 6rpx;
+}
+</style>

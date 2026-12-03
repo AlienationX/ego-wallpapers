@@ -7,7 +7,7 @@
                     size="20px"
                     :color="settingsStore.isDark ? 'rgba(247, 247, 251, 0.45)' : 'rgba(30, 41, 59, 0.45)'"
                 ></mdi-icon>
-                <text class="search-bar__placeholder">{{ placeholder || $t('search.placeholder') || '搜索壁纸、分类、标签...' }}</text>
+                <text class="search-bar__placeholder">{{ placeholder || t('search.placeholder') || '搜索壁纸、分类、标签...' }}</text>
             </view>
             <view class="search-bar__action" :class="{ 'is-dark': settingsStore.isDark }" @click.stop="goSearch">
                 <mdi-icon
@@ -22,7 +22,10 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useSettingsStore } from '@/stores/settings';
+
+const { t } = useI18n();
 
 defineProps({
     placeholder: {

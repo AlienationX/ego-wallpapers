@@ -1,0 +1,558 @@
+<template>
+    <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+        <!-- 动态壁纸漫反射氛围背景 -->
+        <view class="dynamic-ambient-backdrop">
+            <image
+                v-if="currentWallpaperPic"
+                class="ambient-wallpaper-img"
+                :src="currentWallpaperPic"
+                mode="aspectFill"
+            />
+            <view class="ambient-mask-scrim"></view>
+        </view>
+
+        <!-- 顶部导航条 -->
+        <view class="top-nav" :style="{ paddingTop: `${statusBarHeight}px` }">
+            <view class="nav-bar" :style="{ height: `${titleBarHeight}px` }">
+                <view class="nav-btn" @click="goBack">
+                    <mdi-icon
+                        path="/static/icons/arrow-left.svg"
+                        size="18px"
+                        :color="settingsStore.isDark ? '#f4f8ff' : '#1f2937'"
+                    ></mdi-icon>
+                </view>
+
+                <view class="nav-center">
+                    <text class="subject-title">{{ heroTitle }}</text>
+                </view>
+
+                <!-- #ifndef MP-WEIXIN -->
+                <view class="nav-btn" @click="handleShare">
+                    <mdi-icon
+                        path="/static/icons/share.svg"
+                        size="18px"
+                        :color="settingsStore.isDark ? '#f4f8ff' : '#1f2937'"
+                    ></mdi-icon>
+                </view>
+                <!-- #endif -->
+                <!-- #ifdef MP-WEIXIN -->
+                <view class="nav-placeholder"></view>
+                <!-- #endif -->
+            </view>
+        </view>
+
+        <!-- 骨架屏加载状态 -->
+        <view class="loading-state" v-if="isLoading">
+            <view class="skeleton-card"></view>
+            <view class="skeleton-line skeleton-line--short"></view>
+            <view class="skeleton-line"></view>
+        </view>
+
+        <!-- 空数据状态 -->
+        <view class="empty-state" v-else-if="wallpaperList.length === 0">
+            <mdi-icon path="/static/icons/image.svg" size="56px" color="var(--text-tertiary)"></mdi-icon>
+            <text class="empty-text">{{ t('common.noData') || '该专题暂无壁纸' }}</text>
+            <view class="empty-btn" @click="goBack">
+                <text class="empty-btn__text">{{ t('common.back') || '返回上一页' }}</text>
+            </view>
+        </view>
+
+        <!-- 核心画廊轮播 -->
+        <view class="gallery-wrapper" v-else>
+            <swiper
+                class="gallery-swiper"
+                :style="{ height: `${swiperHeightPx}px` }"
+                :current="currentIndex"
+                :previous-margin="`${swiperMarginPx}px`"
+                :next-margin="`${swiperMarginPx}px`"
+                :circular="wallpaperList.length > 2"
+                @change="onSwiperChange"
+            >
+                <swiper-item
+                    v-for="(item, index) in wallpaperList"
+                    :key="item.id || index"
+                    class="swiper-item-box"
+                >
+                    <view
+                        :id="`subject-card-${item.id}`"
+                        class="gallery-card"
+                        :class="{ 'is-active': index === currentIndex }"
+                        :style="{ width: `${cardWidthPx}px`, height: `${cardHeightPx}px` }"
+                        @click="openPreview(item.id)"
+                    >
+                        <image
+                            class="card-image"
+                            :src="item.largePicurl || item.mediumPicurl"
+                            mode="aspectFill"
+                            lazy-load
+                        ></image>
+
+                        <view class="card-badge" v-if="item.is_locked">
+                            <mdi-icon path="/static/icons/crown-circle.svg" size="14px" color="#f59e0b"></mdi-icon>
+                            <text class="badge-label">VIP</text>
+                        </view>
+                    </view>
+                </swiper-item>
+            </swiper>
+
+            <!-- 序号指示器 -->
+            <view class="pager-indicator">
+                <text class="current-num">{{ String(currentIndex + 1).padStart(2, '0') }}</text>
+                <text class="divider">/</text>
+                <text class="total-num">{{ String(wallpaperList.length).padStart(2, '0') }}</text>
+            </view>
+
+            <!-- 专题详细描述区 -->
+            <view class="detail-section">
+                <view class="desc-container" v-if="heroDesc">
+                    <text class="desc-text">{{ heroDesc }}</text>
+                </view>
+
+                <view class="tags-row" v-if="activeTags.length > 0">
+                    <view class="tag-chip" v-for="(tag, tIdx) in activeTags" :key="tIdx">
+                        <text class="tag-text">#{{ tag }}</text>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <!-- TODO(S6): 专题详情吸底 Banner 广告（custom-ad-banner 待迁移） -->
+
+        <wallpaper-preview-modal />
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, getCurrentInstance, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { apiGetSubjectDetail, apiGetClassList } from '@/api/wallpaper';
+import { useSettingsStore } from '@/stores/settings';
+import { useAppStore } from '@/stores/app';
+import { getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
+import { handlePicUrl } from '@/utils/common';
+import { openWallpaperPreview } from '@/utils/preview';
+import { PICS_BASE_URL } from '@/constants';
+
+const { t, locale } = useI18n();
+const settingsStore = useSettingsStore();
+const appStore = useAppStore();
+const isEn = computed(() => locale.value === 'en');
+
+const currentId = ref('');
+const paramName = ref('');
+const paramNameEn = ref('');
+const currentSubject = ref<any>(null);
+const wallpaperList = ref<any[]>([]);
+const currentIndex = ref(0);
+const isLoading = ref(true);
+
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const titleBarHeight = ref(getTitleBarHeight() || 44);
+const windowInfo = uni.getWindowInfo ? uni.getWindowInfo() : ({} as any);
+const screenHeightPx = Number(windowInfo.screenHeight || windowInfo.windowHeight || 844);
+const windowWidthPx = Number(windowInfo.windowWidth || 390);
+const pageMinHeight = computed(() => `${Math.max(Number(windowInfo.windowHeight || 0), screenHeightPx)}px`);
+const swiperHeightPx = computed(() => Math.round(screenHeightPx * 0.605));
+const cardHeightPx = computed(() => Math.max(320, swiperHeightPx.value - 24));
+const cardWidthPx = computed(() => Math.round(cardHeightPx.value * (9 / 18.2)));
+const swiperMarginPx = computed(() => Math.max(36, Math.round((windowWidthPx - cardWidthPx.value) / 2 - 10)));
+
+const currentWallpaper = computed(() => {
+    if (wallpaperList.value.length === 0) return null;
+    return wallpaperList.value[currentIndex.value] || wallpaperList.value[0];
+});
+
+const currentWallpaperPic = computed(() => {
+    return (
+        currentWallpaper.value?.largePicurl ||
+        currentWallpaper.value?.mediumPicurl ||
+        currentSubject.value?.cover_medium ||
+        currentSubject.value?.cover_url ||
+        ''
+    );
+});
+
+const heroTitle = computed(() => {
+    if (currentSubject.value) {
+        return isEn.value ? (currentSubject.value.name_en || currentSubject.value.name) : currentSubject.value.name;
+    }
+    return isEn.value ? (paramNameEn.value || paramName.value || '') : (paramName.value || '');
+});
+
+const heroDesc = computed(() => {
+    if (currentSubject.value) {
+        return isEn.value ? (currentSubject.value.content_en || currentSubject.value.content) : currentSubject.value.content;
+    }
+    return '';
+});
+
+const activeTags = computed(() => {
+    const wall = currentWallpaper.value;
+    if (wall) {
+        const tagStr = isEn.value && wall.tags_en ? wall.tags_en : wall.tags;
+        if (tagStr) {
+            return String(tagStr).split(',').map((s) => s.trim()).filter(Boolean).slice(0, 4);
+        }
+    }
+    if (currentSubject.value) {
+        const subTags = isEn.value && currentSubject.value.tags_en ? currentSubject.value.tags_en : currentSubject.value.tags;
+        if (subTags) {
+            return String(subTags).split(',').map((s) => s.trim()).filter(Boolean).slice(0, 4);
+        }
+    }
+    return [];
+});
+
+const loadSubjectData = async (id: string) => {
+    isLoading.value = true;
+    try {
+        const [subjectRes, listRes] = await Promise.all([
+            apiGetSubjectDetail(id).catch(() => null),
+            apiGetClassList({
+                subject_id: parseInt(id, 10),
+                pageNum: 1,
+                pageSize: 50,
+                sortord: 'score',
+            }).catch(() => null),
+        ]);
+
+        if (subjectRes && subjectRes.code === 200 && subjectRes.data) {
+            currentSubject.value = handlePicUrl(subjectRes.data);
+        }
+
+        if (listRes && listRes.code === 200 && listRes.data) {
+            const rawList = Array.isArray(listRes.data) ? listRes.data : (listRes.data.list || []);
+            wallpaperList.value = rawList.map((item: any) => handlePicUrl(item));
+        } else if (currentSubject.value?.preview_walls && currentSubject.value.preview_walls.length > 0) {
+            wallpaperList.value = currentSubject.value.preview_walls.map((url: string, idx: number) => {
+                const rawPath = String(url).replace(new RegExp(`^${PICS_BASE_URL}/?`), '');
+                return handlePicUrl({
+                    id: `preview-${idx}`,
+                    picurl: rawPath,
+                    score: 5,
+                    width: 1290,
+                    height: 2796,
+                });
+            });
+        }
+    } catch (err) {
+        console.error('Failed to load subject gallery data:', err);
+    } finally {
+        isLoading.value = false;
+    }
+};
+
+const onSwiperChange = (e: any) => {
+    currentIndex.value = Number(e?.detail?.current || 0);
+};
+
+const pageInstance = getCurrentInstance();
+
+const openPreview = (id: number | string) => {
+    openWallpaperPreview({
+        id,
+        list: wallpaperList.value,
+        selector: `#subject-card-${id}`,
+        instance: pageInstance?.proxy,
+        borderRadius: 18,
+    });
+};
+
+const goBack = () => {
+    uni.navigateBack({
+        fail: () => uni.reLaunch({ url: '/pages/wallpaper/subjects' }),
+    });
+};
+
+const handleShare = () => {
+    if (typeof uni.shareWithSystem === 'function') {
+        uni.shareWithSystem({
+            summary: heroTitle.value || t('subjects.title'),
+            fail: () => {
+                uni.showToast({ title: t('common.copied') || '已复制', icon: 'none' });
+            },
+        });
+    } else {
+        uni.setClipboardData({
+            data: heroTitle.value || t('subjects.title'),
+        });
+    }
+};
+
+onLoad((options: any) => {
+    if (options?.id) currentId.value = String(options.id);
+    if (options?.name) paramName.value = decodeURIComponent(String(options.name));
+    if (options?.name_en) paramNameEn.value = decodeURIComponent(String(options.name_en));
+    if (currentId.value) {
+        loadSubjectData(currentId.value);
+    } else {
+        isLoading.value = false;
+    }
+});
+</script>
+
+<style lang="scss">
+.layout {
+    width: 100%;
+    position: relative;
+    background: var(--page-background);
+    box-sizing: border-box;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.dynamic-ambient-backdrop {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 0;
+}
+
+.ambient-wallpaper-img {
+    width: 100%;
+    height: 100%;
+    opacity: 0.22;
+}
+
+.ambient-mask-scrim {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(to bottom, rgba(15, 23, 42, 0.35) 0%, var(--page-background) 78%);
+}
+
+.top-nav {
+    position: relative;
+    z-index: 10;
+    padding-left: 24rpx;
+    padding-right: 24rpx;
+}
+
+.nav-bar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.nav-btn {
+    width: 72rpx;
+    height: 72rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background);
+    border: 1rpx solid var(--panel-border);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.nav-center {
+    flex: 1;
+    margin: 0 20rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.subject-title {
+    font-size: 32rpx;
+    font-weight: 800;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nav-placeholder {
+    width: 72rpx;
+}
+
+.loading-state {
+    position: relative;
+    z-index: 5;
+    padding: 80rpx 96rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.skeleton-card {
+    width: 480rpx;
+    height: 760rpx;
+    border-radius: 36rpx;
+    background: var(--panel-background);
+    margin-bottom: 36rpx;
+}
+
+.skeleton-line {
+    width: 80%;
+    height: 28rpx;
+    border-radius: 8rpx;
+    background: var(--panel-background);
+    margin-bottom: 14rpx;
+}
+
+.skeleton-line--short {
+    width: 45%;
+}
+
+.empty-state {
+    position: relative;
+    z-index: 5;
+    padding: 180rpx 40rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.empty-text {
+    font-size: 28rpx;
+    color: var(--text-tertiary);
+    margin-top: 20rpx;
+}
+
+.empty-btn {
+    margin-top: 32rpx;
+    padding: 16rpx 40rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background-strong);
+    border: 1rpx solid var(--panel-border);
+}
+
+.empty-btn__text {
+    font-size: 26rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.gallery-wrapper {
+    position: relative;
+    z-index: 5;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 32rpx;
+}
+
+.gallery-swiper {
+    width: 100%;
+}
+
+.swiper-item-box {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding: 8rpx 12rpx 16rpx;
+    box-sizing: border-box;
+}
+
+.gallery-card {
+    position: relative;
+    border-radius: 36rpx;
+    overflow: hidden;
+    background: var(--panel-background);
+    transform: scale(0.9);
+    opacity: 0.55;
+}
+
+.gallery-card.is-active {
+    transform: scale(1);
+    opacity: 1;
+}
+
+.card-image {
+    width: 100%;
+    height: 100%;
+}
+
+.card-badge {
+    position: absolute;
+    top: 20rpx;
+    right: 20rpx;
+    padding: 6rpx 16rpx;
+    border-radius: 999rpx;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.badge-label {
+    font-size: 20rpx;
+    font-weight: 800;
+    color: #fbbf24;
+    margin-left: 6rpx;
+}
+
+.pager-indicator {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-top: 24rpx;
+}
+
+.current-num {
+    font-size: 36rpx;
+    font-weight: 900;
+    color: var(--text-primary);
+}
+
+.divider {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+    margin: 0 8rpx;
+}
+
+.total-num {
+    font-size: 24rpx;
+    font-weight: 700;
+    color: var(--text-tertiary);
+}
+
+.detail-section {
+    padding: 24rpx 44rpx 48rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.desc-container {
+    margin-bottom: 20rpx;
+}
+
+.desc-text {
+    font-size: 26rpx;
+    color: var(--text-secondary);
+    line-height: 1.55;
+    text-align: center;
+}
+
+.tags-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.tag-chip {
+    padding: 8rpx 20rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background);
+    border: 1rpx solid var(--panel-border);
+    margin: 6rpx;
+}
+
+.tag-text {
+    font-size: 22rpx;
+    color: var(--text-secondary);
+}
+</style>

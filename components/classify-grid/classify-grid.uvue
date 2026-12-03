@@ -1,27 +1,140 @@
 <template>
     <view class="classify-grid-wrapper">
         <view class="classify-grid">
-            <view v-for="(item, index) in items" :key="item.id" class="classify-item">
-                <view class="classify-item__box" @click="handleClick(item)" @longpress="handleLongPress(item)">
-                    <image
-                        class="classify-item__pic"
-                        :class="{ 'classify-item__pic--loaded': loadedMap[item.id] }"
-                        :src="item.mediumPicurl"
-                        mode="aspectFill"
-                        lazy-load
-                        @load="onImageLoad(item.id)"
-                    ></image>
-                    <view class="classify-item__mask">
-                        <view class="classify-item__mask-info">
-                            <text class="classify-item__name">{{ isEn ? (item.name_en || item.name) : item.name }}</text>
-                            <text class="classify-item__count" v-if="item.wallpapers_count">{{ item.wallpapers_count }}{{ t('common.items') }}</text>
+            <view v-for="(group, gIdx) in bentoGroups" :key="gIdx" class="bento-group">
+                <!-- 1. 顶部行（第 0、1 项） -->
+                <view v-if="group.topSingle" class="bento-row">
+                    <view class="classify-item classify-item--full" @click="handleClick(group.topSingle)" @longpress="handleLongPress(group.topSingle)">
+                        <view class="classify-item__box">
+                            <image class="classify-item__pic" :class="{ 'classify-item__pic--loaded': loadedMap[group.topSingle.id] }" :src="group.topSingle.mediumPicurl" mode="aspectFill" lazy-load @load="onImageLoad(group.topSingle.id)"></image>
+                            <view class="classify-item__mask">
+                                <view class="classify-item__mask-info">
+                                    <text class="classify-item__name">{{ isEn ? (group.topSingle.name_en || group.topSingle.name) : group.topSingle.name }}</text>
+                                    <text class="classify-item__count" v-if="group.topSingle.wallpapers_count">{{ group.topSingle.wallpapers_count }}{{ t('common.items') }}</text>
+                                </view>
+                            </view>
+                            <view class="classify-item__tab" v-if="compareTimestamp(group.topSingle.updateTime)">
+                                <text class="classify-item__tab-text">{{ compareTimestamp(group.topSingle.updateTime) }}{{ t('common.ago') }}更新</text>
+                            </view>
+                            <view class="classify-item__vip" v-if="group.topSingle.is_locked">
+                                <mdi-icon path="/static/icons/crown-circle.svg" size="18px" color="#F9E9B5"></mdi-icon>
+                            </view>
                         </view>
                     </view>
-                    <view class="classify-item__tab" v-if="compareTimestamp(item.updateTime)">
-                        <text class="classify-item__tab-text">{{ compareTimestamp(item.updateTime) }}{{ t('common.ago') }}更新</text>
+                </view>
+                <view v-else-if="group.topPair.length" class="bento-row">
+                    <view v-for="item in group.topPair" :key="item.id" class="classify-item classify-item--short" @click="handleClick(item)" @longpress="handleLongPress(item)">
+                        <view class="classify-item__box">
+                            <image class="classify-item__pic" :class="{ 'classify-item__pic--loaded': loadedMap[item.id] }" :src="item.mediumPicurl" mode="aspectFill" lazy-load @load="onImageLoad(item.id)"></image>
+                            <view class="classify-item__mask">
+                                <view class="classify-item__mask-info">
+                                    <text class="classify-item__name">{{ isEn ? (item.name_en || item.name) : item.name }}</text>
+                                    <text class="classify-item__count" v-if="item.wallpapers_count">{{ item.wallpapers_count }}{{ t('common.items') }}</text>
+                                </view>
+                            </view>
+                            <view class="classify-item__tab" v-if="compareTimestamp(item.updateTime)">
+                                <text class="classify-item__tab-text">{{ compareTimestamp(item.updateTime) }}{{ t('common.ago') }}更新</text>
+                            </view>
+                            <view class="classify-item__vip" v-if="item.is_locked">
+                                <mdi-icon path="/static/icons/crown-circle.svg" size="18px" color="#F9E9B5"></mdi-icon>
+                            </view>
+                        </view>
                     </view>
-                    <view class="classify-item__vip" v-if="item.is_locked">
-                        <mdi-icon path="/static/icons/crown-circle.svg" size="18px" color="#F9E9B5"></mdi-icon>
+                </view>
+
+                <!-- 2. 中间交错区（第 2、3、4、5 项） -->
+                <view v-if="group.midSingle" class="bento-row">
+                    <view class="classify-item classify-item--full" @click="handleClick(group.midSingle)" @longpress="handleLongPress(group.midSingle)">
+                        <view class="classify-item__box">
+                            <image class="classify-item__pic" :class="{ 'classify-item__pic--loaded': loadedMap[group.midSingle.id] }" :src="group.midSingle.mediumPicurl" mode="aspectFill" lazy-load @load="onImageLoad(group.midSingle.id)"></image>
+                            <view class="classify-item__mask">
+                                <view class="classify-item__mask-info">
+                                    <text class="classify-item__name">{{ isEn ? (group.midSingle.name_en || group.midSingle.name) : group.midSingle.name }}</text>
+                                    <text class="classify-item__count" v-if="group.midSingle.wallpapers_count">{{ group.midSingle.wallpapers_count }}{{ t('common.items') }}</text>
+                                </view>
+                            </view>
+                            <view class="classify-item__tab" v-if="compareTimestamp(group.midSingle.updateTime)">
+                                <text class="classify-item__tab-text">{{ compareTimestamp(group.midSingle.updateTime) }}{{ t('common.ago') }}更新</text>
+                            </view>
+                            <view class="classify-item__vip" v-if="group.midSingle.is_locked">
+                                <mdi-icon path="/static/icons/crown-circle.svg" size="18px" color="#F9E9B5"></mdi-icon>
+                            </view>
+                        </view>
+                    </view>
+                </view>
+                <view v-else-if="group.leftCol.length || group.rightCol.length" class="bento-mid">
+                    <view class="bento-col">
+                        <view
+                            v-for="entry in group.leftCol"
+                            :key="entry.item.id"
+                            class="classify-item"
+                            :class="entry.tall ? 'classify-item--tall' : 'classify-item--short'"
+                            @click="handleClick(entry.item)"
+                            @longpress="handleLongPress(entry.item)"
+                        >
+                            <view class="classify-item__box">
+                                <image class="classify-item__pic" :class="{ 'classify-item__pic--loaded': loadedMap[entry.item.id] }" :src="entry.item.mediumPicurl" mode="aspectFill" lazy-load @load="onImageLoad(entry.item.id)"></image>
+                                <view class="classify-item__mask">
+                                    <view class="classify-item__mask-info">
+                                        <text class="classify-item__name">{{ isEn ? (entry.item.name_en || entry.item.name) : entry.item.name }}</text>
+                                        <text class="classify-item__count" v-if="entry.item.wallpapers_count">{{ entry.item.wallpapers_count }}{{ t('common.items') }}</text>
+                                    </view>
+                                </view>
+                                <view class="classify-item__tab" v-if="compareTimestamp(entry.item.updateTime)">
+                                    <text class="classify-item__tab-text">{{ compareTimestamp(entry.item.updateTime) }}{{ t('common.ago') }}更新</text>
+                                </view>
+                                <view class="classify-item__vip" v-if="entry.item.is_locked">
+                                    <mdi-icon path="/static/icons/crown-circle.svg" size="18px" color="#F9E9B5"></mdi-icon>
+                                </view>
+                            </view>
+                        </view>
+                    </view>
+                    <view class="bento-col">
+                        <view
+                            v-for="entry in group.rightCol"
+                            :key="entry.item.id"
+                            class="classify-item"
+                            :class="entry.tall ? 'classify-item--tall' : 'classify-item--short'"
+                            @click="handleClick(entry.item)"
+                            @longpress="handleLongPress(entry.item)"
+                        >
+                            <view class="classify-item__box">
+                                <image class="classify-item__pic" :class="{ 'classify-item__pic--loaded': loadedMap[entry.item.id] }" :src="entry.item.mediumPicurl" mode="aspectFill" lazy-load @load="onImageLoad(entry.item.id)"></image>
+                                <view class="classify-item__mask">
+                                    <view class="classify-item__mask-info">
+                                        <text class="classify-item__name">{{ isEn ? (entry.item.name_en || entry.item.name) : entry.item.name }}</text>
+                                        <text class="classify-item__count" v-if="entry.item.wallpapers_count">{{ entry.item.wallpapers_count }}{{ t('common.items') }}</text>
+                                    </view>
+                                </view>
+                                <view class="classify-item__tab" v-if="compareTimestamp(entry.item.updateTime)">
+                                    <text class="classify-item__tab-text">{{ compareTimestamp(entry.item.updateTime) }}{{ t('common.ago') }}更新</text>
+                                </view>
+                                <view class="classify-item__vip" v-if="entry.item.is_locked">
+                                    <mdi-icon path="/static/icons/crown-circle.svg" size="18px" color="#F9E9B5"></mdi-icon>
+                                </view>
+                            </view>
+                        </view>
+                    </view>
+                </view>
+
+                <!-- 3. 底部通栏横卡（第 6 项，占 1 行高） -->
+                <view v-if="group.bottomFull" class="bento-row">
+                    <view class="classify-item classify-item--wide" @click="handleClick(group.bottomFull)" @longpress="handleLongPress(group.bottomFull)">
+                        <view class="classify-item__box">
+                            <image class="classify-item__pic" :class="{ 'classify-item__pic--loaded': loadedMap[group.bottomFull.id] }" :src="group.bottomFull.mediumPicurl" mode="aspectFill" lazy-load @load="onImageLoad(group.bottomFull.id)"></image>
+                            <view class="classify-item__mask">
+                                <view class="classify-item__mask-info">
+                                    <text class="classify-item__name">{{ isEn ? (group.bottomFull.name_en || group.bottomFull.name) : group.bottomFull.name }}</text>
+                                    <text class="classify-item__count" v-if="group.bottomFull.wallpapers_count">{{ group.bottomFull.wallpapers_count }}{{ t('common.items') }}</text>
+                                </view>
+                            </view>
+                            <view class="classify-item__tab" v-if="compareTimestamp(group.bottomFull.updateTime)">
+                                <text class="classify-item__tab-text">{{ compareTimestamp(group.bottomFull.updateTime) }}{{ t('common.ago') }}更新</text>
+                            </view>
+                            <view class="classify-item__vip" v-if="group.bottomFull.is_locked">
+                                <mdi-icon path="/static/icons/crown-circle.svg" size="18px" color="#F9E9B5"></mdi-icon>
+                            </view>
+                        </view>
                     </view>
                 </view>
             </view>
@@ -66,6 +179,20 @@ import { ref, reactive, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { compareTimestamp } from '@/utils/common';
 
+interface ColEntry {
+    item: any;
+    tall: boolean;
+}
+
+interface BentoGroup {
+    topSingle: any | null;
+    topPair: any[];
+    midSingle: any | null;
+    leftCol: ColEntry[];
+    rightCol: ColEntry[];
+    bottomFull: any | null;
+}
+
 const { t, locale } = useI18n();
 const isEn = computed(() => locale.value === 'en');
 
@@ -74,6 +201,55 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+});
+
+// 按原版 7 个一组 Bento 交错布局拆分（兼容末尾不足 7 个的自适应）
+const bentoGroups = computed<BentoGroup[]>(() => {
+    const list = (props.items || []) as any[];
+    const groups: BentoGroup[] = [];
+    for (let i = 0; i < list.length; i += 7) {
+        const chunk = list.slice(i, i + 7);
+        const group: BentoGroup = {
+            topSingle: null,
+            topPair: [],
+            midSingle: null,
+            leftCol: [],
+            rightCol: [],
+            bottomFull: null,
+        };
+
+        if (chunk.length === 1) {
+            group.topSingle = chunk[0];
+        } else {
+            group.topPair = chunk.slice(0, 2);
+            if (chunk.length === 3) {
+                group.midSingle = chunk[2];
+            } else if (chunk.length === 4) {
+                group.leftCol = [{ item: chunk[2], tall: false }];
+                group.rightCol = [{ item: chunk[3], tall: false }];
+            } else if (chunk.length === 5) {
+                group.leftCol = [{ item: chunk[2], tall: true }];
+                group.rightCol = [
+                    { item: chunk[3], tall: false },
+                    { item: chunk[4], tall: false },
+                ];
+            } else if (chunk.length >= 6) {
+                group.leftCol = [
+                    { item: chunk[2], tall: true },
+                    { item: chunk[5], tall: false },
+                ];
+                group.rightCol = [
+                    { item: chunk[3], tall: false },
+                    { item: chunk[4], tall: true },
+                ];
+                if (chunk.length === 7) {
+                    group.bottomFull = chunk[6];
+                }
+            }
+        }
+        groups.push(group);
+    }
+    return groups;
 });
 
 const loadedMap = reactive<Record<string, boolean>>({});
@@ -120,18 +296,58 @@ const goClasslistFromQuickLook = (item: any) => {
 <style lang="scss">
 .classify-grid {
     display: flex;
+    flex-direction: column;
+}
+
+.bento-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.bento-row {
+    display: flex;
     flex-direction: row;
-    flex-wrap: wrap;
     justify-content: space-between;
 }
 
-.classify-item {
+.bento-mid {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.bento-col {
     width: 345rpx;
-    height: 345rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.classify-item {
     position: relative;
     border-radius: 24rpx;
     overflow: hidden;
     margin-bottom: 20rpx;
+}
+
+.classify-item--short {
+    width: 345rpx;
+    height: 210rpx;
+}
+
+.classify-item--tall {
+    width: 345rpx;
+    height: 440rpx;
+}
+
+.classify-item--full {
+    width: 100%;
+    height: 440rpx;
+}
+
+.classify-item--wide {
+    width: 100%;
+    height: 210rpx;
 }
 
 .classify-item__box {
@@ -165,6 +381,7 @@ const goClasslistFromQuickLook = (item: any) => {
     padding: 24rpx 18rpx 16rpx;
     background: linear-gradient(to top, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.18) 55%, rgba(0, 0, 0, 0) 100%);
     display: flex;
+    flex-direction: row;
     align-items: flex-end;
     z-index: 2;
 }
@@ -218,6 +435,7 @@ const goClasslistFromQuickLook = (item: any) => {
     z-index: 99999;
     background: rgba(0, 0, 0, 0.75);
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
     padding: 40rpx;
@@ -253,22 +471,24 @@ const goClasslistFromQuickLook = (item: any) => {
 
 .quick-look-header {
     display: flex;
+    flex-direction: row;
     justify-content: flex-start;
 }
 
 .quick-look-badge {
     display: flex;
+    flex-direction: row;
     align-items: center;
     padding: 8rpx 20rpx;
     background: rgba(0, 0, 0, 0.45);
     border: 1rpx solid rgba(255, 255, 255, 0.18);
     border-radius: 100rpx;
-    color: #ffffff;
-    font-size: 22rpx;
-    font-weight: 700;
 }
 
 .quick-look-badge__text {
+    color: #ffffff;
+    font-size: 22rpx;
+    font-weight: 700;
     margin-left: 6rpx;
 }
 
@@ -292,12 +512,14 @@ const goClasslistFromQuickLook = (item: any) => {
 
 .quick-look-actions {
     display: flex;
+    flex-direction: row;
 }
 
 .quick-look-btn {
     flex: 1;
     height: 88rpx;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
     border-radius: 100rpx;

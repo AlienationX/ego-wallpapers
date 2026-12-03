@@ -1,0 +1,822 @@
+<template>
+    <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+        <glass-status-bar
+            :is-scrolled="isScrolled"
+            :theme="settingsStore.isDark ? 'dark' : 'light'"
+        ></glass-status-bar>
+
+        <view class="timeline-wrap" :style="{ paddingTop: timelineWrapPaddingTop, paddingBottom: timelineWrapPaddingBottom }">
+            <!-- 顶部返回栏 -->
+            <view class="topbar">
+                <view class="topbar__back" @click="goBack">
+                    <mdi-icon
+                        path="/static/icons/arrow-left.svg"
+                        size="20px"
+                        :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"
+                    ></mdi-icon>
+                </view>
+                <text class="topbar__brand">{{ t('timeline.brand') }}</text>
+                <view class="topbar__placeholder"></view>
+            </view>
+
+            <!-- 大标题区 -->
+            <view class="hero">
+                <text class="hero__headline">{{ t('timeline.subtitle') }}</text>
+                <text class="hero__desc">{{ t('timeline.desc') }}</text>
+            </view>
+
+            <!-- 骨架屏 -->
+            <view v-if="isLoading && !latestList.length" class="skeleton-wrap">
+                <view class="skeleton-month-head">
+                    <view class="skeleton-month-year"></view>
+                    <view class="skeleton-month-line"></view>
+                    <view class="skeleton-month-tag"></view>
+                </view>
+                <view class="skeleton-day-marker">
+                    <view class="skeleton-day-number"></view>
+                    <view class="skeleton-day-divider"></view>
+                    <view class="skeleton-day-label"></view>
+                </view>
+                <view class="skeleton-card-wide"></view>
+                <view class="skeleton-grid-row">
+                    <view class="skeleton-card-small"></view>
+                    <view class="skeleton-card-small"></view>
+                </view>
+            </view>
+
+            <!-- 空状态 -->
+            <empty-state v-else-if="!isLoading && !monthGroups.length" :title="t('timeline.empty')" />
+
+            <!-- 月份/日期分组时间线 -->
+            <view v-else>
+                <view v-for="month in monthGroups" :key="month.key" class="month-section">
+                    <view class="month-section__head">
+                        <text class="month-section__ghost">{{ month.monthText }}</text>
+                        <view class="month-section__meta">
+                            <text class="month-section__year">{{ month.year }}</text>
+                            <view class="month-section__line"></view>
+                            <text class="month-section__tag">{{ formatRecentTag(month.count) }}</text>
+                        </view>
+                    </view>
+
+                    <view v-for="day in month.days" :key="day.key" class="day-section">
+                        <view class="day-section__marker">
+                            <text class="day-section__number">{{ day.day }}</text>
+                            <view class="day-section__divider"></view>
+                            <text class="day-section__label">{{ day.label }}</text>
+                        </view>
+
+                        <view class="editorial-grid">
+                            <template v-for="item in day.items" :key="item.id">
+                                <!-- TODO(S6): 时间线卡片广告（custom-ad 待迁移） -->
+                                <view
+                                    :id="`timeline-card-${item.id}`"
+                                    class="timeline-card"
+                                    :class="item._wallIdx === 0 ? 'timeline-card--wide' : 'timeline-card--small'"
+                                    @click="goPreview(item.id)"
+                                >
+                                    <image
+                                        class="timeline-card__image"
+                                        :src="item._wallIdx === 0 ? item.mediumPicurl : item.smallPicurl"
+                                        mode="aspectFill"
+                                        lazy-load
+                                    ></image>
+                                    <view class="timeline-card__lock" v-if="item.is_locked">
+                                        <mdi-icon
+                                            :path="item.access_level === 2 ? '/static/icons/crown-circle.svg' : '/static/icons/lock.svg'"
+                                            size="15px"
+                                            color="#F9E9B5"
+                                        ></mdi-icon>
+                                    </view>
+                                    <view class="timeline-card__overlay"></view>
+                                    <view class="timeline-card__content">
+                                        <view class="timeline-card__classify">
+                                            <text class="timeline-card__classify-text">{{
+                                                getLocalizedItem(item).classify_name || t('top10.wallpaper')
+                                            }}</text>
+                                        </view>
+                                        <text class="timeline-card__title">{{
+                                            getLocalizedItem(item).description || getLocalizedItem(item).classify_name || `#${item.id}`
+                                        }}</text>
+                                        <view class="timeline-card__footer">
+                                            <text class="timeline-card__time">{{ formatTime(item) }}</text>
+                                            <view class="timeline-card__score">
+                                                <mdi-icon path="/static/icons/star.svg" size="13px" color="#ffbf66"></mdi-icon>
+                                                <text class="timeline-card__score-text">{{ item.score ?? '--' }}</text>
+                                            </view>
+                                        </view>
+                                    </view>
+                                </view>
+
+                                <!-- 上次浏览分界线 -->
+                                <view v-if="item.isLastViewedBoundary" class="last-viewed-divider">
+                                    <view class="last-viewed-divider__line"></view>
+                                    <text class="last-viewed-divider__text">{{ t('timeline.aboveNewWallpapers') }}</text>
+                                    <view class="last-viewed-divider__line"></view>
+                                </view>
+                            </template>
+                        </view>
+                    </view>
+                </view>
+            </view>
+
+            <!-- 加载更多状态 -->
+            <view v-if="latestList.length" class="load-more-box">
+                <view v-if="isLoading" class="load-more-pill">
+                    <rotate-loading :size="20"></rotate-loading>
+                    <text class="load-more-text">{{ t('common.loading') }}</text>
+                </view>
+                <text v-else-if="noMoreData" class="load-more-text">{{ t('index.feedNoMore') }}</text>
+            </view>
+        </view>
+
+        <!-- 悬浮快捷操作胶囊（向上回顶 + 向左返回） -->
+        <view
+            v-if="showScrollTop"
+            class="floating-nav-capsule"
+            :style="{ bottom: fabBottom }"
+        >
+            <view class="fab-nav-btn" @click="scrollToTop">
+                <mdi-icon path="/static/icons/arrow-up.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
+            </view>
+            <view class="fab-nav-divider"></view>
+            <view class="fab-nav-btn" @click="goBack">
+                <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
+            </view>
+        </view>
+
+        <wallpaper-preview-modal />
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, getCurrentInstance, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { apiGetClassList } from '@/api/wallpaper';
+import { handlePicUrl, getDayLabel as commonGetDayLabel, MONTH_NAMES_UPPER_EN } from '@/utils/common';
+import { openWallpaperPreview } from '@/utils/preview';
+import { getSafeAreaBottom, getStatusBarHeight } from '@/utils/layout';
+import { useSettingsStore } from '@/stores/settings';
+import { useAppStore } from '@/stores/app';
+import { useStatusStore } from '@/stores/status';
+
+interface TimelineWall {
+    id: number | string;
+    created_at?: string;
+    updated_at?: string;
+    description?: string;
+    description_en?: string;
+    classify_name?: string;
+    classify_name_en?: string;
+    smallPicurl?: string;
+    mediumPicurl?: string;
+    score?: number | string;
+    is_locked?: boolean;
+    access_level?: number;
+    isLastViewedBoundary?: boolean;
+    _wallIdx?: number;
+    [key: string]: any;
+}
+
+interface DayGroup {
+    key: string;
+    day: string;
+    label: string;
+    items: TimelineWall[];
+    wallCount: number;
+}
+
+interface MonthGroup {
+    key: string;
+    year: number;
+    monthText: string;
+    count: number;
+    days: DayGroup[];
+    dayMap: Map<string, DayGroup>;
+}
+
+const { t, locale } = useI18n();
+const settingsStore = useSettingsStore();
+const appStore = useAppStore();
+const statusStore = useStatusStore();
+
+const isEn = computed(() => locale.value === 'en');
+const isZh = computed(() => String(locale.value || '').startsWith('zh'));
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const isScrolled = ref(false);
+const showScrollTop = ref(false);
+const currentScrollTop = ref(0);
+
+const timelineWrapPaddingTop = computed(() => `${statusBarHeight.value + 10}px`);
+const timelineWrapPaddingBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 20)}px`);
+const pageMinHeight = computed(() => `${(uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 800) || 800}px`);
+const fabBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 16)}px`);
+
+const unreadCount = ref(0);
+const isLoading = ref(false);
+const noMoreData = ref(false);
+const latestList = ref<TimelineWall[]>([]);
+const queryParams = ref({
+    pageNum: 1,
+    pageSize: 12,
+    ordering: '-created_at',
+});
+
+const getLocalizedItem = (item: TimelineWall) => {
+    if (!item) return item;
+    return {
+        ...item,
+        description: isEn.value && item.description_en ? item.description_en : item.description,
+        classify_name: isEn.value && item.classify_name_en ? item.classify_name_en : item.classify_name,
+    };
+};
+
+const toDate = (item: TimelineWall) => {
+    const raw = item.created_at || item.updated_at || Date.now();
+    const d = new Date(raw);
+    return Number.isNaN(d.getTime()) ? new Date() : d;
+};
+
+const getMonthKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+const getDayKey = (date: Date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+const getMonthText = (date: Date) => {
+    if (isZh.value) return `${date.getMonth() + 1}月`;
+    return MONTH_NAMES_UPPER_EN[date.getMonth()] || `${date.getMonth() + 1}M`;
+};
+
+const formatTime = (item: TimelineWall) => {
+    const date = toDate(item);
+    return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+};
+
+const formatRecentTag = (count: number) => (isZh.value ? `最新 ${count} 张` : `LATEST ${count}`);
+
+const monthGroups = computed<MonthGroup[]>(() => {
+    const list: MonthGroup[] = [];
+    const monthMap = new Map<string, MonthGroup>();
+
+    latestList.value.forEach((item, index) => {
+        const date = toDate(item);
+        const monthKey = getMonthKey(date);
+        const dayKey = getDayKey(date);
+
+        if (!monthMap.has(monthKey)) {
+            const m: MonthGroup = {
+                key: monthKey,
+                year: date.getFullYear(),
+                monthText: getMonthText(date),
+                count: 0,
+                days: [],
+                dayMap: new Map(),
+            };
+            monthMap.set(monthKey, m);
+            list.push(m);
+        }
+
+        const monthItem = monthMap.get(monthKey)!;
+        monthItem.count += 1;
+
+        if (!monthItem.dayMap.has(dayKey)) {
+            const d: DayGroup = {
+                key: dayKey,
+                day: String(date.getDate()).padStart(2, '0'),
+                label: commonGetDayLabel(date, isZh.value),
+                items: [],
+                wallCount: 0,
+            };
+            monthItem.dayMap.set(dayKey, d);
+            monthItem.days.push(d);
+        }
+
+        const targetDay = monthItem.dayMap.get(dayKey)!;
+        const markedItem: TimelineWall = {
+            ...item,
+            isLastViewedBoundary: unreadCount.value > 0 && index === unreadCount.value - 1,
+            _wallIdx: targetDay.wallCount++,
+        };
+        targetDay.items.push(markedItem);
+    });
+
+    return list;
+});
+
+const getLatest = async (isAppend = false) => {
+    if (isLoading.value || (isAppend && noMoreData.value)) return;
+    try {
+        isLoading.value = true;
+        const res = await apiGetClassList(queryParams.value);
+        const rawList = (res.data as any[]) || [];
+        const newData = rawList.map((item) => handlePicUrl(item)) as TimelineWall[];
+
+        if (isAppend) {
+            const currentMap = new Map<number | string, TimelineWall>();
+            latestList.value.forEach((item) => currentMap.set(item.id, item));
+            newData.forEach((item) => currentMap.set(item.id, item));
+            const merged = Array.from(currentMap.values());
+            merged.sort((a, b) => toDate(b).getTime() - toDate(a).getTime());
+            latestList.value = merged;
+        } else {
+            newData.sort((a, b) => toDate(b).getTime() - toDate(a).getTime());
+            latestList.value = newData;
+            if (newData.length > 0 && newData[0].created_at) {
+                statusStore.setLastViewedWallpaperTime(newData[0].created_at);
+            }
+            statusStore.newWallpapersCount = 0;
+        }
+
+        const totalPages = Number(res?.pagination?.total_pages || 1);
+        if (queryParams.value.pageNum >= totalPages || newData.length === 0) {
+            noMoreData.value = true;
+        }
+    } catch (error) {
+        console.error('Failed to fetch timeline:', error);
+    } finally {
+        isLoading.value = false;
+    }
+};
+
+const pageInstance = getCurrentInstance();
+
+const goPreview = (id: number | string) => {
+    openWallpaperPreview({
+        id,
+        list: latestList.value,
+        selector: `#timeline-card-${id}`,
+        instance: pageInstance?.proxy,
+        borderRadius: 14,
+    });
+};
+
+const goBack = () => {
+    uni.navigateBack({
+        fail: () => uni.reLaunch({ url: '/pages/index/index' }),
+    });
+};
+
+const scrollToTop = () => {
+    showScrollTop.value = false;
+    currentScrollTop.value = 0;
+    uni.pageScrollTo({ scrollTop: 0, duration: 350 });
+};
+
+onLoad((options: any) => {
+    if (options?.unreadCount) {
+        unreadCount.value = parseInt(String(options.unreadCount), 10) || 0;
+    }
+});
+
+onMounted(() => {
+    if (!latestList.value.length) {
+        getLatest(false);
+    }
+});
+
+onPageScroll((e: any) => {
+    const top = Number(e?.scrollTop || 0);
+    isScrolled.value = top > 8;
+    currentScrollTop.value = top;
+    const windowHeight = (uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 800) || 800;
+    const nextVisible = top > windowHeight / 2;
+    if (showScrollTop.value !== nextVisible) {
+        showScrollTop.value = nextVisible;
+    }
+});
+
+onReachBottom(() => {
+    if (noMoreData.value || isLoading.value) return;
+    queryParams.value.pageNum += 1;
+    getLatest(true);
+});
+
+onPullDownRefresh(async () => {
+    queryParams.value.pageNum = 1;
+    noMoreData.value = false;
+    await getLatest(false);
+    uni.stopPullDownRefresh();
+});
+
+onShow(() => {
+    const windowHeight = (uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 0) || 0;
+    if (windowHeight > 0 && currentScrollTop.value > windowHeight / 2) {
+        showScrollTop.value = true;
+    }
+});
+</script>
+
+<style lang="scss">
+.layout {
+    width: 100%;
+    background: var(--page-background);
+    box-sizing: border-box;
+}
+
+.timeline-wrap {
+    padding-left: 24rpx;
+    padding-right: 24rpx;
+    box-sizing: border-box;
+}
+
+.topbar {
+    height: 84rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.topbar__back {
+    width: 72rpx;
+    height: 72rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background);
+    border: 1rpx solid var(--panel-border);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.topbar__brand {
+    font-size: 26rpx;
+    font-weight: 800;
+    letter-spacing: 2rpx;
+    color: var(--text-secondary);
+}
+
+.topbar__placeholder {
+    width: 72rpx;
+}
+
+.hero {
+    display: flex;
+    flex-direction: column;
+    padding: 16rpx 0 32rpx;
+}
+
+.hero__headline {
+    font-size: 48rpx;
+    font-weight: 900;
+    color: var(--text-primary);
+    line-height: 1.2;
+}
+
+.hero__desc {
+    font-size: 26rpx;
+    color: var(--text-secondary);
+    margin-top: 10rpx;
+    line-height: 1.45;
+}
+
+.month-section {
+    margin-bottom: 40rpx;
+}
+
+.month-section__head {
+    position: relative;
+    padding-top: 24rpx;
+    margin-bottom: 24rpx;
+}
+
+.month-section__ghost {
+    position: absolute;
+    top: -12rpx;
+    left: 0;
+    font-size: 96rpx;
+    font-weight: 900;
+    color: var(--text-primary);
+    opacity: 0.05;
+}
+
+.month-section__meta {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.month-section__year {
+    font-size: 32rpx;
+    font-weight: 900;
+    color: var(--text-primary);
+}
+
+.month-section__line {
+    flex: 1;
+    height: 1rpx;
+    background: var(--panel-border);
+    margin: 0 18rpx;
+}
+
+.month-section__tag {
+    font-size: 20rpx;
+    font-weight: 700;
+    color: #28b389;
+    background: rgba(40, 179, 137, 0.12);
+    padding: 6rpx 16rpx;
+    border-radius: 999rpx;
+}
+
+.day-section {
+    margin-bottom: 28rpx;
+}
+
+.day-section__marker {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 18rpx;
+}
+
+.day-section__number {
+    font-size: 36rpx;
+    font-weight: 900;
+    color: var(--text-primary);
+}
+
+.day-section__divider {
+    width: 24rpx;
+    height: 4rpx;
+    border-radius: 999rpx;
+    background: #28b389;
+    margin: 0 14rpx;
+}
+
+.day-section__label {
+    font-size: 24rpx;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.editorial-grid {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+.timeline-card {
+    position: relative;
+    border-radius: 28rpx;
+    overflow: hidden;
+    background: var(--panel-background);
+    margin-bottom: 20rpx;
+}
+
+.timeline-card--wide {
+    width: 100%;
+    height: 420rpx;
+}
+
+.timeline-card--small {
+    width: 340rpx;
+    height: 460rpx;
+}
+
+.timeline-card__image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.timeline-card__lock {
+    position: absolute;
+    top: 16rpx;
+    right: 16rpx;
+    z-index: 3;
+    width: 44rpx;
+    height: 44rpx;
+    border-radius: 999rpx;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.timeline-card__overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 220rpx;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.25) 60%, rgba(0, 0, 0, 0) 100%);
+}
+
+.timeline-card__content {
+    position: absolute;
+    left: 18rpx;
+    right: 18rpx;
+    bottom: 18rpx;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.timeline-card__classify {
+    padding: 4rpx 14rpx;
+    border-radius: 999rpx;
+    background: rgba(255, 255, 255, 0.16);
+    margin-bottom: 8rpx;
+}
+
+.timeline-card__classify-text {
+    font-size: 18rpx;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.timeline-card__title {
+    font-size: 26rpx;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.3;
+    max-height: 68rpx;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.timeline-card__footer {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10rpx;
+}
+
+.timeline-card__time {
+    font-size: 20rpx;
+    color: rgba(226, 232, 240, 0.85);
+}
+
+.timeline-card__score {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.timeline-card__score-text {
+    font-size: 20rpx;
+    color: #fde68a;
+    margin-left: 4rpx;
+}
+
+.last-viewed-divider {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin: 12rpx 0 28rpx;
+}
+
+.last-viewed-divider__line {
+    flex: 1;
+    height: 1rpx;
+    background: rgba(40, 179, 137, 0.35);
+}
+
+.last-viewed-divider__text {
+    font-size: 22rpx;
+    font-weight: 700;
+    color: #28b389;
+    margin: 0 16rpx;
+}
+
+.load-more-box {
+    padding: 32rpx 0 24rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.load-more-pill {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.load-more-text {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+    margin-left: 10rpx;
+}
+
+/* 骨架屏 */
+.skeleton-wrap {
+    display: flex;
+    flex-direction: column;
+}
+
+.skeleton-month-head {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 24rpx;
+}
+
+.skeleton-month-year {
+    width: 90rpx;
+    height: 32rpx;
+    border-radius: 8rpx;
+    background: var(--panel-background);
+}
+
+.skeleton-month-line {
+    flex: 1;
+    height: 2rpx;
+    background: var(--panel-border);
+    margin: 0 18rpx;
+}
+
+.skeleton-month-tag {
+    width: 120rpx;
+    height: 32rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background);
+}
+
+.skeleton-day-marker {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 18rpx;
+}
+
+.skeleton-day-number {
+    width: 48rpx;
+    height: 36rpx;
+    border-radius: 8rpx;
+    background: var(--panel-background);
+}
+
+.skeleton-day-divider {
+    width: 24rpx;
+    height: 4rpx;
+    background: var(--panel-border);
+    margin: 0 14rpx;
+}
+
+.skeleton-day-label {
+    width: 100rpx;
+    height: 24rpx;
+    border-radius: 8rpx;
+    background: var(--panel-background);
+}
+
+.skeleton-card-wide {
+    width: 100%;
+    height: 420rpx;
+    border-radius: 28rpx;
+    background: var(--panel-background);
+    margin-bottom: 20rpx;
+}
+
+.skeleton-grid-row {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.skeleton-card-small {
+    width: 340rpx;
+    height: 460rpx;
+    border-radius: 28rpx;
+    background: var(--panel-background);
+}
+
+/* 悬浮回顶/返回胶囊 */
+.floating-nav-capsule {
+    position: fixed;
+    right: 28rpx;
+    z-index: 95;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 6rpx;
+    border-radius: 999rpx;
+    background: var(--chrome-background);
+    border: 1rpx solid var(--panel-border);
+    box-shadow: 0 10rpx 28rpx var(--shadow-color);
+}
+
+.fab-nav-btn {
+    width: 72rpx;
+    height: 72rpx;
+    border-radius: 999rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.fab-nav-divider {
+    width: 1rpx;
+    height: 32rpx;
+    background: var(--panel-border);
+}
+</style>
