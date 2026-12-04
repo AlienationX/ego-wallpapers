@@ -48,6 +48,16 @@ export const getSafeAreaBottom = (): number => {
     return 0;
 };
 
+// 获取覆盖底部安全区后的页面最小高度（避免 Home Indicator 区域露出原生黑底）
+export const getPageMinHeightPx = (): number => {
+    const info = uni.getWindowInfo ? uni.getWindowInfo() : null;
+    const windowHeight = Number(info?.windowHeight || 0);
+    return (windowHeight > 0 ? windowHeight : 800) + getSafeAreaBottom();
+};
+
+// 获取 CSS 可用的页面最小高度
+export const getPageMinHeight = (): string => `${getPageMinHeightPx()}px`;
+
 // 获取底部 TabBar 高度（悬浮胶囊 / 经典贴底两种模式）
 export const getTabBarHeight = (): number => {
     let isFloating = true;

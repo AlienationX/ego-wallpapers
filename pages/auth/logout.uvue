@@ -1,0 +1,337 @@
+<template>
+    <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
+        <view class="status-holder" :style="{ height: `${statusBarHeight}px` }"></view>
+
+        <template v-if="!loggedOut">
+            <view class="header">
+                <view class="back-btn" @click="goBack">
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="backIconColor"></mdi-icon>
+                </view>
+                <text class="header-title">{{ t('logoutPage.title') }}</text>
+                <view class="header-placeholder"></view>
+            </view>
+
+            <view class="center-content">
+                <view class="panel">
+                    <view class="logout-icon-wrap">
+                        <mdi-icon path="/static/icons/exit-to-app.svg" size="40px" color="#E5322D"></mdi-icon>
+                    </view>
+
+                    <text class="main-title">{{ t('logoutPage.askTitle') }}</text>
+                    <text class="desc">{{ t('logoutPage.askDesc') }}</text>
+
+                    <view class="account-card">
+                        <image class="avatar" :src="profileAvatar" mode="aspectFill"></image>
+                        <view class="account-meta">
+                            <text class="account-name">{{ profileName }}</text>
+                            <text class="account-email">{{ profileEmail }}</text>
+                        </view>
+                    </view>
+
+                    <view class="btn-group">
+                        <view
+                            class="confirm-btn"
+                            :class="{ 'confirm-btn--loading': isSubmitting }"
+                            @click="(isSubmitting || isSuccess) ? null : onConfirm()"
+                        >
+                            <view v-if="isSubmitting" class="btn-spinner"></view>
+                            <mdi-icon v-else-if="isSuccess" path="/static/icons/check.svg" size="20px" color="#ffffff"></mdi-icon>
+                            <mdi-icon v-else path="/static/icons/exit-to-app.svg" size="20px" color="#ffffff"></mdi-icon>
+                            <text class="confirm-btn__text">
+                                {{ isSuccess ? t('logoutPage.doneTitle') : (isSubmitting ? (t('logoutPage.loggingOut') || t('common.processing')) : t('logoutPage.confirm')) }}
+                            </text>
+                        </view>
+                        <view class="cancel-btn" @click="(isSubmitting || isSuccess) ? null : goBack()">
+                            <text class="cancel-btn__text">{{ t('logoutPage.cancel') }}</text>
+                        </view>
+                    </view>
+                </view>
+            </view>
+        </template>
+
+        <template v-else>
+            <view class="success-content">
+                <image class="success-emoji" src="/static/images/successful.svg" mode="aspectFit"></image>
+                <text class="success-title">{{ t('logoutPage.doneTitle') }}</text>
+                <text class="success-desc">{{ tp('logoutPage.doneDesc', { name: profileShortName }) }}</text>
+                <view class="back-user-btn" @click="backToUser">
+                    <text class="back-user-btn__text">{{ t('logoutPage.backUser') }}</text>
+                </view>
+            </view>
+        </template>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useTranslateParams } from '@/utils/i18n';
+import { useUserStore } from '@/stores/user';
+import { useSettingsStore } from '@/stores/settings';
+import { getPageMinHeight, getStatusBarHeight } from '@/utils/layout';
+import { navigateBackOr, triggerLightHaptic } from '@/utils/auth';
+
+const { t } = useI18n();
+const { tp } = useTranslateParams();
+const userStore = useUserStore();
+const settingsStore = useSettingsStore();
+
+const pageMinHeight = computed(() => getPageMinHeight());
+const backIconColor = computed(() => (settingsStore.isDark ? '#e5e7eb' : '#374151'));
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const loggedOut = ref(false);
+const isSubmitting = ref(false);
+const isSuccess = ref(false);
+
+onMounted(() => {
+    const sb = getStatusBarHeight();
+    if (sb > 0) statusBarHeight.value = sb;
+});
+
+const profileName = computed(() => String((userStore.userinfo?.profile as any)?.nickname || userStore.userinfo?.nickname || 'User'));
+const profileShortName = computed(() => profileName.value.split(' ')[0] || 'User');
+const profileEmail = computed(() => String(userStore.userinfo?.email || 'user@example.com'));
+const profileAvatar = computed(() => String(userStore.userinfo?.profile?.avatar || '/static/images/pics/default_avatar.svg'));
+
+const onConfirm = async () => {
+    if (isSubmitting.value || isSuccess.value) return;
+    isSubmitting.value = true;
+
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    userStore.clearUserData();
+
+    isSubmitting.value = false;
+    isSuccess.value = true;
+    triggerLightHaptic();
+
+    setTimeout(() => {
+        loggedOut.value = true;
+    }, 450);
+};
+
+const goBack = () => navigateBackOr('/pages/settings/settings');
+const backToUser = () => uni.reLaunch({ url: '/pages/user/index' });
+</script>
+
+<style lang="scss">
+.layout {
+    background-color: var(--page-background);
+    display: flex;
+    flex-direction: column;
+}
+
+.status-holder {
+    width: 100%;
+}
+
+.header {
+    height: 112rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 30rpx;
+}
+
+.back-btn {
+    width: 60rpx;
+    height: 60rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.header-title {
+    flex: 1;
+    text-align: center;
+    font-size: 36rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.header-placeholder {
+    width: 60rpx;
+    height: 60rpx;
+}
+
+.center-content {
+    padding: 100rpx 36rpx 48rpx 36rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.panel {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.logout-icon-wrap {
+    width: 150rpx;
+    height: 150rpx;
+    border-radius: 999rpx;
+    background-color: rgba(229, 50, 45, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 40rpx;
+}
+
+.main-title {
+    font-size: 40rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-align: center;
+    margin-bottom: 16rpx;
+}
+
+.desc {
+    font-size: 26rpx;
+    color: var(--text-tertiary);
+    text-align: center;
+    line-height: 40rpx;
+    margin-bottom: 44rpx;
+}
+
+.account-card {
+    width: 100%;
+    padding: 28rpx;
+    border-radius: 28rpx;
+    background-color: var(--panel-background);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 48rpx;
+    box-sizing: border-box;
+}
+
+.avatar {
+    width: 88rpx;
+    height: 88rpx;
+    border-radius: 999rpx;
+    margin-right: 24rpx;
+    flex-shrink: 0;
+}
+
+.account-meta {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.account-name {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 6rpx;
+}
+
+.account-email {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+}
+
+.btn-group {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.confirm-btn {
+    width: 100%;
+    height: 96rpx;
+    border-radius: 24rpx;
+    background-color: #e5322d;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    margin-bottom: 20rpx;
+}
+
+.confirm-btn--loading {
+    opacity: 0.78;
+}
+
+.confirm-btn__text {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #ffffff;
+    margin-left: 12rpx;
+}
+
+.cancel-btn {
+    width: 100%;
+    height: 96rpx;
+    border-radius: 24rpx;
+    background-color: var(--panel-background);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cancel-btn__text {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.btn-spinner {
+    width: 30rpx;
+    height: 30rpx;
+    border-radius: 999rpx;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-top-color: #ffffff;
+}
+
+.success-content {
+    flex: 1;
+    padding: 120rpx 48rpx 80rpx 48rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.success-emoji {
+    width: 240rpx;
+    height: 240rpx;
+    margin-bottom: 40rpx;
+}
+
+.success-title {
+    font-size: 44rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 16rpx;
+    text-align: center;
+}
+
+.success-desc {
+    font-size: 28rpx;
+    color: var(--text-tertiary);
+    text-align: center;
+    line-height: 42rpx;
+    margin-bottom: 60rpx;
+}
+
+.back-user-btn {
+    width: 100%;
+    height: 96rpx;
+    border-radius: 24rpx;
+    background-color: #18202a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+}
+
+.back-user-btn__text {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #ffffff;
+}
+</style>

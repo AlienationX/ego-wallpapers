@@ -14,7 +14,7 @@
                                 </view>
                             </view>
                             <view class="classify-item__tab" v-if="compareTimestamp(group.topSingle.updateTime)">
-                                <text class="classify-item__tab-text">{{ compareTimestamp(group.topSingle.updateTime) }}{{ t('common.ago') }}更新</text>
+                                <text class="classify-item__tab-text">{{ compareTimestamp(group.topSingle.updateTime) }}{{ t('common.ago') }}</text>
                             </view>
                             <view class="classify-item__vip" v-if="group.topSingle.is_locked">
                                 <mdi-icon path="/static/icons/crown-circle.svg" size="18px" color="#F9E9B5"></mdi-icon>
@@ -33,7 +33,7 @@
                                 </view>
                             </view>
                             <view class="classify-item__tab" v-if="compareTimestamp(item.updateTime)">
-                                <text class="classify-item__tab-text">{{ compareTimestamp(item.updateTime) }}{{ t('common.ago') }}更新</text>
+                                <text class="classify-item__tab-text">{{ compareTimestamp(item.updateTime) }}{{ t('common.ago') }}</text>
                             </view>
                             <view class="classify-item__vip" v-if="item.is_locked">
                                 <mdi-icon path="/static/icons/crown-circle.svg" size="18px" color="#F9E9B5"></mdi-icon>
@@ -54,7 +54,7 @@
                                 </view>
                             </view>
                             <view class="classify-item__tab" v-if="compareTimestamp(group.midSingle.updateTime)">
-                                <text class="classify-item__tab-text">{{ compareTimestamp(group.midSingle.updateTime) }}{{ t('common.ago') }}更新</text>
+                                <text class="classify-item__tab-text">{{ compareTimestamp(group.midSingle.updateTime) }}{{ t('common.ago') }}</text>
                             </view>
                             <view class="classify-item__vip" v-if="group.midSingle.is_locked">
                                 <mdi-icon path="/static/icons/crown-circle.svg" size="18px" color="#F9E9B5"></mdi-icon>
@@ -81,7 +81,7 @@
                                     </view>
                                 </view>
                                 <view class="classify-item__tab" v-if="compareTimestamp(entry.item.updateTime)">
-                                    <text class="classify-item__tab-text">{{ compareTimestamp(entry.item.updateTime) }}{{ t('common.ago') }}更新</text>
+                                    <text class="classify-item__tab-text">{{ compareTimestamp(entry.item.updateTime) }}{{ t('common.ago') }}</text>
                                 </view>
                                 <view class="classify-item__vip" v-if="entry.item.is_locked">
                                     <mdi-icon path="/static/icons/crown-circle.svg" size="18px" color="#F9E9B5"></mdi-icon>
@@ -107,7 +107,7 @@
                                     </view>
                                 </view>
                                 <view class="classify-item__tab" v-if="compareTimestamp(entry.item.updateTime)">
-                                    <text class="classify-item__tab-text">{{ compareTimestamp(entry.item.updateTime) }}{{ t('common.ago') }}更新</text>
+                                    <text class="classify-item__tab-text">{{ compareTimestamp(entry.item.updateTime) }}{{ t('common.ago') }}</text>
                                 </view>
                                 <view class="classify-item__vip" v-if="entry.item.is_locked">
                                     <mdi-icon path="/static/icons/crown-circle.svg" size="18px" color="#F9E9B5"></mdi-icon>
@@ -129,7 +129,7 @@
                                 </view>
                             </view>
                             <view class="classify-item__tab" v-if="compareTimestamp(group.bottomFull.updateTime)">
-                                <text class="classify-item__tab-text">{{ compareTimestamp(group.bottomFull.updateTime) }}{{ t('common.ago') }}更新</text>
+                                <text class="classify-item__tab-text">{{ compareTimestamp(group.bottomFull.updateTime) }}{{ t('common.ago') }}</text>
                             </view>
                             <view class="classify-item__vip" v-if="group.bottomFull.is_locked">
                                 <mdi-icon path="/static/icons/crown-circle.svg" size="18px" color="#F9E9B5"></mdi-icon>

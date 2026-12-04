@@ -1,78 +1,104 @@
 <template>
     <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
         <glass-status-bar
             :is-scrolled="isScrolled"
             :theme="settingsStore.isDark ? 'dark' : 'light'"
         ></glass-status-bar>
 
         <view class="timeline-wrap" :style="{ paddingTop: timelineWrapPaddingTop, paddingBottom: timelineWrapPaddingBottom }">
-            <!-- 顶部返回栏 -->
             <view class="topbar">
-                <view class="topbar__back" @click="goBack">
+                <view class="topbar__back" :class="themeClass" @click="goBack">
                     <mdi-icon
                         path="/static/icons/arrow-left.svg"
                         size="20px"
                         :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"
                     ></mdi-icon>
                 </view>
-                <text class="topbar__brand">{{ t('timeline.brand') }}</text>
+                <text class="topbar__brand" :class="themeClass">{{ t('timeline.brand') }}</text>
                 <view class="topbar__placeholder"></view>
             </view>
 
-            <!-- 大标题区 -->
             <view class="hero">
-                <text class="hero__headline">{{ t('timeline.subtitle') }}</text>
-                <text class="hero__desc">{{ t('timeline.desc') }}</text>
+                <text class="hero__headline" :class="themeClass">{{ t('timeline.subtitle') }}</text>
+                <text class="hero__desc" :class="themeClass">{{ t('timeline.desc') }}</text>
             </view>
 
-            <!-- 骨架屏 -->
             <view v-if="isLoading && !latestList.length" class="skeleton-wrap">
                 <view class="skeleton-month-head">
-                    <view class="skeleton-month-year"></view>
-                    <view class="skeleton-month-line"></view>
-                    <view class="skeleton-month-tag"></view>
+                    <view class="skeleton-month-ghost skel-shimmer" :class="themeClass"></view>
+                    <view class="skeleton-month-meta">
+                        <view class="skeleton-month-year skel-shimmer" :class="themeClass"></view>
+                        <view class="skeleton-month-line"></view>
+                        <view class="skeleton-month-tag skel-shimmer" :class="themeClass"></view>
+                    </view>
                 </view>
                 <view class="skeleton-day-marker">
-                    <view class="skeleton-day-number"></view>
+                    <view class="skeleton-day-number skel-shimmer" :class="themeClass"></view>
                     <view class="skeleton-day-divider"></view>
-                    <view class="skeleton-day-label"></view>
+                    <view class="skeleton-day-label skel-shimmer" :class="themeClass"></view>
                 </view>
-                <view class="skeleton-card-wide"></view>
-                <view class="skeleton-grid-row">
-                    <view class="skeleton-card-small"></view>
-                    <view class="skeleton-card-small"></view>
+                <view class="skeleton-grid">
+                    <view class="skeleton-card skeleton-card--wide skel-shimmer" :class="themeClass"></view>
+                    <view class="skeleton-grid-row">
+                        <view class="skeleton-card skeleton-card--small skel-shimmer" :class="themeClass"></view>
+                        <view class="skeleton-card skeleton-card--small skel-shimmer" :class="themeClass"></view>
+                    </view>
+                </view>
+                <view class="skeleton-day-marker skeleton-day-marker--second">
+                    <view class="skeleton-day-number skel-shimmer" :class="themeClass"></view>
+                    <view class="skeleton-day-divider"></view>
+                    <view class="skeleton-day-label skel-shimmer" :class="themeClass"></view>
+                </view>
+                <view class="skeleton-grid">
+                    <view class="skeleton-grid-row">
+                        <view class="skeleton-card skeleton-card--small skel-shimmer" :class="themeClass"></view>
+                        <view class="skeleton-card skeleton-card--small skel-shimmer" :class="themeClass"></view>
+                    </view>
                 </view>
             </view>
 
-            <!-- 空状态 -->
-            <empty-state v-else-if="!isLoading && !monthGroups.length" :title="t('timeline.empty')" />
+            <view v-else-if="!isLoading && !monthGroups.length" class="empty" :class="themeClass">
+                <text class="empty__title" :class="themeClass">{{ t('timeline.empty') }}</text>
+            </view>
 
-            <!-- 月份/日期分组时间线 -->
             <view v-else>
-                <view v-for="month in monthGroups" :key="month.key" class="month-section">
-                    <view class="month-section__head">
-                        <text class="month-section__ghost">{{ month.monthText }}</text>
+                <view v-for="(month, mIdx) in monthGroups" :key="month.key" class="month-section">
+                    <view class="month-section__head" :style="{ animationDelay: `${mIdx * 0.22 + 0.1}s` }">
+                        <text class="month-section__ghost" :class="themeClass">{{ month.monthText }}</text>
                         <view class="month-section__meta">
-                            <text class="month-section__year">{{ month.year }}</text>
-                            <view class="month-section__line"></view>
+                            <text class="month-section__year" :class="themeClass">{{ month.year }}</text>
+                            <view class="month-section__line" :class="themeClass"></view>
                             <text class="month-section__tag">{{ formatRecentTag(month.count) }}</text>
                         </view>
                     </view>
 
-                    <view v-for="day in month.days" :key="day.key" class="day-section">
-                        <view class="day-section__marker">
-                            <text class="day-section__number">{{ day.day }}</text>
-                            <view class="day-section__divider"></view>
-                            <text class="day-section__label">{{ day.label }}</text>
+                    <view v-for="(day, dayIdx) in month.days" :key="day.key" class="day-section">
+                        <view
+                            class="day-section__marker"
+                            :style="{ animationDelay: `${dayIdx < 5 ? dayIdx * 0.18 + 0.12 : 0}s` }"
+                        >
+                            <text class="day-section__number" :class="themeClass">{{ day.day }}</text>
+                            <view
+                                class="day-section__divider"
+                                :style="{ animationDelay: `${dayIdx < 5 ? dayIdx * 0.18 + 0.22 : 0}s` }"
+                            ></view>
+                            <text class="day-section__label" :class="themeClass">{{ day.label }}</text>
                         </view>
 
                         <view class="editorial-grid">
-                            <template v-for="item in day.items" :key="item.id">
+                            <template v-for="(item, idx) in day.items" :key="item.id">
                                 <!-- TODO(S6): 时间线卡片广告（custom-ad 待迁移） -->
                                 <view
                                     :id="`timeline-card-${item.id}`"
                                     class="timeline-card"
-                                    :class="item._wallIdx === 0 ? 'timeline-card--wide' : 'timeline-card--small'"
+                                    :class="[
+                                        themeClass,
+                                        item._wallIdx === 0 ? 'timeline-card--wide' : '',
+                                        item._cardCol === 0 && item._wallIdx > 0 ? 'timeline-card--odd' : '',
+                                        item._cardCol === 1 ? 'timeline-card--even' : '',
+                                    ]"
+                                    :style="{ animationDelay: `${getCardDelay(idx)}s` }"
                                     @click="goPreview(item.id)"
                                 >
                                     <image
@@ -82,37 +108,37 @@
                                         lazy-load
                                     ></image>
                                     <view class="timeline-card__lock" v-if="item.is_locked">
-                                        <mdi-icon
-                                            :path="item.access_level === 2 ? '/static/icons/crown-circle.svg' : '/static/icons/lock.svg'"
-                                            size="15px"
-                                            color="#F9E9B5"
-                                        ></mdi-icon>
+                                        <mdi-icon path="/static/icons/lock.svg" size="18px" color="#F9E9B5"></mdi-icon>
                                     </view>
-                                    <view class="timeline-card__overlay"></view>
-                                    <view class="timeline-card__content">
+                                    <view class="timeline-card__overlay" :class="themeClass"></view>
+                                    <view
+                                        class="timeline-card__content"
+                                        :style="{ animationDelay: `${getCardDelay(idx) + 0.16}s` }"
+                                    >
                                         <view class="timeline-card__classify">
                                             <text class="timeline-card__classify-text">{{
                                                 getLocalizedItem(item).classify_name || t('top10.wallpaper')
                                             }}</text>
                                         </view>
-                                        <text class="timeline-card__title">{{
+                                        <text class="timeline-card__title" max-lines="2">{{
                                             getLocalizedItem(item).description || getLocalizedItem(item).classify_name || `#${item.id}`
                                         }}</text>
                                         <view class="timeline-card__footer">
-                                            <text class="timeline-card__time">{{ formatTime(item) }}</text>
+                                            <view class="timeline-card__footer-left">
+                                                <text class="timeline-card__time">{{ formatTime(item) }}</text>
+                                            </view>
                                             <view class="timeline-card__score">
-                                                <mdi-icon path="/static/icons/star.svg" size="13px" color="#ffbf66"></mdi-icon>
+                                                <mdi-icon path="/static/icons/star.svg" size="14px" color="#ffbf66"></mdi-icon>
                                                 <text class="timeline-card__score-text">{{ item.score ?? '--' }}</text>
                                             </view>
                                         </view>
                                     </view>
                                 </view>
 
-                                <!-- 上次浏览分界线 -->
-                                <view v-if="item.isLastViewedBoundary" class="last-viewed-divider">
-                                    <view class="last-viewed-divider__line"></view>
-                                    <text class="last-viewed-divider__text">{{ t('timeline.aboveNewWallpapers') }}</text>
-                                    <view class="last-viewed-divider__line"></view>
+                                <view v-if="item.isLastViewedBoundary" class="last-viewed-divider" :class="themeClass">
+                                    <view class="last-viewed-divider__line" :class="themeClass"></view>
+                                    <text class="last-viewed-divider__text" :class="themeClass">{{ t('timeline.aboveNewWallpapers') }}</text>
+                                    <view class="last-viewed-divider__line" :class="themeClass"></view>
                                 </view>
                             </template>
                         </view>
@@ -120,7 +146,6 @@
                 </view>
             </view>
 
-            <!-- 加载更多状态 -->
             <view v-if="latestList.length" class="load-more-box">
                 <view v-if="isLoading" class="load-more-pill">
                     <rotate-loading :size="20"></rotate-loading>
@@ -130,17 +155,17 @@
             </view>
         </view>
 
-        <!-- 悬浮快捷操作胶囊（向上回顶 + 向左返回） -->
         <view
             v-if="showScrollTop"
             class="floating-nav-capsule"
+            :class="themeClass"
             :style="{ bottom: fabBottom }"
         >
-            <view class="fab-nav-btn" @click="scrollToTop">
+            <view class="fab-nav-btn" hover-class="fab-nav-btn--active" :hover-stay-time="100" @click="scrollToTop">
                 <mdi-icon path="/static/icons/arrow-up.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
             </view>
             <view class="fab-nav-divider"></view>
-            <view class="fab-nav-btn" @click="goBack">
+            <view class="fab-nav-btn" hover-class="fab-nav-btn--active" :hover-stay-time="100" @click="goBack">
                 <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
             </view>
         </view>
@@ -155,7 +180,7 @@ import { useI18n } from 'vue-i18n';
 import { apiGetClassList } from '@/api/wallpaper';
 import { handlePicUrl, getDayLabel as commonGetDayLabel, MONTH_NAMES_UPPER_EN } from '@/utils/common';
 import { openWallpaperPreview } from '@/utils/preview';
-import { getSafeAreaBottom, getStatusBarHeight } from '@/utils/layout';
+import { getPageMinHeight, getSafeAreaBottom, getStatusBarHeight } from '@/utils/layout';
 import { useSettingsStore } from '@/stores/settings';
 import { useAppStore } from '@/stores/app';
 import { useStatusStore } from '@/stores/status';
@@ -175,6 +200,7 @@ interface TimelineWall {
     access_level?: number;
     isLastViewedBoundary?: boolean;
     _wallIdx?: number;
+    _cardCol?: number;
     [key: string]: any;
 }
 
@@ -184,6 +210,7 @@ interface DayGroup {
     label: string;
     items: TimelineWall[];
     wallCount: number;
+    currentCol: number;
 }
 
 interface MonthGroup {
@@ -202,6 +229,7 @@ const statusStore = useStatusStore();
 
 const isEn = computed(() => locale.value === 'en');
 const isZh = computed(() => String(locale.value || '').startsWith('zh'));
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
 const statusBarHeight = ref(getStatusBarHeight() || 0);
 const isScrolled = ref(false);
 const showScrollTop = ref(false);
@@ -209,8 +237,10 @@ const currentScrollTop = ref(0);
 
 const timelineWrapPaddingTop = computed(() => `${statusBarHeight.value + 10}px`);
 const timelineWrapPaddingBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 20)}px`);
-const pageMinHeight = computed(() => `${(uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 800) || 800}px`);
-const fabBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 16)}px`);
+const pageMinHeight = computed(() => getPageMinHeight());
+const fabBottom = computed(() => `${Math.max(34, getSafeAreaBottom()) + 14}px`);
+
+const getCardDelay = (idx: number): number => (idx < 8 ? idx * 0.2 + 0.18 : 0);
 
 const unreadCount = ref(0);
 const isLoading = ref(false);
@@ -285,6 +315,7 @@ const monthGroups = computed<MonthGroup[]>(() => {
                 label: commonGetDayLabel(date, isZh.value),
                 items: [],
                 wallCount: 0,
+                currentCol: 0,
             };
             monthItem.dayMap.set(dayKey, d);
             monthItem.days.push(d);
@@ -295,8 +326,15 @@ const monthGroups = computed<MonthGroup[]>(() => {
             ...item,
             isLastViewedBoundary: unreadCount.value > 0 && index === unreadCount.value - 1,
             _wallIdx: targetDay.wallCount++,
+            _cardCol: targetDay.currentCol,
         };
         targetDay.items.push(markedItem);
+
+        if (markedItem._wallIdx === 0) {
+            targetDay.currentCol = 0;
+        } else {
+            targetDay.currentCol = targetDay.currentCol === 0 ? 1 : 0;
+        }
     });
 
     return list;
@@ -413,139 +451,314 @@ onShow(() => {
 }
 
 .timeline-wrap {
+    max-width: 860rpx;
+    margin-left: auto;
+    margin-right: auto;
     padding-left: 24rpx;
     padding-right: 24rpx;
     box-sizing: border-box;
 }
 
 .topbar {
-    height: 84rpx;
+    height: 88rpx;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+    margin-bottom: 28rpx;
+}
+
+.topbar__back,
+.topbar__placeholder {
+    width: 74rpx;
+    height: 74rpx;
+    border-radius: 999rpx;
+    flex-shrink: 0;
 }
 
 .topbar__back {
-    width: 72rpx;
-    height: 72rpx;
-    border-radius: 999rpx;
-    background: var(--panel-background);
-    border: 1rpx solid var(--panel-border);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
 }
 
-.topbar__brand {
-    font-size: 26rpx;
-    font-weight: 800;
-    letter-spacing: 2rpx;
-    color: var(--text-secondary);
+.topbar__back.theme-dark {
+    background: rgba(255, 255, 255, 0.16);
 }
 
-.topbar__placeholder {
-    width: 72rpx;
+.topbar__back.theme-light {
+    background: #ffffff;
+    box-shadow: 0 4rpx 14rpx rgba(15, 23, 42, 0.06);
+}
+
+.topbar__brand {
+    font-size: 28rpx;
+    font-weight: 800;
+    letter-spacing: 8rpx;
+    padding-left: 8rpx;
+}
+
+.topbar__brand.theme-dark {
+    color: #ffffff;
+}
+
+.topbar__brand.theme-light {
+    color: var(--text-primary);
+}
+
+@keyframes heroTextReveal {
+    0% {
+        opacity: 0;
+        transform: translateY(36rpx);
+    }
+    60% {
+        opacity: 0.92;
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .hero {
     display: flex;
     flex-direction: column;
-    padding: 16rpx 0 32rpx;
+    margin-bottom: 52rpx;
+    padding: 10rpx 8rpx 0;
+    opacity: 0;
+    animation-name: heroTextReveal;
+    animation-duration: 1.06s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
 }
 
 .hero__headline {
-    font-size: 48rpx;
+    font-size: 82rpx;
+    line-height: 1.08;
     font-weight: 900;
+    letter-spacing: -1.5rpx;
+}
+
+.hero__headline.theme-dark {
+    color: #f5f8ff;
+}
+
+.hero__headline.theme-light {
     color: var(--text-primary);
-    line-height: 1.2;
 }
 
 .hero__desc {
-    font-size: 26rpx;
+    width: 100%;
+    margin-top: 18rpx;
+    padding: 0 8rpx;
+    font-size: 28rpx;
+    line-height: 1.9;
+}
+
+.hero__desc.theme-dark {
+    color: rgba(214, 223, 239, 0.9);
+}
+
+.hero__desc.theme-light {
     color: var(--text-secondary);
-    margin-top: 10rpx;
-    line-height: 1.45;
+}
+
+.empty {
+    min-height: 360rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 32rpx;
+}
+
+.empty.theme-dark {
+    background: rgba(18, 28, 41, 0.72);
+    border: 1rpx solid rgba(255, 255, 255, 0.05);
+}
+
+.empty.theme-light {
+    background: rgba(241, 245, 249, 0.8);
+    border: 1rpx solid rgba(0, 0, 0, 0.06);
+}
+
+.empty__title {
+    font-size: 26rpx;
+}
+
+.empty__title.theme-dark {
+    color: rgba(226, 232, 240, 0.9);
+}
+
+.empty__title.theme-light {
+    color: var(--text-secondary);
 }
 
 .month-section {
-    margin-bottom: 40rpx;
+    margin-bottom: 60rpx;
+}
+
+@keyframes monthHeadReveal {
+    0% {
+        opacity: 0;
+        transform: translateX(-24rpx);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0);
+    }
 }
 
 .month-section__head {
-    position: relative;
-    padding-top: 24rpx;
-    margin-bottom: 24rpx;
+    margin-bottom: 28rpx;
+    opacity: 0;
+    animation-name: monthHeadReveal;
+    animation-duration: 0.96s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
 }
 
 .month-section__ghost {
-    position: absolute;
-    top: -12rpx;
-    left: 0;
-    font-size: 96rpx;
+    font-size: 86rpx;
+    line-height: 1;
     font-weight: 900;
-    color: var(--text-primary);
-    opacity: 0.05;
+    letter-spacing: -2rpx;
+}
+
+.month-section__ghost.theme-dark {
+    color: rgba(148, 163, 184, 0.45);
+}
+
+.month-section__ghost.theme-light {
+    color: rgba(148, 163, 184, 0.2);
 }
 
 .month-section__meta {
+    margin-top: -22rpx;
     display: flex;
     flex-direction: row;
     align-items: center;
 }
 
 .month-section__year {
-    font-size: 32rpx;
-    font-weight: 900;
+    font-size: 38rpx;
+    font-weight: 800;
+}
+
+.month-section__year.theme-dark {
+    color: #f5f8ff;
+}
+
+.month-section__year.theme-light {
     color: var(--text-primary);
 }
 
 .month-section__line {
     flex: 1;
     height: 1rpx;
-    background: var(--panel-border);
-    margin: 0 18rpx;
+    margin-left: 16rpx;
+    margin-right: 16rpx;
+}
+
+.month-section__line.theme-dark {
+    background: rgba(115, 130, 154, 0.34);
+}
+
+.month-section__line.theme-light {
+    background: rgba(0, 0, 0, 0.08);
 }
 
 .month-section__tag {
     font-size: 20rpx;
-    font-weight: 700;
-    color: #28b389;
-    background: rgba(40, 179, 137, 0.12);
-    padding: 6rpx 16rpx;
-    border-radius: 999rpx;
+    font-weight: 800;
+    letter-spacing: 3rpx;
+    color: #619aef;
 }
 
 .day-section {
-    margin-bottom: 28rpx;
+    margin-bottom: 40rpx;
+}
+
+@keyframes dateMarkerReveal {
+    0% {
+        opacity: 0;
+        transform: translateX(-36rpx);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0);
+    }
 }
 
 .day-section__marker {
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin-bottom: 18rpx;
+    margin-bottom: 20rpx;
+    opacity: 0;
+    animation-name: dateMarkerReveal;
+    animation-duration: 0.92s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
 }
 
 .day-section__number {
-    font-size: 36rpx;
+    margin-right: 16rpx;
+    font-size: 54rpx;
+    line-height: 1;
     font-weight: 900;
+}
+
+.day-section__number.theme-dark {
+    color: #f5f8ff;
+}
+
+.day-section__number.theme-light {
     color: var(--text-primary);
 }
 
+@keyframes timelineLaserFill {
+    0% {
+        opacity: 0;
+        transform: scaleY(0);
+    }
+    40% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 1;
+        transform: scaleY(1);
+    }
+}
+
 .day-section__divider {
-    width: 24rpx;
-    height: 4rpx;
+    width: 4rpx;
+    height: 52rpx;
+    margin-right: 16rpx;
     border-radius: 999rpx;
-    background: #28b389;
-    margin: 0 14rpx;
+    background: linear-gradient(to bottom, #79a8ff, rgba(121, 168, 255, 0.2));
+    transform-origin: top center;
+    opacity: 0;
+    animation-name: timelineLaserFill;
+    animation-duration: 0.9s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
 }
 
 .day-section__label {
-    font-size: 24rpx;
-    font-weight: 600;
-    color: var(--text-secondary);
+    font-size: 20rpx;
+    line-height: 1.5;
+    font-weight: 700;
+    letter-spacing: 2rpx;
+}
+
+.day-section__label.theme-dark {
+    color: rgba(226, 232, 240, 0.88);
+}
+
+.day-section__label.theme-light {
+    color: var(--text-tertiary);
 }
 
 .editorial-grid {
@@ -555,22 +768,93 @@ onShow(() => {
     justify-content: space-between;
 }
 
+@keyframes timelineWideReveal {
+    0% {
+        opacity: 0;
+        transform: translateY(180rpx) scale(0.94);
+    }
+    55% {
+        opacity: 0.85;
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes timelineLeftReveal {
+    0% {
+        opacity: 0;
+        transform: translate(-24rpx, 160rpx) scale(0.92);
+    }
+    100% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+    }
+}
+
+@keyframes timelineRightReveal {
+    0% {
+        opacity: 0;
+        transform: translate(24rpx, 160rpx) scale(0.92);
+    }
+    100% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+    }
+}
+
+@keyframes cardContentReveal {
+    0% {
+        opacity: 0;
+        transform: translate(24rpx, 12rpx);
+    }
+    100% {
+        opacity: 1;
+        transform: translate(0, 0);
+    }
+}
+
 .timeline-card {
     position: relative;
-    border-radius: 28rpx;
     overflow: hidden;
-    background: var(--panel-background);
+    border-radius: 28rpx;
+    opacity: 0;
+    background: #18222f;
+    box-shadow: 0 18rpx 40rpx rgba(0, 0, 0, 0.24);
     margin-bottom: 20rpx;
+}
+
+.timeline-card.theme-light {
+    background: #ffffff;
+    box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.08);
 }
 
 .timeline-card--wide {
     width: 100%;
-    height: 420rpx;
+    height: 439rpx;
+    animation-name: timelineWideReveal;
+    animation-duration: 1.08s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
 }
 
-.timeline-card--small {
-    width: 340rpx;
-    height: 460rpx;
+.timeline-card--odd {
+    width: 341rpx;
+    height: 620rpx;
+    animation-name: timelineLeftReveal;
+    animation-duration: 1.02s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
+}
+
+.timeline-card--even {
+    width: 341rpx;
+    height: 620rpx;
+    animation-name: timelineRightReveal;
+    animation-duration: 1.02s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
 }
 
 .timeline-card__image {
@@ -583,13 +867,13 @@ onShow(() => {
 
 .timeline-card__lock {
     position: absolute;
-    top: 16rpx;
-    right: 16rpx;
-    z-index: 3;
-    width: 44rpx;
-    height: 44rpx;
+    top: 20rpx;
+    right: 20rpx;
+    z-index: 5;
+    width: 52rpx;
+    height: 52rpx;
     border-radius: 999rpx;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgba(0, 0, 0, 0.3);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -598,45 +882,61 @@ onShow(() => {
 
 .timeline-card__overlay {
     position: absolute;
+    top: 0;
     left: 0;
     right: 0;
     bottom: 0;
-    height: 220rpx;
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.25) 60%, rgba(0, 0, 0, 0) 100%);
+}
+
+.timeline-card__overlay.theme-dark {
+    background: linear-gradient(to bottom, rgba(8, 11, 18, 0) 0%, rgba(8, 11, 18, 0.1) 48%, rgba(8, 11, 18, 0.82) 100%);
+}
+
+.timeline-card__overlay.theme-light {
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.08) 48%, rgba(0, 0, 0, 0.55) 100%);
 }
 
 .timeline-card__content {
     position: absolute;
-    left: 18rpx;
-    right: 18rpx;
-    bottom: 18rpx;
+    left: 20rpx;
+    right: 20rpx;
+    bottom: 20rpx;
     z-index: 2;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    opacity: 0;
+    animation-name: cardContentReveal;
+    animation-duration: 0.92s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
 }
 
 .timeline-card__classify {
-    padding: 4rpx 14rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    min-height: 32rpx;
+    padding: 0 12rpx;
     border-radius: 999rpx;
-    background: rgba(255, 255, 255, 0.16);
+    background: rgba(97, 154, 239, 0.16);
+    border: 1rpx solid rgba(97, 154, 239, 0.2);
     margin-bottom: 8rpx;
 }
 
 .timeline-card__classify-text {
-    font-size: 18rpx;
+    font-size: 17rpx;
     font-weight: 700;
-    color: #ffffff;
+    color: #c7dbff;
 }
 
 .timeline-card__title {
-    font-size: 26rpx;
-    font-weight: 700;
-    color: #ffffff;
-    line-height: 1.3;
+    font-size: 25rpx;
+    font-weight: 600;
+    color: rgba(248, 250, 252, 0.92);
+    line-height: 1.34;
     max-height: 68rpx;
     overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .timeline-card__footer {
@@ -648,9 +948,16 @@ onShow(() => {
     margin-top: 10rpx;
 }
 
+.timeline-card__footer-left {
+    flex: 1;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
 .timeline-card__time {
     font-size: 20rpx;
-    color: rgba(226, 232, 240, 0.85);
+    color: rgba(203, 213, 225, 0.76);
 }
 
 .timeline-card__score {
@@ -661,8 +968,8 @@ onShow(() => {
 
 .timeline-card__score-text {
     font-size: 20rpx;
-    color: #fde68a;
-    margin-left: 4rpx;
+    color: rgba(203, 213, 225, 0.76);
+    margin-left: 6rpx;
 }
 
 .last-viewed-divider {
@@ -670,20 +977,38 @@ onShow(() => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin: 12rpx 0 28rpx;
+    justify-content: center;
+    margin-top: 40rpx;
+    margin-bottom: 40rpx;
 }
 
 .last-viewed-divider__line {
     flex: 1;
     height: 1rpx;
-    background: rgba(40, 179, 137, 0.35);
+}
+
+.last-viewed-divider__line.theme-dark {
+    background: rgba(115, 130, 154, 0.34);
+}
+
+.last-viewed-divider__line.theme-light {
+    background: rgba(0, 0, 0, 0.08);
 }
 
 .last-viewed-divider__text {
-    font-size: 22rpx;
-    font-weight: 700;
-    color: #28b389;
-    margin: 0 16rpx;
+    font-size: 24rpx;
+    font-weight: 500;
+    letter-spacing: 2rpx;
+    margin-left: 16rpx;
+    margin-right: 16rpx;
+}
+
+.last-viewed-divider__text.theme-dark {
+    color: rgba(226, 232, 240, 0.88);
+}
+
+.last-viewed-divider__text.theme-light {
+    color: var(--text-tertiary);
 }
 
 .load-more-box {
@@ -707,6 +1032,31 @@ onShow(() => {
 }
 
 /* 骨架屏 */
+@keyframes timeline-shimmer {
+    0%,
+    100% {
+        opacity: 0.55;
+    }
+    50% {
+        opacity: 1;
+    }
+}
+
+.skel-shimmer {
+    animation-name: timeline-shimmer;
+    animation-duration: 1.6s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+.skel-shimmer.theme-dark {
+    background: linear-gradient(to right, rgba(255, 255, 255, 0.06) 25%, rgba(255, 255, 255, 0.12) 50%, rgba(255, 255, 255, 0.06) 75%);
+}
+
+.skel-shimmer.theme-light {
+    background: linear-gradient(to right, rgba(0, 0, 0, 0.06) 25%, rgba(0, 0, 0, 0.1) 50%, rgba(0, 0, 0, 0.06) 75%);
+}
+
 .skeleton-wrap {
     display: flex;
     flex-direction: column;
@@ -714,109 +1064,159 @@ onShow(() => {
 
 .skeleton-month-head {
     display: flex;
+    flex-direction: column;
+    margin-bottom: 28rpx;
+}
+
+.skeleton-month-ghost {
+    width: 40%;
+    height: 86rpx;
+    border-radius: 12rpx;
+}
+
+.skeleton-month-meta {
+    margin-top: -22rpx;
+    display: flex;
     flex-direction: row;
     align-items: center;
-    margin-bottom: 24rpx;
 }
 
 .skeleton-month-year {
-    width: 90rpx;
-    height: 32rpx;
-    border-radius: 8rpx;
-    background: var(--panel-background);
+    width: 100rpx;
+    height: 38rpx;
+    margin-right: 16rpx;
+    border-radius: 10rpx;
 }
 
 .skeleton-month-line {
     flex: 1;
-    height: 2rpx;
-    background: var(--panel-border);
-    margin: 0 18rpx;
+    height: 1rpx;
+    background: rgba(115, 130, 154, 0.2);
 }
 
 .skeleton-month-tag {
     width: 120rpx;
-    height: 32rpx;
-    border-radius: 999rpx;
-    background: var(--panel-background);
+    height: 20rpx;
+    margin-left: 16rpx;
+    border-radius: 6rpx;
 }
 
 .skeleton-day-marker {
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin-bottom: 18rpx;
+    margin-bottom: 20rpx;
+}
+
+.skeleton-day-marker--second {
+    margin-top: 48rpx;
 }
 
 .skeleton-day-number {
-    width: 48rpx;
-    height: 36rpx;
-    border-radius: 8rpx;
-    background: var(--panel-background);
+    width: 72rpx;
+    height: 54rpx;
+    margin-right: 16rpx;
+    border-radius: 12rpx;
 }
 
 .skeleton-day-divider {
-    width: 24rpx;
-    height: 4rpx;
-    background: var(--panel-border);
-    margin: 0 14rpx;
+    width: 4rpx;
+    height: 52rpx;
+    margin-right: 16rpx;
+    border-radius: 999rpx;
+    background: rgba(121, 168, 255, 0.15);
 }
 
 .skeleton-day-label {
     width: 100rpx;
-    height: 24rpx;
-    border-radius: 8rpx;
-    background: var(--panel-background);
+    height: 20rpx;
+    border-radius: 6rpx;
 }
 
-.skeleton-card-wide {
-    width: 100%;
-    height: 420rpx;
-    border-radius: 28rpx;
-    background: var(--panel-background);
-    margin-bottom: 20rpx;
+.skeleton-grid {
+    display: flex;
+    flex-direction: column;
 }
 
 .skeleton-grid-row {
     display: flex;
     flex-direction: row;
     justify-content: space-between;
+    margin-top: 20rpx;
 }
 
-.skeleton-card-small {
-    width: 340rpx;
-    height: 460rpx;
+.skeleton-card {
     border-radius: 28rpx;
-    background: var(--panel-background);
+}
+
+.skeleton-card--wide {
+    width: 100%;
+    height: 439rpx;
+}
+
+.skeleton-card--small {
+    width: 341rpx;
+    height: 620rpx;
 }
 
 /* 悬浮回顶/返回胶囊 */
+@keyframes fabCapsulePop {
+    0% {
+        opacity: 0;
+        transform: scale(0.7) translateY(30rpx);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
 .floating-nav-capsule {
     position: fixed;
-    right: 28rpx;
-    z-index: 95;
+    right: 32rpx;
+    width: 84rpx;
+    border-radius: 42rpx;
     display: flex;
-    flex-direction: row;
+    flex-direction: column;
     align-items: center;
-    padding: 6rpx;
-    border-radius: 999rpx;
-    background: var(--chrome-background);
-    border: 1rpx solid var(--panel-border);
-    box-shadow: 0 10rpx 28rpx var(--shadow-color);
+    justify-content: center;
+    z-index: 95;
+    opacity: 0;
+    animation-name: fabCapsulePop;
+    animation-duration: 0.28s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
+}
+
+.floating-nav-capsule.theme-dark {
+    background: rgba(28, 28, 34, 0.92);
+    border: 2rpx solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 12rpx 36rpx rgba(0, 0, 0, 0.45);
+}
+
+.floating-nav-capsule.theme-light {
+    background: rgba(255, 255, 255, 0.92);
+    border: 2rpx solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 12rpx 36rpx rgba(0, 0, 0, 0.1);
 }
 
 .fab-nav-btn {
-    width: 72rpx;
-    height: 72rpx;
-    border-radius: 999rpx;
+    width: 84rpx;
+    height: 84rpx;
+    border-radius: 42rpx;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
 }
 
+.fab-nav-btn--active {
+    background: rgba(148, 163, 184, 0.18);
+}
+
 .fab-nav-divider {
-    width: 1rpx;
-    height: 32rpx;
-    background: var(--panel-border);
+    width: 48rpx;
+    height: 1rpx;
+    background: rgba(148, 163, 184, 0.3);
 }
 </style>

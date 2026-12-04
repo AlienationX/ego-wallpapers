@@ -1,5 +1,6 @@
 <template>
     <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
         <!-- 顶部导航栏 -->
         <view class="header" :style="{ paddingTop: `${statusBarHeight}px` }">
             <view class="header-inner" :style="{ height: `${titleBarHeight}px` }">
@@ -276,7 +277,7 @@ import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useSettingsStore, getSystemTheme } from '@/stores/settings';
 import { useUserStore } from '@/stores/user';
-import { getSafeAreaBottom, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
+import { getPageMinHeight, getSafeAreaBottom, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
 import { RIGHT_ICP, SERVICE_EMAIL } from '@/constants';
 import {
     LANGUAGE_PREF_AUTO,
@@ -287,6 +288,7 @@ import {
     useTranslateParams,
 } from '@/utils/i18n';
 import { openLegalAgreement } from '@/utils/common';
+import { showNoticeDialog } from '@/utils/navigation-dialog';
 
 interface SettingItem {
     key: string;
@@ -307,7 +309,7 @@ const userStore = useUserStore();
 
 const statusBarHeight = ref(getStatusBarHeight() || 0);
 const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
-const pageMinHeight = computed(() => `${(uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 800) || 800}px`);
+const pageMinHeight = computed(() => getPageMinHeight());
 const contentPaddingBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 16)}px`);
 
 const APP_INFO = uni.getAppBaseInfo();
@@ -475,10 +477,9 @@ async function clearCache() {
 }
 
 function showIntroduction() {
-    uni.showModal({
+    showNoticeDialog({
         title: t('about.introduction'),
-        content: t('about.introText'),
-        showCancel: false,
+        description: t('about.introText'),
     });
 }
 
@@ -486,10 +487,9 @@ function checkUpdate() {
     uni.showLoading({ title: t('about.checking') });
     setTimeout(() => {
         uni.hideLoading();
-        uni.showModal({
+        showNoticeDialog({
             title: t('common.tip'),
-            content: t('about.alreadyLatest'),
-            showCancel: false,
+            description: t('about.alreadyLatest'),
         });
     }, 600);
 }
@@ -781,8 +781,10 @@ onShow(() => {
 }
 
 .header {
-    background: var(--chrome-background);
+    width: 100%;
+    background: var(--page-background);
     border-bottom: 1rpx solid var(--panel-border);
+    box-sizing: border-box;
 }
 
 .header-inner {
@@ -790,28 +792,34 @@ onShow(() => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 0 24rpx;
+    padding: 0 32rpx;
+    box-sizing: border-box;
 }
 
 .back-btn {
-    width: 68rpx;
-    height: 68rpx;
-    border-radius: 999rpx;
-    background: var(--panel-background);
+    width: 64rpx;
+    height: 64rpx;
+    border-radius: 16rpx;
+    background: transparent;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
 }
 
 .header-title {
+    flex: 1;
+    text-align: center;
     font-size: 32rpx;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .header-placeholder {
-    width: 68rpx;
+    width: 64rpx;
+    height: 64rpx;
+    flex-shrink: 0;
 }
 
 .content {
@@ -916,8 +924,7 @@ onShow(() => {
 .icon-box {
     width: 60rpx;
     height: 60rpx;
-    border-radius: 18rpx;
-    background: var(--page-background-secondary);
+    background: transparent;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -926,7 +933,7 @@ onShow(() => {
 }
 
 .icon-box.destructive {
-    background: rgba(229, 50, 45, 0.12);
+    background: transparent;
 }
 
 .label-block {
@@ -1007,7 +1014,7 @@ onShow(() => {
 
 .about-legal__link {
     font-size: 24rpx;
-    color: #e5322d;
+    color: #2b8cee;
     font-weight: 600;
 }
 

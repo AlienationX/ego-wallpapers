@@ -22,6 +22,10 @@
         "comingSoon": "This feature is coming soon!"
     },
     "common": {
+        "ago": " ago · updated",
+        "back": "Go Back",
+        "empty": "Nothing here",
+        "items": " items",
         "appName": "Ego Wallpapers",
         "processing": "Processing...",
         "all": "All",
@@ -567,6 +571,8 @@
         "forgotPassword": "Forgot Password?",
         "forgetPasswordTitle": "Forgot Password",
         "forgetPasswordSubtitle": "Enter your email or phone number to receive a verification code.",
+        "enterOtpDesc": "Enter the 6-digit code sent to {email}.",
+        "sendOtp": "Send Code",
         "enterOtpTitle": "Enter OTP",
         "enterOtpSubtitle": "Enter the code sent to your email or phone number.",
         "resetPasswordTitle": "Reset Password",
@@ -1242,7 +1248,10 @@
             "description": "Enter description",
             "birthday": "Select birthday"
         },
-        "imageSelectFailed": "Failed to select image"
+        "imageSelectFailed": "Failed to select image",
+        "permissionTitle": "Album permission needed",
+        "permissionContent": "To change your avatar, please allow album access. You can enable it in Settings.",
+        "goToSettings": "Go to Settings"
     },
     "helpCentre": {
         "title": "Help Centre",

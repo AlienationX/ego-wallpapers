@@ -1,5 +1,6 @@
 <template>
     <view class="top10-page" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
         <glass-status-bar
             :is-scrolled="isScrolled"
             :theme="settingsStore.isDark ? 'dark' : 'light'"
@@ -29,18 +30,18 @@
 
             <!-- 骨架屏 -->
             <view v-if="currentLoading && !currentList.length" class="skeleton-wrap">
-                <view class="skeleton-hero-first"></view>
+                <view class="skeleton-hero-first skel-shimmer" :class="themeClass"></view>
                 <view class="skeleton-hero-grid">
-                    <view class="skeleton-hero-secondary"></view>
-                    <view class="skeleton-hero-secondary"></view>
+                    <view class="skeleton-hero-secondary skel-shimmer" :class="themeClass"></view>
+                    <view class="skeleton-hero-secondary skel-shimmer" :class="themeClass"></view>
                 </view>
                 <view class="skeleton-rank-list">
                     <view v-for="i in 4" :key="i" class="skeleton-rank-item">
-                        <view class="skeleton-rank-thumb"></view>
+                        <view class="skeleton-rank-thumb skel-shimmer" :class="themeClass"></view>
                         <view class="skeleton-rank-body">
-                            <view class="skeleton-rank-title"></view>
-                            <view class="skeleton-rank-title skeleton-rank-title--short"></view>
-                            <view class="skeleton-rank-meta"></view>
+                            <view class="skeleton-rank-title skel-shimmer" :class="themeClass"></view>
+                            <view class="skeleton-rank-title skeleton-rank-title--short skel-shimmer" :class="themeClass"></view>
+                            <view class="skeleton-rank-meta skel-shimmer" :class="themeClass"></view>
                         </view>
                     </view>
                 </view>
@@ -50,10 +51,18 @@
             <template v-else-if="currentList.length">
                 <view class="hero-section">
                     <!-- TOP 1 -->
-                    <view :id="`top-hero-${currentList[0].id}`" class="hero-card hero-card--first" @click="goPreview(currentList[0].id, currentList, `#top-hero-${currentList[0].id}`)">
+                    <view
+                        :id="`top-hero-${currentList[0].id}`"
+                        class="hero-card hero-card--first"
+                        :style="{ animationDelay: '0.20s' }"
+                        @click="goPreview(currentList[0].id, currentList, `#top-hero-${currentList[0].id}`)"
+                    >
                         <image class="hero-card__image" :src="currentList[0].mediumPicurl" mode="aspectFill"></image>
                         <view class="hero-card__overlay"></view>
-                        <view class="hero-card__rank hero-card__rank--first">
+                        <view
+                            class="hero-card__rank hero-card__rank--first"
+                            :style="{ animationDelay: '0.40s' }"
+                        >
                             <text class="hero-card__rank-text">1</text>
                         </view>
                         <view class="hero-card__content">
@@ -82,6 +91,7 @@
                             :id="`top-sec-${item.id}`"
                             class="hero-card hero-card--secondary"
                             :class="idx === 0 ? 'hero-card--second' : 'hero-card--third'"
+                            :style="{ animationDelay: `${0.42 + idx * 0.20}s` }"
                             @click="goPreview(item.id, currentList, `#top-sec-${item.id}`)"
                         >
                             <image class="hero-card__image" :src="item.mediumPicurl || item.smallPicurl" mode="aspectFill"></image>
@@ -112,6 +122,7 @@
                             :key="`${activeMetric}-${item.id}`"
                             :id="`top-rank-${item.id}`"
                             class="rank-item"
+                            :style="{ animationDelay: `${0.78 + idx * 0.14}s` }"
                             @click="goPreview(item.id, currentList, `#top-rank-${item.id}`)"
                         >
                             <view class="rank-item__media">
@@ -142,7 +153,11 @@
         </view>
 
         <!-- 底部悬浮切换胶囊 -->
-        <view class="bottom-dock" :class="{ 'is-expanded': showScrollTop }" :style="{ bottom: dockBottom }">
+        <view
+            class="bottom-dock"
+            :class="[themeClass, showScrollTop ? 'is-expanded' : '']"
+            :style="{ bottom: dockBottom }"
+        >
             <view class="capsule-item" :class="{ 'is-active': activeMetric === 'views' }" @click="switchMetric('views')">
                 <mdi-icon
                     path="/static/icons/fire.svg"
@@ -183,7 +198,7 @@ import { useI18n } from 'vue-i18n';
 import { apiGetTopWall } from '@/api/wallpaper';
 import { handlePicUrl } from '@/utils/common';
 import { openWallpaperPreview } from '@/utils/preview';
-import { getSafeAreaBottom, getStatusBarHeight } from '@/utils/layout';
+import { getPageMinHeight, getSafeAreaBottom, getStatusBarHeight } from '@/utils/layout';
 import { useSettingsStore } from '@/stores/settings';
 import { useAppStore } from '@/stores/app';
 
@@ -207,13 +222,14 @@ const settingsStore = useSettingsStore();
 const appStore = useAppStore();
 
 const isEn = computed(() => locale.value === 'en');
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
 const statusBarHeight = ref(getStatusBarHeight() || 0);
 const isScrolled = ref(false);
 const showScrollTop = ref(false);
 const currentScrollTop = ref(0);
 
 const top10WrapPaddingTop = computed(() => `${statusBarHeight.value + 10}px`);
-const pageMinHeight = computed(() => `${(uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 800) || 800}px`);
+const pageMinHeight = computed(() => getPageMinHeight());
 const dockBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 12)}px`);
 
 const activeMetric = ref<MetricType>('views');
@@ -388,11 +404,21 @@ onShow(() => {
     height: 72rpx;
     border-radius: 999rpx;
     background: var(--panel-background);
-    border: 1rpx solid var(--panel-border);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
+}
+
+@keyframes heroReveal {
+    0% {
+        opacity: 0;
+        transform: translateY(28rpx);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .hero-header {
@@ -401,6 +427,11 @@ onShow(() => {
     align-items: flex-start;
     margin-top: 16rpx;
     margin-bottom: 28rpx;
+    opacity: 0;
+    animation-name: heroReveal;
+    animation-duration: 1.06s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
 }
 
 .hero-header__badge {
@@ -410,7 +441,6 @@ onShow(() => {
     padding: 8rpx 18rpx;
     border-radius: 999rpx;
     background: var(--panel-background-strong);
-    border: 1rpx solid var(--panel-border);
     margin-bottom: 16rpx;
 }
 
@@ -444,17 +474,73 @@ onShow(() => {
     flex-direction: column;
 }
 
+@keyframes heroFirstCardAscend {
+    0% {
+        opacity: 0;
+        transform: translateY(56rpx) scale(0.92);
+    }
+    60% {
+        opacity: 0.95;
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes heroSecondFlank {
+    0% {
+        opacity: 0;
+        transform: translate(-60rpx, 48rpx) scale(0.93);
+    }
+    100% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+    }
+}
+
+@keyframes heroThirdFlank {
+    0% {
+        opacity: 0;
+        transform: translate(60rpx, 48rpx) scale(0.93);
+    }
+    100% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+    }
+}
+
+@keyframes crownMedalDrop {
+    0% {
+        opacity: 0;
+        transform: scale(0) rotate(-20deg);
+    }
+    65% {
+        opacity: 1;
+        transform: scale(1.18) rotate(4deg);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+    }
+}
+
 .hero-card {
     position: relative;
     border-radius: 32rpx;
     overflow: hidden;
     background: var(--panel-background);
+    opacity: 0;
 }
 
 .hero-card--first {
     width: 100%;
     height: 460rpx;
     margin-bottom: 20rpx;
+    animation-name: heroFirstCardAscend;
+    animation-duration: 1.08s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
 }
 
 .hero-grid {
@@ -466,6 +552,20 @@ onShow(() => {
 .hero-card--secondary {
     width: 342rpx;
     height: 320rpx;
+}
+
+.hero-card--second {
+    animation-name: heroSecondFlank;
+    animation-duration: 1.02s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
+}
+
+.hero-card--third {
+    animation-name: heroThirdFlank;
+    animation-duration: 1.02s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
 }
 
 .hero-card__image {
@@ -505,6 +605,11 @@ onShow(() => {
 
 .hero-card__rank--first {
     background: #f59e0b;
+    opacity: 0;
+    animation-name: crownMedalDrop;
+    animation-duration: 0.92s;
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+    animation-fill-mode: forwards;
 }
 
 .hero-card__rank--second {
@@ -542,7 +647,6 @@ onShow(() => {
     padding: 4rpx 14rpx;
     border-radius: 999rpx;
     background: rgba(245, 158, 11, 0.25);
-    border: 1rpx solid rgba(251, 191, 36, 0.5);
     margin-bottom: 10rpx;
 }
 
@@ -626,6 +730,17 @@ onShow(() => {
     flex-direction: column;
 }
 
+@keyframes rankItemCascadeFold {
+    0% {
+        opacity: 0;
+        transform: translateY(48rpx) scale(0.97);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
 .rank-item {
     height: 280rpx;
     display: flex;
@@ -635,7 +750,11 @@ onShow(() => {
     border-radius: 28rpx;
     overflow: hidden;
     background: var(--panel-background);
-    border: 1rpx solid var(--panel-border);
+    opacity: 0;
+    animation-name: rankItemCascadeFold;
+    animation-duration: 1.02s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
 }
 
 .rank-item__media {
@@ -721,6 +840,31 @@ onShow(() => {
 }
 
 /* 骨架屏 */
+@keyframes top10-shimmer {
+    0%,
+    100% {
+        opacity: 0.55;
+    }
+    50% {
+        opacity: 1;
+    }
+}
+
+.skel-shimmer {
+    animation-name: top10-shimmer;
+    animation-duration: 1.6s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+.skel-shimmer.theme-dark {
+    background: linear-gradient(to right, rgba(255, 255, 255, 0.06) 25%, rgba(255, 255, 255, 0.12) 50%, rgba(255, 255, 255, 0.06) 75%);
+}
+
+.skel-shimmer.theme-light {
+    background: linear-gradient(to right, rgba(0, 0, 0, 0.06) 25%, rgba(0, 0, 0, 0.1) 50%, rgba(0, 0, 0, 0.06) 75%);
+}
+
 .skeleton-wrap {
     display: flex;
     flex-direction: column;
@@ -797,13 +941,25 @@ onShow(() => {
 }
 
 /* 底部悬浮切换胶囊 */
+@keyframes fabCapsulePop {
+    0% {
+        opacity: 0;
+        transform: scale(0.7) translateY(30rpx);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
 .bottom-dock {
     position: fixed;
     left: 110rpx;
     right: 110rpx;
     z-index: 90;
-    height: 76rpx;
-    padding: 6rpx 10rpx;
+    height: 78rpx;
+    padding: 6rpx;
+    box-sizing: border-box;
     border-radius: 999rpx;
     background: var(--chrome-background);
     border: 1rpx solid var(--panel-border);
@@ -812,6 +968,11 @@ onShow(() => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
+    opacity: 0;
+    animation-name: fabCapsulePop;
+    animation-duration: 0.28s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
 }
 
 .bottom-dock.is-expanded {

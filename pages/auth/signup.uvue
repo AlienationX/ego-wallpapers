@@ -1,0 +1,357 @@
+<template>
+    <view class="signup-container" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
+        <view class="back-btn" :style="{ top: `${backTop}px` }" @click="goBack">
+            <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="backIconColor"></mdi-icon>
+        </view>
+
+        <view class="content">
+            <view class="title-section">
+                <text class="main-title">{{ t('login.signUpTitle') }}</text>
+                <text class="sub-title">{{ t('login.signUpSubtitle') }}</text>
+            </view>
+
+            <view class="form-section">
+                <view class="form-item">
+                    <input class="form-input" type="text" :placeholder="t('login.emailPlaceholder')" v-model="form.email" />
+                </view>
+
+                <view class="form-item">
+                    <input
+                        class="form-input"
+                        type="text"
+                        :password="!showPassword"
+                        :placeholder="t('login.passwordPlaceholder')"
+                        v-model="form.password"
+                    />
+                    <view class="password-toggle" @click="showPassword = !showPassword">
+                        <mdi-icon
+                            :path="showPassword ? '/static/icons/eye-off.svg' : '/static/icons/eye.svg'"
+                            size="20px"
+                            :color="iconMutedColor"
+                        ></mdi-icon>
+                    </view>
+                </view>
+
+                <view class="form-item">
+                    <input
+                        class="form-input"
+                        type="text"
+                        :password="!showConfirmPassword"
+                        :placeholder="t('login.confirmPasswordPlaceholder')"
+                        v-model="form.confirmPassword"
+                    />
+                    <view class="password-toggle" @click="showConfirmPassword = !showConfirmPassword">
+                        <mdi-icon
+                            :path="showConfirmPassword ? '/static/icons/eye-off.svg' : '/static/icons/eye.svg'"
+                            size="20px"
+                            :color="iconMutedColor"
+                        ></mdi-icon>
+                    </view>
+                </view>
+            </view>
+
+            <view class="agreement-section">
+                <view class="agreement-content" @click="isAgreed = !isAgreed">
+                    <view class="checkbox" :class="{ 'checkbox--checked': isAgreed }">
+                        <mdi-icon v-if="isAgreed" path="/static/icons/check.svg" size="14px" color="#ffffff"></mdi-icon>
+                    </view>
+                    <view class="agreement-text">
+                        <text class="normal-text">{{ t('login.agreePrefix') }}</text>
+                        <text class="link-text" @click.stop="openTerms">{{ t('login.termsOfService') }}</text>
+                        <text class="normal-text"> {{ t('login.and') }} </text>
+                        <text class="link-text" @click.stop="openPrivacy">{{ t('login.privacyPolicy') }}</text>
+                    </view>
+                </view>
+            </view>
+
+            <view class="submit-section">
+                <view
+                    class="submit-btn"
+                    :class="{ 'submit-btn--disabled': !isAgreed || isSubmitting }"
+                    @click="(!isAgreed || isSubmitting) ? null : handleSignup()"
+                >
+                    <view class="btn-spinner" v-if="isSubmitting"></view>
+                    <text class="submit-btn__text">{{ isSubmitting ? t('login.creating') : t('login.createAccount') }}</text>
+                </view>
+                <view class="login-link">
+                    <text class="normal-text">{{ t('login.haveAccount') }}</text>
+                    <text class="link-text" @click="goToLogin">{{ t('login.login') }}</text>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, computed, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { apiPostRegister, apiPostLogin } from '@/api/wallpaper';
+import { getPageMinHeight, getStatusBarHeight } from '@/utils/layout';
+import { useSettingsStore } from '@/stores/settings';
+import { useUserStore } from '@/stores/user';
+import { openLegalAgreement } from '@/utils/common';
+import { finishAuthSuccess, isValidEmail, isValidPasswordRule, navigateBackOr } from '@/utils/auth';
+
+const { t } = useI18n();
+const settingsStore = useSettingsStore();
+const userStore = useUserStore();
+
+const pageMinHeight = computed(() => getPageMinHeight());
+const backIconColor = computed(() => (settingsStore.isDark ? '#f4f8ff' : '#374151'));
+const iconMutedColor = '#94a3b8';
+
+const form = reactive({
+    email: '',
+    password: '',
+    confirmPassword: '',
+});
+
+const showPassword = ref(false);
+const showConfirmPassword = ref(false);
+const isAgreed = ref(false);
+const isSubmitting = ref(false);
+const backTop = ref((getStatusBarHeight() || 0) + 6);
+
+onMounted(() => {
+    const sb = getStatusBarHeight();
+    if (sb > 0) backTop.value = sb + 6;
+});
+
+const goToLogin = () => uni.navigateTo({ url: '/pages/auth/signin' });
+const goBack = () => navigateBackOr('/pages/user/index');
+const openTerms = () => openLegalAgreement('terms');
+const openPrivacy = () => openLegalAgreement('privacy');
+
+const validateForm = (): boolean => {
+    const email = form.email.trim();
+    const password = form.password;
+
+    if (!isValidEmail(email)) {
+        uni.showToast({ title: t('login.emailError'), icon: 'none' });
+        return false;
+    }
+    if (!password || password.length < 6) {
+        uni.showToast({ title: t('login.passwordError'), icon: 'none' });
+        return false;
+    }
+    if (!isValidPasswordRule(password)) {
+        uni.showToast({ title: t('login.passwordRuleError'), icon: 'none' });
+        return false;
+    }
+    if (password !== form.confirmPassword) {
+        uni.showToast({ title: t('login.confirmPasswordError'), icon: 'none' });
+        return false;
+    }
+    return true;
+};
+
+const handleSignup = async () => {
+    if (isSubmitting.value || !validateForm()) return;
+    if (!isAgreed.value) {
+        uni.showToast({ title: t('login.agreeRequired'), icon: 'none' });
+        return;
+    }
+
+    isSubmitting.value = true;
+    try {
+        const email = form.email.trim();
+        const password = form.password;
+
+        await apiPostRegister({
+            username: email,
+            email,
+            nickname: email.split('@')[0] || email,
+            password,
+            confirm_password: form.confirmPassword,
+        });
+
+        const loginRes = await apiPostLogin({ email, password });
+        if (loginRes?.data?.access) {
+            userStore.setToken(loginRes.data.access, loginRes.data.refresh);
+            await userStore.setUserInfo();
+            uni.showToast({ title: t('login.registerSuccess'), icon: 'success' });
+            finishAuthSuccess();
+        } else {
+            uni.showToast({ title: t('login.registerSuccess'), icon: 'success' });
+            uni.redirectTo({ url: `/pages/auth/signin?email=${encodeURIComponent(email)}` });
+        }
+    } catch (error: any) {
+        uni.showToast({ title: error?.message || t('login.registerFailed'), icon: 'none', duration: 2000 });
+    } finally {
+        isSubmitting.value = false;
+    }
+};
+</script>
+
+<style lang="scss">
+.signup-container {
+    background-color: var(--page-background);
+    position: relative;
+    padding: 0 48rpx;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+
+.back-btn {
+    position: fixed;
+    left: 28rpx;
+    width: 72rpx;
+    height: 72rpx;
+    border-radius: 36rpx;
+    background-color: var(--panel-background);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+}
+
+.content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding-top: 220rpx;
+    padding-bottom: 60rpx;
+}
+
+.title-section {
+    margin-bottom: 64rpx;
+}
+
+.main-title {
+    font-size: 56rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 16rpx;
+}
+
+.sub-title {
+    font-size: 28rpx;
+    color: var(--text-tertiary);
+    line-height: 40rpx;
+}
+
+.form-section {
+    margin-bottom: 32rpx;
+}
+
+.form-item {
+    background-color: var(--panel-background);
+    border-radius: 24rpx;
+    padding: 0 32rpx;
+    height: 104rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 24rpx;
+}
+
+.form-input {
+    flex: 1;
+    height: 104rpx;
+    font-size: 30rpx;
+    color: var(--text-primary);
+}
+
+.password-toggle {
+    width: 64rpx;
+    height: 64rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.agreement-section {
+    margin-bottom: 40rpx;
+}
+
+.agreement-content {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.checkbox {
+    width: 36rpx;
+    height: 36rpx;
+    border-radius: 10rpx;
+    border: 1px solid var(--panel-border);
+    background-color: var(--panel-background);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 16rpx;
+    margin-top: 4rpx;
+    flex-shrink: 0;
+}
+
+.checkbox--checked {
+    background-color: #3461fd;
+    border-color: #3461fd;
+}
+
+.agreement-text {
+    flex: 1;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.normal-text {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+    line-height: 36rpx;
+}
+
+.link-text {
+    font-size: 24rpx;
+    color: #3461fd;
+    font-weight: 500;
+    line-height: 36rpx;
+}
+
+.submit-section {
+    margin-bottom: 40rpx;
+}
+
+.submit-btn {
+    width: 100%;
+    height: 100rpx;
+    border-radius: 24rpx;
+    background-color: #3461fd;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    border: none;
+}
+
+.submit-btn--disabled {
+    opacity: 0.55;
+}
+
+.submit-btn__text {
+    font-size: 32rpx;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.btn-spinner {
+    width: 30rpx;
+    height: 30rpx;
+    border-radius: 999rpx;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-top-color: #ffffff;
+    margin-right: 14rpx;
+}
+
+.login-link {
+    margin-top: 32rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+</style>

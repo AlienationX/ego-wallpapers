@@ -1,5 +1,6 @@
 <template>
     <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
         <!-- 动态壁纸漫反射氛围背景 -->
         <view class="dynamic-ambient-backdrop">
             <image
@@ -128,7 +129,7 @@ import { useI18n } from 'vue-i18n';
 import { apiGetSubjectDetail, apiGetClassList } from '@/api/wallpaper';
 import { useSettingsStore } from '@/stores/settings';
 import { useAppStore } from '@/stores/app';
-import { getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
+import { getPageMinHeightPx, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
 import { handlePicUrl } from '@/utils/common';
 import { openWallpaperPreview } from '@/utils/preview';
 import { PICS_BASE_URL } from '@/constants';
@@ -151,7 +152,7 @@ const titleBarHeight = ref(getTitleBarHeight() || 44);
 const windowInfo = uni.getWindowInfo ? uni.getWindowInfo() : ({} as any);
 const screenHeightPx = Number(windowInfo.screenHeight || windowInfo.windowHeight || 844);
 const windowWidthPx = Number(windowInfo.windowWidth || 390);
-const pageMinHeight = computed(() => `${Math.max(Number(windowInfo.windowHeight || 0), screenHeightPx)}px`);
+const pageMinHeight = computed(() => `${Math.max(getPageMinHeightPx(), screenHeightPx)}px`);
 const swiperHeightPx = computed(() => Math.round(screenHeightPx * 0.605));
 const cardHeightPx = computed(() => Math.max(320, swiperHeightPx.value - 24));
 const cardWidthPx = computed(() => Math.round(cardHeightPx.value * (9 / 18.2)));

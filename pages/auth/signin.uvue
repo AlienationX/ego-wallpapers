@@ -1,0 +1,738 @@
+<template>
+    <view class="signin-container" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
+        <view class="back-btn" :style="{ top: `${backTop}px` }" @click="goBack">
+            <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="backIconColor"></mdi-icon>
+        </view>
+
+        <view class="content">
+            <!-- 标题区域（连击 5 次开启开发者选项） -->
+            <view class="title-section" @click="handleTitleTap">
+                <text class="main-title">{{ t('login.signInTitle') }}</text>
+                <text class="sub-title">{{ t('login.signInSubtitle') }}</text>
+            </view>
+
+            <!-- 微信/鸿蒙快捷登录区域 -->
+            <view v-if="!showEmailForm && (isWeixin || isHarmony)" class="quick-section">
+                <!-- #ifdef MP-WEIXIN -->
+                <view
+                    class="quick-btn"
+                    :class="{ 'is-loading': isSubmitting && submittingType === 'wechat' }"
+                    @click="handleWechatLogin"
+                >
+                    <view class="btn-spinner btn-spinner--dark" v-if="isSubmitting && submittingType === 'wechat'"></view>
+                    <image v-else src="/static/icons/brands/wechat.svg" mode="aspectFit" class="social-icon"></image>
+                    <text class="quick-btn__text">
+                        {{ isSubmitting && submittingType === 'wechat' ? t('login.loggingIn') : t('login.wechatQuickLogin') }}
+                    </text>
+                </view>
+                <text class="quick-hint">{{ t('login.wechatAgreementHint') }}</text>
+                <!-- #endif -->
+
+                <!-- #ifndef MP-WEIXIN -->
+                <view
+                    v-if="isHarmony"
+                    class="quick-btn"
+                    :class="{ 'is-loading': isSubmitting && submittingType === 'huawei' }"
+                    @click="handleHuaweiLogin"
+                >
+                    <view class="btn-spinner btn-spinner--dark" v-if="isSubmitting && submittingType === 'huawei'"></view>
+                    <image v-else src="/static/icons/brands/huawei.svg" mode="aspectFit" class="social-icon"></image>
+                    <text class="quick-btn__text">
+                        {{ isSubmitting && submittingType === 'huawei' ? t('login.loggingIn') : t('login.huaweiQuickLogin') }}
+                    </text>
+                </view>
+                <text v-if="isHarmony" class="quick-hint">{{ t('login.huaweiAgreementHint') }}</text>
+                <!-- #endif -->
+
+                <!-- 协议复选框 -->
+                <view class="agreement-section">
+                    <view class="agreement-content" @click="toggleAgreement">
+                        <view class="checkbox" :class="{ 'checkbox--checked': isAgreed }">
+                            <mdi-icon v-if="isAgreed" path="/static/icons/check.svg" size="14px" color="#ffffff"></mdi-icon>
+                        </view>
+                        <view class="agreement-text">
+                            <text class="normal-text">{{ t('login.agreePrefix') }}</text>
+                            <text class="link-text" @click.stop="openTerms">{{ t('login.termsOfService') }}</text>
+                            <text class="normal-text"> {{ t('login.and') }} </text>
+                            <text class="link-text" @click.stop="openPrivacy">{{ t('login.privacyPolicy') }}</text>
+                        </view>
+                    </view>
+                </view>
+
+                <view class="toggle-other-methods" @click="showEmailForm = true">
+                    <text class="toggle-other-methods__text">{{ t('login.useEmailLogin') }}</text>
+                    <mdi-icon path="/static/icons/chevron-down.svg" size="16px" color="#3461fd"></mdi-icon>
+                </view>
+            </view>
+
+            <!-- 邮箱密码登录表单 -->
+            <view v-show="showEmailForm" class="email-form-area">
+                <view class="form-section">
+                    <view class="form-item">
+                        <input
+                            class="form-input"
+                            type="text"
+                            :placeholder="t('login.emailPlaceholder')"
+                            v-model="form.email"
+                        />
+                    </view>
+
+                    <view class="form-item password-item" :class="{ 'form-item--focused': passwordFocused }">
+                        <input
+                            class="form-input"
+                            type="text"
+                            :password="!showPassword"
+                            :placeholder="t('login.passwordPlaceholder')"
+                            v-model="form.password"
+                            @focus="passwordFocused = true"
+                            @blur="passwordFocused = false"
+                        />
+                        <view class="password-toggle" @click="showPassword = !showPassword">
+                            <mdi-icon
+                                :path="showPassword ? '/static/icons/eye-off.svg' : '/static/icons/eye.svg'"
+                                size="20px"
+                                :color="iconMutedColor"
+                            ></mdi-icon>
+                        </view>
+                    </view>
+                </view>
+
+                <!-- 协议复选框 -->
+                <view class="agreement-section">
+                    <view class="agreement-content" @click="toggleAgreement">
+                        <view class="checkbox" :class="{ 'checkbox--checked': isAgreed }">
+                            <mdi-icon v-if="isAgreed" path="/static/icons/check.svg" size="14px" color="#ffffff"></mdi-icon>
+                        </view>
+                        <view class="agreement-text">
+                            <text class="normal-text">{{ t('login.agreePrefix') }}</text>
+                            <text class="link-text" @click.stop="openTerms">{{ t('login.termsOfService') }}</text>
+                            <text class="normal-text"> {{ t('login.and') }} </text>
+                            <text class="link-text" @click.stop="openPrivacy">{{ t('login.privacyPolicy') }}</text>
+                        </view>
+                    </view>
+                </view>
+
+                <!-- 记住密码与忘记密码 -->
+                <view class="form-options">
+                    <view class="remember-option" @click="toggleRememberPassword">
+                        <view class="remember-checkbox" :class="{ 'remember-checkbox--checked': rememberPassword }">
+                            <mdi-icon v-if="rememberPassword" path="/static/icons/check.svg" size="13px" color="#ffffff"></mdi-icon>
+                        </view>
+                        <text class="remember-text">{{ t('login.rememberPassword') }}</text>
+                    </view>
+                    <view class="forgot-password" @click="handleForgotPassword">
+                        <text class="forgot-password__text">{{ t('login.forgotPassword') }}</text>
+                    </view>
+                </view>
+
+                <!-- 登录按钮 -->
+                <view class="submit-section">
+                    <view
+                        class="submit-btn"
+                        :class="{ 'submit-btn--loading': isSubmitting && submittingType === 'email' }"
+                        @click="handleLogin"
+                    >
+                        <view class="btn-spinner" v-if="isSubmitting && submittingType === 'email'"></view>
+                        <text class="submit-btn__text">
+                            {{ isSubmitting && submittingType === 'email' ? t('login.loggingIn') : t('login.login') }}
+                        </text>
+                    </view>
+                    <view class="signup-link">
+                        <text class="normal-text">{{ t('login.noAccount') }}</text>
+                        <text class="link-text" @click="goToSignup">{{ t('login.register') }}</text>
+                    </view>
+                </view>
+
+                <!-- 分割线 -->
+                <view class="divider" v-if="showDevFeatures">
+                    <view class="divider-line"></view>
+                    <text class="divider-text">{{ t('login.or') }}</text>
+                    <view class="divider-line"></view>
+                </view>
+
+                <!-- 社交登录按钮（开发者选项开启后可见） -->
+                <view class="social-section" v-if="showDevFeatures">
+                    <view class="social-buttons">
+                        <view class="social-btn" @click="handleWechatLogin">
+                            <image src="/static/icons/brands/wechat.svg" mode="aspectFit" class="social-icon"></image>
+                            <text class="social-text">{{ t('login.wechat') }}</text>
+                        </view>
+                        <view class="social-btn" @click="handleHuaweiLogin">
+                            <image src="/static/icons/brands/huawei.svg" mode="aspectFit" class="social-icon"></image>
+                            <text class="social-text">{{ t('login.huawei') }}</text>
+                        </view>
+                        <view class="social-btn" @click="showTip('login.googleLoginTip')">
+                            <image src="/static/icons/brands/google.svg" mode="aspectFit" class="social-icon"></image>
+                            <text class="social-text">{{ t('login.google') }}</text>
+                        </view>
+                        <view class="social-btn" @click="showTip('login.appleLoginTip')">
+                            <image src="/static/icons/brands/apple.svg" mode="aspectFit" class="social-icon"></image>
+                            <text class="social-text">{{ t('login.apple') }}</text>
+                        </view>
+                        <view class="social-btn" @click="showTip('login.facebookLoginTip')">
+                            <image src="/static/icons/brands/facebook.svg" mode="aspectFit" class="social-icon"></image>
+                            <text class="social-text">{{ t('login.facebook') }}</text>
+                        </view>
+                    </view>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, computed, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useUserStore } from '@/stores/user';
+import { useSettingsStore } from '@/stores/settings';
+import { apiPostLogin, apiPostLoginByWechat, apiPostLoginByHuawei } from '@/api/wallpaper';
+import { getPageMinHeight, getStatusBarHeight } from '@/utils/layout';
+import { encrypt, decrypt } from '@/utils/encryption';
+import { openLegalAgreement } from '@/utils/common';
+import { finishAuthSuccess, navigateBackOr } from '@/utils/auth';
+
+const REMEMBER_STORAGE_KEY = 'signinRemember';
+
+const { t } = useI18n();
+const userStore = useUserStore();
+const settingsStore = useSettingsStore();
+
+const pageMinHeight = computed(() => getPageMinHeight());
+const backIconColor = computed(() => (settingsStore.isDark ? '#f4f8ff' : '#374151'));
+const iconMutedColor = '#94a3b8';
+const backTop = ref((getStatusBarHeight() || 0) + 6);
+
+const form = reactive({
+    email: '',
+    password: '',
+});
+
+const showPassword = ref(false);
+const passwordFocused = ref(false);
+const isSubmitting = ref(false);
+const submittingType = ref<'' | 'email' | 'huawei' | 'wechat'>('');
+const rememberPassword = ref(false);
+const isAgreed = ref(false);
+
+const showEmailForm = ref(true);
+const isWeixin = ref(false);
+const isHarmony = ref(false);
+
+// #ifdef MP-WEIXIN
+showEmailForm.value = false;
+isWeixin.value = true;
+// #endif
+
+const platformName = (uni.getDeviceInfo().platform || '').toLowerCase();
+if (platformName === 'harmonyos') {
+    isHarmony.value = true;
+    showEmailForm.value = false;
+}
+
+// 开发者选项（5 连击标题开启）
+const tapCount = ref(0);
+const lastTapTime = ref(0);
+const showDevFeatures = ref(false);
+
+const handleTitleTap = () => {
+    const now = Date.now();
+    tapCount.value = now - lastTapTime.value > 1000 ? 1 : tapCount.value + 1;
+    lastTapTime.value = now;
+
+    if (tapCount.value >= 5 && !showDevFeatures.value) {
+        showDevFeatures.value = true;
+        uni.showToast({ title: '开发者选项已开启', icon: 'none' });
+    }
+};
+
+onLoad((options: Record<string, any>) => {
+    if (options?.email) {
+        form.email = decodeURIComponent(String(options.email));
+        showEmailForm.value = true;
+    }
+});
+
+onMounted(() => {
+    const sb = getStatusBarHeight();
+    if (sb > 0) backTop.value = sb + 6;
+
+    if (userStore.isLoggedIn) {
+        uni.reLaunch({ url: '/pages/user/index' });
+        return;
+    }
+
+    const saved = uni.getStorageSync(REMEMBER_STORAGE_KEY) as { remember?: boolean; email?: string; password?: string } | null;
+    if (saved && typeof saved === 'object') {
+        rememberPassword.value = Boolean(saved.remember);
+        if (rememberPassword.value) {
+            form.email = saved.email || '';
+            if (saved.password) {
+                form.password = decrypt(saved.password) || '';
+            }
+        }
+    }
+});
+
+const toggleRememberPassword = () => {
+    rememberPassword.value = !rememberPassword.value;
+    if (!rememberPassword.value) {
+        uni.removeStorageSync(REMEMBER_STORAGE_KEY);
+    }
+};
+
+const toggleAgreement = () => {
+    isAgreed.value = !isAgreed.value;
+};
+
+const openTerms = () => openLegalAgreement('terms');
+const openPrivacy = () => openLegalAgreement('privacy');
+const handleForgotPassword = () => uni.navigateTo({ url: '/pages/auth/forget-password' });
+const goToSignup = () => uni.navigateTo({ url: '/pages/auth/signup' });
+const goBack = () => navigateBackOr('/pages/user/index');
+const showTip = (key: string) => uni.showToast({ title: t(key), icon: 'none' });
+
+const applyTokenAndEnter = async (access: string, refresh: string) => {
+    userStore.setToken(access, refresh);
+    await userStore.setUserInfo();
+    uni.showToast({ title: t('login.loginSuccess'), icon: 'success' });
+    finishAuthSuccess();
+};
+
+const handleWechatLogin = () => {
+    // #ifndef MP-WEIXIN
+    uni.showToast({ title: '请在微信环境中使用', icon: 'none' });
+    return;
+    // #endif
+
+    if (showEmailForm.value) {
+        showEmailForm.value = false;
+        return;
+    }
+    if (!isAgreed.value) {
+        uni.showToast({ title: t('login.agreeRequired'), icon: 'none' });
+        return;
+    }
+
+    isSubmitting.value = true;
+    submittingType.value = 'wechat';
+    uni.login({
+        provider: 'weixin',
+        onlyAuthorize: true,
+        success: async (loginRes: any) => {
+            try {
+                const res = await apiPostLoginByWechat({ code: loginRes.code });
+                await applyTokenAndEnter(res.data.access, res.data.refresh);
+            } catch (error: any) {
+                uni.showToast({ title: error?.message || t('login.loginFailed'), icon: 'none' });
+            } finally {
+                isSubmitting.value = false;
+                submittingType.value = '';
+            }
+        },
+        fail: () => {
+            isSubmitting.value = false;
+            submittingType.value = '';
+            uni.showToast({ title: t('login.wechatLoginFailed'), icon: 'none' });
+        },
+    });
+};
+
+const handleHuaweiLogin = () => {
+    if (isSubmitting.value) return;
+    if (!isAgreed.value) {
+        uni.showToast({ title: t('login.agreeRequired'), icon: 'none' });
+        return;
+    }
+
+    isSubmitting.value = true;
+    submittingType.value = 'huawei';
+    uni.login({
+        provider: 'huawei',
+        onlyAuthorize: true,
+        success: async (loginRes: any) => {
+            try {
+                const res = await apiPostLoginByHuawei({
+                    code: loginRes.code,
+                    authResult: loginRes.authResult,
+                });
+                await applyTokenAndEnter(res.data.access, res.data.refresh);
+            } catch (error: any) {
+                uni.showToast({ title: error?.message || t('login.huaweiLoginFailed'), icon: 'none' });
+            } finally {
+                isSubmitting.value = false;
+                submittingType.value = '';
+            }
+        },
+        fail: (err: any) => {
+            isSubmitting.value = false;
+            submittingType.value = '';
+            const errMsg = err?.errMsg || err?.message || '';
+            const titleKey = errMsg.includes('Fingerprint verification error')
+                ? 'login.huaweiAccountNotConfigured'
+                : 'login.huaweiLoginFailed';
+            uni.showToast({ title: t(titleKey), icon: 'none' });
+        },
+    });
+};
+
+const validateForm = (): boolean => {
+    if (!form.email || form.email.trim().length < 5) {
+        uni.showToast({ title: t('login.emailError'), icon: 'none' });
+        return false;
+    }
+    if (!form.password || form.password.length < 6) {
+        uni.showToast({ title: t('login.passwordError'), icon: 'none' });
+        return false;
+    }
+    if (!isAgreed.value) {
+        uni.showToast({ title: t('login.agreeRequired'), icon: 'none' });
+        return false;
+    }
+    return true;
+};
+
+const handleLogin = async () => {
+    if (isSubmitting.value || !validateForm()) return;
+
+    isSubmitting.value = true;
+    submittingType.value = 'email';
+    try {
+        const res = await apiPostLogin({
+            email: form.email.trim(),
+            password: form.password,
+        });
+
+        if (rememberPassword.value) {
+            uni.setStorageSync(REMEMBER_STORAGE_KEY, {
+                remember: true,
+                email: form.email.trim(),
+                password: encrypt(form.password),
+            });
+        } else {
+            uni.removeStorageSync(REMEMBER_STORAGE_KEY);
+        }
+
+        await applyTokenAndEnter(res.data.access, res.data.refresh);
+    } catch (error: any) {
+        uni.showToast({ title: error?.message || t('login.loginFailed'), icon: 'none', duration: 2000 });
+    } finally {
+        isSubmitting.value = false;
+        submittingType.value = '';
+    }
+};
+</script>
+
+<style lang="scss">
+.signin-container {
+    background-color: var(--page-background);
+    position: relative;
+    padding: 0 48rpx;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+
+.back-btn {
+    position: fixed;
+    left: 28rpx;
+    width: 72rpx;
+    height: 72rpx;
+    border-radius: 36rpx;
+    background-color: var(--panel-background);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+}
+
+.content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding-top: 220rpx;
+    padding-bottom: 60rpx;
+}
+
+.title-section {
+    margin-bottom: 64rpx;
+}
+
+.main-title {
+    font-size: 56rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 16rpx;
+}
+
+.sub-title {
+    font-size: 28rpx;
+    color: var(--text-tertiary);
+    line-height: 40rpx;
+}
+
+.quick-section {
+    margin-bottom: 40rpx;
+}
+
+.quick-btn {
+    width: 100%;
+    height: 98rpx;
+    border-radius: 24rpx;
+    background-color: var(--panel-background-strong);
+    border: 1px solid var(--panel-border);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.quick-btn__text {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-left: 16rpx;
+}
+
+.quick-hint {
+    margin-top: 20rpx;
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+    text-align: center;
+}
+
+.toggle-other-methods {
+    margin-top: 40rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.toggle-other-methods__text {
+    font-size: 26rpx;
+    color: #3461fd;
+    margin-right: 8rpx;
+}
+
+.form-section {
+    margin-bottom: 32rpx;
+}
+
+.form-item {
+    background-color: var(--panel-background);
+    border-radius: 24rpx;
+    padding: 0 32rpx;
+    height: 104rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 24rpx;
+}
+
+.form-item--focused {
+    border-color: #3461fd;
+}
+
+.form-input {
+    flex: 1;
+    height: 104rpx;
+    font-size: 30rpx;
+    color: var(--text-primary);
+}
+
+.password-toggle {
+    width: 64rpx;
+    height: 64rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.agreement-section {
+    margin-bottom: 28rpx;
+}
+
+.agreement-content {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.checkbox {
+    width: 36rpx;
+    height: 36rpx;
+    border-radius: 10rpx;
+    border: 1px solid var(--panel-border);
+    background-color: var(--panel-background);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 16rpx;
+    margin-top: 4rpx;
+    flex-shrink: 0;
+}
+
+.checkbox--checked {
+    background-color: #3461fd;
+    border-color: #3461fd;
+}
+
+.agreement-text {
+    flex: 1;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.normal-text {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+    line-height: 36rpx;
+}
+
+.link-text {
+    font-size: 24rpx;
+    color: #3461fd;
+    font-weight: 500;
+    line-height: 36rpx;
+}
+
+.form-options {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 44rpx;
+}
+
+.remember-option {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.remember-checkbox {
+    width: 34rpx;
+    height: 34rpx;
+    border-radius: 8rpx;
+    border: 1px solid var(--panel-border);
+    background-color: var(--panel-background);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 12rpx;
+}
+
+.remember-checkbox--checked {
+    background-color: #3461fd;
+    border-color: #3461fd;
+}
+
+.remember-text {
+    font-size: 26rpx;
+    color: var(--text-secondary);
+}
+
+.forgot-password__text {
+    font-size: 26rpx;
+    color: #3461fd;
+}
+
+.submit-section {
+    margin-bottom: 40rpx;
+}
+
+.submit-btn {
+    width: 100%;
+    height: 100rpx;
+    border-radius: 24rpx;
+    background-color: #3461fd;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    border: none;
+}
+
+.submit-btn--loading {
+    opacity: 0.78;
+}
+
+.submit-btn__text {
+    font-size: 32rpx;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.btn-spinner {
+    width: 30rpx;
+    height: 30rpx;
+    border-radius: 999rpx;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-top-color: #ffffff;
+    margin-right: 14rpx;
+}
+
+.btn-spinner--dark {
+    border-color: rgba(15, 23, 42, 0.2);
+    border-top-color: #3461fd;
+}
+
+.signup-link {
+    margin-top: 32rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.divider {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin: 24rpx 0 32rpx 0;
+}
+
+.divider-line {
+    flex: 1;
+    height: 1px;
+    background-color: var(--panel-border);
+}
+
+.divider-text {
+    margin: 0 24rpx;
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+}
+
+.social-buttons {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.social-btn {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 16rpx 28rpx;
+    border-radius: 20rpx;
+    background-color: var(--panel-background);
+    border: 1px solid var(--panel-border);
+    margin: 8rpx;
+}
+
+.social-icon {
+    width: 36rpx;
+    height: 36rpx;
+    margin-right: 12rpx;
+}
+
+.social-text {
+    font-size: 26rpx;
+    color: var(--text-primary);
+}
+</style>

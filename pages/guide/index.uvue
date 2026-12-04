@@ -1,0 +1,433 @@
+<template>
+	<view class="guide-page" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ height: pageHeight }">
+		<popup-navigation-dialog />
+		<!-- 顶部跳过按钮 -->
+		<view class="guide-header" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
+			<view class="guide-brand">
+				<image class="guide-brand__logo" src="/static/logo.png" mode="aspectFit"></image>
+				<text class="guide-brand__name">{{ isEn ? 'Ego Wallpapers' : '本我壁纸' }}</text>
+			</view>
+			<view v-if="currentSlide < slides.length - 1" class="skip-btn" @click="finishGuide">
+				<text class="skip-btn__text">{{ isEn ? 'Skip' : '跳过' }}</text>
+			</view>
+		</view>
+
+		<!-- 轮播引导内容 -->
+		<swiper
+			class="guide-swiper"
+			:current="currentSlide"
+			:indicator-dots="false"
+			:duration="360"
+			@change="onSwiperChange"
+		>
+			<swiper-item v-for="(item, index) in slides" :key="item.key" class="guide-swiper-item">
+				<view class="slide-body">
+					<!-- 视觉主卡片 -->
+					<view class="visual-stage" :class="`visual-stage--${item.key}`">
+						<view class="visual-glow"></view>
+						<view class="visual-card">
+							<view class="visual-badge">
+								<text class="visual-badge__text">{{ item.badge }}</text>
+							</view>
+							<image
+								v-if="index === 0"
+								class="visual-logo"
+								src="/static/logo.png"
+								mode="aspectFit"
+							></image>
+							<view v-else-if="index === 1" class="visual-preview-grid">
+								<view class="preview-pill preview-pill--primary"></view>
+								<view class="preview-pill preview-pill--accent"></view>
+								<view class="preview-pill preview-pill--mint"></view>
+							</view>
+							<view v-else class="visual-theme-dual">
+								<view class="theme-chip theme-chip--light">
+									<text class="theme-chip__label">Light</text>
+								</view>
+								<view class="theme-chip theme-chip--dark">
+									<text class="theme-chip__label theme-chip__label--dark">Dark</text>
+								</view>
+							</view>
+							<text class="visual-card__caption">{{ isEn ? item.captionEn : item.captionZh }}</text>
+						</view>
+					</view>
+
+					<!-- 文案区 -->
+					<view class="copy-block">
+						<text class="copy-block__title">{{ isEn ? item.titleEn : item.titleZh }}</text>
+						<text class="copy-block__desc">{{ isEn ? item.descEn : item.descZh }}</text>
+					</view>
+				</view>
+			</swiper-item>
+		</swiper>
+
+		<!-- 底部指示器与操作按钮 -->
+		<view class="guide-footer">
+			<view class="dots-row">
+				<view
+					v-for="(item, idx) in slides"
+					:key="item.key"
+					class="dot"
+					:class="{ 'dot--active': currentSlide === idx }"
+				></view>
+			</view>
+
+			<view class="action-btn" @click="handleNext">
+				<text class="action-btn__text">
+					{{
+						currentSlide === slides.length - 1
+							? (isEn ? 'Get Started' : '立即体验')
+							: (isEn ? 'Next' : '下一步')
+					}}
+				</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useSettingsStore } from '@/stores/settings';
+import { getPageMinHeight, getStatusBarHeight } from '@/utils/layout';
+
+const GUIDE_SEEN_KEY = 'ego_guide_seen_v1';
+
+interface GuideSlide {
+	key: string;
+	badge: string;
+	titleZh: string;
+	titleEn: string;
+	descZh: string;
+	descEn: string;
+	captionZh: string;
+	captionEn: string;
+}
+
+const { locale } = useI18n();
+const settingsStore = useSettingsStore();
+
+const isEn = computed(() => locale.value === 'en');
+const pageHeight = computed(() => getPageMinHeight());
+const statusBarHeight = ref(getStatusBarHeight() || 24);
+const currentSlide = ref(0);
+
+const slides: GuideSlide[] = [
+	{
+		key: 'discover',
+		badge: '01 · CURATED',
+		titleZh: '探索壁纸，亦探索自我',
+		titleEn: 'Explore Wallpapers, Explore Yourself',
+		descZh: '每日精选高清手机壁纸、专题合集与随机灵感，让每一次点亮屏幕都充满惊喜。',
+		descEn: 'Daily curated HD wallpapers, themed collections, and random inspiration for every screen wake.',
+		captionZh: '超清画质 · 每日上新',
+		captionEn: 'Ultra HD · Daily Picks',
+	},
+	{
+		key: 'preview',
+		badge: '02 · IMMERSIVE',
+		titleZh: '沉浸预览，一键即用',
+		titleEn: 'Immersive Preview, Ready in One Tap',
+		descZh: '支持锁屏与桌面效果实时预览、分类检索与主题收藏，轻松找到属于你的风格。',
+		descEn: 'Preview lock & home screen effects in real time, browse categories, and save your favorites.',
+		captionZh: '锁屏预览 · 分类精选',
+		captionEn: 'Live Preview · Smart Categories',
+	},
+	{
+		key: 'theme',
+		badge: '03 · ADAPTIVE',
+		titleZh: '浅色清透，深色沉静',
+		titleEn: 'Crisp Light, Serene Dark',
+		descZh: '原生适配系统浅色与深色模式，兼顾日间通透质感与夜间护眼体验。',
+		descEn: 'Native light & dark mode adaptation for crisp daytime clarity and comfortable night browsing.',
+		captionZh: '随心切换 · 本我美学',
+		captionEn: 'Adaptive Theme · Pure Ego',
+	},
+];
+
+const onSwiperChange = (e: any) => {
+	const idx = e?.detail?.current;
+	if (typeof idx === 'number') {
+		currentSlide.value = idx;
+	}
+};
+
+const finishGuide = () => {
+	try {
+		uni.setStorageSync(GUIDE_SEEN_KEY, '1');
+	} catch (err) {}
+	uni.reLaunch({
+		url: '/pages/index/index',
+	});
+};
+
+const handleNext = () => {
+	if (currentSlide.value < slides.length - 1) {
+		currentSlide.value += 1;
+	} else {
+		finishGuide();
+	}
+};
+</script>
+
+<style lang="scss">
+.guide-page {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	background-color: var(--page-background);
+}
+
+.guide-header {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	padding-left: 40rpx;
+	padding-right: 40rpx;
+	padding-bottom: 16rpx;
+}
+
+.guide-brand {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+}
+
+.guide-brand__logo {
+	width: 52rpx;
+	height: 52rpx;
+	border-radius: 14rpx;
+	margin-right: 16rpx;
+}
+
+.guide-brand__name {
+	font-size: 30rpx;
+	font-weight: 600;
+	color: var(--text-primary);
+}
+
+.skip-btn {
+	padding: 12rpx 28rpx;
+	border-radius: 999rpx;
+	background-color: var(--panel-background);
+	border: 1px solid var(--panel-border);
+}
+
+.skip-btn__text {
+	font-size: 26rpx;
+	color: var(--text-secondary);
+}
+
+.guide-swiper {
+	flex: 1;
+	width: 100%;
+}
+
+.guide-swiper-item {
+	width: 100%;
+	height: 100%;
+}
+
+.slide-body {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	padding: 24rpx 48rpx;
+	box-sizing: border-box;
+}
+
+.visual-stage {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 560rpx;
+	height: 560rpx;
+	margin-bottom: 64rpx;
+}
+
+.visual-glow {
+	position: absolute;
+	width: 440rpx;
+	height: 440rpx;
+	border-radius: 220rpx;
+	background: linear-gradient(to bottom right, rgba(74, 109, 255, 0.22), rgba(46, 185, 255, 0.2));
+}
+
+.visual-card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: space-between;
+	width: 460rpx;
+	height: 460rpx;
+	padding: 44rpx 36rpx;
+	box-sizing: border-box;
+	border-radius: 48rpx;
+	background-color: var(--panel-background-strong);
+	border: 1px solid var(--panel-border);
+	box-shadow: 0 24rpx 64rpx var(--shadow-color);
+}
+
+.visual-badge {
+	padding: 8rpx 22rpx;
+	border-radius: 999rpx;
+	background-color: rgba(74, 109, 255, 0.12);
+}
+
+.visual-badge__text {
+	font-size: 22rpx;
+	font-weight: 600;
+	letter-spacing: 2rpx;
+	color: #4a6dff;
+}
+
+.visual-logo {
+	width: 180rpx;
+	height: 180rpx;
+	border-radius: 40rpx;
+}
+
+.visual-preview-grid {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+.preview-pill {
+	width: 76rpx;
+	height: 156rpx;
+	border-radius: 24rpx;
+	margin: 0 10rpx;
+}
+
+.preview-pill--primary {
+	background: linear-gradient(to bottom, #4a6dff, #2eb9ff);
+}
+
+.preview-pill--accent {
+	height: 188rpx;
+	background: linear-gradient(to bottom, #ff8db3, #ffd38f);
+}
+
+.preview-pill--mint {
+	background: linear-gradient(to bottom, #28b389, #7df7c4);
+}
+
+.visual-theme-dual {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+}
+
+.theme-chip {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 148rpx;
+	height: 148rpx;
+	border-radius: 36rpx;
+	margin: 0 12rpx;
+}
+
+.theme-chip--light {
+	background-color: #eef1f4;
+	border: 1px solid rgba(21, 23, 28, 0.1);
+}
+
+.theme-chip--dark {
+	background-color: #181818;
+	border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.theme-chip__label {
+	font-size: 26rpx;
+	font-weight: 600;
+	color: #15171c;
+}
+
+.theme-chip__label--dark {
+	color: #f7f7fb;
+}
+
+.visual-card__caption {
+	font-size: 24rpx;
+	color: var(--text-tertiary);
+}
+
+.copy-block {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	padding: 0 24rpx;
+	box-sizing: border-box;
+}
+
+.copy-block__title {
+	font-size: 44rpx;
+	font-weight: 700;
+	color: var(--text-primary);
+	text-align: center;
+	margin-bottom: 24rpx;
+}
+
+.copy-block__desc {
+	font-size: 28rpx;
+	line-height: 44rpx;
+	color: var(--text-secondary);
+	text-align: center;
+}
+
+.guide-footer {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 24rpx 48rpx 72rpx 48rpx;
+}
+
+.dots-row {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	margin-bottom: 40rpx;
+}
+
+.dot {
+	width: 16rpx;
+	height: 16rpx;
+	border-radius: 8rpx;
+	margin: 0 8rpx;
+	background-color: var(--panel-border);
+}
+
+.dot--active {
+	width: 44rpx;
+	background-color: #4a6dff;
+}
+
+.action-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 96rpx;
+	border-radius: 48rpx;
+	background: linear-gradient(to right, #4a6dff, #2eb9ff);
+	box-shadow: 0 12rpx 32rpx rgba(74, 109, 255, 0.32);
+}
+
+.action-btn__text {
+	font-size: 32rpx;
+	font-weight: 600;
+	color: #ffffff;
+}
+</style>

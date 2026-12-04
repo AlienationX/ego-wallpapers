@@ -1,5 +1,6 @@
 // utils/common.ts —— 通用工具（由 utils/common.js 迁移）
 import { PICS_BASE_URL } from '@/constants';
+import { showNoticeDialog } from '@/utils/navigation-dialog';
 
 export function compareTimestamp(timestamp: number, isEn = false): string | null {
     const currentTime = new Date().getTime();
@@ -85,16 +86,13 @@ export function handlePicUrl<T extends PicItem>(item: T, prefix: string = PICS_B
 }
 
 export function gotoHome(): void {
-    uni.showModal({
+    showNoticeDialog({
         title: '提示',
-        content: '页面有误将返回首页',
-        showCancel: false,
-        success: (res) => {
-            if (res.confirm) {
-                uni.reLaunch({
-                    url: '/pages/app/index',
-                });
-            }
+        description: '页面有误将返回首页',
+        onConfirm: () => {
+            uni.reLaunch({
+                url: '/pages/app/index',
+            });
         },
     });
 }

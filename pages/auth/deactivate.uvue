@@ -1,0 +1,728 @@
+<template>
+    <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
+        <view class="status-holder" :style="{ height: `${statusBarHeight}px` }"></view>
+
+        <view class="header">
+            <view class="back-btn" @click="onBack">
+                <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="backIconColor"></mdi-icon>
+            </view>
+            <text class="header-title">{{ headerTitle }}</text>
+            <view class="header-placeholder"></view>
+        </view>
+
+        <view class="content">
+            <!-- 步骤 1：风险提示与原因选择 -->
+            <view class="panel" v-if="step === 'warn'">
+                <view class="warn-hero">
+                    <view class="hero-icon">
+                        <mdi-icon path="/static/icons/account-remove.svg" size="40px" color="#E5322D"></mdi-icon>
+                    </view>
+                    <text class="hero-title">{{ t('deactivate.warnTitle') }}</text>
+                    <text class="hero-desc">{{ t('deactivate.warnDesc') }}</text>
+                </view>
+
+                <text class="section-title">{{ t('deactivate.happenTitle') }}</text>
+                <view class="list-card">
+                    <view
+                        v-for="(item, idx) in happenList"
+                        :key="item.title"
+                        class="list-row"
+                        :class="{ 'list-row--last': idx === happenList.length - 1 }"
+                    >
+                        <view class="list-icon">
+                            <mdi-icon :path="item.icon" size="20px" :color="listIconColor"></mdi-icon>
+                        </view>
+                        <view class="list-text">
+                            <text class="list-title">{{ item.title }}</text>
+                            <text class="list-desc">{{ item.desc }}</text>
+                        </view>
+                    </view>
+                </view>
+
+                <text class="section-title">{{ t('deactivate.reasonTitle') }}</text>
+                <view class="list-card">
+                    <view
+                        v-for="(reasonItem, idx) in reasonList"
+                        :key="reasonItem"
+                        class="list-row list-row--selectable"
+                        :class="{ 'list-row--last': idx === reasonList.length - 1 }"
+                        @click="reason = reasonItem"
+                    >
+                        <text class="reason-text" :class="{ 'reason-text--active': reason === reasonItem }">{{ reasonItem }}</text>
+                        <view class="radio" :class="{ 'radio--on': reason === reasonItem }">
+                            <view v-if="reason === reasonItem" class="radio-dot"></view>
+                        </view>
+                    </view>
+                </view>
+
+                <view class="btn-group">
+                    <view class="primary-btn" @click="step = 'confirm'">
+                        <mdi-icon path="/static/icons/alert-box.svg" size="20px" color="#ffffff"></mdi-icon>
+                        <text class="primary-btn__text">{{ t('deactivate.continue') }}</text>
+                    </view>
+                    <view class="secondary-btn" @click="onBack">
+                        <text class="secondary-btn__text">{{ t('deactivate.keep') }}</text>
+                    </view>
+                </view>
+            </view>
+
+            <!-- 步骤 2：最终身份确认 -->
+            <view class="panel" v-else-if="step === 'confirm'">
+                <view class="warning-card">
+                    <view class="warning-icon">
+                        <mdi-icon path="/static/icons/alert-box.svg" size="20px" color="#dc2626"></mdi-icon>
+                    </view>
+                    <view class="warning-text">
+                        <text class="warning-title">{{ t('deactivate.warningTitle') }}</text>
+                        <text class="warning-desc">{{ t('deactivate.warningDesc') }}</text>
+                    </view>
+                </view>
+
+                <template v-if="isEmailUser">
+                    <text class="section-title">{{ t('deactivate.passwordLabel') }}</text>
+                    <view class="confirm-card">
+                        <view class="input-box" :class="{ 'input-box--focused': focusKey === 'password' }">
+                            <mdi-icon
+                                path="/static/icons/lock.svg"
+                                size="18px"
+                                :color="focusKey === 'password' ? '#e5322d' : iconMutedColor"
+                            ></mdi-icon>
+                            <input
+                                class="field-input"
+                                type="text"
+                                :password="!showPassword"
+                                v-model="password"
+                                :placeholder="t('deactivate.passwordPlaceholder')"
+                                @focus="focusKey = 'password'"
+                                @blur="focusKey = ''"
+                            />
+                            <view class="eye-btn" @click.stop="showPassword = !showPassword">
+                                <mdi-icon
+                                    :path="showPassword ? '/static/icons/eye-off.svg' : '/static/icons/eye.svg'"
+                                    size="20px"
+                                    :color="iconMutedColor"
+                                ></mdi-icon>
+                            </view>
+                        </view>
+
+                        <view class="check-line" @click="agree = !agree">
+                            <view class="check-box" :class="{ 'check-box--on': agree }">
+                                <mdi-icon v-if="agree" path="/static/icons/check.svg" size="16px" color="#ffffff"></mdi-icon>
+                            </view>
+                            <text class="check-text">{{ t('deactivate.agree') }}</text>
+                        </view>
+                    </view>
+                </template>
+
+                <template v-else>
+                    <text class="section-title">{{ t('deactivate.typeToConfirm') }}</text>
+                    <view class="confirm-card" :class="{ 'confirm-card--confirmed': isConfirmed }">
+                        <input
+                            v-model="confirmText"
+                            class="confirm-input"
+                            :placeholder="t('deactivate.placeholder')"
+                            @input="onConfirmInput"
+                        />
+
+                        <view class="check-line" @click="agree = !agree">
+                            <view class="check-box" :class="{ 'check-box--on': agree }">
+                                <mdi-icon v-if="agree" path="/static/icons/check.svg" size="16px" color="#ffffff"></mdi-icon>
+                            </view>
+                            <text class="check-text">{{ t('deactivate.agree') }}</text>
+                        </view>
+                    </view>
+                </template>
+
+                <view class="btn-group">
+                    <view
+                        class="primary-btn"
+                        :class="{ 'primary-btn--loading': submitting, 'primary-btn--disabled': !canSubmit }"
+                        @click="(!canSubmit || submitting || isSuccess) ? null : onDeactivate()"
+                    >
+                        <view v-if="submitting" class="btn-spinner"></view>
+                        <mdi-icon v-else-if="isSuccess" path="/static/icons/check.svg" size="20px" color="#ffffff"></mdi-icon>
+                        <mdi-icon v-else path="/static/icons/account-remove.svg" size="20px" color="#ffffff"></mdi-icon>
+                        <text class="primary-btn__text">
+                            {{ isSuccess ? t('deactivate.doneHeader') : (submitting ? (t('deactivate.deactivating') || t('common.processing')) : t('deactivate.button')) }}
+                        </text>
+                    </view>
+                    <view class="secondary-btn" @click="(submitting || isSuccess) ? null : onBack()">
+                        <text class="secondary-btn__text">{{ t('deactivate.cancel') }}</text>
+                    </view>
+                </view>
+            </view>
+
+            <!-- 步骤 3：停用完成 -->
+            <view class="panel" v-else>
+                <view class="done-hero">
+                    <view class="done-icon">
+                        <mdi-icon path="/static/icons/check.svg" size="24px" color="#e5322d"></mdi-icon>
+                    </view>
+                    <text class="done-title">{{ t('deactivate.doneTitle') }}</text>
+                    <text class="done-desc">{{ t('deactivate.doneDesc') }}</text>
+                </view>
+
+                <view class="done-card">
+                    <text class="done-card-title">{{ t('deactivate.doneNextTitle') }}</text>
+                    <view class="done-item" v-for="item in doneList" :key="item">
+                        <view class="dot"></view>
+                        <text class="done-item-text">{{ item }}</text>
+                    </view>
+                </view>
+
+                <view class="dark-btn" @click="onBack">
+                    <text class="dark-btn__text">{{ t('deactivate.backSettings') }}</text>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useUserStore } from '@/stores/user';
+import { useSettingsStore } from '@/stores/settings';
+import { getPageMinHeight, getStatusBarHeight } from '@/utils/layout';
+import { apiPostDeactivateUser } from '@/api/wallpaper';
+import { isValidEmail, navigateBackOr, triggerLightHaptic } from '@/utils/auth';
+
+const { t } = useI18n();
+const userStore = useUserStore();
+const settingsStore = useSettingsStore();
+
+const pageMinHeight = computed(() => getPageMinHeight());
+const backIconColor = computed(() => (settingsStore.isDark ? '#e5e7eb' : '#1e293b'));
+const listIconColor = computed(() => (settingsStore.isDark ? '#94a3b8' : '#475569'));
+const iconMutedColor = '#9ca3af';
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+
+onMounted(() => {
+    const sb = getStatusBarHeight();
+    if (sb > 0) statusBarHeight.value = sb;
+});
+
+const step = ref<'warn' | 'confirm' | 'done'>('warn');
+const confirmText = ref('');
+const password = ref('');
+const showPassword = ref(false);
+const focusKey = ref('');
+const agree = ref(false);
+const reason = ref('');
+const submitting = ref(false);
+const isSuccess = ref(false);
+
+const isEmailUser = computed(() => isValidEmail(userStore.userinfo?.email));
+const headerTitle = computed(() => {
+    if (step.value === 'confirm') return t('deactivate.finalTitle');
+    if (step.value === 'done') return t('deactivate.doneHeader');
+    return t('deactivate.title');
+});
+
+const isConfirmed = computed(() => confirmText.value.trim().toUpperCase() === 'DEACTIVATE');
+const isPasswordValid = computed(() => password.value.trim().length >= 6);
+const canSubmit = computed(() => (isEmailUser.value ? isPasswordValid.value && agree.value : isConfirmed.value && agree.value));
+
+const happenList = computed(() => [
+    { icon: '/static/icons/account-remove.svg', title: t('deactivate.happen1Title'), desc: t('deactivate.happen1Desc') },
+    { icon: '/static/icons/database-refresh.svg', title: t('deactivate.happen2Title'), desc: t('deactivate.happen2Desc') },
+    { icon: '/static/icons/autorenew.svg', title: t('deactivate.happen4Title'), desc: t('deactivate.happen4Desc') },
+]);
+
+const reasonList = computed(() => [
+    t('deactivate.reason1'),
+    t('deactivate.reason2'),
+    t('deactivate.reason3'),
+    t('deactivate.reason4'),
+    t('deactivate.reason5'),
+    t('deactivate.reason6'),
+]);
+
+const doneList = computed(() => [t('deactivate.done1'), t('deactivate.done2'), t('deactivate.done3')]);
+
+const onConfirmInput = (e: any) => {
+    const value = typeof e === 'string' ? e : e?.detail?.value;
+    if (typeof value === 'string') {
+        confirmText.value = value.toUpperCase();
+    }
+};
+
+const onDeactivate = async () => {
+    if (!canSubmit.value || submitting.value || isSuccess.value) return;
+    try {
+        submitting.value = true;
+        const payload: Record<string, string> = { reason: reason.value };
+        if (isEmailUser.value) {
+            payload.password = password.value;
+        } else {
+            payload.confirm_text = confirmText.value;
+        }
+
+        await apiPostDeactivateUser(payload);
+        userStore.clearUserData();
+        submitting.value = false;
+        isSuccess.value = true;
+        triggerLightHaptic();
+
+        setTimeout(() => {
+            step.value = 'done';
+            isSuccess.value = false;
+        }, 500);
+    } catch (err: any) {
+        submitting.value = false;
+        uni.showToast({
+            title: err?.message || err?.error || t('common.networkError'),
+            icon: 'none',
+        });
+    }
+};
+
+const onBack = () => {
+    if (step.value === 'confirm') {
+        step.value = 'warn';
+        return;
+    }
+    navigateBackOr('/pages/settings/settings');
+};
+</script>
+
+<style lang="scss">
+.layout {
+    background-color: var(--page-background);
+    display: flex;
+    flex-direction: column;
+}
+
+.status-holder {
+    width: 100%;
+}
+
+.header {
+    height: 112rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 30rpx;
+}
+
+.back-btn {
+    width: 60rpx;
+    height: 60rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.header-title {
+    flex: 1;
+    text-align: center;
+    font-size: 36rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.header-placeholder {
+    width: 60rpx;
+    height: 60rpx;
+}
+
+.content {
+    padding: 20rpx 32rpx 64rpx 32rpx;
+}
+
+.panel {
+    display: flex;
+    flex-direction: column;
+}
+
+.warn-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24rpx 16rpx 40rpx 16rpx;
+}
+
+.hero-icon {
+    width: 136rpx;
+    height: 136rpx;
+    border-radius: 999rpx;
+    background-color: rgba(229, 50, 45, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 24rpx;
+}
+
+.hero-title {
+    font-size: 38rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-align: center;
+    margin-bottom: 12rpx;
+}
+
+.hero-desc {
+    font-size: 26rpx;
+    color: var(--text-tertiary);
+    text-align: center;
+    line-height: 40rpx;
+}
+
+.section-title {
+    font-size: 26rpx;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 16rpx;
+    margin-top: 8rpx;
+}
+
+.list-card {
+    background-color: var(--panel-background);
+    border: 1px solid var(--panel-border);
+    border-radius: 26rpx;
+    padding: 8rpx 24rpx;
+    margin-bottom: 28rpx;
+}
+
+.list-row {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    padding: 24rpx 0;
+    border-bottom: 1px solid var(--panel-border);
+}
+
+.list-row--selectable {
+    align-items: center;
+    justify-content: space-between;
+}
+
+.list-row--last {
+    border-bottom-width: 0;
+}
+
+.list-icon {
+    margin-right: 20rpx;
+    margin-top: 4rpx;
+}
+
+.list-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.list-title {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 6rpx;
+}
+
+.list-desc {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+    line-height: 36rpx;
+}
+
+.reason-text {
+    flex: 1;
+    font-size: 28rpx;
+    color: var(--text-secondary);
+}
+
+.reason-text--active {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.radio {
+    width: 36rpx;
+    height: 36rpx;
+    border-radius: 999rpx;
+    border: 2px solid var(--panel-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.radio--on {
+    border-color: #e5322d;
+}
+
+.radio-dot {
+    width: 18rpx;
+    height: 18rpx;
+    border-radius: 999rpx;
+    background-color: #e5322d;
+}
+
+.warning-card {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    padding: 24rpx;
+    border-radius: 24rpx;
+    background-color: rgba(220, 38, 38, 0.08);
+    border: 1px solid rgba(220, 38, 38, 0.2);
+    margin-bottom: 28rpx;
+}
+
+.warning-icon {
+    margin-right: 16rpx;
+    margin-top: 4rpx;
+}
+
+.warning-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.warning-title {
+    font-size: 28rpx;
+    font-weight: 700;
+    color: #dc2626;
+    margin-bottom: 6rpx;
+}
+
+.warning-desc {
+    font-size: 24rpx;
+    color: var(--text-secondary);
+    line-height: 36rpx;
+}
+
+.confirm-card {
+    background-color: var(--panel-background);
+    border: 1px solid var(--panel-border);
+    border-radius: 26rpx;
+    padding: 24rpx;
+    margin-bottom: 36rpx;
+}
+
+.confirm-card--confirmed {
+    border-color: #e5322d;
+}
+
+.input-box {
+    height: 92rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 20rpx;
+    border-radius: 18rpx;
+    background-color: var(--page-background);
+    border: 1px solid var(--panel-border);
+    margin-bottom: 24rpx;
+}
+
+.input-box--focused {
+    border-color: #e5322d;
+}
+
+.field-input {
+    flex: 1;
+    height: 88rpx;
+    font-size: 28rpx;
+    color: var(--text-primary);
+    margin-left: 16rpx;
+}
+
+.eye-btn {
+    width: 60rpx;
+    height: 60rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.confirm-input {
+    height: 92rpx;
+    padding: 0 24rpx;
+    border-radius: 18rpx;
+    background-color: var(--page-background);
+    border: 1px solid var(--panel-border);
+    font-size: 30rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 24rpx;
+}
+
+.check-line {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.check-box {
+    width: 36rpx;
+    height: 36rpx;
+    border-radius: 10rpx;
+    border: 1px solid var(--panel-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 16rpx;
+    flex-shrink: 0;
+}
+
+.check-box--on {
+    background-color: #e5322d;
+    border-color: #e5322d;
+}
+
+.check-text {
+    flex: 1;
+    font-size: 24rpx;
+    color: var(--text-secondary);
+    line-height: 36rpx;
+}
+
+.btn-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.primary-btn {
+    width: 100%;
+    height: 96rpx;
+    border-radius: 24rpx;
+    background-color: #e5322d;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    margin-bottom: 20rpx;
+}
+
+.primary-btn--loading {
+    opacity: 0.78;
+}
+
+.primary-btn--disabled {
+    opacity: 0.45;
+}
+
+.primary-btn__text {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #ffffff;
+    margin-left: 12rpx;
+}
+
+.secondary-btn {
+    width: 100%;
+    height: 96rpx;
+    border-radius: 24rpx;
+    background-color: var(--panel-background);
+    border: 1px solid var(--panel-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.secondary-btn__text {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.btn-spinner {
+    width: 30rpx;
+    height: 30rpx;
+    border-radius: 999rpx;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-top-color: #ffffff;
+}
+
+.done-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40rpx 16rpx 40rpx 16rpx;
+}
+
+.done-icon {
+    width: 112rpx;
+    height: 112rpx;
+    border-radius: 999rpx;
+    background-color: rgba(229, 50, 45, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 24rpx;
+}
+
+.done-title {
+    font-size: 38rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 12rpx;
+    text-align: center;
+}
+
+.done-desc {
+    font-size: 26rpx;
+    color: var(--text-tertiary);
+    text-align: center;
+    line-height: 40rpx;
+}
+
+.done-card {
+    background-color: var(--panel-background);
+    border: 1px solid var(--panel-border);
+    border-radius: 26rpx;
+    padding: 28rpx;
+    margin-bottom: 40rpx;
+}
+
+.done-card-title {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 20rpx;
+}
+
+.done-item {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    margin-bottom: 14rpx;
+}
+
+.dot {
+    width: 12rpx;
+    height: 12rpx;
+    border-radius: 6rpx;
+    background-color: #e5322d;
+    margin-top: 12rpx;
+    margin-right: 16rpx;
+    flex-shrink: 0;
+}
+
+.done-item-text {
+    flex: 1;
+    font-size: 25rpx;
+    color: var(--text-secondary);
+    line-height: 36rpx;
+}
+
+.dark-btn {
+    width: 100%;
+    height: 96rpx;
+    border-radius: 24rpx;
+    background-color: #18202a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+}
+
+.dark-btn__text {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #ffffff;
+}
+</style>

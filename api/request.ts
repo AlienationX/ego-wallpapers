@@ -3,6 +3,7 @@ import { API_DOMAIN, API_BASE_URL, API_SECRET_KEY, CHANNEL } from '@/constants';
 import { useUserStore } from '@/stores/user';
 import { decrypt } from '@/utils/encryption';
 import { t } from '@/utils/i18n';
+import { showNoticeDialog } from '@/utils/navigation-dialog';
 import type { ApiResponse } from '@/types';
 
 export interface RequestConfig {
@@ -141,10 +142,9 @@ const showRequestFeedback = (error: any, config: RequestConfig) => {
 
     const payload = getErrorPayload(error);
     if (config.errorMode === 'modal') {
-        uni.showModal({
+        showNoticeDialog({
             title: payload.title,
-            content: payload.message,
-            showCancel: false,
+            description: payload.message,
         });
         return;
     }

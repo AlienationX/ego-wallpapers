@@ -22,6 +22,10 @@
         "comingSoon": "该功能正在精心打造中，敬请期待！"
     },
     "common": {
+        "ago": "前更新",
+        "back": "返回上一页",
+        "empty": "暂无数据",
+        "items": "张",
         "appName": "本我壁纸",
         "processing": "处理中...",
         "all": "全部",
@@ -567,6 +571,8 @@
         "forgotPassword": "忘记密码？",
         "forgetPasswordTitle": "找回密码",
         "forgetPasswordSubtitle": "请输入邮箱，用于接收验证码",
+        "enterOtpDesc": "请输入发送到 {email} 的 6 位验证码",
+        "sendOtp": "发送验证码",
         "enterOtpTitle": "输入验证码",
         "enterOtpSubtitle": "请输入发送到你邮箱的验证码",
         "resetPasswordTitle": "重置密码",
@@ -1242,7 +1248,10 @@
             "description": "请输入描述",
             "birthday": "请选择生日"
         },
-        "imageSelectFailed": "选择图片失败"
+        "imageSelectFailed": "选择图片失败",
+        "permissionTitle": "需要访问相册",
+        "permissionContent": "为了更换头像，需要访问您的相册权限。请在设置中开启相册权限。",
+        "goToSettings": "去设置"
     },
     "helpCentre": {
         "title": "帮助中心",

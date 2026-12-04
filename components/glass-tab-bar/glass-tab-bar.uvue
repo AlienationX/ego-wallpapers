@@ -11,7 +11,12 @@
             :class="{ 'tab-item--active': isItemActive(item) }"
             @click="handleSwitch(item)"
         >
-            <image class="tab-icon" :class="{ 'is-active': isItemActive(item) }" :src="getItemIcon(item)" mode="aspectFit" />
+            <image
+                class="tab-icon"
+                :class="{ 'is-active': isItemActive(item), 'is-classic-active': !isFloatingMode && isItemActive(item) }"
+                :src="getItemIcon(item)"
+                mode="aspectFit"
+            />
             <text class="tab-text" :class="{ 'is-active': isItemActive(item) }">{{ item.text }}</text>
         </view>
     </view>
@@ -103,12 +108,10 @@ const isItemActive = (item: TabItem) => {
 
 const getItemIcon = (item: TabItem) => {
     const isActive = isItemActive(item);
+    // 与原 tabbar 一致：仅经典贴底模式用绿色填充图标；
+    // 悬浮胶囊模式靠背景 + 文字高亮区分选中，图标仍用当前主题的普通图标
     if (!isFloatingMode.value && isActive && item.activeIcon) {
         return item.activeIcon;
-    }
-    if (isFloatingMode.value && isActive) {
-        // 悬浮模式选中态优先用填充图标，避免仅靠背景区分
-        return item.activeIcon || (props.theme === 'dark' ? item.darkIcon : item.lightIcon);
     }
     return props.theme === 'dark' ? item.darkIcon : item.lightIcon;
 };
@@ -159,7 +162,7 @@ const handleSwitch = (item: TabItem) => {
     box-shadow: 0 16rpx 36rpx rgba(15, 23, 42, 0.08);
     --tab-text-color: #64748b;
     --tab-text-active: #0f172a;
-    --tab-active-bg: rgba(15, 23, 42, 0.08);
+    --tab-active-bg: rgba(15, 23, 42, 0.09);
     --tab-icon-opacity: 0.65;
     /* #ifdef H5 || MP */
     backdrop-filter: blur(28rpx) saturate(190%);
@@ -235,6 +238,12 @@ const handleSwitch = (item: TabItem) => {
 
 .tab-icon.is-active {
     opacity: 1;
+    transform: scale(1.06);
+}
+
+/* 经典贴底模式原页面是 1.04 */
+.tab-icon.is-classic-active {
+    transform: scale(1.04);
 }
 
 .tab-text {

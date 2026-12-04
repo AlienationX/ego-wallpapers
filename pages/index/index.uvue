@@ -1,5 +1,6 @@
 <template>
     <view class="home-page" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'">
+        <popup-navigation-dialog />
         <!-- 顶部渐变毛玻璃状态栏 -->
         <glass-status-bar
             :is-scrolled="isScrolled"
@@ -1152,7 +1153,20 @@ const refreshStatusBar = () => {
     }
 };
 
+const GUIDE_SEEN_KEY = 'ego_guide_seen_v1';
+const isRedirectingToGuide = ref(false);
+
+onLoad(() => {
+    if (!uni.getStorageSync(GUIDE_SEEN_KEY)) {
+        isRedirectingToGuide.value = true;
+        uni.reLaunch({
+            url: '/pages/guide/index',
+        });
+    }
+});
+
 onMounted(() => {
+    if (isRedirectingToGuide.value) return;
     refreshStatusBar();
     getBanner();
     getRandomDay();

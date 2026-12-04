@@ -139,15 +139,13 @@ const handleSelect = (tapIndex: number) => {
         executeSetWallpaper();
     } else {
         close();
-        uni.showModal({
+        showNavigationDialog({
             title: t('wallpaper.vipRequiredTitle') || 'VIP 专属功能',
-            content: t('wallpaper.vipRequiredHint') || '一键设置手机桌面与锁屏壁纸为 VIP 专属功能，开通会员后可无限次享用。',
+            description: t('wallpaper.vipRequiredHint') || '一键设置手机桌面与锁屏壁纸为 VIP 专属功能，开通会员后可无限次享用。',
             confirmText: t('previewPage.openVipNow') || '立即开通 VIP',
             cancelText: t('common.cancel') || '取消',
-            success: (res) => {
-                if (res.confirm) {
-                    uni.navigateTo({ url: '/pages/member/payment' });
-                }
+            onConfirm: () => {
+                uni.navigateTo({ url: '/pages/member/payment' });
             },
         });
     }

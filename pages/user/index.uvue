@@ -1,5 +1,6 @@
 <template>
     <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="[layoutStyle, { minHeight: pageMinHeight }]">
+        <popup-navigation-dialog />
         <glass-status-bar
             :is-scrolled="isScrolled"
             :theme="settingsStore.isDark ? 'dark' : 'light'"
@@ -36,7 +37,7 @@
                         </view>
                     </view>
 
-                    <view class="checkin-section">
+                    <view class="checkin-section" :class="{ 'is-dark': settingsStore.isDark }">
                         <view class="energy-info" @click="showEnergyHint">
                             <view class="energy-hint">
                                 <mdi-icon path="/static/icons/help-circle.svg" size="20px" color="var(--text-tertiary)"></mdi-icon>
@@ -94,7 +95,7 @@
             </view>
 
             <view class="stats-section">
-                <view class="stats-card heart-card" @click="toMyFavorite">
+                <view class="stats-card heart-card" :class="{ 'is-dark': settingsStore.isDark }" @click="toMyFavorite">
                     <view class="stats-row">
                         <view class="stats-icon heart">
                             <mdi-icon path="/static/icons/heart.svg" size="32px" color="#ff6b9d"></mdi-icon>
@@ -103,7 +104,7 @@
                     </view>
                     <text class="stats-label">{{ t('user.profile.myFavorite') }}</text>
                 </view>
-                <view class="stats-card download-card" @click="toMyDownload">
+                <view class="stats-card download-card" :class="{ 'is-dark': settingsStore.isDark }" @click="toMyDownload">
                     <view class="stats-row">
                         <view class="stats-icon download">
                             <mdi-icon path="/static/icons/download.svg" size="32px" color="#28B389"></mdi-icon>
@@ -112,7 +113,7 @@
                     </view>
                     <text class="stats-label">{{ t('user.profile.myDownload') }}</text>
                 </view>
-                <view class="stats-card star-card" @click="toMyScore">
+                <view class="stats-card star-card" :class="{ 'is-dark': settingsStore.isDark }" @click="toMyScore">
                     <view class="stats-row">
                         <view class="stats-icon star">
                             <mdi-icon path="/static/icons/star.svg" size="32px" color="#ffc107"></mdi-icon>
@@ -126,12 +127,12 @@
             <!-- TODO(S6): 我的页横版原生广告卡片（custom-ad 组件待迁移，暂不渲染） -->
 
             <view class="menu-section">
-                <view v-for="group in menuGroups" :key="group.key" class="menu-card">
+                <view v-for="group in menuGroups" :key="group.key" class="menu-card" :class="{ 'is-dark': settingsStore.isDark }">
                     <view
                         v-for="(item, idx) in group.items"
                         :key="item.left_text"
                         class="menu-row"
-                        :class="{ 'is-last': idx === group.items.length - 1 }"
+                        :class="{ 'is-last': idx === group.items.length - 1, 'is-dark': settingsStore.isDark }"
                         @click="item.click"
                     >
                         <view class="menu-row__left">
@@ -142,8 +143,8 @@
                         </view>
 
                         <view class="menu-row__right">
-                            <view v-if="item.badge === 'vip'" class="vip-badge-pill">
-                                <text class="badge-text">VIP</text>
+                            <view v-if="item.badge === 'vip'" class="vip-badge-pill" :class="{ 'is-dark': settingsStore.isDark }">
+                                <text class="badge-text" :class="{ 'is-dark': settingsStore.isDark }">VIP</text>
                             </view>
                             <text v-else-if="item.right_text" class="menu-extra">{{ item.right_text }}</text>
                             <mdi-icon path="/static/icons/chevron-right.svg" size="18px" color="var(--text-tertiary)"></mdi-icon>
@@ -151,19 +152,6 @@
                     </view>
                 </view>
 
-                <view class="menu-card">
-                    <view v-for="(item, idx) in exitMenus" :key="item.left_text" class="menu-row" :class="{ 'is-last': idx === exitMenus.length - 1 }" @click="item.click">
-                        <view class="menu-row__left">
-                            <view class="menu-icon-wrap">
-                                <mdi-icon :path="item.left_icon" size="22px" color="#ff6b6b"></mdi-icon>
-                            </view>
-                            <text class="menu-title">{{ item.left_text }}</text>
-                        </view>
-                        <view class="menu-row__right">
-                            <text class="menu-extra">{{ item.right_text }}</text>
-                        </view>
-                    </view>
-                </view>
             </view>
         </view>
 
@@ -181,7 +169,8 @@
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { apiPostEarnEnergy } from '@/api/wallpaper';
-import { getStatusBarHeight, getTabBarHeight } from '@/utils/layout';
+import { getPageMinHeight, getStatusBarHeight, getTabBarHeight } from '@/utils/layout';
+import { showNavigationDialog, showNoticeDialog } from '@/utils/navigation-dialog';
 import { useUserStore } from '@/stores/user';
 import { useLibraryStore } from '@/stores/library';
 import { useSettingsStore } from '@/stores/settings';
@@ -220,7 +209,7 @@ const userHeaderPaddingTop = computed(() => {
     return statusBarHeight.value > 0 ? statusBarHeight.value + 14 : 24;
 });
 
-const pageMinHeight = computed(() => `${(uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 800) || 800}px`);
+const pageMinHeight = computed(() => getPageMinHeight());
 const layoutStyle = computed(() => ({
     '--tab-bar-height': `${tabBarHeight.value}px`,
 }));
@@ -233,26 +222,20 @@ const showNavDialog = (config: {
     onConfirm?: () => void;
     onCancel?: () => void;
 }) => {
-    uni.showModal({
+    showNavigationDialog({
         title: config.title || t('common.tip'),
-        content: config.content || '',
+        description: config.content || '',
         confirmText: config.confirmText || t('common.confirm'),
         cancelText: config.cancelText || t('common.cancel'),
-        success: (res: any) => {
-            if (res.confirm) {
-                config.onConfirm?.();
-            } else if (res.cancel) {
-                config.onCancel?.();
-            }
-        },
+        onConfirm: config.onConfirm,
+        onCancel: config.onCancel,
     });
 };
 
 const showEnergyHint = () => {
-    uni.showModal({
+    showNoticeDialog({
         title: t('user.profile.currentEnergy'),
-        content: t('user.profile.energyHintContent'),
-        showCancel: false,
+        description: t('user.profile.energyHintContent'),
     });
 };
 
@@ -363,15 +346,6 @@ const toFAQ = () => {
 const toFeedback = () => uni.navigateTo({ url: '/pages/settings/feedback' });
 
 const toTest = () => uni.navigateTo({ url: '/pages/test/test' });
-
-const onExit = () => {
-    showNavDialog({
-        content: t('user.profile.exitConfirm'),
-        onConfirm: () => {
-            userStore.clearUserData();
-        },
-    });
-};
 
 const checkin = async () => {
     if (hasCheckedInToday.value) {
@@ -506,15 +480,6 @@ const menuGroups = computed<Array<{ key: string; items: MenuItem[] }>>(() => [
     },
 ]);
 
-const exitMenus = computed<MenuItem[]>(() => [
-    {
-        left_icon: '/static/icons/exit-to-app.svg',
-        left_text: t('user.profile.exit'),
-        right_text: t('user.profile.exitText'),
-        click: onExit,
-    },
-]);
-
 onShow(() => {
     if (userStore.userinfo.id && !userStore.isFetchedRecently(3000)) {
         userStore.setUserInfo();
@@ -615,13 +580,14 @@ onShow(() => {
     margin-left: 12rpx;
     padding: 2rpx 12rpx;
     border-radius: 999rpx;
-    background: linear-gradient(to bottom right, #fbbf24 0%, #f59e0b 100%);
+    background: linear-gradient(to bottom right, #2a251b 0%, #17140e 100%);
+    border: 1rpx solid rgba(251, 191, 36, 0.45);
 }
 
 .vip-text {
     font-size: 18rpx;
     font-weight: 900;
-    color: #ffffff;
+    color: #fbbf24;
 }
 
 .user-description {
@@ -661,11 +627,10 @@ onShow(() => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    background: var(--panel-background);
-    border-radius: 24rpx;
+    background: var(--page-background-secondary);
+    border-radius: 28rpx;
     padding: 16rpx 20rpx;
     margin-bottom: 24rpx;
-    border: 1rpx solid var(--panel-border);
 }
 
 .energy-info {
@@ -691,11 +656,11 @@ onShow(() => {
     align-items: center;
     padding: 10rpx 20rpx;
     border-radius: 999rpx;
-    background: rgba(40, 179, 137, 0.1);
+    background: rgba(40, 179, 137, 0.12);
 }
 
 .checkin-btn.checked-in {
-    background: var(--panel-background-strong);
+    background: rgba(120, 120, 120, 0.12);
 }
 
 .checkin-btn__text {
@@ -725,7 +690,7 @@ onShow(() => {
 }
 
 .vip-banner-card.is-near-expiry {
-    background: linear-gradient(to bottom right, #451a03 0%, #78350f 100%);
+    /* 与原页面一致：临期态不改变背景 */
 }
 
 .vip-banner-content {
@@ -795,7 +760,7 @@ onShow(() => {
 .stats-icon {
     width: 52rpx;
     height: 52rpx;
-    border-radius: 16rpx;
+    background: transparent;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -849,8 +814,7 @@ onShow(() => {
 .menu-icon-wrap {
     width: 52rpx;
     height: 52rpx;
-    border-radius: 16rpx;
-    background: var(--page-background-secondary);
+    background: transparent;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -873,19 +837,46 @@ onShow(() => {
 .vip-badge-pill {
     padding: 2rpx 12rpx;
     border-radius: 999rpx;
-    background: linear-gradient(to bottom right, #fbbf24 0%, #f59e0b 100%);
+    background: rgba(245, 158, 11, 0.12);
+    border: 1rpx solid rgba(245, 158, 11, 0.25);
     margin-right: 10rpx;
 }
 
 .badge-text {
     font-size: 18rpx;
-    font-weight: 900;
-    color: #ffffff;
+    font-weight: 700;
+    color: #f59e0b;
 }
 
 .menu-extra {
     font-size: 24rpx;
     color: var(--text-tertiary);
     margin-right: 10rpx;
+}
+
+/* ── 暗色模式覆盖（与原页面 user.vue 的 .theme-dark 覆盖块保持一致） ── */
+.checkin-section.is-dark {
+    background: #1e1e22;
+}
+
+.stats-card.is-dark {
+    background: #1e1e22;
+}
+
+.menu-card.is-dark {
+    background: #1e1e22;
+}
+
+.menu-row.is-dark {
+    border-bottom-color: rgba(255, 255, 255, 0.05);
+}
+
+.vip-badge-pill.is-dark {
+    background: rgba(251, 191, 36, 0.15);
+    border-color: rgba(251, 191, 36, 0.3);
+}
+
+.badge-text.is-dark {
+    color: #fbbf24;
 }
 </style>

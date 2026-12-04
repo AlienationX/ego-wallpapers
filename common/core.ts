@@ -1,5 +1,6 @@
 // common/core.ts —— 通用核心函数（由 common/core.js 迁移）
 import { t } from '@/utils/i18n';
+import { showNavigationDialog } from '@/utils/navigation-dialog';
 
 /** 下载图片到相册（纯 uni API，跨端可用） */
 export const downloadPic = (picurl: string, customSuccessTip = ''): void => {
@@ -28,27 +29,25 @@ export const downloadPic = (picurl: string, customSuccessTip = ''): void => {
                         });
                         return;
                     }
-                    uni.showModal({
+                    showNavigationDialog({
                         title: t('common.authTip'),
-                        content: t('common.authContent'),
-                        success: (modalRes) => {
-                            if (modalRes.confirm) {
-                                uni.openSetting({
-                                    success: (setting) => {
-                                        if (setting.authSetting['scope.writePhotosAlbum']) {
-                                            uni.showToast({
-                                                title: t('common.authSuccess'),
-                                                icon: 'none',
-                                            });
-                                        } else {
-                                            uni.showToast({
-                                                title: t('common.authFailed'),
-                                                icon: 'none',
-                                            });
-                                        }
-                                    },
-                                });
-                            }
+                        description: t('common.authContent'),
+                        onConfirm: () => {
+                            uni.openSetting({
+                                success: (setting) => {
+                                    if (setting.authSetting['scope.writePhotosAlbum']) {
+                                        uni.showToast({
+                                            title: t('common.authSuccess'),
+                                            icon: 'none',
+                                        });
+                                    } else {
+                                        uni.showToast({
+                                            title: t('common.authFailed'),
+                                            icon: 'none',
+                                        });
+                                    }
+                                },
+                            });
                         },
                     });
                 },

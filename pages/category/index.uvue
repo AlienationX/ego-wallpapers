@@ -1,5 +1,6 @@
 <template>
     <view class="classLayout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
         <glass-status-bar
             :is-scrolled="isScrolled"
             :theme="settingsStore.isDark ? 'dark' : 'light'"
@@ -74,7 +75,7 @@ import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { apiGetClassify } from '@/api/wallpaper';
 import { handlePicUrl } from '@/utils/common';
-import { getStatusBarHeight, getTabBarHeight } from '@/utils/layout';
+import { getPageMinHeight, getStatusBarHeight, getTabBarHeight } from '@/utils/layout';
 import { useSettingsStore } from '@/stores/settings';
 import { useAppStore } from '@/stores/app';
 
@@ -95,7 +96,7 @@ const settingsStore = useSettingsStore();
 const appStore = useAppStore();
 
 const statusBarHeight = ref(getStatusBarHeight() || 0);
-const pageMinHeight = computed(() => `${(uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 800) || 800}px`);
+const pageMinHeight = computed(() => getPageMinHeight());
 const heroTopPadding = computed(() => {
     // #ifdef MP-WEIXIN
     try {

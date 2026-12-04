@@ -1,5 +1,6 @@
 // utils/security.ts —— 内容安全检测（由 utils/security.js 迁移）
 import { apiCheckText, apiCheckImage } from '@/api/security';
+import { showNoticeDialog } from '@/utils/navigation-dialog';
 
 /** 文本内容安全检测（微信小程序专有前置过滤） */
 export async function validateTextSecurity(text: string, showModal = true): Promise<boolean> {
@@ -13,10 +14,9 @@ export async function validateTextSecurity(text: string, showModal = true): Prom
         }
         const tip = res?.message || '内容包含敏感或违规信息，请修改后重试';
         if (showModal) {
-            uni.showModal({
+            showNoticeDialog({
                 title: '内容合规提示',
-                content: tip,
-                showCancel: false,
+                description: tip,
                 confirmText: '我知道了',
             });
         }
@@ -48,10 +48,9 @@ export async function validateImageSecurity(filePath: string, showModal = true):
         }
         const tip = res?.message || '所选图片包含违规信息，请重新选择';
         if (showModal) {
-            uni.showModal({
+            showNoticeDialog({
                 title: '图片合规提示',
-                content: tip,
-                showCancel: false,
+                description: tip,
                 confirmText: '我知道了',
             });
         }
@@ -80,10 +79,9 @@ export async function validateImagesSecurityBatch(filePaths: string[] = []): Pro
         const isSafe = await validateImageSecurity(path, false);
         if (!isSafe) {
             uni.hideLoading();
-            uni.showModal({
+            showNoticeDialog({
                 title: '图片合规提示',
-                content: '所选图片包含违规信息，请重新选择',
-                showCancel: false,
+                description: '所选图片包含违规信息，请重新选择',
                 confirmText: '我知道了',
             });
             return { pass: false, safePaths };
