@@ -1,0 +1,286 @@
+<template>
+    <view class="pc-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
+        <view class="pc-container">
+            <text class="pc-title">{{ isEn ? 'Please open on your phone' : '请使用手机微信访问' }}</text>
+            <text class="pc-subtitle">
+                {{
+                    isEn
+                        ? 'This app is designed for mobile. Scan the QR code below with WeChat to continue.'
+                        : '本应用专为移动设备深度定制，请移步手机端获得原画壁纸浏览与一键设置壁纸体验'
+                }}
+            </text>
+
+            <view class="qrcode-section" @click="handlePreviewQrcode">
+                <view class="qrcode-box">
+                    <image
+                        v-if="!qrcodeLoadError"
+                        class="qrcode-img"
+                        :src="qrcodeUrl"
+                        mode="aspectFit"
+                        @error="onQrcodeError"
+                    ></image>
+                    <view v-else class="qrcode-fallback">
+                        <mdi-icon path="/static/icons/alert-circle.svg" size="36px" color="#94a3b8"></mdi-icon>
+                        <text class="qrcode-fallback-text">
+                            {{ isEn ? 'QR code failed to load' : '二维码加载失败，可使用下方搜索方式' }}
+                        </text>
+                    </view>
+                </view>
+                <text class="qrcode-tip">{{ isEn ? 'Scan with WeChat' : '手机微信「扫一扫」立即进入' }}</text>
+                <text class="qrcode-subtip">{{ isEn ? 'Tap to view full size' : '点击可全屏查看二维码' }}</text>
+            </view>
+
+            <view class="divider">
+                <view class="divider-line" :class="themeClass"></view>
+                <text class="divider-text">{{ isEn ? 'OR' : '或' }}</text>
+                <view class="divider-line" :class="themeClass"></view>
+            </view>
+
+            <view class="search-section">
+                <view class="search-box" :class="themeClass" @click="handleCopyName">
+                    <view class="search-box-left">
+                        <mdi-icon
+                            path="/static/icons/magnify.svg"
+                            size="18px"
+                            :color="settingsStore.isDark ? '#94a3b8' : '#64748b'"
+                        ></mdi-icon>
+                        <text class="search-box-label">{{ isEn ? 'Search in WeChat:' : '微信搜索：' }}</text>
+                        <text class="search-box-name">{{ isEn ? 'Ego Wallpapers' : '本我壁纸' }}</text>
+                    </view>
+                    <view class="search-box-btn">
+                        <mdi-icon path="/static/icons/content-save.svg" size="14px" color="#ffffff"></mdi-icon>
+                        <text class="search-box-btn-text">{{ isEn ? 'Copy' : '复制名称' }}</text>
+                    </view>
+                </view>
+                <text class="search-tip">
+                    {{ isEn ? 'Open WeChat and search "Ego Wallpapers"' : '打开手机微信搜索「本我壁纸」进入体验' }}
+                </text>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useSettingsStore } from '@/stores/settings';
+import { PICS_BASE_URL } from '@/constants';
+import { getPageMinHeight } from '@/utils/layout';
+
+const { locale } = useI18n();
+const settingsStore = useSettingsStore();
+
+const isEn = computed(() => String(locale.value || '').toLowerCase().startsWith('en'));
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+const pageMinHeight = computed(() => getPageMinHeight());
+const qrcodeLoadError = ref(false);
+
+const qrcodeUrl = computed(() => {
+    const base = (PICS_BASE_URL || '').replace(/\/+$/, '');
+    return `${base}/gh_1072957b53f6_258.jpg`;
+});
+
+const onQrcodeError = () => {
+    qrcodeLoadError.value = true;
+};
+
+const handlePreviewQrcode = () => {
+    if (!qrcodeUrl.value || qrcodeLoadError.value) return;
+    uni.previewImage({ urls: [qrcodeUrl.value], current: qrcodeUrl.value });
+};
+
+const handleCopyName = () => {
+    uni.setClipboardData({
+        data: isEn.value ? 'Ego Wallpapers' : '本我壁纸',
+        success: () => {
+            uni.showToast({
+                title: isEn.value ? 'Name copied, search it in WeChat' : '名称已复制，请在手机微信中搜索',
+                icon: 'none',
+                duration: 2500,
+            });
+        },
+    });
+};
+</script>
+
+<style lang="scss">
+.pc-page {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding: 30rpx;
+    box-sizing: border-box;
+    background: var(--page-background-secondary);
+}
+
+.pc-container {
+    width: 100%;
+    max-width: 600rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.pc-title {
+    font-size: 34rpx;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--text-primary);
+    margin-bottom: 12rpx;
+    text-align: center;
+}
+
+.pc-subtitle {
+    font-size: 23rpx;
+    line-height: 1.55;
+    color: var(--text-secondary);
+    max-width: 520rpx;
+    margin-bottom: 110rpx;
+    text-align: center;
+}
+
+.qrcode-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.qrcode-box {
+    width: 270rpx;
+    height: 270rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18rpx;
+}
+
+.qrcode-img {
+    width: 100%;
+    height: 100%;
+    border-radius: 14rpx;
+}
+
+.qrcode-fallback {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10rpx;
+    box-sizing: border-box;
+}
+
+.qrcode-fallback-text {
+    font-size: 20rpx;
+    color: var(--text-tertiary);
+    text-align: center;
+    margin-top: 10rpx;
+}
+
+.qrcode-tip {
+    font-size: 25rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 6rpx;
+}
+
+.qrcode-subtip {
+    font-size: 21rpx;
+    color: var(--text-tertiary);
+}
+
+.divider {
+    width: 100%;
+    max-width: 460rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin: 32rpx 0 28rpx;
+}
+
+.divider-line {
+    flex: 1;
+    height: 1rpx;
+    background-color: var(--panel-border);
+}
+
+.divider-text {
+    font-size: 22rpx;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    margin: 0 16rpx;
+}
+
+.search-section {
+    width: 100%;
+    max-width: 480rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.search-box {
+    width: 100%;
+    height: 76rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12rpx 0 20rpx;
+    border-radius: 18rpx;
+    box-sizing: border-box;
+    background-color: rgba(0, 0, 0, 0.035);
+}
+
+.search-box.theme-dark {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.search-box-left {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.search-box-label {
+    font-size: 23rpx;
+    color: var(--text-secondary);
+    margin-left: 10rpx;
+}
+
+.search-box-name {
+    font-size: 25rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.search-box-btn {
+    height: 52rpx;
+    padding: 0 18rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    background-color: #07c160;
+    border-radius: 12rpx;
+}
+
+.search-box-btn-text {
+    font-size: 21rpx;
+    font-weight: 600;
+    color: #ffffff;
+    margin-left: 6rpx;
+}
+
+.search-tip {
+    font-size: 21rpx;
+    color: var(--text-tertiary);
+    margin-top: 14rpx;
+    text-align: center;
+}
+</style>

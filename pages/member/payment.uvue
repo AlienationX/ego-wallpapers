@@ -1,0 +1,1279 @@
+<template>
+    <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
+        <glass-status-bar :is-scrolled="isScrolled" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
+
+        <!-- Hero 渐变头部 -->
+        <view class="hero" :class="settingsStore.isDark ? 'hero--dark' : 'hero--light'">
+            <view class="nav-row" :style="{ paddingTop: statusBarHeight + 'px' }">
+                <view class="nav-side">
+                    <view class="back-btn" @click="goBack">
+                        <mdi-icon path="/static/icons/arrow-left.svg" size="20px" color="#ffffff"></mdi-icon>
+                    </view>
+                </view>
+                <text class="nav-title">{{ t('membership.navTitle') }}</text>
+                <view class="nav-side nav-side--right">
+                    <!-- #ifndef MP-WEIXIN -->
+                    <view class="redeem-pill" @click="openRedeem">
+                        <mdi-icon path="/static/icons/credit-card-chip.svg" size="14px" color="#ffffff"></mdi-icon>
+                        <text class="redeem-pill__text">{{ t('membership.redeemCode') }}</text>
+                    </view>
+                    <!-- #endif -->
+                </view>
+            </view>
+
+            <view class="hero-banner">
+                <view class="hero-left">
+                    <view class="vip-pill">
+                        <text class="vip-pill__text">VIP CLUB</text>
+                    </view>
+                    <text class="hero-title">{{ t('membership.title') }}</text>
+                    <text class="hero-subtitle">{{ t('membership.subtitle') }}</text>
+                </view>
+                <view class="crown-badge">
+                    <mdi-icon path="/static/icons/crown-circle.svg" size="44px" color="#fbbf24"></mdi-icon>
+                </view>
+            </view>
+
+            <view class="benefits">
+                <view v-for="(benefit, index) in benefits" :key="index" class="benefit-item">
+                    <view class="benefit-dot">
+                        <mdi-icon path="/static/icons/check.svg" size="12px" color="#ffffff"></mdi-icon>
+                    </view>
+                    <text class="benefit-text">{{ benefit }}</text>
+                </view>
+            </view>
+        </view>
+
+        <!-- 主内容 -->
+        <view class="main">
+            <view class="plans">
+                <template v-if="isLoading">
+                    <view v-for="i in 4" :key="i" class="plan-skeleton">
+                        <view class="skeleton-line skeleton-line--title"></view>
+                        <view class="skeleton-line skeleton-line--sub"></view>
+                    </view>
+                </template>
+                <template v-else>
+                    <view
+                        v-for="(card, index) in membershipCards"
+                        :key="card.id"
+                        class="plan-card"
+                        :class="{ 'plan-card--selected': selectedCard === index }"
+                        @click="selectCard(index)"
+                    >
+                        <view v-if="card.recommended" class="plan-badge">
+                            <text class="plan-badge__text">{{ t('membership.recommended') }}</text>
+                        </view>
+                        <view class="plan-info">
+                            <text class="plan-title">{{ card.title }}</text>
+                            <text v-if="card.savings" class="plan-desc">{{ card.savings }}</text>
+                        </view>
+                        <view class="plan-price-box">
+                            <text v-if="card.originalPrice > card.price" class="plan-original">
+                                {{ formatMoney(card.originalPrice, card.currency) }}
+                            </text>
+                            <text class="plan-price">{{ formatMoney(card.price, card.currency) }}</text>
+                            <text class="plan-avg">{{ card.avgText }}</text>
+                        </view>
+                    </view>
+                </template>
+            </view>
+
+            <view class="methods">
+                <text class="methods-title">{{ t('membership.payWith') }}</text>
+                <view
+                    v-for="method in paymentMethods"
+                    :key="method.id"
+                    class="method-row"
+                    :class="{ 'method-row--active': selectedPayment === method.id }"
+                    @click="selectedPayment = method.id"
+                >
+                    <view class="method-icon-box">
+                        <image class="method-icon" :src="method.iconSrc" mode="aspectFit"></image>
+                    </view>
+                    <text class="method-name">{{ method.name }}</text>
+                    <view class="method-radio" :class="{ 'method-radio--active': selectedPayment === method.id }">
+                        <mdi-icon
+                            v-if="selectedPayment === method.id"
+                            path="/static/icons/check.svg"
+                            size="12px"
+                            color="#ffffff"
+                        ></mdi-icon>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <!-- 底部固定操作区 -->
+        <view class="footer">
+            <view class="cta-btn" :class="{ 'cta-btn--disabled': selectedCard < 0 }" @click="handlePurchase">
+                <text class="cta-btn__text">{{ t('membership.continue') }}</text>
+            </view>
+            <view class="terms">
+                <text class="terms-text">{{ t('membership.termsPrefix') }}</text>
+                <text class="terms-link" @click.stop="openAgreement('vip')">{{ t('membership.vipAgreement') }}</text>
+                <text class="terms-text">{{ t('membership.and') }}</text>
+                <text class="terms-link" @click.stop="openAgreement('user')">{{ t('membership.userAgreement') }}</text>
+            </view>
+            <view :style="{ height: safeAreaBottom + 'px' }"></view>
+        </view>
+
+        <!-- 收银台弹层 -->
+        <view v-if="checkoutVisible" class="overlay">
+            <view class="overlay-mask" @click="closeCheckout"></view>
+            <view class="sheet">
+                <view class="sheet-handle"></view>
+                <view class="sheet-head">
+                    <text class="sheet-title">{{ t('membership.checkoutTitle') }}</text>
+                    <view class="sheet-close" @click="closeCheckout">
+                        <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-secondary)"></mdi-icon>
+                    </view>
+                </view>
+
+                <view class="checkout-product">
+                    <view class="checkout-product-left">
+                        <mdi-icon path="/static/icons/crown-circle.svg" size="24px" color="#fbbf24"></mdi-icon>
+                        <view class="checkout-product-info">
+                            <text class="checkout-product-title">{{ activeCardTitle }}</text>
+                            <text class="checkout-product-desc">{{ activeCardDesc }}</text>
+                        </view>
+                    </view>
+                    <text class="checkout-product-price">{{ activeCardPrice }}</text>
+                </view>
+
+                <view class="checkout-detail">
+                    <view class="detail-row">
+                        <text class="detail-label">{{ t('membership.method') }}</text>
+                        <text class="detail-value">{{ activePaymentName }}</text>
+                    </view>
+                    <view class="detail-divider"></view>
+                    <view class="detail-row">
+                        <text class="detail-label">{{ t('membership.total') }}</text>
+                        <text class="detail-total">{{ activeCardPrice }}</text>
+                    </view>
+                </view>
+
+                <view class="security-row">
+                    <mdi-icon path="/static/icons/lock.svg" size="14px" color="#10b981"></mdi-icon>
+                    <text class="security-text">{{ t('membership.secureConnection') }}</text>
+                </view>
+
+                <view class="pay-btn" @click="confirmAndExecutePayment">
+                    <text class="pay-btn__text">{{ t('membership.confirmPay') }}</text>
+                </view>
+                <view :style="{ height: safeAreaBottom + 'px' }"></view>
+            </view>
+        </view>
+
+        <!-- 测试沙盒弹窗 -->
+        <view v-if="sandboxVisible" class="overlay overlay--center">
+            <view class="overlay-mask" @click="sandboxVisible = false"></view>
+            <view class="dialog">
+                <view class="dialog-icon">
+                    <mdi-icon path="/static/icons/security.svg" size="32px" color="#10b981"></mdi-icon>
+                </view>
+                <text class="dialog-title">{{ t('membership.sandboxTitle') }}</text>
+                <text class="dialog-desc">{{ sandboxMessage }}</text>
+                <view class="dialog-actions">
+                    <view class="dialog-btn dialog-btn--cancel" @click="sandboxVisible = false">
+                        <text class="dialog-btn__text">{{ t('membership.cancel') }}</text>
+                    </view>
+                    <view class="dialog-btn dialog-btn--confirm" @click="confirmSandboxPay">
+                        <text class="dialog-btn__text dialog-btn__text--light">{{ t('membership.simulatePay') }}</text>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <popup-redeem-code ref="redeemPopup" @success="onRedeemSuccess"></popup-redeem-code>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { onPageScroll } from '@dcloudio/uni-app';
+import { useI18n } from 'vue-i18n';
+import { useSettingsStore } from '@/stores/settings';
+import { useUserStore } from '@/stores/user';
+import { apiGetPaymentProducts, apiAlipayOrder, apiHuaweiOrder, apiGetOrderStatus, apiMockPay } from '@/api/payment';
+import { getPageMinHeight, getSafeAreaBottom, getStatusBarHeight } from '@/utils/layout';
+import { useTranslateParams } from '@/utils/i18n';
+import { CHANNEL } from '@/constants';
+import { openLegalAgreement } from '@/utils/common';
+
+interface RawProduct {
+    id: number;
+    name: string;
+    name_en?: string;
+    description?: string;
+    description_en?: string;
+    price: number | string;
+    original_price?: number | string;
+    currency: string;
+    period_days: number;
+    recommended?: boolean;
+    code?: string;
+}
+
+interface MembershipCard {
+    id: number;
+    title: string;
+    price: number;
+    originalPrice: number;
+    currency: string;
+    avgText: string;
+    savings: string;
+    recommended: boolean;
+}
+
+interface PaymentMethod {
+    id: string;
+    name: string;
+    iconSrc: string;
+}
+
+interface AlipayOrderData {
+    order_no: string;
+    order_string: string;
+}
+
+interface HuaweiOrderData {
+    order_no: string;
+    order_string?: string;
+    purchase_params?: string;
+}
+
+const { t, locale } = useI18n();
+const { tp } = useTranslateParams();
+const settingsStore = useSettingsStore();
+const userStore = useUserStore();
+
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const safeAreaBottom = ref(getSafeAreaBottom());
+const pageMinHeight = computed(() => getPageMinHeight());
+
+const isScrolled = ref(false);
+onPageScroll((e: any) => {
+    isScrolled.value = e.scrollTop > 8;
+});
+
+const isHarmonyOS = computed(() => String(uni.getDeviceInfo().platform || '').toLowerCase() === 'harmonyos');
+
+const resolveDefaultPayment = (): string => {
+    // #ifdef MP-WEIXIN
+    return 'wechat_virtual';
+    // #endif
+    // #ifndef MP-WEIXIN
+    return isHarmonyOS.value ? 'huawei' : 'alipay';
+    // #endif
+};
+
+const selectedPayment = ref(resolveDefaultPayment());
+const selectedCard = ref(-1);
+const rawProducts = ref<RawProduct[]>([]);
+const isLoading = ref(true);
+
+const checkoutVisible = ref(false);
+const sandboxVisible = ref(false);
+const mockOrderNo = ref('');
+const redeemPopup = ref<any>(null);
+
+const getLocalizedField = (obj: RawProduct, field: string): string => {
+    const currentLocale = String(locale.value || '');
+    const localized = (obj as any)[`${field}_en`];
+    if (currentLocale.toLowerCase().startsWith('en') && localized) return String(localized);
+    return String((obj as any)[field] || '');
+};
+
+const benefits = computed(() => [
+    t('membership.benefit1'),
+    t('membership.benefit2'),
+    t('membership.benefit3'),
+    t('membership.benefit4'),
+]);
+
+const membershipCards = computed<MembershipCard[]>(() => {
+    const canShowTestProduct = Boolean(userStore.isDeveloper || import.meta.env.DEV);
+    return rawProducts.value
+        .filter((p) => {
+            if (!canShowTestProduct) {
+                if (p.name === '测试' || p.name_en === 'test' || p.code === 'test') return false;
+            }
+            return true;
+        })
+        .map((p) => {
+            const price = Number(p.price) || 0;
+            const originalPrice = Number(p.original_price) || 0;
+            const periodDays = Number(p.period_days) || 0;
+            const avg = periodDays > 0 ? (price / periodDays).toFixed(2) : String(price);
+            const symbol = p.currency === 'USD' ? '$' : '¥';
+            return {
+                id: p.id,
+                title: getLocalizedField(p, 'name'),
+                price,
+                originalPrice,
+                currency: p.currency,
+                avgText: tp('membership.avgDayText', { symbol, price: avg }),
+                savings: getLocalizedField(p, 'description'),
+                recommended: Boolean(p.recommended),
+            };
+        });
+});
+
+const paymentMethods = computed<PaymentMethod[]>(() => {
+    const list: PaymentMethod[] = [];
+    // #ifdef MP-WEIXIN
+    list.push({ id: 'wechat_virtual', name: t('membership.wechat'), iconSrc: '/static/icons/brands/wxpay.svg' });
+    // #endif
+    // #ifndef MP-WEIXIN
+    if (isHarmonyOS.value) {
+        list.push({ id: 'huawei', name: t('membership.huawei'), iconSrc: '/static/icons/brands/huawei.svg' });
+    } else {
+        list.push({ id: 'alipay', name: t('membership.alipay'), iconSrc: '/static/icons/brands/alipay.svg' });
+    }
+    // #endif
+    return list;
+});
+
+const activeCard = computed<MembershipCard | null>(() => {
+    if (selectedCard.value < 0 || !membershipCards.value.length) return null;
+    return membershipCards.value[selectedCard.value] || null;
+});
+
+const activePaymentMethod = computed<PaymentMethod | null>(() => {
+    return paymentMethods.value.find((m) => m.id === selectedPayment.value) || null;
+});
+
+const activeCardTitle = computed(() => (activeCard.value ? activeCard.value.title : ''));
+const activeCardDesc = computed(() => {
+    if (!activeCard.value) return '';
+    return activeCard.value.savings || t('membership.purchaseTip');
+});
+const activeCardPrice = computed(() => {
+    if (!activeCard.value) return '';
+    return formatMoney(activeCard.value.price, activeCard.value.currency);
+});
+const activePaymentName = computed(() => (activePaymentMethod.value ? activePaymentMethod.value.name : ''));
+
+const sandboxMessage = computed(() => {
+    return tp('membership.sandboxMsg', { orderNo: mockOrderNo.value }).replace(/\n/g, ' ');
+});
+
+const formatMoney = (value: number, currency: string): string => `${currency === 'USD' ? '$' : '¥'}${value}`;
+
+const selectCard = (index: number) => {
+    selectedCard.value = index;
+};
+
+const openAgreement = (type: string) => {
+    if (type === 'vip') openLegalAgreement('vip');
+    else openLegalAgreement('terms');
+};
+
+const openRedeem = () => {
+    redeemPopup.value?.open();
+};
+
+const onRedeemSuccess = () => {
+    userStore.setUserInfo();
+    setTimeout(() => {
+        uni.navigateBack({
+            fail: () => uni.reLaunch({ url: '/pages/index/index' }),
+        });
+    }, 1800);
+};
+
+const fetchProducts = async () => {
+    try {
+        isLoading.value = true;
+        const res = await apiGetPaymentProducts();
+        if (res.code === 200 && res.data) {
+            rawProducts.value = res.data as RawProduct[];
+            const recIndex = membershipCards.value.findIndex((p) => p.recommended);
+            selectedCard.value = recIndex !== -1 ? recIndex : membershipCards.value.length > 0 ? 0 : -1;
+        }
+    } catch (err) {
+        console.error('Failed to load products:', err);
+    } finally {
+        isLoading.value = false;
+    }
+};
+
+onMounted(() => {
+    fetchProducts();
+});
+
+// ── 订单轮询 ─────────────────────────────────────────────
+let pollTimer = 0;
+
+const onPaymentSuccess = () => {
+    uni.hideLoading();
+    uni.showToast({ title: t('membership.welcomeVip'), icon: 'none' });
+    userStore.setUserInfo();
+    setTimeout(() => {
+        uni.navigateBack({
+            fail: () => uni.reLaunch({ url: '/pages/index/index' }),
+        });
+    }, 2000);
+};
+
+const pollOrderStatus = (orderNo: string, maxRetries = 8, interval = 2500) => {
+    let retries = 0;
+    clearInterval(pollTimer);
+    pollTimer = setInterval(async () => {
+        try {
+            const res = await apiGetOrderStatus(orderNo);
+            const orderStatus = (res?.data as any)?.status;
+            if (orderStatus === 'paid') {
+                clearInterval(pollTimer);
+                onPaymentSuccess();
+                return;
+            }
+            if (orderStatus === 'failed' || retries >= maxRetries) {
+                clearInterval(pollTimer);
+                uni.hideLoading();
+                uni.showToast({ title: t('membership.payTimeout'), icon: 'none' });
+            }
+        } catch (e) {
+            console.error('Poll order status error:', e);
+        }
+        retries++;
+    }, interval);
+};
+
+onUnmounted(() => clearInterval(pollTimer));
+
+// ── 购买入口 ─────────────────────────────────────────────
+const handlePurchase = () => {
+    if (!userStore.isLoggedIn) {
+        uni.navigateTo({ url: '/pages/auth/signin' });
+        return;
+    }
+    if (selectedCard.value < 0 || !membershipCards.value.length) return;
+    checkoutVisible.value = true;
+};
+
+const closeCheckout = () => {
+    checkoutVisible.value = false;
+};
+
+const isSubmitting = ref(false);
+
+const confirmAndExecutePayment = async () => {
+    if (isSubmitting.value) return;
+    const card = activeCard.value;
+    if (!card) return;
+    closeCheckout();
+
+    isSubmitting.value = true;
+    uni.showLoading({ title: t('membership.creatingOrder') });
+
+    try {
+        if (selectedPayment.value === 'wechat_virtual') {
+            await handleWechatVirtualPay(card);
+        } else if (selectedPayment.value === 'alipay') {
+            await handleAlipay(card);
+        } else if (selectedPayment.value === 'huawei') {
+            await handleHuaweiPay(card);
+        } else {
+            uni.hideLoading();
+            uni.showToast({ title: t('membership.comingSoon'), icon: 'none' });
+        }
+    } catch (err: any) {
+        uni.hideLoading();
+        console.error('Purchase error:', err);
+        uni.showToast({ title: err?.message || t('common.networkError'), icon: 'none' });
+    } finally {
+        isSubmitting.value = false;
+    }
+};
+
+// ── 微信小程序虚拟支付 ───────────────────────────────────
+const handleWechatVirtualPay = async (_card: MembershipCard) => {
+    uni.hideLoading();
+    // TODO(S6): 微信小程序虚拟支付（wx.requestVirtualPayment）需等待微信支付模块接入后补齐
+    uni.showToast({ title: t('membership.comingSoon'), icon: 'none' });
+};
+
+// ── 支付宝支付 ───────────────────────────────────────────
+const handleAlipay = async (card: MembershipCard) => {
+    const createRes = await apiAlipayOrder({
+        product_id: card.id,
+        channel: CHANNEL,
+        platform: uni.getDeviceInfo().platform,
+    });
+    if (!(createRes.code === 200 && createRes.data)) {
+        throw new Error(createRes.message || t('membership.orderFailed'));
+    }
+
+    const data = createRes.data as unknown as AlipayOrderData;
+
+    // #ifdef APP-ANDROID || APP-IOS
+    uni.hideLoading();
+    (uni as any).requestPayment({
+        provider: 'alipay',
+        orderInfo: data.order_string,
+        success: () => {
+            uni.showLoading({ title: t('membership.verifying') });
+            pollOrderStatus(data.order_no);
+        },
+        fail: (err: any) => {
+            if (String(err?.errMsg || '').includes('cancel')) {
+                uni.showToast({ title: t('membership.cancelPay'), icon: 'none' });
+            } else {
+                uni.showToast({ title: t('membership.payFailed'), icon: 'none' });
+            }
+        },
+    });
+    // #endif
+
+    // #ifdef H5
+    uni.hideLoading();
+    openSandbox(data.order_no);
+    // #endif
+};
+
+// ── 华为应用内支付 ───────────────────────────────────────
+const handleHuaweiPay = async (card: MembershipCard) => {
+    const createRes = await apiHuaweiOrder({
+        product_id: card.id,
+        channel: CHANNEL,
+        platform: uni.getDeviceInfo().platform,
+    });
+    if (!(createRes.code === 200 && createRes.data)) {
+        throw new Error(createRes.message || t('membership.orderFailed'));
+    }
+
+    const data = createRes.data as unknown as HuaweiOrderData;
+
+    // #ifdef APP-HARMONY
+    uni.hideLoading();
+    (uni as any).requestPayment({
+        provider: 'huawei',
+        orderInfo: data.order_string || data.purchase_params,
+        success: () => {
+            uni.showLoading({ title: t('membership.verifying') });
+            pollOrderStatus(data.order_no);
+        },
+        fail: (err: any) => {
+            uni.showToast({ title: String(err?.errMsg || t('membership.payFailed')), icon: 'none' });
+        },
+    });
+    // #endif
+
+    // #ifdef H5
+    uni.hideLoading();
+    openSandbox(data.order_no);
+    // #endif
+};
+
+// ── 沙盒模拟支付 ─────────────────────────────────────────
+const openSandbox = (orderNo: string) => {
+    mockOrderNo.value = orderNo;
+    sandboxVisible.value = true;
+};
+
+const confirmSandboxPay = async () => {
+    sandboxVisible.value = false;
+    uni.showLoading({ title: t('membership.simulating') });
+    try {
+        const mockPayRes = await apiMockPay(mockOrderNo.value);
+        if (mockPayRes.code === 200) {
+            onPaymentSuccess();
+        } else {
+            throw new Error(mockPayRes.message);
+        }
+    } catch (e: any) {
+        uni.hideLoading();
+        uni.showToast({ title: e?.message || 'Mock pay failed', icon: 'none' });
+    }
+};
+
+const goBack = () => {
+    uni.navigateBack({
+        fail: () => uni.reLaunch({ url: '/pages/index/index' }),
+    });
+};
+</script>
+
+<style lang="scss">
+.layout {
+    width: 100%;
+    background-color: var(--page-background);
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 300rpx;
+    box-sizing: border-box;
+}
+
+/* ── Hero ───────────────────────────────────────────── */
+.hero {
+    width: 100%;
+    padding: 0 32rpx 40rpx;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+
+.hero--light {
+    background: linear-gradient(to bottom, #7573f6 0%, #918ffa 35%, #b8b6fc 62%, var(--page-background) 100%);
+}
+
+.hero--dark {
+    background: linear-gradient(to bottom, #5b53d6 0%, #463ebb 35%, #262257 70%, var(--page-background) 100%);
+}
+
+.nav-row {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 16rpx;
+}
+
+.nav-side {
+    width: 180rpx;
+    flex-direction: row;
+    align-items: center;
+}
+
+.nav-side--right {
+    justify-content: flex-end;
+}
+
+.back-btn {
+    width: 64rpx;
+    height: 64rpx;
+    border-radius: 999rpx;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1rpx solid rgba(255, 255, 255, 0.25);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.nav-title {
+    flex: 1;
+    text-align: center;
+    font-size: 32rpx;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.redeem-pill {
+    height: 56rpx;
+    padding: 0 22rpx;
+    border-radius: 999rpx;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1rpx solid rgba(255, 255, 255, 0.25);
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.redeem-pill__text {
+    font-size: 22rpx;
+    font-weight: 600;
+    color: #ffffff;
+    margin-left: 8rpx;
+}
+
+.hero-banner {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 24rpx;
+}
+
+.hero-left {
+    flex: 1;
+    flex-direction: column;
+    padding-right: 20rpx;
+}
+
+.vip-pill {
+    align-self: flex-start;
+    padding: 4rpx 16rpx;
+    border-radius: 999rpx;
+    background: rgba(255, 255, 255, 0.2);
+    border: 1rpx solid rgba(255, 255, 255, 0.3);
+    margin-bottom: 12rpx;
+}
+
+.vip-pill__text {
+    font-size: 20rpx;
+    font-weight: 800;
+    color: #fbbf24;
+    letter-spacing: 1.5rpx;
+}
+
+.hero-title {
+    font-size: 44rpx;
+    font-weight: 800;
+    line-height: 1.25;
+    color: #ffffff;
+}
+
+.hero-subtitle {
+    font-size: 24rpx;
+    color: rgba(255, 255, 255, 0.85);
+    line-height: 1.4;
+    margin-top: 10rpx;
+}
+
+.crown-badge {
+    width: 110rpx;
+    height: 110rpx;
+    border-radius: 999rpx;
+    background: rgba(255, 255, 255, 0.18);
+    border: 2rpx solid rgba(255, 255, 255, 0.4);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.benefits {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-top: 28rpx;
+}
+
+.benefit-item {
+    width: 48%;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 14rpx;
+}
+
+.benefit-dot {
+    width: 26rpx;
+    height: 26rpx;
+    border-radius: 999rpx;
+    background: rgba(255, 255, 255, 0.25);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.benefit-text {
+    flex: 1;
+    font-size: 22rpx;
+    color: rgba(255, 255, 255, 0.92);
+    margin-left: 10rpx;
+}
+
+/* ── 主内容 ─────────────────────────────────────────── */
+.main {
+    width: 100%;
+    padding: 8rpx 32rpx 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+
+.plans {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.plan-skeleton {
+    width: 100%;
+    height: 148rpx;
+    border-radius: 24rpx;
+    background: var(--panel-background);
+    margin-bottom: 20rpx;
+    padding: 28rpx;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.skeleton-line {
+    height: 26rpx;
+    border-radius: 999rpx;
+    background: rgba(148, 163, 184, 0.18);
+}
+
+.skeleton-line--title {
+    width: 220rpx;
+}
+
+.skeleton-line--sub {
+    width: 140rpx;
+}
+
+.plan-card {
+    width: 100%;
+    border-radius: 24rpx;
+    background: var(--panel-background);
+    border: 2rpx solid var(--panel-border);
+    padding: 28rpx 24rpx;
+    box-sizing: border-box;
+    margin-bottom: 20rpx;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+}
+
+.plan-card--selected {
+    border-color: #7c5cf0;
+    background: var(--panel-background-strong);
+}
+
+.plan-badge {
+    position: absolute;
+    top: -2rpx;
+    right: 24rpx;
+    padding: 4rpx 14rpx;
+    border-bottom-left-radius: 12rpx;
+    border-bottom-right-radius: 12rpx;
+    background: #fbbf24;
+}
+
+.plan-badge__text {
+    font-size: 18rpx;
+    font-weight: 800;
+    color: #3b2a00;
+}
+
+.plan-info {
+    flex: 1;
+    flex-direction: column;
+    padding-right: 20rpx;
+}
+
+.plan-title {
+    font-size: 30rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.plan-desc {
+    font-size: 22rpx;
+    color: var(--text-tertiary);
+    margin-top: 8rpx;
+}
+
+.plan-price-box {
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.plan-original {
+    font-size: 20rpx;
+    color: var(--text-tertiary);
+    text-decoration-line: line-through;
+}
+
+.plan-price {
+    font-size: 36rpx;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.plan-avg {
+    font-size: 20rpx;
+    color: var(--text-tertiary);
+    margin-top: 4rpx;
+}
+
+.methods {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    margin-top: 12rpx;
+}
+
+.methods-title {
+    font-size: 24rpx;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin-bottom: 16rpx;
+}
+
+.method-row {
+    width: 100%;
+    border-radius: 24rpx;
+    background: var(--panel-background);
+    border: 2rpx solid var(--panel-border);
+    padding: 22rpx 24rpx;
+    box-sizing: border-box;
+    margin-bottom: 16rpx;
+    flex-direction: row;
+    align-items: center;
+}
+
+.method-row--active {
+    border-color: #7c5cf0;
+}
+
+.method-icon-box {
+    width: 52rpx;
+    height: 52rpx;
+    border-radius: 12rpx;
+    background: var(--panel-background-strong);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.method-icon {
+    width: 36rpx;
+    height: 36rpx;
+}
+
+.method-name {
+    flex: 1;
+    font-size: 28rpx;
+    color: var(--text-primary);
+    margin-left: 18rpx;
+}
+
+.method-radio {
+    width: 36rpx;
+    height: 36rpx;
+    border-radius: 999rpx;
+    border: 2rpx solid var(--panel-border);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.method-radio--active {
+    border-color: #7c5cf0;
+    background: #7c5cf0;
+}
+
+/* ── 底部操作区 ─────────────────────────────────────── */
+.footer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 900;
+    padding: 20rpx 32rpx 0;
+    box-sizing: border-box;
+    background: var(--page-background);
+    border-top: 1rpx solid var(--panel-border);
+    display: flex;
+    flex-direction: column;
+}
+
+.cta-btn {
+    width: 100%;
+    height: 92rpx;
+    border-radius: 999rpx;
+    background: linear-gradient(to right, #4f46e5 0%, #9333ea 100%);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.cta-btn--disabled {
+    opacity: 0.45;
+}
+
+.cta-btn__text {
+    font-size: 30rpx;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.terms {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    padding: 14rpx 0;
+}
+
+.terms-text {
+    font-size: 20rpx;
+    color: var(--text-tertiary);
+}
+
+.terms-link {
+    font-size: 20rpx;
+    color: #7c5cf0;
+}
+
+/* ── 弹层 ───────────────────────────────────────────── */
+.overlay {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 1000;
+}
+
+.overlay--center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.overlay-mask {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-top-left-radius: 40rpx;
+    border-top-right-radius: 40rpx;
+    background: var(--popup-background);
+    padding: 20rpx 36rpx 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+
+.sheet-handle {
+    width: 64rpx;
+    height: 8rpx;
+    border-radius: 100rpx;
+    background: rgba(120, 120, 128, 0.3);
+    margin: 8rpx auto 24rpx;
+}
+
+.sheet-head {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28rpx;
+}
+
+.sheet-title {
+    font-size: 34rpx;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.sheet-close {
+    width: 56rpx;
+    height: 56rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background-strong);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.checkout-product {
+    width: 100%;
+    border-radius: 24rpx;
+    background: var(--page-background-secondary);
+    border: 1rpx solid var(--panel-border);
+    padding: 24rpx;
+    box-sizing: border-box;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.checkout-product-left {
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+}
+
+.checkout-product-info {
+    flex: 1;
+    flex-direction: column;
+    margin-left: 16rpx;
+}
+
+.checkout-product-title {
+    font-size: 28rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.checkout-product-desc {
+    font-size: 22rpx;
+    color: var(--text-tertiary);
+    margin-top: 6rpx;
+}
+
+.checkout-product-price {
+    font-size: 34rpx;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.checkout-detail {
+    width: 100%;
+    border-radius: 24rpx;
+    background: var(--page-background-secondary);
+    border: 1rpx solid var(--panel-border);
+    padding: 8rpx 24rpx;
+    box-sizing: border-box;
+    margin-top: 20rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.detail-row {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20rpx 0;
+}
+
+.detail-label {
+    font-size: 24rpx;
+    color: var(--text-secondary);
+}
+
+.detail-value {
+    font-size: 24rpx;
+    color: var(--text-primary);
+}
+
+.detail-total {
+    font-size: 32rpx;
+    font-weight: 800;
+    color: #7c5cf0;
+}
+
+.detail-divider {
+    width: 100%;
+    height: 1rpx;
+    background: var(--panel-border);
+}
+
+.security-row {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin: 24rpx 0;
+}
+
+.security-text {
+    font-size: 20rpx;
+    color: var(--text-tertiary);
+    margin-left: 8rpx;
+}
+
+.pay-btn {
+    width: 100%;
+    height: 92rpx;
+    border-radius: 999rpx;
+    background: linear-gradient(to right, #4f46e5 0%, #9333ea 100%);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20rpx;
+}
+
+.pay-btn__text {
+    font-size: 30rpx;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.dialog {
+    position: relative;
+    z-index: 1;
+    width: 560rpx;
+    border-radius: 32rpx;
+    background: var(--popup-background);
+    padding: 40rpx 32rpx 28rpx;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.dialog-icon {
+    width: 88rpx;
+    height: 88rpx;
+    border-radius: 999rpx;
+    background: rgba(16, 185, 129, 0.12);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20rpx;
+}
+
+.dialog-title {
+    font-size: 30rpx;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin-bottom: 14rpx;
+}
+
+.dialog-desc {
+    font-size: 24rpx;
+    color: var(--text-secondary);
+    text-align: center;
+    line-height: 1.5;
+    margin-bottom: 28rpx;
+}
+
+.dialog-actions {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+}
+
+.dialog-btn {
+    flex: 1;
+    height: 80rpx;
+    border-radius: 999rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.dialog-btn--cancel {
+    background: var(--panel-background-strong);
+    margin-right: 16rpx;
+}
+
+.dialog-btn--confirm {
+    background: #10b981;
+}
+
+.dialog-btn__text {
+    font-size: 26rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.dialog-btn__text--light {
+    color: #ffffff;
+}
+</style>

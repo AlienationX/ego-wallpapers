@@ -1,0 +1,265 @@
+<template>
+    <view class="webview-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
+        <glass-status-bar :is-scrolled="false" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
+
+        <view class="header" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
+            <view class="header__inner" :style="{ height: `${titleBarHeight}px` }">
+                <view class="back-btn" @click="goBack">
+                    <mdi-icon
+                        path="/static/icons/arrow-left.svg"
+                        size="20px"
+                        :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"
+                    ></mdi-icon>
+                </view>
+                <text class="header__title">{{ pageTitle }}</text>
+                <view class="header__placeholder"></view>
+            </view>
+        </view>
+
+        <!-- 协议内容统一用 rich-text 渲染，避免 App 端 web-view 黑屏问题 -->
+        <view v-if="loading" class="state-box">
+            <rotate-loading :size="64"></rotate-loading>
+        </view>
+        <view v-else-if="loadError" class="state-box">
+            <text class="state-box__text">{{ t('common.networkError') }}</text>
+            <view class="state-box__btn" @click="fetchHtmlContent">
+                <text class="state-box__btn-text">{{ isEn ? 'Reload' : '重新加载' }}</text>
+            </view>
+        </view>
+        <view v-else class="rich-wrap">
+            <rich-text class="rich-content" :nodes="htmlContent"></rich-text>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useSettingsStore } from '@/stores/settings';
+import { PICS_BASE_URL } from '@/constants';
+import { getPageMinHeight, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
+
+const { t, locale } = useI18n();
+const settingsStore = useSettingsStore();
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+
+const docType = ref('');
+const webviewUrl = ref('');
+const isEn = computed(() => String(locale.value || '').toLowerCase().startsWith('en'));
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
+const pageMinHeight = computed(() => getPageMinHeight());
+
+const loading = ref(true);
+const loadError = ref(false);
+const rawHtml = ref('');
+
+/**
+ * 把协议 HTML 转成 rich-text 可渲染的内容：
+ * - 去掉 script/style/svg，只取 body 内部
+ * - 只保留 rich-text 支持的标签（p/ul/li/span/strong/a/h），去掉 div 包裹
+ * - 标题统一转 p + strong，并注入当前主题颜色，避免 App 端黑底黑字或整段不渲染
+ */
+const applyThemeStyles = (html: string, dark: boolean): string => {
+    if (!html) return '';
+    let out = html
+        .replace(/<script[\s\S]*?<\/script>/gi, '')
+        .replace(/<style[\s\S]*?<\/style>/gi, '')
+        .replace(/<svg[\s\S]*?<\/svg>/gi, '');
+    // 去掉语言切换栏（内部是 a + svg，无需展示）
+    out = out.replace(/<div[^>]*class="lang-switch-bar"[^>]*>[\s\S]*?<\/div>/gi, '');
+    const bodyMatch = out.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+    if (bodyMatch && bodyMatch[1]) out = bodyMatch[1];
+    out = out.replace(/\sstyle="[^"]*"/gi, '');
+
+    const text = dark ? 'rgba(243, 244, 246, 0.92)' : 'rgba(31, 41, 55, 0.92)';
+    const muted = dark ? 'rgba(156, 163, 175, 0.92)' : '#6b7280';
+    const accent = '#4f46e5';
+
+    // 标题 -> p + strong（native 模式 h 标签不支持 color）
+    out = out.replace(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/gi, '<p><strong>$1</strong></p>');
+    // rich-text native 不支持 div / table，转换成受支持的 p / span
+    out = out
+        .replace(/<\/?div[^>]*>/gi, '')
+        .replace(/<\/?(table|thead|tbody)[^>]*>/gi, '')
+        .replace(/<tr[^>]*>/gi, '<p>')
+        .replace(/<\/tr>/gi, '</p>')
+        .replace(/<\/t[dh]>/gi, '　｜　')
+        .replace(/<t[dh][^>]*>/gi, '');
+
+    return out
+        .replace(/<p([^>]*)>/gi, `<p$1 style="color:${text};background-color:transparent;">`)
+        .replace(/<li([^>]*)>/gi, `<li$1 style="color:${text};background-color:transparent;">`)
+        .replace(/<span([^>]*)>/gi, `<span$1 style="color:${text};background-color:transparent;">`)
+        .replace(/<small([^>]*)>/gi, `<small$1 style="color:${muted};">`)
+        .replace(/<a([^>]*)>/gi, `<a$1 style="color:${accent};">`);
+};
+
+const htmlContent = computed(() => applyThemeStyles(rawHtml.value, settingsStore.isDark));
+
+const pageTitle = computed(() => {
+    if (docType.value === 'privacy') return t('about.privacy');
+    if (docType.value === 'agreement') return t('about.agreement');
+    if (docType.value === 'vip') return t('about.vipAgreement');
+    return t('common.title');
+});
+
+const goBack = () => {
+    uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/settings/settings' }) });
+};
+
+const fetchHtmlContent = () => {
+    if (!webviewUrl.value) return;
+    loading.value = true;
+    loadError.value = false;
+
+    uni.request({
+        url: webviewUrl.value,
+        method: 'GET',
+        responseType: 'text',
+        success: (res: any) => {
+            if (res.statusCode === 200 && res.data) {
+                rawHtml.value = String(res.data);
+            } else {
+                loadError.value = true;
+            }
+        },
+        fail: () => {
+            loadError.value = true;
+        },
+        complete: () => {
+            loading.value = false;
+        },
+    });
+};
+
+const resolveAgreementInfo = (rawUrl: string, explicitLang?: string) => {
+    if (!rawUrl) return { type: '', url: '' };
+
+    if (/^https?:\/\//i.test(rawUrl)) {
+        return { type: 'custom', url: rawUrl };
+    }
+
+    const currentLang = explicitLang || String(locale.value || 'zh-Hans');
+    const isEnglish = currentLang.toLowerCase().startsWith('en');
+    const lower = rawUrl.toLowerCase();
+
+    if (lower.includes('privacy')) {
+        return { type: 'privacy', url: `${PICS_BASE_URL}/${isEnglish ? 'privacy_en.html' : 'privacy.html'}` };
+    }
+
+    if (lower.includes('vip') || lower.includes('subscription')) {
+        return { type: 'vip', url: `${PICS_BASE_URL}/${isEnglish ? 'vip_terms_en.html' : 'vip_terms.html'}` };
+    }
+
+    if (lower.includes('user') || lower.includes('agreement') || lower.includes('terms')) {
+        return { type: 'agreement', url: `${PICS_BASE_URL}/${isEnglish ? 'terms_en.html' : 'terms.html'}` };
+    }
+
+    const cleanPath = rawUrl.startsWith('/') ? rawUrl.slice(1) : rawUrl;
+    return { type: 'custom', url: `${PICS_BASE_URL}/${cleanPath}` };
+};
+
+onLoad((options: any) => {
+    if (!options?.url) {
+        loading.value = false;
+        return;
+    }
+    const decodedUrl = decodeURIComponent(String(options.url));
+    const resolved = resolveAgreementInfo(decodedUrl, options.lang);
+    docType.value = resolved.type;
+    webviewUrl.value = resolved.url;
+    uni.setNavigationBarTitle({ title: pageTitle.value });
+    fetchHtmlContent();
+});
+</script>
+
+<style lang="scss">
+.webview-page {
+    width: 100%;
+    background: var(--page-background);
+    box-sizing: border-box;
+}
+
+.header {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--page-background);
+}
+
+.header__inner {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 24rpx;
+    box-sizing: border-box;
+}
+
+.back-btn,
+.header__placeholder {
+    width: 64rpx;
+    height: 64rpx;
+    flex-shrink: 0;
+}
+
+.back-btn {
+    border-radius: 999rpx;
+    background: var(--panel-background);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.header__title {
+    flex: 1;
+    text-align: center;
+    font-size: 28rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.state-box {
+    width: 100%;
+    min-height: 480rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60rpx 48rpx;
+    box-sizing: border-box;
+}
+
+.state-box__text {
+    font-size: 27rpx;
+    color: var(--text-secondary);
+    text-align: center;
+    line-height: 1.7;
+}
+
+.state-box__btn {
+    margin-top: 32rpx;
+    padding: 18rpx 56rpx;
+    border-radius: 999rpx;
+    background: var(--text-primary);
+}
+
+.state-box__btn-text {
+    font-size: 27rpx;
+    font-weight: 600;
+    color: var(--page-background);
+}
+
+.rich-wrap {
+    width: 100%;
+    padding: 32rpx 36rpx 80rpx;
+    box-sizing: border-box;
+}
+
+.rich-content {
+    font-size: 29rpx;
+    color: var(--text-primary);
+    line-height: 1.8;
+}
+</style>

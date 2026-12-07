@@ -1,0 +1,1390 @@
+<template>
+    <view class="puzzle-page" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog></popup-navigation-dialog>
+
+        <!-- 顶部导航 -->
+        <view class="puzzle-nav" :style="{ paddingTop: statusBarTop }">
+            <view class="nav-content">
+                <view class="nav-back-btn" @click="handleNavBack">
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="22px" color="var(--text-primary)"></mdi-icon>
+                </view>
+                <text class="nav-title">{{ step === 'template' ? t('puzzle.title') : t('puzzle.adjustTitle') }}</text>
+                <view class="nav-placeholder"></view>
+            </view>
+        </view>
+
+        <!-- 阶段一：模板选择 -->
+        <view v-if="step === 'template'" class="template-step">
+            <view class="template-grid">
+                <view v-for="tpl in templateList" :key="tpl.id" class="template-card" @click="selectTemplate(tpl)">
+                    <view class="template-preview" :style="{ backgroundColor: tpl.previewBg }">
+                        <view
+                            v-for="(layer, idx) in tpl.layers"
+                            :key="idx"
+                            class="tpl-photo-card"
+                            :style="{ top: layer.top, left: layer.left, transform: 'rotate(' + layer.rotate + 'deg)', zIndex: layer.zIndex }"
+                        >
+                            <image class="tpl-photo" :src="layer.src" mode="aspectFill"></image>
+                        </view>
+                    </view>
+                    <view class="template-info">
+                        <text class="template-name">{{ t(tpl.nameKey) }}</text>
+                        <text class="template-tag">{{ t(tpl.tagKey) }}</text>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <!-- 阶段二：调整照片 -->
+        <view v-else class="editor-step">
+            <!-- 图层控制条 -->
+            <scroll-view class="layer-bar-scroll" direction="horizontal" :show-scrollbar="false">
+                <view class="layer-bar">
+                    <view class="layer-btn" :class="{ 'is-disabled': activeIndex === -1 }" @click="bringToFront">
+                        <text class="layer-btn__text">{{ t('puzzle.bringToFront') }}</text>
+                    </view>
+                    <view class="layer-btn" :class="{ 'is-disabled': activeIndex === -1 }" @click="moveUp">
+                        <text class="layer-btn__text">{{ t('puzzle.moveUp') }}</text>
+                    </view>
+                    <view class="layer-btn" :class="{ 'is-disabled': activeIndex === -1 }" @click="moveDown">
+                        <text class="layer-btn__text">{{ t('puzzle.moveDown') }}</text>
+                    </view>
+                    <view class="layer-btn" :class="{ 'is-disabled': activeIndex === -1 }" @click="sendToBack">
+                        <text class="layer-btn__text">{{ t('puzzle.sendToBack') }}</text>
+                    </view>
+                    <view class="layer-btn layer-btn--random" @click="randomShuffle">
+                        <mdi-icon path="/static/icons/reload.svg" size="13px" color="#ffffff"></mdi-icon>
+                        <text class="layer-btn__text layer-btn__text--light">{{ t('puzzle.randomShuffle') }}</text>
+                    </view>
+                </view>
+            </scroll-view>
+
+            <!-- 舞台 -->
+            <view class="stage-wrap">
+                <view
+                    id="puzzle-stage"
+                    class="stage"
+                    :style="{ width: stageConfig.stageW + 'px', height: stageConfig.stageH + 'px', backgroundColor: currentBgColor }"
+                    @click="deselectLayer"
+                    @touchmove="onStageTouchMove"
+                    @touchend="onStageTouchEnd"
+                >
+                    <view
+                        v-for="(layer, idx) in photoLayers"
+                        :key="layer.id"
+                        class="photo-card"
+                        :class="{ 'is-active': activeIndex === idx }"
+                        :style="layerStyle(layer)"
+                        @click.stop="selectLayer(idx)"
+                        @touchstart.stop="onLayerTouchStart(idx, $event)"
+                    >
+                        <image class="photo-card__img" :src="layer.url" mode="aspectFill"></image>
+                        <view v-if="activeIndex === idx" class="card-actions">
+                            <view class="card-action card-action--replace" @click.stop="openReplace(idx)">
+                                <mdi-icon path="/static/icons/image.svg" size="14px" color="#ffffff"></mdi-icon>
+                            </view>
+                            <view class="card-action card-action--delete" @click.stop="deleteLayer(idx)">
+                                <mdi-icon path="/static/icons/close.svg" size="14px" color="#ffffff"></mdi-icon>
+                            </view>
+                            <view class="card-action card-action--rotate" @touchstart.stop="onRotateStart(idx, $event)" @touchmove.stop="onRotateMove($event)">
+                                <mdi-icon path="/static/icons/reload.svg" size="14px" color="#ffffff"></mdi-icon>
+                            </view>
+                            <view class="card-action card-action--scale" @touchstart.stop="onScaleStart(idx, $event)" @touchmove.stop="onScaleMove($event)">
+                                <mdi-icon path="/static/icons/arrow-expand.svg" size="14px" color="#ffffff"></mdi-icon>
+                            </view>
+                        </view>
+                    </view>
+                </view>
+            </view>
+
+            <!-- 底部面板 -->
+            <view class="bottom-panel" :style="{ paddingBottom: safeBottom }">
+                <view class="panel-label-row">
+                    <text class="panel-label">{{ t('puzzle.canvasRatio') }}</text>
+                </view>
+                <scroll-view class="chip-scroll" direction="horizontal" :show-scrollbar="false">
+                    <view class="chip-row">
+                        <view
+                            v-for="ratio in ratioList"
+                            :key="ratio.id"
+                            class="chip"
+                            :class="{ 'is-active': selectedRatio === ratio.id }"
+                            @click="changeRatio(ratio.id)"
+                        >
+                            <text class="chip__text" :class="{ 'is-active': selectedRatio === ratio.id }">{{ t(ratio.nameKey) }}</text>
+                        </view>
+                    </view>
+                </scroll-view>
+
+                <view class="panel-label-row">
+                    <text class="panel-label">{{ t('puzzle.canvasBg') }}</text>
+                </view>
+                <view class="bg-row">
+                    <view
+                        v-for="color in bgColors"
+                        :key="color"
+                        class="bg-dot"
+                        :class="{ 'is-active': currentBgColor === color }"
+                        :style="{ backgroundColor: color }"
+                        @click="currentBgColor = color"
+                    ></view>
+                </view>
+
+                <view class="action-row">
+                    <view class="action-btn action-btn--ghost" @click="openManagePicker">
+                        <text class="action-btn__text">{{ t('puzzle.photosAndLayers') }}</text>
+                    </view>
+                    <view class="action-btn action-btn--primary" @click="generateAndPreview">
+                        <text class="action-btn__text action-btn__text--light">{{ isExporting ? t('puzzle.generating') : t('puzzle.saveAndPreview') }}</text>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <!-- 选图 -->
+        <image-picker-sheet
+            :visible="showPicker"
+            :title="t('puzzle.selectPhotos')"
+            :max-count="9"
+            :initial-images="pickerInitialImages"
+            @update:visible="showPicker = $event"
+            @confirm="handleImagesSelected"
+        ></image-picker-sheet>
+
+        <!-- 预览弹窗 -->
+        <view v-if="showPreview" class="preview-root">
+            <view class="preview-mask" @click="showPreview = false"></view>
+            <view class="preview-sheet">
+                <view class="preview-header">
+                    <text class="preview-title">{{ t('puzzle.previewTitle') }}</text>
+                    <view class="preview-close" @click="showPreview = false">
+                        <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-secondary)"></mdi-icon>
+                    </view>
+                </view>
+                <image class="preview-image" :src="exportedImageUrl" mode="aspectFit"></image>
+                <view class="preview-actions">
+                    <view class="preview-btn preview-btn--ghost" @click="showPreview = false">
+                        <text class="preview-btn__text">{{ t('puzzle.backToEdit') }}</text>
+                    </view>
+                    <view class="preview-btn preview-btn--primary" @click="saveToAlbum">
+                        <text class="preview-btn__text preview-btn__text--light">{{ t('puzzle.saveToAlbum') }}</text>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <!-- 导出画布 -->
+        <canvas
+            id="puzzleExportCanvas"
+            canvas-id="puzzleExportCanvas"
+            type="2d"
+            class="hidden-canvas"
+            :width="exportCanvasW"
+            :height="exportCanvasH"
+            :style="{ width: exportCanvasW + 'px', height: exportCanvasH + 'px' }"
+        ></canvas>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, getCurrentInstance, nextTick } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useSettingsStore } from '@/stores/settings';
+import { useUserStore } from '@/stores/user';
+import { getPageMinHeight, getStatusBarHeight, getSafeAreaBottom } from '@/utils/layout';
+import {
+    getCanvasBundle,
+    getCanvasPixelSize,
+    loadCanvasImage,
+    resolveLocalImagePath,
+    exportCanvasFile,
+    saveImageToAlbum,
+} from '@/utils/canvas';
+
+interface PhotoLayer {
+    id: string;
+    url: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    rotation: number;
+    scale: number;
+    zIndex: number;
+    isCustomScale?: boolean;
+}
+
+interface TemplateLayer {
+    src: string;
+    top: string;
+    left: string;
+    rotate: number;
+    zIndex: number;
+}
+
+interface PuzzleTemplate {
+    id: string;
+    nameKey: string;
+    tagKey: string;
+    previewBg: string;
+    defaultBg: string;
+    layers: TemplateLayer[];
+}
+
+const { t } = useI18n();
+const settingsStore = useSettingsStore();
+const userStore = useUserStore();
+const instance = getCurrentInstance();
+
+const pageMinHeight = computed(() => getPageMinHeight());
+const statusBarTop = computed(() => `${getStatusBarHeight() || 24}px`);
+const safeBottom = computed(() => `${getSafeAreaBottom()}px`);
+
+const step = ref('template');
+const showPicker = ref(false);
+const replaceTargetIndex = ref(-1);
+
+const bgColors = ['#ffffff', '#f7f7f9', '#e2e8f0', '#fae8e0', '#1e222d', '#fce7f3', '#e0e7ff'];
+const currentBgColor = ref('#ffffff');
+const selectedRatio = ref('9:16');
+
+const photoLayers = ref<PhotoLayer[]>([]);
+const activeIndex = ref(-1);
+
+const isExporting = ref(false);
+const showPreview = ref(false);
+const exportedImageUrl = ref('');
+const exportCanvasW = ref(1080);
+const exportCanvasH = ref(1920);
+
+// ─── 舞台尺寸 ───────────────────────────────────────────
+const windowInfo = uni.getWindowInfo ? uni.getWindowInfo() : ({} as any);
+const winW = Number(windowInfo?.windowWidth) || 375;
+const winH = Number(windowInfo?.windowHeight) || 700;
+const availW = Math.max(280, winW - 28);
+const availH = Math.max(280, winH - 320);
+
+const computeSize = (rw: number, rh: number) => {
+    const targetAspect = rw / rh;
+    const availAspect = availW / availH;
+    if (availAspect > targetAspect) {
+        const h = Math.round(availH);
+        return { w: Math.round(h * targetAspect), h };
+    }
+    const w = Math.round(availW);
+    return { w, h: Math.round(w / targetAspect) };
+};
+
+const sizes = {
+    '9:16': computeSize(9, 16),
+    '3:4': computeSize(3, 4),
+    '1:1': computeSize(1, 1),
+    '16:9': computeSize(16, 9),
+};
+
+const ratioConfigs: Record<string, any> = {
+    '9:16': { id: '9:16', nameKey: 'puzzle.ratioPhone', exportW: 1080, exportH: 1920, stageW: sizes['9:16'].w, stageH: sizes['9:16'].h },
+    '3:4': { id: '3:4', nameKey: 'puzzle.ratioPortrait', exportW: 1080, exportH: 1440, stageW: sizes['3:4'].w, stageH: sizes['3:4'].h },
+    '1:1': { id: '1:1', nameKey: 'puzzle.ratioSquare', exportW: 1080, exportH: 1080, stageW: sizes['1:1'].w, stageH: sizes['1:1'].h },
+    '16:9': { id: '16:9', nameKey: 'puzzle.ratioLandscape', exportW: 1920, exportH: 1080, stageW: sizes['16:9'].w, stageH: sizes['16:9'].h },
+};
+
+const ratioList = [
+    ratioConfigs['9:16'],
+    ratioConfigs['3:4'],
+    ratioConfigs['1:1'],
+    ratioConfigs['16:9'],
+];
+
+const stageConfig = computed(() => ratioConfigs[selectedRatio.value] || ratioConfigs['9:16']);
+const pickerInitialImages = computed(() => photoLayers.value.map((item) => item.url));
+
+// ─── 模板 ───────────────────────────────────────────────
+const templateList = ref<PuzzleTemplate[]>([
+    {
+        id: 'minimal_free',
+        nameKey: 'puzzle.tplMinimalFree',
+        tagKey: 'puzzle.tagFree1to9',
+        previewBg: '#f8fafc',
+        defaultBg: '#ffffff',
+        layers: [
+            { src: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=260&q=80', top: '15%', left: '16%', rotate: -6, zIndex: 1 },
+            { src: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=260&q=80', top: '35%', left: '38%', rotate: 8, zIndex: 2 },
+        ],
+    },
+    {
+        id: 'cute_pet',
+        nameKey: 'puzzle.tplCutePet',
+        tagKey: 'puzzle.tagJournal9',
+        previewBg: '#fef9c3',
+        defaultBg: '#fefce8',
+        layers: [
+            { src: 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=260&q=80', top: '10%', left: '35%', rotate: 4, zIndex: 1 },
+            { src: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=260&q=80', top: '32%', left: '12%', rotate: -5, zIndex: 2 },
+            { src: 'https://images.unsplash.com/photo-1583511655857-d19b40a7a54e?w=260&q=80', top: '48%', left: '38%', rotate: 6, zIndex: 3 },
+        ],
+    },
+    {
+        id: 'road_trip',
+        nameKey: 'puzzle.tplRoadTrip',
+        tagKey: 'puzzle.tagJournal9',
+        previewBg: '#fef3c7',
+        defaultBg: '#fef9c3',
+        layers: [
+            { src: 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=260&q=80', top: '12%', left: '10%', rotate: -7, zIndex: 1 },
+            { src: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=260&q=80', top: '45%', left: '25%', rotate: 4, zIndex: 2 },
+        ],
+    },
+    {
+        id: 'love_letter',
+        nameKey: 'puzzle.tplLoveLetter',
+        tagKey: 'puzzle.tagJournal9',
+        previewBg: '#fce7f3',
+        defaultBg: '#fff1f2',
+        layers: [
+            { src: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=260&q=80', top: '16%', left: '24%', rotate: 5, zIndex: 1 },
+            { src: 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=260&q=80', top: '46%', left: '28%', rotate: -6, zIndex: 2 },
+        ],
+    },
+    {
+        id: 'coffee_story',
+        nameKey: 'puzzle.tplCoffeeStory',
+        tagKey: 'puzzle.tagJournal9',
+        previewBg: '#f5ebe0',
+        defaultBg: '#fae8e0',
+        layers: [
+            { src: 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=260&q=80', top: '20%', left: '16%', rotate: -8, zIndex: 1 },
+            { src: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=260&q=80', top: '40%', left: '32%', rotate: 5, zIndex: 2 },
+        ],
+    },
+    {
+        id: 'floral_whisper',
+        nameKey: 'puzzle.tplFloralWhisper',
+        tagKey: 'puzzle.tagJournal9',
+        previewBg: '#f3e8ff',
+        defaultBg: '#faf5ff',
+        layers: [
+            { src: 'https://images.unsplash.com/photo-1465146344425-f00d5f5c8f07?w=260&q=80', top: '18%', left: '30%', rotate: 6, zIndex: 1 },
+            { src: 'https://images.unsplash.com/photo-1522383225653-ed111181a951?w=260&q=80', top: '42%', left: '15%', rotate: -4, zIndex: 2 },
+        ],
+    },
+]);
+
+// ─── 布局算法 ───────────────────────────────────────────
+const clampLayerToBounds = (layer: PhotoLayer, stageW: number, stageH: number) => {
+    const cardW = layer.width * layer.scale;
+    const cardH = layer.height * layer.scale;
+    const rad = (Math.abs(layer.rotation || 0) * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const halfW = (cardW / 2) * cos + (cardH / 2) * sin;
+    const halfH = (cardW / 2) * sin + (cardH / 2) * cos;
+    const pad = 6;
+
+    const minCenterX = halfW + pad;
+    const maxCenterX = stageW - halfW - pad;
+    const minCenterY = halfH + pad;
+    const maxCenterY = stageH - halfH - pad;
+
+    let centerX = layer.x + cardW / 2;
+    let centerY = layer.y + cardH / 2;
+
+    centerX = maxCenterX >= minCenterX ? Math.max(minCenterX, Math.min(maxCenterX, centerX)) : stageW / 2;
+    centerY = maxCenterY >= minCenterY ? Math.max(minCenterY, Math.min(maxCenterY, centerY)) : stageH / 2;
+
+    layer.x = Math.round(centerX - cardW / 2);
+    layer.y = Math.round(centerY - cardH / 2);
+};
+
+const applyLandscapeLayout = (stageW: number, stageH: number) => {
+    const total = photoLayers.value.length;
+    if (!total) return;
+    let targetScale = 0.62;
+    if (total <= 2) targetScale = 0.66;
+    else if (total <= 4) targetScale = 0.6;
+    else if (total <= 6) targetScale = 0.54;
+    else targetScale = 0.48;
+
+    const rotations = [-5, 6, -4, 5, -6, 4, -3, 5, -4];
+    photoLayers.value.forEach((layer, idx) => {
+        layer.scale = targetScale;
+        layer.rotation = rotations[idx % rotations.length];
+        layer.zIndex = idx + 1;
+        const cardW = layer.width * targetScale;
+        const centerY = (stageH - layer.height) / 2;
+
+        if (total === 1) {
+            layer.x = Math.round((stageW - layer.width) / 2);
+            layer.y = Math.round(centerY);
+        } else {
+            const margin = 14;
+            const maxX = stageW - cardW - margin;
+            const visualLeft = total === 1 ? 0 : margin + (idx / (total - 1)) * (maxX - margin);
+            layer.x = Math.round(visualLeft - (layer.width - cardW) / 2);
+            layer.y = Math.round(centerY + (idx % 2 === 0 ? -10 : 10));
+        }
+        clampLayerToBounds(layer, stageW, stageH);
+    });
+};
+
+const applyPortraitLayout = (stageW: number, stageH: number) => {
+    const total = photoLayers.value.length;
+    if (!total) return;
+    const centerX = (stageW - (photoLayers.value[0]?.width || 140)) / 2;
+    const centerY = (stageH - (photoLayers.value[0]?.height || 180)) / 2;
+    const rotations = [-6, 7, -4, 8, -7, 5, -5, 6, -3];
+
+    photoLayers.value.forEach((layer, idx) => {
+        layer.scale = 1;
+        layer.rotation = rotations[idx % rotations.length];
+        layer.zIndex = idx + 1;
+
+        if (total === 1) {
+            layer.x = Math.round(centerX);
+            layer.y = Math.round(centerY);
+        } else if (total === 2) {
+            layer.x = Math.round(idx === 0 ? centerX - 24 : centerX + 24);
+            layer.y = Math.round(idx === 0 ? centerY - 30 : centerY + 30);
+        } else if (total === 3) {
+            if (idx === 0) { layer.x = Math.round(centerX - 26); layer.y = Math.round(centerY - 44); }
+            if (idx === 1) { layer.x = Math.round(centerX + 26); layer.y = Math.round(centerY - 8); }
+            if (idx === 2) { layer.x = Math.round(centerX - 8); layer.y = Math.round(centerY + 44); }
+        } else if (total === 4) {
+            if (idx === 0) { layer.x = Math.round(centerX - 10); layer.y = Math.round(centerY - 70); }
+            if (idx === 1) { layer.x = Math.round(centerX - 42); layer.y = Math.round(centerY - 16); }
+            if (idx === 2) { layer.x = Math.round(centerX + 38); layer.y = Math.round(centerY + 10); }
+            if (idx === 3) { layer.x = Math.round(centerX - 12); layer.y = Math.round(centerY + 74); }
+        } else {
+            const angle = (idx / total) * 2 * Math.PI;
+            const rx = Math.min(centerX * 0.45, 48);
+            const ry = Math.min(centerY * 0.45, 58);
+            layer.x = Math.round(centerX + Math.cos(angle) * rx);
+            layer.y = Math.round(centerY + Math.sin(angle) * ry);
+        }
+        clampLayerToBounds(layer, stageW, stageH);
+    });
+};
+
+const buildInitialLayers = (urls: string[]) => {
+    const config = stageConfig.value;
+    const isLandscape = selectedRatio.value === '16:9';
+    const baseW = isLandscape
+        ? Math.max(100, Math.min(130, Math.round(config.stageH * 0.55)))
+        : Math.max(136, Math.min(160, Math.round(config.stageW * 0.52)));
+    const baseH = Math.round(baseW * 1.3);
+    const rotations = [-6, 7, -4, 8, -7, 5, -5, 6, -3];
+
+    photoLayers.value = urls.map((url, idx) => ({
+        id: `layer_${Date.now()}_${idx}`,
+        url,
+        x: 0,
+        y: 0,
+        width: baseW,
+        height: baseH,
+        rotation: rotations[idx % rotations.length],
+        scale: 1,
+        zIndex: idx + 1,
+    }));
+
+    if (isLandscape) applyLandscapeLayout(config.stageW, config.stageH);
+    else applyPortraitLayout(config.stageW, config.stageH);
+
+    activeIndex.value = photoLayers.value.length - 1;
+};
+
+// ─── 交互 ───────────────────────────────────────────────
+const layerStyle = (layer: PhotoLayer) => ({
+    top: `${layer.y}px`,
+    left: `${layer.x}px`,
+    width: `${layer.width * layer.scale}px`,
+    height: `${layer.height * layer.scale}px`,
+    transform: `rotate(${layer.rotation}deg)`,
+    zIndex: layer.zIndex,
+});
+
+const selectLayer = (index: number) => {
+    activeIndex.value = index;
+};
+
+const deselectLayer = () => {
+    activeIndex.value = -1;
+};
+
+const selectTemplate = (tpl: PuzzleTemplate) => {
+    currentBgColor.value = tpl.defaultBg;
+    replaceTargetIndex.value = -1;
+    showPicker.value = true;
+};
+
+const handleImagesSelected = (urls: string[]) => {
+    if (replaceTargetIndex.value >= 0) {
+        if (urls.length && photoLayers.value[replaceTargetIndex.value]) {
+            photoLayers.value[replaceTargetIndex.value].url = urls[0];
+        }
+        replaceTargetIndex.value = -1;
+        return;
+    }
+    buildInitialLayers(urls);
+    step.value = 'edit';
+};
+
+const openManagePicker = () => {
+    replaceTargetIndex.value = -1;
+    showPicker.value = true;
+};
+
+const openReplace = (index: number) => {
+    replaceTargetIndex.value = index;
+    showPicker.value = true;
+};
+
+const deleteLayer = (index: number) => {
+    photoLayers.value.splice(index, 1);
+    if (!photoLayers.value.length) {
+        step.value = 'template';
+        return;
+    }
+    activeIndex.value = Math.max(0, photoLayers.value.length - 1);
+};
+
+const randomShuffle = () => {
+    const total = photoLayers.value.length;
+    if (!total) return;
+    const config = stageConfig.value;
+    const shuffled = photoLayers.value.map((_, i) => i).sort(() => Math.random() - 0.5);
+    const isLandscape = selectedRatio.value === '16:9';
+
+    photoLayers.value.forEach((layer, idx) => {
+        layer.zIndex = shuffled[idx] + 1;
+        layer.rotation = Math.round((Math.random() * 14 - 7) * 10) / 10;
+
+        if (isLandscape) {
+            const scale = 0.62;
+            if (!layer.isCustomScale) layer.scale = Math.round((scale * (0.95 + Math.random() * 0.1)) * 100) / 100;
+            const centerY = (config.stageH - layer.height) / 2;
+            const seg = config.stageW / total;
+            layer.x = Math.round((idx + 0.5) * seg - layer.width / 2 + (Math.random() * 16 - 8));
+            layer.y = Math.round(centerY + (Math.random() * 20 - 10));
+        } else {
+            if (!layer.isCustomScale) layer.scale = Math.round((0.94 + Math.random() * 0.12) * 100) / 100;
+            const cardW = layer.width * layer.scale;
+            const cardH = layer.height * layer.scale;
+            const maxOffsetX = Math.max(16, (config.stageW - cardW) / 2);
+            const maxOffsetY = Math.max(16, (config.stageH - cardH) / 2);
+            const centerX = (config.stageW - layer.width) / 2;
+            const centerY = (config.stageH - layer.height) / 2;
+            const angle = (idx / total) * 2 * Math.PI + (Math.random() * 0.5 - 0.25);
+            const dist = 0.3 + Math.random() * 0.5;
+            layer.x = Math.round(centerX + Math.cos(angle) * maxOffsetX * dist);
+            layer.y = Math.round(centerY + Math.sin(angle) * maxOffsetY * dist);
+        }
+        clampLayerToBounds(layer, config.stageW, config.stageH);
+    });
+    activeIndex.value = -1;
+};
+
+const bringToFront = () => {
+    if (activeIndex.value === -1) return;
+    const maxZ = Math.max(...photoLayers.value.map((l) => l.zIndex), 0);
+    photoLayers.value[activeIndex.value].zIndex = maxZ + 1;
+};
+const sendToBack = () => {
+    if (activeIndex.value === -1) return;
+    const minZ = Math.min(...photoLayers.value.map((l) => l.zIndex), 1);
+    photoLayers.value[activeIndex.value].zIndex = Math.max(1, minZ - 1);
+};
+const moveUp = () => {
+    if (activeIndex.value === -1) return;
+    photoLayers.value[activeIndex.value].zIndex += 1;
+};
+const moveDown = () => {
+    if (activeIndex.value === -1) return;
+    photoLayers.value[activeIndex.value].zIndex = Math.max(1, photoLayers.value[activeIndex.value].zIndex - 1);
+};
+
+const changeRatio = (ratioId: string) => {
+    if (selectedRatio.value === ratioId) return;
+    const oldConfig = stageConfig.value;
+    const newConfig = ratioConfigs[ratioId];
+    if (!newConfig) return;
+    selectedRatio.value = ratioId;
+
+    const ratioX = newConfig.stageW / oldConfig.stageW;
+    const ratioY = newConfig.stageH / oldConfig.stageH;
+    photoLayers.value.forEach((layer) => {
+        layer.x = Math.round(layer.x * ratioX);
+        layer.y = Math.round(layer.y * ratioY);
+        clampLayerToBounds(layer, newConfig.stageW, newConfig.stageH);
+    });
+};
+
+// 拖拽 / 双指缩放旋转
+let dragStartX = 0;
+let dragStartY = 0;
+let dragLayerX = 0;
+let dragLayerY = 0;
+let dragging = false;
+let pinching = false;
+let pinchStartDist = 0;
+let pinchStartScale = 1;
+let pinchStartAngle = 0;
+let pinchStartRotation = 0;
+
+const getTouchDistance = (t1: any, t2: any) => {
+    const dx = Number(t2.clientX) - Number(t1.clientX);
+    const dy = Number(t2.clientY) - Number(t1.clientY);
+    return Math.sqrt(dx * dx + dy * dy);
+};
+
+const getTouchAngle = (t1: any, t2: any) => {
+    const dx = Number(t2.clientX) - Number(t1.clientX);
+    const dy = Number(t2.clientY) - Number(t1.clientY);
+    return (Math.atan2(dy, dx) * 180) / Math.PI;
+};
+
+const onLayerTouchStart = (index: number, event: any) => {
+    activeIndex.value = index;
+    const layer = photoLayers.value[index];
+    if (!layer) return;
+    const touches = event?.touches || [];
+
+    if (touches.length >= 2) {
+        dragging = false;
+        pinching = true;
+        pinchStartDist = getTouchDistance(touches[0], touches[1]);
+        pinchStartScale = layer.scale || 1;
+        pinchStartAngle = getTouchAngle(touches[0], touches[1]);
+        pinchStartRotation = layer.rotation || 0;
+        return;
+    }
+
+    dragging = true;
+    pinching = false;
+    dragStartX = Number(touches[0]?.clientX ?? 0);
+    dragStartY = Number(touches[0]?.clientY ?? 0);
+    dragLayerX = layer.x;
+    dragLayerY = layer.y;
+};
+
+const onStageTouchMove = (event: any) => {
+    if (activeIndex.value === -1) return;
+    const layer = photoLayers.value[activeIndex.value];
+    if (!layer) return;
+    const touches = event?.touches || [];
+
+    if (touches.length >= 2 && pinching) {
+        const distance = getTouchDistance(touches[0], touches[1]);
+        if (pinchStartDist > 0) {
+            layer.scale = Math.max(0.4, Math.min(2.5, pinchStartScale * (distance / pinchStartDist)));
+            layer.isCustomScale = true;
+        }
+        layer.rotation = pinchStartRotation + (getTouchAngle(touches[0], touches[1]) - pinchStartAngle);
+        return;
+    }
+
+    if (touches.length === 1 && dragging) {
+        layer.x = dragLayerX + (Number(touches[0].clientX) - dragStartX);
+        layer.y = dragLayerY + (Number(touches[0].clientY) - dragStartY);
+    }
+};
+
+const onStageTouchEnd = () => {
+    dragging = false;
+    pinching = false;
+    if (activeIndex.value === -1) return;
+    const layer = photoLayers.value[activeIndex.value];
+    if (!layer) return;
+    clampLayerToBounds(layer, stageConfig.value.stageW, stageConfig.value.stageH);
+};
+
+let rotateStartX = 0;
+let rotateStartRotation = 0;
+
+const onRotateStart = (index: number, event: any) => {
+    activeIndex.value = index;
+    rotateStartX = Number(event?.touches?.[0]?.clientX ?? 0);
+    rotateStartRotation = photoLayers.value[index]?.rotation || 0;
+};
+
+const onRotateMove = (event: any) => {
+    if (activeIndex.value === -1) return;
+    const layer = photoLayers.value[activeIndex.value];
+    if (!layer) return;
+    const dx = Number(event?.touches?.[0]?.clientX ?? 0) - rotateStartX;
+    layer.rotation = (rotateStartRotation + dx * 1.5) % 360;
+};
+
+let scaleStartX = 0;
+let scaleStartValue = 1;
+
+const onScaleStart = (index: number, event: any) => {
+    activeIndex.value = index;
+    scaleStartX = Number(event?.touches?.[0]?.clientX ?? 0);
+    scaleStartValue = photoLayers.value[index]?.scale || 1;
+};
+
+const onScaleMove = (event: any) => {
+    if (activeIndex.value === -1) return;
+    const layer = photoLayers.value[activeIndex.value];
+    if (!layer) return;
+    const dx = Number(event?.touches?.[0]?.clientX ?? 0) - scaleStartX;
+    layer.scale = Math.max(0.4, Math.min(2.5, scaleStartValue * (1 + dx / 150)));
+    layer.isCustomScale = true;
+};
+
+const handleNavBack = () => {
+    if (step.value === 'edit') {
+        uni.showModal({
+            title: t('common.tip'),
+            content: t('puzzle.quitConfirmMsg'),
+            confirmText: t('common.confirm'),
+            cancelText: t('common.cancel'),
+            success: (res) => {
+                if (res.confirm) step.value = 'template';
+            },
+        });
+        return;
+    }
+    uni.navigateBack({
+        fail: () => uni.reLaunch({ url: '/pages/creation/index' }),
+    });
+};
+
+// ─── 导出 ───────────────────────────────────────────────
+const roundRectPath = (ctx: any, x: number, y: number, w: number, h: number, r: number) => {
+    const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + w - radius, y);
+    ctx.arc(x + w - radius, y + radius, radius, -Math.PI / 2, 0);
+    ctx.lineTo(x + w, y + h - radius);
+    ctx.arc(x + w - radius, y + h - radius, radius, 0, Math.PI / 2);
+    ctx.lineTo(x + radius, y + h);
+    ctx.arc(x + radius, y + h - radius, radius, Math.PI / 2, Math.PI);
+    ctx.lineTo(x, y + radius);
+    ctx.arc(x + radius, y + radius, radius, Math.PI, (Math.PI * 3) / 2);
+    ctx.closePath();
+};
+
+const ensureExportPermission = async (): Promise<boolean> => {
+    if (userStore.isVip) return true;
+
+    if (userStore.isLoggedIn && (userStore.energy || 0) >= 1) {
+        uni.showLoading({ title: '正在处理...', mask: true });
+        try {
+            const res = await userStore.consumeEnergy(0, 'consume_puzzle_export');
+            uni.hideLoading();
+            if (!res?.data?.error) return true;
+        } catch (e) {
+            uni.hideLoading();
+        }
+    }
+
+    uni.showModal({
+        title: t('puzzle.unlockSaveTitle'),
+        content: t('puzzle.unlockSaveDesc'),
+        confirmText: t('puzzle.openVipEnjoyBtn'),
+        cancelText: t('common.cancel'),
+        success: (res) => {
+            if (res.confirm) uni.navigateTo({ url: '/pages/member/payment' });
+        },
+    });
+    return false;
+};
+
+const generateAndPreview = async () => {
+    if (!photoLayers.value.length || isExporting.value) return;
+    isExporting.value = true;
+    uni.showLoading({ title: t('puzzle.generating'), mask: true });
+
+    try {
+        const config = stageConfig.value;
+        const W = config.exportW;
+        const H = config.exportH;
+        exportCanvasW.value = W;
+        exportCanvasH.value = H;
+        await nextTick();
+        await new Promise((resolve) => setTimeout(resolve, 60));
+
+        const bundle = await getCanvasBundle('puzzleExportCanvas', instance?.proxy);
+        try {
+            bundle.canvas.width = W;
+            bundle.canvas.height = H;
+        } catch (e) {}
+        const ctx = bundle.ctx;
+
+        const pixel = getCanvasPixelSize(bundle, W, H);
+        const rw = pixel.width;
+        const rh = pixel.height;
+
+        ctx.clearRect(0, 0, rw, rh);
+        ctx.fillStyle = currentBgColor.value;
+        ctx.fillRect(0, 0, rw, rh);
+
+        const scale = rw / config.stageW;
+        const sorted = [...photoLayers.value].sort((a, b) => a.zIndex - b.zIndex);
+
+        const layersWithInfo = await Promise.all(
+            sorted.map(async (layer) => {
+                const info = await resolveLocalImagePath(layer.url);
+                let img: any = null;
+                try {
+                    img = await loadCanvasImage(bundle, info.path || layer.url);
+                } catch (e) {
+                    console.warn('[Puzzle] 图片加载失败:', layer.url, e);
+                }
+                return { layer, info, img };
+            }),
+        );
+
+        for (const item of layersWithInfo) {
+            const layer = item.layer;
+            const info = item.info;
+            const img = item.img;
+
+            const cardW = layer.width * scale * layer.scale;
+            const cardH = layer.height * scale * layer.scale;
+            const centerX = (layer.x + (layer.width * layer.scale) / 2) * scale;
+            const centerY = (layer.y + (layer.height * layer.scale) / 2) * scale;
+
+            const padH = 8 * scale * layer.scale;
+            const padTop = 8 * scale * layer.scale;
+            const padBottom = 24 * scale * layer.scale;
+            const frameRadius = 8 * scale * layer.scale;
+            const imgRadius = 4 * scale * layer.scale;
+
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.rotate((layer.rotation * Math.PI) / 180);
+
+            // 拍立得相框
+            try {
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.18)';
+                ctx.shadowBlur = Math.round(18 * scale);
+                ctx.shadowOffsetY = Math.round(6 * scale);
+            } catch (e) {}
+            ctx.fillStyle = '#ffffff';
+            roundRectPath(ctx, -cardW / 2, -cardH / 2, cardW, cardH, frameRadius);
+            ctx.fill();
+
+            try {
+                ctx.shadowColor = 'transparent';
+                ctx.shadowBlur = 0;
+                ctx.shadowOffsetY = 0;
+            } catch (e) {}
+
+            const destX = -cardW / 2 + padH;
+            const destY = -cardH / 2 + padTop;
+            const destW = cardW - padH * 2;
+            const destH = cardH - padTop - padBottom;
+
+            const imgW = info.width || 800;
+            const imgH = info.height || 1000;
+            const imgAspect = imgW / imgH;
+            const destAspect = destW / destH;
+            let sx = 0;
+            let sy = 0;
+            let sw = imgW;
+            let sh = imgH;
+            if (imgAspect > destAspect) {
+                sw = Math.round(imgH * destAspect);
+                sx = Math.round((imgW - sw) / 2);
+            } else {
+                sh = Math.round(imgW / destAspect);
+                sy = Math.round((imgH - sh) / 2);
+            }
+
+            ctx.save();
+            roundRectPath(ctx, destX, destY, destW, destH, imgRadius);
+            ctx.clip();
+            if (img) {
+                ctx.drawImage(img, sx, sy, sw, sh, destX, destY, destW, destH);
+            }
+            ctx.restore();
+            ctx.restore();
+        }
+
+        const tempPath = await exportCanvasFile({
+            canvasId: 'puzzleExportCanvas',
+            component: instance?.proxy,
+            fileType: 'jpg',
+            quality: 0.96,
+        });
+
+        exportedImageUrl.value = tempPath;
+        showPreview.value = true;
+    } catch (e) {
+        console.error('[Puzzle] 导出失败:', e);
+        uni.showToast({ title: t('puzzle.generateRetry'), icon: 'none' });
+    } finally {
+        isExporting.value = false;
+        uni.hideLoading();
+    }
+};
+
+const saveToAlbum = async () => {
+    if (!exportedImageUrl.value) return;
+
+    // #ifdef H5
+    await saveImageToAlbum(exportedImageUrl.value);
+    uni.showToast({ title: t('puzzle.webSavePrompt'), icon: 'none', duration: 2500 });
+    return;
+    // #endif
+
+    const allowed = await ensureExportPermission();
+    if (!allowed) return;
+
+    try {
+        const saved = await saveImageToAlbum(exportedImageUrl.value);
+        if (saved) {
+            uni.showToast({ title: t('puzzle.saveSuccess'), icon: 'success', duration: 2000 });
+            showPreview.value = false;
+        }
+    } catch (e) {
+        uni.showToast({ title: t('puzzle.saveAlbumAuthFail'), icon: 'none' });
+    }
+};
+</script>
+
+<style lang="scss">
+.puzzle-page {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    background-color: var(--page-background);
+}
+
+.puzzle-nav {
+    display: flex;
+    flex-direction: column;
+}
+
+.nav-content {
+    height: 88rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24rpx;
+    box-sizing: border-box;
+}
+
+.nav-back-btn {
+    width: 72rpx;
+    height: 72rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.nav-title {
+    font-size: 32rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.nav-placeholder {
+    width: 72rpx;
+    height: 72rpx;
+}
+
+/* 模板选择 */
+.template-step {
+    padding: 12rpx 24rpx 40rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.template-grid {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+.template-card {
+    width: 48%;
+    margin-bottom: 28rpx;
+    border-radius: 28rpx;
+    overflow: hidden;
+    background-color: var(--panel-background);
+    border: 1rpx solid var(--panel-border);
+}
+
+.template-preview {
+    position: relative;
+    width: 100%;
+    height: 260rpx;
+    overflow: hidden;
+}
+
+.tpl-photo-card {
+    position: absolute;
+    width: 120rpx;
+    height: 156rpx;
+    border-radius: 8rpx;
+    overflow: hidden;
+    background: #ffffff;
+    border: 6rpx solid #ffffff;
+    box-sizing: border-box;
+}
+
+.tpl-photo {
+    width: 100%;
+    height: 100%;
+}
+
+.template-info {
+    padding: 16rpx 20rpx 22rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.template-name {
+    font-size: 28rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.template-tag {
+    font-size: 22rpx;
+    color: var(--text-tertiary);
+    margin-top: 6rpx;
+}
+
+/* 编辑 */
+.editor-step {
+    display: flex;
+    flex-direction: column;
+}
+
+.layer-bar-scroll {
+    flex-direction: row;
+    padding: 8rpx 24rpx;
+}
+
+.layer-bar {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    background: rgba(15, 23, 42, 0.9);
+    border-radius: 999rpx;
+    padding: 8rpx;
+}
+
+.layer-btn {
+    padding: 10rpx 20rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.layer-btn.is-disabled {
+    opacity: 0.35;
+}
+
+.layer-btn--random {
+    background: #6366f1;
+    border-radius: 999rpx;
+}
+
+.layer-btn__text {
+    font-size: 22rpx;
+    color: #e2e8f0;
+}
+
+.layer-btn__text--light {
+    color: #ffffff;
+    margin-left: 6rpx;
+}
+
+.stage-wrap {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding: 16rpx 14px;
+}
+
+.stage {
+    position: relative;
+    border-radius: 24rpx;
+    overflow: hidden;
+}
+
+.photo-card {
+    position: absolute;
+    background-color: #ffffff;
+    border-radius: 8px;
+    padding: 8px 8px 24px 8px;
+    box-sizing: border-box;
+    border: 2px solid transparent;
+}
+
+.photo-card.is-active {
+    border-color: #6366f1;
+}
+
+.photo-card__img {
+    width: 100%;
+    height: 100%;
+    border-radius: 4px;
+}
+
+.card-actions {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.card-action {
+    position: absolute;
+    width: 40rpx;
+    height: 40rpx;
+    border-radius: 999rpx;
+    background: rgba(15, 23, 42, 0.7);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.card-action--replace {
+    top: -46rpx;
+    left: -6rpx;
+}
+
+.card-action--delete {
+    top: -46rpx;
+    right: -6rpx;
+    background: #ef4444;
+}
+
+.card-action--rotate {
+    bottom: -46rpx;
+    left: -6rpx;
+}
+
+.card-action--scale {
+    bottom: -46rpx;
+    right: -6rpx;
+    background: #6366f1;
+}
+
+/* 底部面板 */
+.bottom-panel {
+    padding: 16rpx 24rpx 24rpx;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--panel-background);
+    border-top-left-radius: 32rpx;
+    border-top-right-radius: 32rpx;
+}
+
+.panel-label-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 10rpx;
+}
+
+.panel-label {
+    font-size: 24rpx;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.chip-scroll {
+    flex-direction: row;
+}
+
+.chip-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+}
+
+.chip {
+    padding: 12rpx 22rpx;
+    border-radius: 999rpx;
+    background-color: var(--panel-background-strong);
+    margin-right: 12rpx;
+}
+
+.chip.is-active {
+    background-color: rgba(99, 102, 241, 0.16);
+}
+
+.chip__text {
+    font-size: 22rpx;
+    color: var(--text-secondary);
+}
+
+.chip__text.is-active {
+    color: #6366f1;
+    font-weight: 700;
+}
+
+.bg-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 20rpx;
+}
+
+.bg-dot {
+    width: 48rpx;
+    height: 48rpx;
+    border-radius: 999rpx;
+    border: 4rpx solid transparent;
+    margin-right: 16rpx;
+}
+
+.bg-dot.is-active {
+    border-color: #6366f1;
+}
+
+.action-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.action-btn {
+    flex: 1;
+    height: 88rpx;
+    border-radius: 999rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-right: 16rpx;
+}
+
+.action-btn--ghost {
+    background-color: var(--panel-background-strong);
+}
+
+.action-btn--primary {
+    background: linear-gradient(to bottom right, #6366f1 0%, #8b5cf6 100%);
+}
+
+.action-btn__text {
+    font-size: 26rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.action-btn__text--light {
+    color: #ffffff;
+}
+
+/* 预览弹窗 */
+.preview-root {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1000;
+}
+
+.preview-mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.65);
+}
+
+.preview-sheet {
+    position: absolute;
+    left: 24rpx;
+    right: 24rpx;
+    top: 120rpx;
+    bottom: 120rpx;
+    border-radius: 32rpx;
+    background-color: var(--popup-background);
+    padding: 24rpx;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+
+.preview-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16rpx;
+}
+
+.preview-title {
+    font-size: 30rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.preview-close {
+    width: 56rpx;
+    height: 56rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.preview-image {
+    flex: 1;
+    width: 100%;
+    border-radius: 24rpx;
+}
+
+.preview-actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-top: 20rpx;
+}
+
+.preview-btn {
+    flex: 1;
+    height: 88rpx;
+    border-radius: 999rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-right: 16rpx;
+}
+
+.preview-btn--ghost {
+    background-color: var(--panel-background-strong);
+}
+
+.preview-btn--primary {
+    background: linear-gradient(to bottom right, #6366f1 0%, #8b5cf6 100%);
+}
+
+.preview-btn__text {
+    font-size: 26rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.preview-btn__text--light {
+    color: #ffffff;
+}
+
+.hidden-canvas {
+    position: fixed;
+    top: -99999px;
+    left: -99999px;
+    opacity: 0;
+}
+</style>

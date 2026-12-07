@@ -1,0 +1,905 @@
+<template>
+    <view class="search-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
+
+        <view
+            class="search-header"
+            :class="[themeClass, isScrolled ? 'is-scrolled' : '']"
+            :style="{ paddingTop: `${statusBarHeight + 12}px` }"
+        >
+            <view class="search-header__row">
+                <view class="back-btn" @click="goBack">
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"></mdi-icon>
+                </view>
+                <view class="search-field">
+                    <mdi-icon
+                        path="/static/icons/magnify.svg"
+                        size="19px"
+                        :color="settingsStore.isDark ? 'rgba(247,247,251,0.5)' : 'rgba(30,41,59,0.45)'"
+                    ></mdi-icon>
+                    <input
+                        class="search-input"
+                        type="text"
+                        v-model="keyword"
+                        :placeholder="t('search.placeholder')"
+                        confirm-type="search"
+                        @confirm="doSearch"
+                    />
+                    <view v-if="keyword" class="clear-btn" @click="clearKeyword">
+                        <mdi-icon path="/static/icons/close.svg" size="14px" color="var(--text-tertiary)"></mdi-icon>
+                    </view>
+                </view>
+            </view>
+
+        </view>
+
+        <view class="search-header__spacer" :style="{ height: headerHeight }"></view>
+
+        <view v-if="!hasSearched" class="explore">
+            <view class="explore-section">
+                <text class="section-title">{{ t('common.hotSearch') }}</text>
+                <view class="word-list">
+                    <view v-for="(word, idx) in hotKeywords" :key="idx" class="word-chip" @click="searchWord(word)">
+                        <text class="word-chip__text">{{ word }}</text>
+                    </view>
+                </view>
+            </view>
+
+            <view v-if="history.length" class="explore-section">
+                <view class="section-head">
+                    <text class="section-title">{{ t('common.recentSearch') }}</text>
+                    <view class="section-head__actions">
+                        <text class="section-action" @click="toggleEditHistory">{{ isEditingHistory ? t('common.done') : t('common.edit') }}</text>
+                        <text class="section-action section-action--clear" @click="clearHistory">{{ t('search.clearAll') }}</text>
+                    </view>
+                </view>
+                <view class="word-list">
+                    <view
+                        v-for="(word, idx) in history"
+                        :key="idx"
+                        class="word-chip word-chip--history"
+                        :class="{ 'is-editing': isEditingHistory }"
+                        @click="onHistoryChipClick(word)"
+                    >
+                        <text class="word-chip__text">{{ word }}</text>
+                        <view v-if="isEditingHistory" class="word-chip__delete" @click.stop="deleteHistoryItem(word)">
+                            <mdi-icon path="/static/icons/close.svg" size="10px" color="var(--text-tertiary)"></mdi-icon>
+                        </view>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <view v-else class="search-results">
+            <!-- 模式一：双列网格（对应原项目 window 模式） -->
+            <view v-if="isWindowMode && wallList.length" class="result-grid">
+                <view
+                    v-for="(item, idx) in wallList"
+                    :key="item.id"
+                    :id="`search-card-${item.id}`"
+                    class="wall-card"
+                    @click="openPreview(item, idx)"
+                >
+                    <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
+                    <view class="wall-card__mask">
+                        <text class="wall-card__title">{{ getItemTitle(item) }}</text>
+                        <view class="wall-card__meta">
+                            <text class="wall-card__tag">{{ getItemTag(item) }}</text>
+                            <view class="wall-card__score">
+                                <mdi-icon path="/static/icons/star.svg" size="12px" color="#ffbf66"></mdi-icon>
+                                <text class="wall-card__score-text">{{ item.score || '--' }}</text>
+                            </view>
+                        </view>
+                    </view>
+                    <view v-if="item.is_locked" class="wall-card__lock">
+                        <mdi-icon path="/static/icons/lock.svg" size="14px" color="#F9E9B5"></mdi-icon>
+                    </view>
+                </view>
+            </view>
+
+            <!-- 模式二：双列瀑布流（对应原项目 waterfall 模式） -->
+            <view v-else-if="!isWindowMode && wallList.length" class="waterfall-layout">
+                <view class="waterfall-col">
+                    <view
+                        v-for="(item, idx) in waterfallColumns.left"
+                        :key="`left-${item.id}`"
+                        :id="`search-card-${item.id}`"
+                        class="wall-card wall-card--wf"
+                        :style="{ height: getCardHeight(item) + 'rpx' }"
+                        @click="openPreview(item, idx)"
+                    >
+                        <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
+                        <view class="wall-card__mask">
+                            <text class="wall-card__title">{{ getItemTitle(item) }}</text>
+                            <view class="wall-card__meta">
+                                <text class="wall-card__tag">{{ getItemTag(item) }}</text>
+                                <view class="wall-card__score">
+                                    <mdi-icon path="/static/icons/star.svg" size="12px" color="#ffbf66"></mdi-icon>
+                                    <text class="wall-card__score-text">{{ item.score || '--' }}</text>
+                                </view>
+                            </view>
+                        </view>
+                        <view v-if="item.is_locked" class="wall-card__lock">
+                            <mdi-icon path="/static/icons/lock.svg" size="14px" color="#F9E9B5"></mdi-icon>
+                        </view>
+                    </view>
+                </view>
+                <view class="waterfall-col waterfall-col--right">
+                    <view
+                        v-for="(item, idx) in waterfallColumns.right"
+                        :key="`right-${item.id}`"
+                        :id="`search-card-${item.id}`"
+                        class="wall-card wall-card--wf"
+                        :style="{ height: getCardHeight(item) + 'rpx' }"
+                        @click="openPreview(item, idx)"
+                    >
+                        <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
+                        <view class="wall-card__mask">
+                            <text class="wall-card__title">{{ getItemTitle(item) }}</text>
+                            <view class="wall-card__meta">
+                                <text class="wall-card__tag">{{ getItemTag(item) }}</text>
+                                <view class="wall-card__score">
+                                    <mdi-icon path="/static/icons/star.svg" size="12px" color="#ffbf66"></mdi-icon>
+                                    <text class="wall-card__score-text">{{ item.score || '--' }}</text>
+                                </view>
+                            </view>
+                        </view>
+                        <view v-if="item.is_locked" class="wall-card__lock">
+                            <mdi-icon path="/static/icons/lock.svg" size="14px" color="#F9E9B5"></mdi-icon>
+                        </view>
+                    </view>
+                </view>
+            </view>
+
+            <!-- 首次加载：双列骨架屏，随当前视图模式切换 -->
+            <skeleton-grid
+                v-if="loading && !wallList.length"
+                :mode="isWindowMode ? 'grid' : 'waterfall'"
+                :count="8"
+            ></skeleton-grid>
+
+            <view v-else-if="!wallList.length" class="no-result">
+                <view class="no-result__icon">
+                    <mdi-icon path="/static/icons/magnify.svg" size="56px" color="#619aef"></mdi-icon>
+                </view>
+                <text class="no-result__title">{{ t('search.noResultTitle') }}</text>
+                <text class="no-result__text">{{ t('common.noResult') }}</text>
+                <view class="no-result__code">
+                    <text class="no-result__code-text">404_NOT_FOUND</text>
+                </view>
+            </view>
+            <view v-else-if="loading" class="load-more">
+                <text class="load-more__text">{{ t('common.loading') }}</text>
+            </view>
+            <view v-else-if="noMore" class="load-more">
+                <text class="load-more__text">{{ t('index.feedNoMore') }}</text>
+            </view>
+        </view>
+
+        <!-- 底部悬浮工具栏：排序 + 视图切换 + 回到顶部 -->
+        <bottom-dock
+            :visible="dockVisible"
+            :items="dockItems"
+            :show-scroll-top="showScrollTop"
+            :collapsed="isCollapsed"
+            :is-window-mode="isWindowMode"
+            :is-dark="settingsStore.isDark"
+            :bottom="dockBottom"
+            @select="selectSort"
+            @toggle-view="toggleViewMode"
+            @scroll-top="scrollToTop"
+        ></bottom-dock>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { apiGetSearchData } from '@/api/wallpaper';
+import { useSettingsStore } from '@/stores/settings';
+import { getPageMinHeightPx, getSafeAreaBottom, getStatusBarHeight } from '@/utils/layout';
+import { handlePicUrl } from '@/utils/common';
+import { openWallpaperPreview } from '@/utils/preview';
+import { showConfirmDialog } from '@/utils/navigation-dialog';
+
+interface SearchWall {
+    id: number | string;
+    description?: string;
+    description_en?: string;
+    classify_name?: string;
+    smallPicurl?: string;
+    mediumPicurl?: string;
+    [key: string]: any;
+}
+
+const { t, locale } = useI18n();
+const settingsStore = useSettingsStore();
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+const isEn = computed(() => locale.value === 'en');
+
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+// 页面从屏幕顶部绘制，用整屏高度做最小高度：既能铺满底部安全区，又不会多出一截导致空内容也能滚动
+const pageMinHeight = computed(() => {
+    try {
+        const info = uni.getWindowInfo();
+        const screenHeight = Number(info?.screenHeight || 0);
+        if (screenHeight > 0) return `${screenHeight}px`;
+        return `${getPageMinHeightPx()}px`;
+    } catch (e) {
+        return `${getPageMinHeightPx()}px`;
+    }
+});
+const isScrolled = ref(false);
+const showScrollTop = ref(false);
+// 下滑收起为单个回到顶部按钮，上滑展开完整工具栏
+const isCollapsed = ref(false);
+const lastScrollTop = ref(0);
+const dockVisible = computed(() => showSortBar.value || showScrollTop.value);
+const dockBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 12)}px`);
+
+const keyword = ref('');
+const hasSearched = ref(false);
+const sortord = ref('random');
+// 日期排序支持升/降序：首次点击使用降序，再次点击切换
+const dateSortAsc = ref(false);
+
+const rpx2px = (rpx: number) => {
+    try {
+        const info = uni.getWindowInfo();
+        const w = Number(info?.windowWidth || 375);
+        return (rpx * w) / 750;
+    } catch (e) {
+        return (rpx * 375) / 750;
+    }
+};
+
+const isDateActive = computed(() => sortord.value === 'date_desc' || sortord.value === 'date_asc');
+const sortOptions = computed(() => [
+    { key: 'random', label: t('common.random') },
+    { key: 'score', label: t('common.score') },
+    { key: 'date', label: t('common.publishDate') },
+]);
+const isOptionActive = (key: string) => (key === 'date' ? isDateActive.value : sortord.value === key);
+// 传给底部工具栏的排序项（含激活态与日期升降序方向）
+const dockItems = computed(() =>
+    sortOptions.value.map((opt) => ({
+        key: opt.key,
+        label: opt.label,
+        active: isOptionActive(opt.key),
+        isDate: opt.key === 'date',
+        dateAsc: dateSortAsc.value,
+    })),
+);
+
+const isWindowMode = computed(() => settingsStore.options?.view === 'window');
+
+interface TabState {
+    list: SearchWall[];
+    pageNum: number;
+    noMore: boolean;
+    loading: boolean;
+    loaded: boolean;
+    // 每个 tab 独立的滚动位置，切回时恢复
+    scrollTop: number;
+}
+
+const createTabState = (): TabState => ({ list: [], pageNum: 1, noMore: false, loading: false, loaded: false, scrollTop: 0 });
+
+/** 每个排序 tab 独立缓存，切回已加载过的 tab 直接复用，不再触发 loading */
+const tabCache = reactive<Record<string, TabState>>({
+    random: createTabState(),
+    score: createTabState(),
+    date_desc: createTabState(),
+    date_asc: createTabState(),
+});
+
+const currentTab = computed(() => tabCache[sortord.value] || tabCache.random);
+const wallList = computed(() => currentTab.value.list);
+const loading = computed(() => currentTab.value.loading);
+const noMore = computed(() => currentTab.value.noMore);
+
+/** 已搜索且有结果时显示排序工具栏；首次加载/空结果不显示（翻页加载时保持显示，避免抖动） */
+const showSortBar = computed(() => hasSearched.value && wallList.value.length > 0);
+
+/** fixed 吸顶头部高度（px）：状态栏 + 搜索栏 + 底部渐隐留白，用于占位避免内容被遮挡 */
+const headerHeightPx = computed(() => {
+    const base = statusBarHeight.value + 12 + rpx2px(76) + rpx2px(12);
+    return Math.round(base);
+});
+const headerHeight = computed(() => `${headerHeightPx.value}px`);
+
+const HISTORY_KEY = 'searchHistory';
+const history = ref<string[]>([]);
+const hotKeywords = computed(() =>
+    String(t('common.hotKeywords') || '')
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean),
+);
+
+const getItemTitle = (item: SearchWall) => {
+    if (isEn.value && item.description_en) return item.description_en;
+    return item.description || item.classify_name || `#${item.id}`;
+};
+
+const getItemTag = (item: SearchWall) => {
+    if (isEn.value && item.classify_name_en) return item.classify_name_en;
+    return item.classify_name || (isEn.value ? 'Wallpaper' : '壁纸');
+};
+
+/** 瀑布流卡片高度：优先使用接口宽高比，缺省 9:16 */
+const getCardHeight = (item: SearchWall) => {
+    const width = Number(item.width) || 0;
+    const height = Number(item.height) || 0;
+    const ratio = width > 0 && height > 0 ? height / width : 16 / 9;
+    return Math.round(Math.max(360, Math.min(760, 341 * ratio)));
+};
+
+/** 双列瀑布流动态平衡分配 */
+const waterfallColumns = computed(() => {
+    const left: SearchWall[] = [];
+    const right: SearchWall[] = [];
+    let leftHeight = 0;
+    let rightHeight = 0;
+
+    wallList.value.forEach((item) => {
+        const itemHeight = getCardHeight(item) + 20;
+        if (leftHeight <= rightHeight) {
+            left.push(item);
+            leftHeight += itemHeight;
+        } else {
+            right.push(item);
+            rightHeight += itemHeight;
+        }
+    });
+
+    return { left, right };
+});
+
+const loadHistory = () => {
+    try {
+        const cached = uni.getStorageSync(HISTORY_KEY);
+        history.value = Array.isArray(cached) ? cached.slice(0, 20) : [];
+    } catch (e) {
+        history.value = [];
+    }
+};
+
+const saveHistory = (word: string) => {
+    const next = [word, ...history.value.filter((item) => item !== word)].slice(0, 20);
+    history.value = next;
+    uni.setStorageSync(HISTORY_KEY, next);
+};
+
+const clearHistory = async () => {
+    if (!history.value.length) return;
+    const confirmed = await showConfirmDialog({
+        title: t('common.tip'),
+        content: t('common.clearHistory'),
+        confirmText: t('common.confirm'),
+        cancelText: t('common.cancel'),
+    });
+    if (!confirmed) return;
+    history.value = [];
+    isEditingHistory.value = false;
+    uni.removeStorageSync(HISTORY_KEY);
+};
+
+const isEditingHistory = ref(false);
+
+const toggleEditHistory = () => {
+    isEditingHistory.value = !isEditingHistory.value;
+};
+
+const deleteHistoryItem = (word: string) => {
+    history.value = history.value.filter((item) => item !== word);
+    uni.setStorageSync(HISTORY_KEY, history.value);
+    if (!history.value.length) isEditingHistory.value = false;
+};
+
+const onHistoryChipClick = (word: string) => {
+    if (isEditingHistory.value) {
+        deleteHistoryItem(word);
+        return;
+    }
+    searchWord(word);
+};
+
+const fetchList = async (reset = false) => {
+    if (!keyword.value.trim()) {
+        hasSearched.value = false;
+        return;
+    }
+    const state = tabCache[sortord.value];
+    if (state.loading) return;
+    if (reset) {
+        state.list = [];
+        state.pageNum = 1;
+        state.noMore = false;
+        state.loaded = false;
+    } else if (state.noMore) {
+        return;
+    }
+    state.loading = true;
+    try {
+        const res: any = await apiGetSearchData({
+            keyword: keyword.value.trim(),
+            sortord: sortord.value,
+            pageNum: state.pageNum,
+            pageSize: 12,
+        });
+        const items = ((res?.data || []) as any[]).map((item) => handlePicUrl(item)) as SearchWall[];
+        state.list = reset ? items : [...state.list, ...items];
+        const totalPages = Number(res?.pagination?.total_pages || 1);
+        state.noMore = state.pageNum >= totalPages || items.length === 0;
+    } catch (e) {
+        console.warn('[Search] fetch failed:', e);
+        state.noMore = true;
+    } finally {
+        state.loading = false;
+        state.loaded = true;
+    }
+};
+
+/** 重置全部 tab 缓存（关键词变化时使用） */
+const resetAllTabs = () => {
+    Object.keys(tabCache).forEach((key) => {
+        tabCache[key] = createTabState();
+    });
+};
+
+const doSearch = () => {
+    const word = keyword.value.trim();
+    if (!word) return;
+    saveHistory(word);
+    resetAllTabs();
+    hasSearched.value = true;
+    fetchList(true);
+};
+
+const searchWord = (word: string) => {
+    keyword.value = word;
+    doSearch();
+};
+
+const clearKeyword = () => {
+    keyword.value = '';
+    hasSearched.value = false;
+    resetAllTabs();
+};
+
+/** 切换排序 tab：首次进入回到顶部，已加载过的 tab 恢复各自滚动位置 */
+const switchSort = (nextKey: string) => {
+    if (sortord.value === nextKey) return;
+    // 记录当前 tab 的滚动位置
+    tabCache[sortord.value].scrollTop = Math.max(0, Number(lastScrollTop.value) || 0);
+    sortord.value = nextKey;
+    const state = tabCache[nextKey];
+    if (!state.loaded && !state.loading) {
+        // 第一次进入该 tab：回到顶部
+        uni.pageScrollTo({ scrollTop: 0, duration: 0 });
+        fetchList(true);
+        return;
+    }
+    // 已缓存：内容立即渲染，下一帧恢复该 tab 自己的位置
+    setTimeout(() => {
+        uni.pageScrollTo({ scrollTop: state.scrollTop || 0, duration: 0 });
+    }, 0);
+};
+
+const selectSort = (key: string) => {
+    if (key === 'date') {
+        if (isDateActive.value) {
+            // 已选中日期时再点一次：切换升/降序
+            dateSortAsc.value = !dateSortAsc.value;
+        }
+        switchSort(dateSortAsc.value ? 'date_asc' : 'date_desc');
+        return;
+    }
+    switchSort(key);
+};
+
+const toggleViewMode = () => {
+    settingsStore.options.view = isWindowMode.value ? 'waterfall' : 'window';
+};
+
+const openPreview = (item: SearchWall, idx: number) => {
+    openWallpaperPreview({
+        id: item.id,
+        list: wallList.value,
+        selector: `#search-card-${item.id}`,
+        borderRadius: 16,
+    });
+};
+
+const goBack = () => {
+    uni.navigateBack({
+        fail: () => uni.reLaunch({ url: '/pages/index/index' }),
+    });
+};
+
+const scrollToTop = () => {
+    uni.pageScrollTo({ scrollTop: 0, duration: 350 });
+};
+
+onLoad((options: any) => {
+    loadHistory();
+    const word = options?.keyword ? decodeURIComponent(String(options.keyword)).trim() : '';
+    if (word) {
+        keyword.value = word;
+        resetAllTabs();
+        hasSearched.value = true;
+        fetchList(true);
+    }
+});
+
+onReachBottom(() => {
+    if (!hasSearched.value) return;
+    const state = tabCache[sortord.value];
+    if (state.list.length && !state.noMore && !state.loading) {
+        state.pageNum += 1;
+        fetchList(false);
+    }
+});
+
+onPageScroll((e: any) => {
+    const top = Number(e?.scrollTop || 0);
+    const delta = top - lastScrollTop.value;
+    lastScrollTop.value = top;
+    isScrolled.value = top > 24;
+    // 实时记录当前 tab 的滚动位置
+    if (tabCache[sortord.value]) tabCache[sortord.value].scrollTop = top;
+
+    const windowHeight = (uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 800) || 800;
+    const nextVisible = top > windowHeight / 2;
+    showScrollTop.value = nextVisible;
+
+    if (!nextVisible) {
+        isCollapsed.value = false;
+        return;
+    }
+    // 下滑超过阈值收起，上滑再展开
+    if (delta > 8) isCollapsed.value = true;
+    else if (delta < -8) isCollapsed.value = false;
+});
+</script>
+
+<style lang="scss">
+.search-page {
+    width: 100%;
+    background: var(--page-background);
+    padding-left: 24rpx;
+    padding-right: 24rpx;
+    box-sizing: border-box;
+}
+
+.search-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 995;
+    padding-left: 24rpx;
+    padding-right: 24rpx;
+    padding-bottom: 12rpx;
+    box-sizing: border-box;
+    background: transparent;
+}
+
+/* 顶部默认与页面同色，滚动吸顶后才加深形成色差 */
+.search-header.theme-light {
+    background: var(--page-background);
+}
+
+.search-header.theme-light.is-scrolled {
+    background: #f8fafc;
+}
+
+.search-header.theme-dark {
+    background: var(--page-background);
+}
+
+.search-header.theme-dark.is-scrolled {
+    background: #121213;
+}
+
+.search-header__spacer {
+    width: 100%;
+}
+
+.search-header__row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.back-btn {
+    width: 64rpx;
+    height: 64rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-right: 16rpx;
+    flex-shrink: 0;
+}
+
+.search-field {
+    flex: 1;
+    height: 76rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background);
+    border: 1rpx solid var(--panel-border);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 24rpx;
+    box-sizing: border-box;
+}
+
+.search-input {
+    flex: 1;
+    height: 72rpx;
+    font-size: 27rpx;
+    color: var(--text-primary);
+    margin-left: 14rpx;
+}
+
+.clear-btn {
+    width: 44rpx;
+    height: 44rpx;
+    border-radius: 999rpx;
+    background: transparent;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.search-results {
+    padding-top: 24rpx;
+    padding-bottom: 200rpx;
+}
+
+.explore {
+    display: flex;
+    flex-direction: column;
+    padding-top: 32rpx;
+}
+
+.explore-section {
+    margin-bottom: 48rpx;
+}
+
+.section-head {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.section-title {
+    font-size: 30rpx;
+    font-weight: 800;
+    color: var(--text-primary);
+    margin-bottom: 20rpx;
+}
+
+.section-action {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+}
+
+.section-head__actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 20rpx;
+}
+
+.section-action--clear {
+    margin-left: 28rpx;
+}
+
+.word-list {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.word-chip {
+    padding: 14rpx 26rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background);
+    border: 1rpx solid var(--panel-border);
+    margin: 0 16rpx 16rpx 0;
+}
+
+.word-chip--history {
+    background: transparent;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.word-chip__delete {
+    width: 30rpx;
+    height: 30rpx;
+    border-radius: 999rpx;
+    margin-left: 8rpx;
+    background: rgba(148, 163, 184, 0.22);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.word-chip__text {
+    font-size: 25rpx;
+    color: var(--text-secondary);
+}
+
+.result-grid {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding-bottom: 40rpx;
+}
+
+.wall-card {
+    width: 341rpx;
+    height: 580rpx;
+    border-radius: 28rpx;
+    overflow: hidden;
+    background: var(--panel-background);
+    margin-bottom: 20rpx;
+    position: relative;
+}
+
+.wall-card--wf {
+    width: 100%;
+    height: auto;
+}
+
+.wall-card__image {
+    width: 100%;
+    height: 100%;
+}
+
+.wall-card__mask {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 180rpx;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.72) 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 20rpx;
+    box-sizing: border-box;
+}
+
+.wall-card__title {
+    font-size: 24rpx;
+    font-weight: 600;
+    color: #ffffff;
+    line-height: 32rpx;
+    max-height: 64rpx;
+    overflow: hidden;
+}
+
+.wall-card__meta {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8rpx;
+}
+
+.wall-card__tag {
+    flex: 1;
+    font-size: 20rpx;
+    color: rgba(255, 255, 255, 0.82);
+}
+
+.wall-card__score {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.wall-card__score-text {
+    font-size: 20rpx;
+    color: #ffd28a;
+    margin-left: 4rpx;
+}
+
+.wall-card__lock {
+    position: absolute;
+    top: 16rpx;
+    right: 16rpx;
+    width: 48rpx;
+    height: 48rpx;
+    border-radius: 999rpx;
+    background: rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.waterfall-layout {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-bottom: 40rpx;
+}
+
+.waterfall-col {
+    width: 341rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+/* 无结果：与原项目搜索页保持一致（搜索图标 + 标题 + 说明 + 404 徽标） */
+.no-result {
+    width: 100%;
+    min-height: 640rpx;
+    padding: 0 48rpx;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.no-result__icon {
+    margin-bottom: 24rpx;
+}
+
+.no-result__title {
+    font-size: 42rpx;
+    font-weight: 800;
+    color: var(--text-primary);
+    text-align: center;
+}
+
+.no-result__text {
+    margin-top: 12rpx;
+    font-size: 24rpx;
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+.no-result__code {
+    margin-top: 18rpx;
+    padding: 8rpx 18rpx;
+    border: 1rpx solid rgba(97, 154, 239, 0.5);
+    background: rgba(97, 154, 239, 0.12);
+}
+
+.no-result__code-text {
+    font-size: 18rpx;
+    color: #619aef;
+    letter-spacing: 1rpx;
+}
+
+.load-more {
+    width: 100%;
+    padding: 32rpx 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.load-more__text {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+}
+</style>

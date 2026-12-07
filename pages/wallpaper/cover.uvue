@@ -1,0 +1,709 @@
+<template>
+    <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
+        <page-header title="分类封面编辑" subtitle="管理员工具"></page-header>
+
+        <view class="content">
+            <view class="intro">
+                <text class="intro__title">分类封面编辑</text>
+                <text class="intro__desc">先选择分类，再从该分类下的壁纸中挑一张作为封面。未点击保存前，只会影响当前编辑页内的预览效果。</text>
+            </view>
+
+            <!-- 1. 选择分类 -->
+            <view class="panel">
+                <view class="panel-head">
+                    <text class="panel-title">1. 选择分类</text>
+                    <view class="filter-toggle" @click="filterEnabled = !filterEnabled">
+                        <text class="filter-toggle__label">仅显示已启用</text>
+                        <view class="switch" :class="{ 'switch--on': filterEnabled }">
+                            <view class="switch-dot" :class="{ 'switch-dot--on': filterEnabled }"></view>
+                        </view>
+                    </view>
+                </view>
+                <scroll-view class="chip-scroll" direction="horizontal" :show-scrollbar="false">
+                    <view class="chip-row">
+                        <view
+                            v-for="item in classifyComputed"
+                            :key="item.id"
+                            class="chip"
+                            :class="{ 'chip--active': selectedClassifyId === item.id }"
+                            @click="selectClassify(item.id)"
+                        >
+                            <text class="chip__text" :class="{ 'chip__text--active': selectedClassifyId === item.id }">{{ item.name }}</text>
+                        </view>
+                    </view>
+                </scroll-view>
+            </view>
+
+            <!-- 2. 选择封面图片 -->
+            <view v-if="selectedClassify" class="panel">
+                <view class="panel-head">
+                    <view class="panel-head__left">
+                        <text class="panel-title">2. 选择封面图片</text>
+                        <text class="panel-subtitle">{{ selectedClassify.name }}</text>
+                    </view>
+                    <view class="mini-btn" @click="reloadImages">
+                        <text class="mini-btn__text">刷新</text>
+                    </view>
+                </view>
+
+                <view v-if="imageLoading" class="state-box">
+                    <rotate-loading :size="80"></rotate-loading>
+                </view>
+                <view v-else-if="!classifyImages.length" class="state-box">
+                    <text class="state-text">当前分类下暂无可选图片</text>
+                </view>
+                <scroll-view v-else class="image-scroll" direction="horizontal" :show-scrollbar="false" @scrolltolower="loadMoreImages">
+                    <view class="image-row">
+                        <view
+                            v-for="item in classifyImages"
+                            :key="item.id"
+                            class="image-card"
+                            :class="{ 'image-card--active': draftCoverUrl === (item.mediumPicurl || '') }"
+                            @click="selectCover(item)"
+                        >
+                            <image class="image-card__thumb" :src="item.smallPicurl || item.mediumPicurl || ''" mode="aspectFill"></image>
+                            <view class="image-card__meta">
+                                <text class="image-card__id">#{{ item.id }}</text>
+                                <text class="image-card__score">评分 {{ item.score || '--' }}</text>
+                            </view>
+                        </view>
+                        <view v-if="loadingMore" class="image-card image-card--loading">
+                            <rotate-loading :size="60"></rotate-loading>
+                        </view>
+                    </view>
+                </scroll-view>
+            </view>
+
+            <!-- 3. 预览 -->
+            <view v-if="selectedClassify" class="panel">
+                <view class="panel-head">
+                    <text class="panel-title">3. 预览页面效果</text>
+                </view>
+
+                <view class="preview-switch">
+                    <view
+                        class="preview-switch__item"
+                        :class="{ 'preview-switch__item--active': previewMode === 'grid' }"
+                        @click="previewMode = 'grid'"
+                    >
+                        <text class="preview-switch__text" :class="{ 'preview-switch__text--active': previewMode === 'grid' }">宫格样式</text>
+                    </view>
+                    <view
+                        class="preview-switch__item"
+                        :class="{ 'preview-switch__item--active': previewMode === 'time' }"
+                        @click="previewMode = 'time'"
+                    >
+                        <text class="preview-switch__text" :class="{ 'preview-switch__text--active': previewMode === 'time' }">时间流样式</text>
+                    </view>
+                </view>
+
+                <view v-if="previewMode === 'grid'" class="preview-grid">
+                    <view v-for="item in classifyPreviewList" :key="item.id" class="preview-grid__item">
+                        <image class="preview-grid__image" :src="getPreviewCover(item)" mode="aspectFill"></image>
+                        <view class="preview-grid__mask">
+                            <text class="preview-grid__name">{{ item.name }}</text>
+                        </view>
+                    </view>
+                </view>
+
+                <view v-else class="preview-time">
+                    <view v-for="item in classifyPreviewList" :key="item.id" class="preview-time__item">
+                        <image class="preview-time__thumb" :src="getPreviewCover(item)" mode="aspectFill"></image>
+                        <view class="preview-time__body">
+                            <text class="preview-time__name">{{ item.name }}</text>
+                            <text class="preview-time__desc">封面将以时间流卡片形式展示</text>
+                        </view>
+                    </view>
+                </view>
+            </view>
+
+            <!-- 4. 保存 -->
+            <view v-if="selectedClassify" class="panel">
+                <text class="panel-title">4. 保存</text>
+                <view class="save-bar">
+                    <view class="save-bar__info">
+                        <text class="save-bar__label">当前草稿</text>
+                        <text class="save-bar__value">{{ draftChanged ? '已选择新封面，待保存' : '未修改，保持当前封面' }}</text>
+                    </view>
+                    <view class="save-btn" :class="{ 'save-btn--disabled': !draftChanged || saving }" @click="saveCover">
+                        <text class="save-btn__text">{{ saving ? '保存中...' : '保存封面' }}</text>
+                    </view>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { apiGetClassList, apiGetClassify, apiPostClassifyPicUrl } from '@/api/wallpaper';
+import { handlePicUrl } from '@/utils/common';
+import { PICS_BASE_URL } from '@/constants';
+import { useSettingsStore } from '@/stores/settings';
+import { getPageMinHeight } from '@/utils/layout';
+
+interface ClassifyItem {
+    id: number;
+    name: string;
+    name_en?: string;
+    enable?: boolean;
+    picurl?: string;
+    mediumPicurl?: string;
+    smallPicurl?: string;
+    [key: string]: unknown;
+}
+
+interface WallItem {
+    id: number;
+    score?: number;
+    picurl?: string;
+    mediumPicurl?: string;
+    smallPicurl?: string;
+    [key: string]: unknown;
+}
+
+const { locale } = useI18n();
+const settingsStore = useSettingsStore();
+
+const pageMinHeight = computed(() => getPageMinHeight());
+const isEn = computed(() => String(locale.value || '').toLowerCase().startsWith('en'));
+
+const classifyList = ref<ClassifyItem[]>([]);
+const selectedClassifyId = ref(-1);
+const classifyImages = ref<WallItem[]>([]);
+const imagePageNum = ref(1);
+const imageNoMore = ref(false);
+const loadingMore = ref(false);
+const draftCoverUrl = ref('');
+const draftCoverPicUrl = ref('');
+const originalCoverUrl = ref('');
+const previewMode = ref('grid');
+const imageLoading = ref(false);
+const saving = ref(false);
+const filterEnabled = ref(false);
+
+const classifyComputed = computed<ClassifyItem[]>(() => {
+    let list = classifyList.value;
+    if (filterEnabled.value) {
+        list = list.filter((item) => item.enable === true);
+    }
+    return list.map((item) => {
+        const copy: ClassifyItem = { ...item };
+        copy.name = isEn.value ? String(item.name_en || item.name) : item.name;
+        return copy;
+    });
+});
+
+const selectedClassify = computed<ClassifyItem | null>(() => {
+    return classifyComputed.value.find((item) => item.id === selectedClassifyId.value) || null;
+});
+
+const classifyPreviewList = computed<ClassifyItem[]>(() => classifyComputed.value);
+
+const draftChanged = computed(
+    () => Boolean(selectedClassify.value) && Boolean(draftCoverUrl.value) && draftCoverUrl.value !== originalCoverUrl.value,
+);
+
+const getClassify = async () => {
+    const res = await apiGetClassify({ pageSize: 30, enable: false });
+    const list = ((res.data || []) as ClassifyItem[]).map((item) => handlePicUrl(item));
+    classifyList.value = list;
+    if (list.length && selectedClassifyId.value < 0) {
+        await selectClassify(list[0].id);
+    }
+};
+
+const getClassifyImages = async (classifyId: number, isAppend = false) => {
+    if (isAppend) {
+        if (loadingMore.value || imageNoMore.value) return;
+        loadingMore.value = true;
+    } else {
+        imageLoading.value = true;
+        imagePageNum.value = 1;
+        imageNoMore.value = false;
+    }
+    try {
+        const res = await apiGetClassList({
+            classify_id: classifyId,
+            classify_enable: false,
+            pageNum: imagePageNum.value,
+            pageSize: 20,
+        });
+        const newData = ((res.data || []) as WallItem[]).map((item) => handlePicUrl(item));
+        if (isAppend) {
+            classifyImages.value = [...classifyImages.value, ...newData];
+        } else {
+            classifyImages.value = newData;
+        }
+        const pagination = (res as any).pagination;
+        const totalPages = Number(pagination?.total_pages || 1);
+        if (imagePageNum.value >= totalPages) {
+            imageNoMore.value = true;
+        }
+    } catch (error) {
+        classifyImages.value = [];
+    } finally {
+        imageLoading.value = false;
+        loadingMore.value = false;
+    }
+};
+
+const selectClassify = async (classifyId: number) => {
+    if (selectedClassifyId.value === classifyId && classifyImages.value.length) return;
+    selectedClassifyId.value = classifyId;
+    const current = classifyList.value.find((item) => item.id === classifyId);
+    originalCoverUrl.value = current?.mediumPicurl || '';
+    draftCoverUrl.value = current?.mediumPicurl || '';
+    draftCoverPicUrl.value = current?.picurl || '';
+    await getClassifyImages(classifyId);
+};
+
+const reloadImages = async () => {
+    if (selectedClassifyId.value < 0) return;
+    await getClassifyImages(selectedClassifyId.value);
+};
+
+const loadMoreImages = () => {
+    if (selectedClassifyId.value < 0 || loadingMore.value || imageNoMore.value) return;
+    imagePageNum.value++;
+    getClassifyImages(selectedClassifyId.value, true);
+};
+
+const selectCover = (item: WallItem) => {
+    draftCoverUrl.value = item.mediumPicurl || '';
+    draftCoverPicUrl.value = item.picurl || '';
+};
+
+const getPreviewCover = (item: ClassifyItem): string => {
+    if (item.id === selectedClassifyId.value && draftCoverUrl.value) {
+        return draftCoverUrl.value;
+    }
+    return item.mediumPicurl || '';
+};
+
+const saveCover = async () => {
+    if (!selectedClassify.value || !draftChanged.value || saving.value) return;
+    saving.value = true;
+    const classifyId = selectedClassify.value.id;
+    try {
+        const picurl = draftCoverPicUrl.value.replace(PICS_BASE_URL + '/', '');
+        await apiPostClassifyPicUrl({ picurl }, classifyId);
+
+        classifyList.value = classifyList.value.map((item) => {
+            if (item.id !== classifyId) return item;
+            return {
+                ...item,
+                picurl: draftCoverUrl.value,
+                smallPicurl: draftCoverUrl.value.replace('.jpg', '_small.webp'),
+            };
+        });
+        originalCoverUrl.value = draftCoverUrl.value;
+        uni.showToast({ title: '保存成功', icon: 'none' });
+    } catch (error) {
+        uni.showToast({ title: '保存失败', icon: 'none' });
+    } finally {
+        saving.value = false;
+    }
+};
+
+onLoad(() => {
+    getClassify();
+});
+</script>
+
+<style lang="scss">
+.layout {
+    width: 100%;
+    background-color: var(--page-background);
+    display: flex;
+    flex-direction: column;
+}
+
+.content {
+    padding: 24rpx 30rpx 60rpx;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+
+.intro {
+    padding: 10rpx 4rpx 28rpx;
+    margin-bottom: 18rpx;
+    border-bottom: 1rpx solid var(--panel-border);
+    display: flex;
+    flex-direction: column;
+}
+
+.intro__title {
+    font-size: 34rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.intro__desc {
+    margin-top: 12rpx;
+    font-size: 24rpx;
+    line-height: 1.8;
+    color: var(--text-secondary);
+}
+
+.panel {
+    padding: 24rpx 0;
+    margin-bottom: 18rpx;
+    border-bottom: 1rpx solid var(--panel-border);
+    display: flex;
+    flex-direction: column;
+}
+
+.panel-head {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.panel-head__left {
+    flex: 1;
+    flex-direction: column;
+}
+
+.panel-title {
+    font-size: 28rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.panel-subtitle {
+    margin-top: 6rpx;
+    font-size: 22rpx;
+    color: var(--text-tertiary);
+}
+
+.filter-toggle {
+    flex-direction: row;
+    align-items: center;
+}
+
+.filter-toggle__label {
+    font-size: 22rpx;
+    color: var(--text-secondary);
+    margin-right: 12rpx;
+}
+
+.switch {
+    width: 88rpx;
+    height: 52rpx;
+    border-radius: 999rpx;
+    background: var(--panel-border);
+    position: relative;
+}
+
+.switch--on {
+    background: #28b389;
+}
+
+.switch-dot {
+    position: absolute;
+    top: 6rpx;
+    left: 6rpx;
+    width: 40rpx;
+    height: 40rpx;
+    border-radius: 999rpx;
+    background: var(--page-background-secondary);
+}
+
+.switch-dot--on {
+    left: 42rpx;
+}
+
+.mini-btn {
+    height: 60rpx;
+    padding: 0 24rpx;
+    border-radius: 999rpx;
+    border: 1rpx solid var(--panel-border);
+    background: var(--page-background-secondary);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.mini-btn__text {
+    font-size: 22rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.chip-scroll {
+    width: 100%;
+    margin-top: 18rpx;
+    flex-direction: row;
+    flex-wrap: nowrap;
+}
+
+.chip-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+}
+
+.chip {
+    flex-shrink: 0;
+    height: 64rpx;
+    padding: 0 24rpx;
+    border-radius: 999rpx;
+    margin-right: 14rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    background: var(--page-background-secondary);
+    border: 1rpx solid var(--panel-border);
+}
+
+.chip--active {
+    background: var(--text-primary);
+    border-color: var(--text-primary);
+}
+
+.chip__text {
+    font-size: 24rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.chip__text--active {
+    color: var(--page-background);
+}
+
+.state-box {
+    min-height: 360rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.state-text {
+    font-size: 24rpx;
+    color: var(--text-secondary);
+}
+
+.image-scroll {
+    width: 100%;
+    margin-top: 20rpx;
+    flex-direction: row;
+    flex-wrap: nowrap;
+}
+
+.image-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+}
+
+.image-card {
+    width: 280rpx;
+    flex-shrink: 0;
+    margin-right: 14rpx;
+    border-radius: 20rpx;
+    background: var(--page-background-secondary);
+    border: 2rpx solid var(--panel-border);
+    overflow: hidden;
+}
+
+.image-card--active {
+    border-color: #28b389;
+}
+
+.image-card--loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+}
+
+.image-card__thumb {
+    width: 100%;
+    height: 480rpx;
+}
+
+.image-card__meta {
+    padding: 12rpx 12rpx 14rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.image-card__id {
+    font-size: 22rpx;
+    color: var(--text-primary);
+    font-weight: 700;
+}
+
+.image-card__score {
+    margin-top: 4rpx;
+    font-size: 20rpx;
+    color: var(--text-secondary);
+}
+
+.preview-switch {
+    margin-top: 18rpx;
+    flex-direction: row;
+    padding: 6rpx;
+    border-radius: 999rpx;
+    background: var(--page-background-secondary);
+    border: 1rpx solid var(--panel-border);
+}
+
+.preview-switch__item {
+    flex: 1;
+    height: 64rpx;
+    border-radius: 999rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.preview-switch__item--active {
+    background: var(--text-primary);
+}
+
+.preview-switch__text {
+    font-size: 23rpx;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.preview-switch__text--active {
+    color: var(--page-background);
+}
+
+.preview-grid {
+    margin-top: 22rpx;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+.preview-grid__item {
+    width: 48%;
+    height: 220rpx;
+    border-radius: 18rpx;
+    overflow: hidden;
+    position: relative;
+    margin-bottom: 16rpx;
+}
+
+.preview-grid__image {
+    width: 100%;
+    height: 100%;
+}
+
+.preview-grid__mask {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 18rpx;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.72) 100%);
+}
+
+.preview-grid__name {
+    color: #ffffff;
+    font-size: 26rpx;
+    font-weight: 700;
+}
+
+.preview-time {
+    margin-top: 22rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.preview-time__item {
+    padding: 14rpx;
+    border-radius: 18rpx;
+    background: var(--page-background-secondary);
+    border: 1rpx solid var(--panel-border);
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 14rpx;
+}
+
+.preview-time__thumb {
+    width: 140rpx;
+    height: 94rpx;
+    border-radius: 16rpx;
+    flex-shrink: 0;
+}
+
+.preview-time__body {
+    flex: 1;
+    flex-direction: column;
+    margin-left: 16rpx;
+}
+
+.preview-time__name {
+    font-size: 26rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.preview-time__desc {
+    margin-top: 8rpx;
+    font-size: 22rpx;
+    color: var(--text-secondary);
+}
+
+.save-bar {
+    margin-top: 18rpx;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.save-bar__info {
+    flex: 1;
+    flex-direction: column;
+    padding-right: 16rpx;
+}
+
+.save-bar__label {
+    font-size: 22rpx;
+    color: var(--text-secondary);
+}
+
+.save-bar__value {
+    margin-top: 6rpx;
+    font-size: 24rpx;
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.save-btn {
+    min-width: 220rpx;
+    height: 76rpx;
+    padding: 0 32rpx;
+    border-radius: 999rpx;
+    background: var(--text-primary);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.save-btn--disabled {
+    opacity: 0.45;
+}
+
+.save-btn__text {
+    font-size: 26rpx;
+    font-weight: 700;
+    color: var(--page-background);
+}
+</style>

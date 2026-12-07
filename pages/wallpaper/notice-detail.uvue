@@ -1,0 +1,346 @@
+<template>
+    <view class="notice-detail-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
+        <glass-status-bar :is-scrolled="isScrolled" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
+
+        <view class="header" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
+            <view class="header__inner" :style="{ height: `${titleBarHeight}px` }">
+                <view class="back-btn" @click="goBack">
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"></mdi-icon>
+                </view>
+                <text class="header__title">{{ t('notice.detailTitle') }}</text>
+                <view v-if="detail.id" class="share-btn" @click="handleShare">
+                    <mdi-icon path="/static/icons/share.svg" size="18px" :color="settingsStore.isDark ? '#e2e8f0' : '#334155'"></mdi-icon>
+                </view>
+                <view v-else class="header__placeholder"></view>
+            </view>
+        </view>
+
+        <view v-if="loading" class="skeleton-detail">
+            <view class="skeleton-detail__badge"></view>
+            <view class="skeleton-detail__title"></view>
+            <view class="skeleton-detail__title skeleton-detail__title--short"></view>
+            <view class="skeleton-detail__meta"></view>
+            <view v-for="i in 5" :key="i" class="skeleton-detail__line"></view>
+        </view>
+
+        <view v-else class="article" :style="{ paddingTop: `${statusBarHeight + 96}px` }">
+            <view class="article__badges">
+                <text class="article__badge">{{ t('notice.official') }}</text>
+                <text v-if="detail.select" class="article__badge article__badge--featured">{{ t('notice.featured') }}</text>
+            </view>
+            <text class="article__title">{{ title }}</text>
+
+            <view class="article__meta">
+                <view class="article__meta-item">
+                    <text class="article__meta-label">{{ t('common.admin') }}</text>
+                </view>
+                <text class="article__meta-dot">·</text>
+                <text class="article__meta-value">{{ formatDate(detail) }}</text>
+                <text class="article__meta-dot">·</text>
+                <text class="article__meta-value">{{ detail.view_count || 0 }} {{ t('common.views') }}</text>
+            </view>
+
+            <view class="article__content">
+                <rich-text class="article__rich" :nodes="content"></rich-text>
+            </view>
+
+            <view class="article__footer">
+                <text class="article__footer-title">{{ t('notice.theEnd') }}</text>
+                <text class="article__footer-desc">{{ t('notice.copyright') }}</text>
+            </view>
+        </view>
+
+        <fab-back-top :show="showScrollTop" @click="scrollToTop"></fab-back-top>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { apiGetNotice } from '@/api/wallpaper';
+import { useSettingsStore } from '@/stores/settings';
+import { getPageMinHeight, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
+
+interface NoticeDetail {
+    id?: number | string;
+    title?: string;
+    title_en?: string;
+    content?: string;
+    content_en?: string;
+    publish_date?: string;
+    created_at?: string;
+    view_count?: number;
+    select?: boolean;
+    [key: string]: any;
+}
+
+const { t, locale } = useI18n();
+const settingsStore = useSettingsStore();
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+const isEn = computed(() => locale.value === 'en');
+
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
+const pageMinHeight = computed(() => getPageMinHeight());
+const isScrolled = ref(false);
+const showScrollTop = ref(false);
+const loading = ref(true);
+
+const noticeId = ref('');
+const detail = ref<NoticeDetail>({});
+
+const title = computed(() => {
+    if (isEn.value && detail.value.title_en) return detail.value.title_en;
+    return detail.value.title || '';
+});
+const content = computed(() => {
+    if (isEn.value && detail.value.content_en) return detail.value.content_en;
+    return detail.value.content || '';
+});
+const formatDate = (item: NoticeDetail) => String(item.publish_date || item.created_at || '').slice(0, 10);
+
+const fetchDetail = async () => {
+    if (!noticeId.value) {
+        loading.value = false;
+        return;
+    }
+    loading.value = true;
+    try {
+        const res: any = await apiGetNotice({}, noticeId.value);
+        detail.value = (res?.data || {}) as NoticeDetail;
+    } catch (e) {
+        console.warn('[NoticeDetail] fetch failed:', e);
+        detail.value = {};
+    } finally {
+        loading.value = false;
+    }
+};
+
+const goBack = () => {
+    uni.navigateBack({
+        fail: () => uni.reLaunch({ url: '/pages/index/index' }),
+    });
+};
+
+const scrollToTop = () => {
+    uni.pageScrollTo({ scrollTop: 0, duration: 350 });
+};
+
+const handleShare = () => {
+    const href = `/pages/wallpaper/notice-detail?id=${detail.value.id || noticeId.value}`;
+    uni.shareWithSystem({
+        type: 'text',
+        summary: title.value,
+        href,
+        fail: () => {
+            uni.setClipboardData({
+                data: href,
+                success: () => uni.showToast({ title: t('common.copied'), icon: 'none' }),
+            });
+        },
+    });
+};
+
+onLoad((options: any) => {
+    noticeId.value = String(options?.id || '');
+    fetchDetail();
+});
+
+onPageScroll((e: any) => {
+    const top = Number(e?.scrollTop || 0);
+    isScrolled.value = top > 24;
+    showScrollTop.value = top > 400;
+});
+
+onShareAppMessage(() => ({
+    title: title.value,
+    path: `/pages/wallpaper/notice-detail?id=${detail.value.id || noticeId.value}`,
+}));
+</script>
+
+<style lang="scss">
+.notice-detail-page {
+    width: 100%;
+    background: var(--page-background);
+    box-sizing: border-box;
+}
+
+.header {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--page-background);
+}
+
+.header__inner {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 24rpx;
+    box-sizing: border-box;
+}
+
+.back-btn,
+.header__placeholder,
+.share-btn {
+    width: 64rpx;
+    height: 64rpx;
+    flex-shrink: 0;
+}
+
+.back-btn,
+.share-btn {
+    border-radius: 999rpx;
+    background: var(--panel-background);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.header__title {
+    flex: 1;
+    text-align: center;
+    font-size: 28rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.article {
+    width: 100%;
+    padding-left: 32rpx;
+    padding-right: 32rpx;
+    padding-bottom: 80rpx;
+    box-sizing: border-box;
+}
+
+.article__badges {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 20rpx;
+}
+
+.article__badge {
+    padding: 8rpx 18rpx;
+    border-radius: 999rpx;
+    background: rgba(43, 140, 238, 0.14);
+    font-size: 21rpx;
+    color: #2b8cee;
+    margin-right: 12rpx;
+}
+
+.article__badge--featured {
+    background: rgba(245, 158, 11, 0.16);
+    color: #f59e0b;
+}
+
+.article__title {
+    font-size: 48rpx;
+    line-height: 1.3;
+    font-weight: 900;
+    color: var(--text-primary);
+    margin-bottom: 24rpx;
+}
+
+.article__meta {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 20rpx 24rpx;
+    border-radius: 24rpx;
+    background: var(--panel-background);
+    margin-bottom: 32rpx;
+}
+
+.article__meta-item,
+.article__meta-value,
+.article__meta-label,
+.article__meta-dot {
+    font-size: 22rpx;
+    color: var(--text-tertiary);
+}
+
+.article__meta-dot {
+    margin: 0 12rpx;
+}
+
+.article__content {
+    width: 100%;
+    min-height: 300rpx;
+    border-radius: 28rpx;
+    background: var(--panel-background);
+    padding: 32rpx;
+    box-sizing: border-box;
+}
+
+.article__rich {
+    font-size: 27rpx;
+    color: var(--text-secondary);
+    line-height: 1.75;
+}
+
+.article__footer {
+    margin-top: 40rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.article__footer-title {
+    font-size: 25rpx;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin-bottom: 12rpx;
+}
+
+.article__footer-desc {
+    font-size: 22rpx;
+    color: var(--text-tertiary);
+    text-align: center;
+}
+
+.skeleton-detail {
+    width: 100%;
+    padding: 200rpx 32rpx 60rpx;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+
+.skeleton-detail__badge {
+    width: 140rpx;
+    height: 38rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background-strong);
+    margin-bottom: 32rpx;
+}
+
+.skeleton-detail__title {
+    width: 100%;
+    height: 60rpx;
+    border-radius: 12rpx;
+    background: var(--panel-background-strong);
+    margin-bottom: 18rpx;
+}
+
+.skeleton-detail__title--short {
+    width: 65%;
+}
+
+.skeleton-detail__meta {
+    width: 55%;
+    height: 30rpx;
+    border-radius: 8rpx;
+    background: var(--panel-background-strong);
+    margin: 20rpx 0 48rpx;
+}
+
+.skeleton-detail__line {
+    width: 100%;
+    height: 28rpx;
+    border-radius: 8rpx;
+    background: var(--panel-background-strong);
+    margin-bottom: 20rpx;
+}
+</style>

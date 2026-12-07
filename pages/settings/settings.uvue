@@ -20,8 +20,8 @@
             <!-- 个人资料卡（已登录） -->
             <view class="section" v-if="userStore.isLoggedIn">
                 <text class="section-title">{{ t('settings.sections.profile') }}</text>
-                <view class="card">
-                    <view class="profile-card">
+                <view class="card" :class="{ 'is-dark': settingsStore.isDark }">
+                    <view class="profile-card" :class="{ 'is-dark': settingsStore.isDark }">
                         <view class="avatar-wrap">
                             <image class="avatar" :src="profileAvatar" mode="aspectFill"></image>
                             <view class="avatar-dot"></view>
@@ -37,7 +37,7 @@
                         v-for="(item, index) in profileItems"
                         :key="item.key"
                         class="row"
-                        :class="{ 'row-last': index === profileItems.length - 1 }"
+                        :class="{ 'row-last': index === profileItems.length - 1, 'is-dark': settingsStore.isDark }"
                         @click="handleClick(item)"
                     >
                         <view class="row-left">
@@ -56,8 +56,8 @@
                         <view class="row-right">
                             <mdi-icon
                                 path="/static/icons/chevron-right.svg"
-                                size="17px"
-                                :color="settingsStore.isDark ? '#4b5563' : '#C4C9D4'"
+                                size="18px"
+                                color="var(--text-tertiary)"
                             ></mdi-icon>
                         </view>
                     </view>
@@ -67,12 +67,12 @@
             <!-- 设置分组列表 -->
             <view v-for="section in sections" v-show="section.items.length > 0" :key="section.key" class="section">
                 <text class="section-title">{{ section.title }}</text>
-                <view class="card">
+                <view class="card" :class="{ 'is-dark': settingsStore.isDark }">
                     <view
                         v-for="(item, index) in section.items"
                         :key="item.key"
                         class="row"
-                        :class="{ 'row-last': index === section.items.length - 1 }"
+                        :class="{ 'row-last': index === section.items.length - 1, 'is-dark': settingsStore.isDark }"
                         @click="handleClick(item)"
                     >
                         <view class="row-left">
@@ -98,8 +98,8 @@
                                 <text v-if="item.value" class="value">{{ item.value }}</text>
                                 <mdi-icon
                                     path="/static/icons/chevron-right.svg"
-                                    size="17px"
-                                    :color="settingsStore.isDark ? '#4b5563' : '#C4C9D4'"
+                                    size="18px"
+                                    color="var(--text-tertiary)"
                                 ></mdi-icon>
                             </template>
                         </view>
@@ -120,11 +120,16 @@
         </view>
 
         <!-- 弹窗 1：主题模式选择 -->
-        <view v-if="themePopupVisible" class="sheet-mask" @click="themePopupVisible = false">
-            <view class="sheet-panel" @click.stop>
+        <view
+            v-if="sheets.theme.visible"
+            class="sheet-mask"
+            :class="{ 'is-closing': sheets.theme.closing }"
+            @click="closeSheet('theme')"
+        >
+            <view class="sheet-panel" :class="{ 'is-closing': sheets.theme.closing }" @click.stop>
                 <view class="sheet-head">
                     <text class="sheet-title">{{ t('settings.items.theme.label') }}</text>
-                    <view class="sheet-close" @click="themePopupVisible = false">
+                    <view class="sheet-close" @click="closeSheet('theme')">
                         <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-tertiary)"></mdi-icon>
                     </view>
                 </view>
@@ -159,11 +164,16 @@
         </view>
 
         <!-- 弹窗 2：语言选择 -->
-        <view v-if="languagePopupVisible" class="sheet-mask" @click="languagePopupVisible = false">
-            <view class="sheet-panel" @click.stop>
+        <view
+            v-if="sheets.language.visible"
+            class="sheet-mask"
+            :class="{ 'is-closing': sheets.language.closing }"
+            @click="closeSheet('language')"
+        >
+            <view class="sheet-panel" :class="{ 'is-closing': sheets.language.closing }" @click.stop>
                 <view class="sheet-head">
                     <text class="sheet-title">{{ t('settings.items.language.label') }}</text>
-                    <view class="sheet-close" @click="languagePopupVisible = false">
+                    <view class="sheet-close" @click="closeSheet('language')">
                         <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-tertiary)"></mdi-icon>
                     </view>
                 </view>
@@ -198,11 +208,16 @@
         </view>
 
         <!-- 弹窗 3：预览模式选择 -->
-        <view v-if="previewTypePopupVisible" class="sheet-mask" @click="previewTypePopupVisible = false">
-            <view class="sheet-panel" @click.stop>
+        <view
+            v-if="sheets.preview.visible"
+            class="sheet-mask"
+            :class="{ 'is-closing': sheets.preview.closing }"
+            @click="closeSheet('preview')"
+        >
+            <view class="sheet-panel" :class="{ 'is-closing': sheets.preview.closing }" @click.stop>
                 <view class="sheet-head">
                     <text class="sheet-title">{{ t('settings.preview.title') }}</text>
-                    <view class="sheet-close" @click="previewTypePopupVisible = false">
+                    <view class="sheet-close" @click="closeSheet('preview')">
                         <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-tertiary)"></mdi-icon>
                     </view>
                 </view>
@@ -233,12 +248,17 @@
             </view>
         </view>
 
-        <!-- 弹窗 4：关于本我壁纸 -->
-        <view v-if="aboutPopupVisible" class="sheet-mask sheet-mask--center" @click="aboutPopupVisible = false">
-            <view class="about-popup" @click.stop>
+        <!-- 弹窗 4：关于本我壁纸（底部弹窗） -->
+        <view
+            v-if="sheets.about.visible"
+            class="sheet-mask"
+            :class="{ 'is-closing': sheets.about.closing }"
+            @click="closeSheet('about')"
+        >
+            <view class="sheet-panel" :class="{ 'is-closing': sheets.about.closing }" @click.stop>
                 <view class="sheet-head">
                     <text class="sheet-title">{{ t('about.title') }}</text>
-                    <view class="sheet-close" @click="aboutPopupVisible = false">
+                    <view class="sheet-close" @click="closeSheet('about')">
                         <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-tertiary)"></mdi-icon>
                     </view>
                 </view>
@@ -316,10 +336,43 @@ const APP_INFO = uni.getAppBaseInfo();
 const rightICP = RIGHT_ICP;
 const copyrightText = computed(() => tp('about.copyright', { year: new Date().getFullYear() }));
 
-const themePopupVisible = ref(false);
-const languagePopupVisible = ref(false);
-const previewTypePopupVisible = ref(false);
-const aboutPopupVisible = ref(false);
+type SheetKey = 'theme' | 'language' | 'preview' | 'about';
+
+interface SheetState {
+    visible: boolean;
+    closing: boolean;
+}
+
+/** 四个弹窗共用一套入场/退场动画状态 */
+const sheets = reactive<Record<SheetKey, SheetState>>({
+    theme: { visible: false, closing: false },
+    language: { visible: false, closing: false },
+    preview: { visible: false, closing: false },
+    about: { visible: false, closing: false },
+});
+
+const sheetTimers: Record<string, number> = {};
+
+const openSheet = (key: SheetKey) => {
+    // 若上一次退场动画还没结束就重新打开，需要取消卸载计时
+    if (sheetTimers[key]) {
+        clearTimeout(sheetTimers[key]);
+        sheetTimers[key] = 0;
+    }
+    sheets[key].visible = true;
+    sheets[key].closing = false;
+};
+
+const closeSheet = (key: SheetKey) => {
+    if (!sheets[key].visible || sheets[key].closing) return;
+    sheets[key].closing = true;
+    // 等退场动画（0.24s）结束后再卸载，避免弹窗生硬消失
+    sheetTimers[key] = setTimeout(() => {
+        sheets[key].visible = false;
+        sheets[key].closing = false;
+        sheetTimers[key] = 0;
+    }, 240);
+};
 
 const cacheSizeText = ref('0.00 KB');
 
@@ -495,7 +548,7 @@ function checkUpdate() {
 }
 
 function contactSupport() {
-    aboutPopupVisible.value = false;
+    closeSheet('about');
     uni.navigateTo({ url: '/pages/settings/feedback' });
 }
 
@@ -552,7 +605,7 @@ const sections = computed(() => {
                     sublabel: t('settings.items.language.sublabel'),
                     value: languageValueLabel.value,
                     action: () => {
-                        languagePopupVisible.value = true;
+                        openSheet('language');
                     },
                 },
                 {
@@ -562,7 +615,7 @@ const sections = computed(() => {
                     sublabel: t('settings.items.theme.sublabel'),
                     value: themeValueLabel.value,
                     action: () => {
-                        themePopupVisible.value = true;
+                        openSheet('theme');
                     },
                 },
                 {
@@ -575,7 +628,7 @@ const sections = computed(() => {
                             ? t('settings.preview.floating')
                             : t('settings.preview.classic'),
                     action: () => {
-                        previewTypePopupVisible.value = true;
+                        openSheet('preview');
                     },
                 },
                 {
@@ -637,7 +690,7 @@ const sections = computed(() => {
                     label: t('settings.items.about.label'),
                     sublabel: t('settings.items.about.sublabel'),
                     action: () => {
-                        aboutPopupVisible.value = true;
+                        openSheet('about');
                     },
                 },
                 {
@@ -746,7 +799,7 @@ function selectLanguage(pref: string) {
     settingsStore.options.language = pref;
     applyLanguagePreference(pref);
     uni.showToast({ title: t('settings.toast.languageChanged'), icon: 'none' });
-    languagePopupVisible.value = false;
+    closeSheet('language');
 }
 
 function selectTheme(theme: 'auto' | 'light' | 'dark') {
@@ -755,12 +808,12 @@ function selectTheme(theme: 'auto' | 'light' | 'dark') {
     }
     settingsStore.applyTheme(theme);
     uni.showToast({ title: t('settings.toast.themeChanged'), icon: 'none' });
-    themePopupVisible.value = false;
+    closeSheet('theme');
 }
 
 function setPreviewType(type: 'classic' | 'floating') {
     settingsStore.options.previewType = type;
-    previewTypePopupVisible.value = false;
+    closeSheet('preview');
 }
 
 onLoad(() => {
@@ -823,12 +876,12 @@ onShow(() => {
 }
 
 .content {
-    padding: 24rpx;
+    padding: 24rpx 30rpx;
     box-sizing: border-box;
 }
 
 .section {
-    margin-bottom: 32rpx;
+    margin-bottom: 24rpx;
     display: flex;
     flex-direction: column;
 }
@@ -838,14 +891,17 @@ onShow(() => {
     font-weight: 700;
     color: var(--text-tertiary);
     margin-bottom: 14rpx;
-    padding-left: 12rpx;
+    padding-left: 0;
 }
 
 .card {
-    background: var(--panel-background);
-    border: 1rpx solid var(--panel-border);
+    background: var(--page-background-secondary);
     border-radius: 28rpx;
     overflow: hidden;
+}
+
+.card.is-dark {
+    background: #1e1e22;
 }
 
 .profile-card {
@@ -854,6 +910,10 @@ onShow(() => {
     align-items: center;
     padding: 28rpx 24rpx;
     border-bottom: 1rpx solid var(--panel-border);
+}
+
+.profile-card.is-dark {
+    border-bottom-color: rgba(255, 255, 255, 0.05);
 }
 
 .avatar-wrap {
@@ -905,8 +965,13 @@ onShow(() => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 24rpx;
+    min-height: 96rpx;
+    padding: 10rpx 24rpx;
     border-bottom: 1rpx solid var(--panel-border);
+}
+
+.row.is-dark {
+    border-bottom-color: rgba(255, 255, 255, 0.05);
 }
 
 .row-last {
@@ -922,8 +987,8 @@ onShow(() => {
 }
 
 .icon-box {
-    width: 60rpx;
-    height: 60rpx;
+    width: 52rpx;
+    height: 52rpx;
     background: transparent;
     display: flex;
     flex-direction: row;
@@ -945,7 +1010,8 @@ onShow(() => {
 
 .label {
     font-size: 28rpx;
-    font-weight: 600;
+    line-height: 38rpx;
+    font-weight: 500;
     color: var(--text-primary);
 }
 
@@ -955,8 +1021,9 @@ onShow(() => {
 
 .sublabel {
     font-size: 22rpx;
+    line-height: 30rpx;
     color: var(--text-tertiary);
-    margin-top: 4rpx;
+    margin-top: 2rpx;
 }
 
 .row-right {
@@ -1047,12 +1114,18 @@ onShow(() => {
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
+    opacity: 0;
+    animation-name: sheetMaskIn;
+    animation-duration: 0.24s;
+    animation-timing-function: ease-out;
+    animation-fill-mode: forwards;
 }
 
-.sheet-mask--center {
-    justify-content: center;
-    align-items: center;
-    padding: 40rpx;
+.sheet-mask.is-closing {
+    animation-name: sheetMaskOut;
+    animation-duration: 0.24s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
 }
 
 .sheet-panel {
@@ -1061,6 +1134,54 @@ onShow(() => {
     border-top-right-radius: 36rpx;
     padding: 32rpx 28rpx 56rpx;
     border-top: 1rpx solid var(--popup-border);
+    transform: translateY(100%);
+    animation-name: sheetPanelIn;
+    animation-duration: 0.3s;
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+    animation-fill-mode: forwards;
+}
+
+.sheet-panel.is-closing {
+    animation-name: sheetPanelOut;
+    animation-duration: 0.24s;
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+    animation-fill-mode: forwards;
+}
+
+@keyframes sheetMaskIn {
+    0% {
+        opacity: 0;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+@keyframes sheetMaskOut {
+    0% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+    }
+}
+
+@keyframes sheetPanelIn {
+    0% {
+        transform: translateY(100%);
+    }
+    100% {
+        transform: translateY(0);
+    }
+}
+
+@keyframes sheetPanelOut {
+    0% {
+        transform: translateY(0);
+    }
+    100% {
+        transform: translateY(100%);
+    }
 }
 
 .sheet-head {
@@ -1081,7 +1202,7 @@ onShow(() => {
     width: 56rpx;
     height: 56rpx;
     border-radius: 999rpx;
-    background: var(--panel-background);
+    background: var(--popup-option-background);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -1101,13 +1222,14 @@ onShow(() => {
     padding: 24rpx 20rpx;
     border-radius: 22rpx;
     margin-bottom: 12rpx;
-    background: var(--panel-background);
-    border: 1rpx solid var(--panel-border);
+    background: var(--popup-option-background);
+    border: 1rpx solid var(--popup-option-border);
 }
 
 .option-row.is-active {
-    border-color: #e5322d;
-    background: rgba(229, 50, 45, 0.08);
+    border-width: 2rpx;
+    border-color: rgba(229, 50, 45, 0.45);
+    background: rgba(229, 50, 45, 0.06);
 }
 
 .option-left {
@@ -1145,8 +1267,8 @@ onShow(() => {
     width: 320rpx;
     padding: 24rpx;
     border-radius: 24rpx;
-    background: var(--panel-background);
-    border: 2rpx solid var(--panel-border);
+    background: var(--popup-option-background);
+    border: 2rpx solid var(--popup-option-border);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1154,8 +1276,8 @@ onShow(() => {
 }
 
 .preview-item.is-active {
-    border-color: #e5322d;
-    background: rgba(229, 50, 45, 0.08);
+    border-color: rgba(229, 50, 45, 0.45);
+    background: rgba(229, 50, 45, 0.06);
 }
 
 .phone-mock {
@@ -1194,15 +1316,6 @@ onShow(() => {
     font-size: 26rpx;
     font-weight: 700;
     color: var(--text-primary);
-}
-
-.about-popup {
-    width: 100%;
-    background: var(--popup-background);
-    border-radius: 36rpx;
-    padding: 32rpx;
-    border: 1rpx solid var(--popup-border);
-    box-sizing: border-box;
 }
 
 .about-app {

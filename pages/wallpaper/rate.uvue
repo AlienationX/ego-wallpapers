@@ -1,0 +1,188 @@
+<template>
+    <view class="rate-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
+        <glass-status-bar :is-scrolled="false" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
+
+        <view class="header" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
+            <view class="header__inner" :style="{ height: `${titleBarHeight}px` }">
+                <view class="back-btn" @click="goBack">
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"></mdi-icon>
+                </view>
+                <text class="header__title">{{ t('rating.superTitle') }}</text>
+                <view class="header__placeholder"></view>
+            </view>
+        </view>
+
+        <view class="content">
+            <text class="intro">{{ t('rating.desc') }}</text>
+
+            <view v-if="!list.length && !loading" class="empty-state">
+                <text class="empty-state__title">{{ t('rating.empty') }}</text>
+                <view class="empty-action" @click="goBrowse">
+                    <text class="empty-action__text">{{ t('rating.goBrowse') }}</text>
+                </view>
+            </view>
+
+            <view v-else class="journal-list">
+                <view v-for="item in list" :key="item.id" :id="`rate-card-${item.id}`" class="journal-card" @click="openPreview(item)">
+                    <image class="journal-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill"></image>
+                    <view class="journal-card__body">
+                        <view class="journal-card__head">
+                            <text class="journal-card__title">{{ getItemTitle(item) }}</text>
+                            <text class="journal-card__time">{{ formatTime(item.created_at || item.updated_at) }}</text>
+                        </view>
+                        <view v-if="item.tabs" class="journal-card__comment">
+                            <text class="journal-card__quote">“</text>
+                            <text class="journal-card__comment-text">{{ item.tabs }}</text>
+                            <text class="journal-card__quote">”</text>
+                        </view>
+                    </view>
+                    <view class="journal-card__delete" @click.stop="removeItem(item)">
+                        <mdi-icon path="/static/icons/delete-empty.svg" size="18px" color="#ef4444"></mdi-icon>
+                    </view>
+                </view>
+            </view>
+
+            <view v-if="list.length" class="load-more">
+                <text class="load-more__text">{{ noMore ? t('common.noMore') : t('common.loading') }}</text>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { apiGetActions, apiPostActions } from '@/api/wallpaper';
+import { useSettingsStore } from '@/stores/settings';
+import { getPageMinHeight, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
+import { handlePicUrl } from '@/utils/common';
+import { openWallpaperPreview } from '@/utils/preview';
+import { showNavigationDialog } from '@/utils/navigation-dialog';
+
+interface RateItem {
+    id: number | string;
+    description?: string;
+    description_en?: string;
+    classify_name?: string;
+    smallPicurl?: string;
+    mediumPicurl?: string;
+    tabs?: string;
+    created_at?: string;
+    updated_at?: string;
+    [key: string]: any;
+}
+
+const { t, locale } = useI18n();
+const settingsStore = useSettingsStore();
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+const isEn = computed(() => locale.value === 'en');
+
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
+const pageMinHeight = computed(() => getPageMinHeight());
+
+const list = ref<RateItem[]>([]);
+const pageNum = ref(1);
+const loading = ref(false);
+const noMore = ref(false);
+
+const getItemTitle = (item: RateItem) => {
+    if (isEn.value && item.description_en) return item.description_en;
+    return item.description || item.classify_name || t('rating.untitled');
+};
+
+const formatTime = (time?: string) => {
+    if (!time) return '';
+    const diff = Date.now() - new Date(time).getTime();
+    const minutes = Math.floor(diff / 60000);
+    const hours = Math.floor(diff / 3600000);
+    const days = Math.floor(diff / 86400000);
+    if (minutes < 1) return t('rating.justNow');
+    if (minutes < 60) return `${minutes}${t('rating.minutesAgo')}`;
+    if (hours < 24) return `${hours}${t('rating.hoursAgo')}`;
+    if (days < 7) return `${days}${t('rating.daysAgo')}`;
+    return String(time).slice(0, 10);
+};
+
+const goBack = () => uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/user/index' }) });
+const goBrowse = () => uni.reLaunch({ url: '/pages/index/index' });
+
+const fetchList = async (reset = false) => {
+    if (reset) {
+        pageNum.value = 1;
+        list.value = [];
+        noMore.value = false;
+    }
+    if (loading.value || noMore.value) return;
+    loading.value = true;
+    try {
+        const res: any = await apiGetActions({ action_key: 'rate', pageNum: pageNum.value, pageSize: 12 });
+        const rows = ((res?.data || []) as any[]).map((item) => handlePicUrl(item)) as RateItem[];
+        list.value = reset ? rows : [...list.value, ...rows];
+        noMore.value = pageNum.value >= Number(res?.pagination?.total_pages || 1) || rows.length === 0;
+    } catch (e) {
+        console.warn('[Rate] fetch failed:', e);
+        noMore.value = true;
+    } finally {
+        loading.value = false;
+    }
+};
+
+const openPreview = (item: RateItem) => {
+    openWallpaperPreview({ id: item.id, list: list.value, selector: `#rate-card-${item.id}`, borderRadius: 20 });
+};
+
+const removeItem = (item: RateItem) => {
+    showNavigationDialog({
+        title: t('rating.delete'),
+        description: t('rating.deleteConfirm'),
+        onConfirm: async () => {
+            try {
+                await apiPostActions({ wall_id: item.id, action_key: 'rate', action_value: 0 });
+                list.value = list.value.filter((row) => row.id !== item.id);
+                uni.showToast({ title: t('rating.deleteSuccess'), icon: 'none' });
+            } catch (e) {
+                uni.showToast({ title: t('rating.deleteFailed'), icon: 'none' });
+            }
+        },
+    });
+};
+
+onLoad(() => fetchList(true));
+
+onReachBottom(() => {
+    if (!noMore.value && !loading.value) {
+        pageNum.value += 1;
+        fetchList(false);
+    }
+});
+</script>
+
+<style lang="scss">
+.rate-page { width: 100%; background: var(--page-background); box-sizing: border-box; }
+.header { width: 100%; box-sizing: border-box; background: var(--page-background); }
+.header__inner { display: flex; flex-direction: row; align-items: center; padding: 0 24rpx; box-sizing: border-box; }
+.back-btn, .header__placeholder { width: 64rpx; height: 64rpx; flex-shrink: 0; }
+.back-btn { border-radius: 999rpx; background: var(--panel-background); display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.header__title { flex: 1; text-align: center; font-size: 28rpx; font-weight: 700; color: var(--text-primary); }
+.content { width: 100%; padding: 28rpx 24rpx 60rpx; box-sizing: border-box; }
+.intro { font-size: 25rpx; color: var(--text-secondary); margin-bottom: 24rpx; }
+.journal-list { display: flex; flex-direction: column; }
+.journal-card { width: 100%; display: flex; flex-direction: row; padding: 20rpx; border-radius: 28rpx; background: var(--panel-background); margin-bottom: 18rpx; }
+.journal-card__image { width: 132rpx; height: 176rpx; border-radius: 18rpx; }
+.journal-card__body { flex: 1; display: flex; flex-direction: column; margin-left: 20rpx; }
+.journal-card__head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; }
+.journal-card__title { flex: 1; font-size: 27rpx; font-weight: 700; color: var(--text-primary); }
+.journal-card__time { font-size: 21rpx; color: var(--text-tertiary); margin-left: 12rpx; }
+.journal-card__comment { margin-top: 16rpx; display: flex; flex-direction: row; align-items: flex-start; }
+.journal-card__quote { font-size: 28rpx; color: rgba(148,163,184,0.55); }
+.journal-card__comment-text { flex: 1; font-size: 24rpx; color: var(--text-secondary); line-height: 1.5; }
+.journal-card__delete { width: 64rpx; height: 64rpx; border-radius: 999rpx; background: var(--page-background-secondary); display: flex; flex-direction: row; align-items: center; justify-content: center; margin-left: 12rpx; }
+.empty-state { min-height: 400rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.empty-state__title { font-size: 29rpx; font-weight: 700; color: var(--text-secondary); }
+.empty-action { margin-top: 24rpx; padding: 14rpx 32rpx; border-radius: 999rpx; background: #2b8cee; }
+.empty-action__text { font-size: 25rpx; color: #ffffff; }
+.load-more { width: 100%; padding: 32rpx 0; display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.load-more__text { font-size: 24rpx; color: var(--text-tertiary); }
+</style>

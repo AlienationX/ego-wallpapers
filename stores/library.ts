@@ -188,6 +188,10 @@ export const useLibraryStore = defineStore(
             };
         };
 
+        const removeRecentViewed = (id: number | string) => {
+            recentViewed.value = recentViewed.value.filter((item) => item.id !== id);
+        };
+
         const clearRecentViewed = () => {
             recentViewed.value = [];
         };
@@ -221,6 +225,7 @@ export const useLibraryStore = defineStore(
             hideTag,
             restoreHiddenTag,
             clearRecentViewed,
+            removeRecentViewed,
             clearWatchLater,
             toggleSubscription,
             clearSubscriptions,

@@ -1,0 +1,113 @@
+<template>
+    <view class="revoke-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
+        <glass-status-bar :is-scrolled="false" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
+
+        <view class="header" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
+            <view class="header__inner" :style="{ height: `${titleBarHeight}px` }">
+                <view class="back-btn" @click="goBack">
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"></mdi-icon>
+                </view>
+                <text class="header__title">{{ t('settings.revokeAuth.title') }}</text>
+                <view class="header__placeholder"></view>
+            </view>
+        </view>
+
+        <view class="content">
+            <view v-for="item in permissionItems" :key="item.key" class="permission-card">
+                <view class="permission-card__head">
+                    <text class="permission-card__title">{{ item.title }}</text>
+                    <text class="permission-card__status" :class="{ 'is-on': item.enabled }">
+                        {{ item.enabled ? t('settings.revokeAuth.enabled') : t('settings.revokeAuth.pending') }}
+                    </text>
+                </view>
+                <text class="permission-card__desc">{{ item.desc }}</text>
+                <view class="permission-card__action" @click="openSettings">
+                    <text class="permission-card__action-text">{{ t('settings.revokeAuth.action') }}</text>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useSettingsStore } from '@/stores/settings';
+import { getPageMinHeight, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
+import { showNoticeDialog } from '@/utils/navigation-dialog';
+
+const { t } = useI18n();
+const settingsStore = useSettingsStore();
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
+const pageMinHeight = computed(() => getPageMinHeight());
+
+const permissionItems = computed(() => [
+    {
+        key: 'album',
+        title: t('settings.revokeAuth.items.album.title'),
+        desc: t('settings.revokeAuth.items.album.desc'),
+        enabled: true,
+    },
+    {
+        key: 'location',
+        title: t('settings.revokeAuth.items.location.title'),
+        desc: t('settings.revokeAuth.items.location.desc'),
+        enabled: true,
+    },
+    {
+        key: 'camera',
+        title: t('settings.revokeAuth.items.camera.title'),
+        desc: t('settings.revokeAuth.items.camera.desc'),
+        enabled: false,
+    },
+    {
+        key: 'microphone',
+        title: t('settings.revokeAuth.items.microphone.title'),
+        desc: t('settings.revokeAuth.items.microphone.desc'),
+        enabled: false,
+    },
+    {
+        key: 'notification',
+        title: t('settings.revokeAuth.items.notification.title'),
+        desc: t('settings.revokeAuth.items.notification.desc'),
+        enabled: true,
+    },
+    {
+        key: 'floatWindow',
+        title: t('settings.revokeAuth.items.floatWindow.title'),
+        desc: t('settings.revokeAuth.items.floatWindow.desc'),
+        enabled: false,
+    },
+]);
+
+const goBack = () => uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/settings/settings' }) });
+
+const openSettings = () => {
+    uni.openAppAuthorizeSetting({
+        fail: () => {
+            showNoticeDialog({ title: t('common.tip'), description: t('settings.revokeAuth.unsupported') });
+        },
+    });
+};
+</script>
+
+<style lang="scss">
+.revoke-page { width: 100%; background: var(--page-background); box-sizing: border-box; }
+.header { width: 100%; box-sizing: border-box; background: var(--page-background); }
+.header__inner { display: flex; flex-direction: row; align-items: center; padding: 0 24rpx; box-sizing: border-box; }
+.back-btn, .header__placeholder { width: 64rpx; height: 64rpx; flex-shrink: 0; }
+.back-btn { border-radius: 999rpx; background: var(--panel-background); display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.header__title { flex: 1; text-align: center; font-size: 28rpx; font-weight: 700; color: var(--text-primary); }
+.content { width: 100%; padding: 28rpx 24rpx 60rpx; box-sizing: border-box; }
+.permission-card { width: 100%; padding: 28rpx; border-radius: 28rpx; background: var(--panel-background); margin-bottom: 20rpx; display: flex; flex-direction: column; }
+.permission-card__head { display: flex; flex-direction: row; align-items: center; }
+.permission-card__title { flex: 1; font-size: 27rpx; font-weight: 700; color: var(--text-primary); }
+.permission-card__status { font-size: 22rpx; color: var(--text-tertiary); margin-left: 16rpx; }
+.permission-card__status.is-on { color: #28b389; }
+.permission-card__desc { font-size: 24rpx; color: var(--text-secondary); line-height: 1.55; margin-top: 14rpx; }
+.permission-card__action { align-self: flex-end; padding: 12rpx 24rpx; border-radius: 999rpx; background: rgba(43, 140, 238, 0.14); margin-top: 20rpx; }
+.permission-card__action-text { font-size: 23rpx; color: #2b8cee; }
+</style>

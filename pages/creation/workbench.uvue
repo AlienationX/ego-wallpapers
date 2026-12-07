@@ -1,0 +1,1659 @@
+<template>
+    <view class="workbench-page" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog></popup-navigation-dialog>
+
+        <!-- 顶部导航 + 快捷工具 -->
+        <view class="workbench-nav" :style="{ paddingTop: statusBarTop }">
+            <view class="nav-header">
+                <view class="nav-back-btn" @click="handleNavBack">
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="22px" color="var(--text-primary)"></mdi-icon>
+                </view>
+                <text class="nav-title">{{ t('workbench.title') }}</text>
+                <view class="nav-placeholder"></view>
+            </view>
+
+            <view class="quick-toolbar">
+                <view class="history-capsule">
+                    <view class="history-btn" :class="{ 'is-disabled': !canUndo }" @click="handleUndo">
+                        <mdi-icon path="/static/icons/reply.svg" size="18px" :color="canUndo ? 'var(--text-primary)' : 'var(--text-tertiary)'"></mdi-icon>
+                    </view>
+                    <view class="history-divider"></view>
+                    <view class="history-btn history-btn--redo" :class="{ 'is-disabled': !canRedo }" @click="handleRedo">
+                        <mdi-icon path="/static/icons/reply.svg" size="18px" :color="canRedo ? 'var(--text-primary)' : 'var(--text-tertiary)'"></mdi-icon>
+                    </view>
+                </view>
+
+                <view class="quick-actions">
+                    <view class="quick-action" :class="{ 'is-active': isComparing }" @click="toggleCompare">
+                        <mdi-icon path="/static/icons/eye.svg" size="18px" :color="isComparing ? '#6366f1' : 'var(--text-secondary)'"></mdi-icon>
+                        <text class="quick-action__label" :class="{ 'is-active': isComparing }">{{ t('workbench.compare') }}</text>
+                    </view>
+                    <view class="quick-action" :class="{ 'is-active': showGrid }" @click="toggleGrid">
+                        <mdi-icon path="/static/icons/view-grid.svg" size="18px" :color="showGrid ? '#6366f1' : 'var(--text-secondary)'"></mdi-icon>
+                        <text class="quick-action__label" :class="{ 'is-active': showGrid }">{{ t('workbench.grid') }}</text>
+                    </view>
+                    <view class="quick-action" :class="{ 'is-active': showLockscreen }" @click="toggleLockscreen">
+                        <mdi-icon path="/static/icons/cellphone.svg" size="18px" :color="showLockscreen ? '#6366f1' : 'var(--text-secondary)'"></mdi-icon>
+                        <text class="quick-action__label" :class="{ 'is-active': showLockscreen }">{{ t('workbench.lockscreen') }}</text>
+                    </view>
+                    <view class="save-capsule" @click="handleSaveWorkbench">
+                        <mdi-icon path="/static/icons/download.svg" size="16px" color="#ffffff"></mdi-icon>
+                        <text class="save-capsule__text">{{ t('workbench.save') }}</text>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <!-- 预览舞台 -->
+        <view class="stage-wrap">
+            <view class="phone-frame" :class="settingsStore.isDark ? 'phone-frame--dark' : 'phone-frame--light'" :style="phoneFrameStyle">
+                <image
+                    class="phone-wallpaper"
+                    :src="isComparing ? currentPicUrl : (previewSrc || currentPicUrl)"
+                    mode="aspectFill"
+                    :style="wallpaperTransform"
+                ></image>
+
+                <!-- 锁屏预览 -->
+                <view v-if="showLockscreen" class="lockscreen-overlay">
+                    <view class="lockscreen-top">
+                        <mdi-icon path="/static/icons/lock.svg" size="18px" color="#ffffff"></mdi-icon>
+                        <text class="lock-time">{{ clockTime }}</text>
+                        <text class="lock-date">{{ clockDate }}</text>
+                    </view>
+                    <view class="lockscreen-bottom">
+                        <view class="home-indicator"></view>
+                        <view class="lock-tool-btn">
+                            <mdi-icon path="/static/icons/camera.svg" size="18px" color="#ffffff"></mdi-icon>
+                        </view>
+                    </view>
+                </view>
+
+                <!-- 文字图层 -->
+                <view
+                    v-for="layer in textLayers"
+                    :key="layer.id"
+                    class="text-layer"
+                    :class="[
+                        'text-layer--' + layer.style,
+                        { 'is-active': activeLayerId === layer.id }
+                    ]"
+                    :style="layerStyle(layer)"
+                    @click.stop="selectLayer(layer.id)"
+                    @touchstart.stop="onLayerDragStart('text', layer, $event)"
+                    @touchmove.stop="onLayerDragMove"
+                    @touchend.stop="onLayerDragEnd"
+                >
+                    <text class="text-layer__content" :style="{ color: layer.color, fontSize: layer.fontSize * 2 + 'rpx' }">{{ layer.text }}</text>
+                    <view v-if="activeLayerId === layer.id" class="layer-remove" @click.stop="removeTextLayer(layer.id)">
+                        <mdi-icon path="/static/icons/close.svg" size="12px" color="#ffffff"></mdi-icon>
+                    </view>
+                </view>
+
+                <!-- 贴纸图层 -->
+                <view
+                    v-for="sticker in stickerLayers"
+                    :key="sticker.id"
+                    class="sticker-layer"
+                    :class="{ 'is-active': activeLayerId === sticker.id }"
+                    :style="stickerStyle(sticker)"
+                    @click.stop="selectLayer(sticker.id)"
+                    @touchstart.stop="onLayerDragStart('sticker', sticker, $event)"
+                    @touchmove.stop="onLayerDragMove"
+                    @touchend.stop="onLayerDragEnd"
+                >
+                    <text class="sticker-symbol">{{ sticker.symbol }}</text>
+                    <view v-if="activeLayerId === sticker.id" class="layer-remove" @click.stop="removeStickerLayer(sticker.id)">
+                        <mdi-icon path="/static/icons/close.svg" size="12px" color="#ffffff"></mdi-icon>
+                    </view>
+                </view>
+
+                <!-- 九宫格参考线 -->
+                <view v-if="showGrid" class="grid-overlay">
+                    <view class="grid-line grid-line--v1"></view>
+                    <view class="grid-line grid-line--v2"></view>
+                    <view class="grid-line grid-line--h1"></view>
+                    <view class="grid-line grid-line--h2"></view>
+                </view>
+
+                <view class="dynamic-island"></view>
+            </view>
+        </view>
+
+        <!-- 主工具栏 -->
+        <view v-if="!activeSubTool" class="main-tabbar">
+            <view v-for="tool in mainToolList" :key="tool.key" class="tool-item" @click="handleToolClick(tool.key)">
+                <view class="tool-icon">
+                    <mdi-icon :path="tool.icon" size="22px" color="var(--text-secondary)"></mdi-icon>
+                </view>
+                <text class="tool-name">{{ t('workbench.tools.' + tool.key) }}</text>
+            </view>
+        </view>
+
+        <!-- 二级抽屉 -->
+        <view v-else class="sub-drawer">
+            <view class="drawer-header">
+                <view class="drawer-btn" @click="cancelSubTool">
+                    <mdi-icon path="/static/icons/close.svg" size="18px" color="var(--text-tertiary)"></mdi-icon>
+                </view>
+                <text class="drawer-title">{{ drawerTitle }}</text>
+                <view class="drawer-btn" @click="applySubTool">
+                    <mdi-icon path="/static/icons/check.svg" size="18px" color="#6366f1"></mdi-icon>
+                </view>
+            </view>
+
+            <view class="drawer-body">
+                <!-- 裁剪 -->
+                <view v-if="activeSubTool === 'crop'" class="panel-col">
+                    <view class="chips-row">
+                        <view
+                            v-for="ratio in cropRatioOptions"
+                            :key="ratio.key"
+                            class="chip"
+                            :class="{ 'is-active': tempCrop.ratioKey === ratio.key }"
+                            @click="tempCrop.ratioKey = ratio.key"
+                        >
+                            <text class="chip__text" :class="{ 'is-active': tempCrop.ratioKey === ratio.key }">{{ t('workbench.crop.' + ratio.key) }}</text>
+                        </view>
+                    </view>
+                    <view class="transform-row">
+                        <view class="transform-btn" @click="rotateLeft">
+                            <mdi-icon path="/static/icons/reply.svg" size="18px" color="#6366f1"></mdi-icon>
+                            <text class="transform-btn__text">{{ t('workbench.crop.rotateLeft') }}</text>
+                        </view>
+                        <view class="transform-btn transform-btn--reverse" @click="rotateRight">
+                            <mdi-icon path="/static/icons/reply.svg" size="18px" color="#6366f1"></mdi-icon>
+                            <text class="transform-btn__text">{{ t('workbench.crop.rotateRight') }}</text>
+                        </view>
+                        <view class="transform-btn" @click="toggleFlipH">
+                            <mdi-icon path="/static/icons/autorenew.svg" size="18px" color="#6366f1"></mdi-icon>
+                            <text class="transform-btn__text">{{ t('workbench.crop.flipH') }}</text>
+                        </view>
+                        <view class="transform-btn" @click="toggleFlipV">
+                            <mdi-icon path="/static/icons/cached.svg" size="18px" color="#6366f1"></mdi-icon>
+                            <text class="transform-btn__text">{{ t('workbench.crop.flipV') }}</text>
+                        </view>
+                    </view>
+                </view>
+
+                <!-- 调节 -->
+                <view v-else-if="activeSubTool === 'adjust'" class="panel-col">
+                    <view class="slider-meta-row">
+                        <text class="param-title">{{ t('workbench.adjust.' + currentAdjustParam) }}</text>
+                        <text class="param-value">{{ formatAdjustValue(tempAdjust[currentAdjustParam]) }}</text>
+                    </view>
+                    <slider
+                        :value="tempAdjust[currentAdjustParam]"
+                        :min="adjustParamRanges[currentAdjustParam].min"
+                        :max="adjustParamRanges[currentAdjustParam].max"
+                        :step="1"
+                        activeColor="#6366f1"
+                        backgroundColor="rgba(120, 120, 128, 0.2)"
+                        :block-size="20"
+                        @changing="onAdjustSliderChanging"
+                        @change="onAdjustSliderChange"
+                    ></slider>
+                    <scroll-view class="tabs-scroll" direction="horizontal" :show-scrollbar="false">
+                        <view class="tabs-row">
+                            <view
+                                v-for="param in adjustParamList"
+                                :key="param"
+                                class="chip"
+                                :class="{ 'is-active': currentAdjustParam === param }"
+                                @click="currentAdjustParam = param"
+                            >
+                                <text class="chip__text" :class="{ 'is-active': currentAdjustParam === param }">{{ t('workbench.adjust.' + param) }}</text>
+                            </view>
+                        </view>
+                    </scroll-view>
+                </view>
+
+                <!-- 滤镜 -->
+                <view v-else-if="activeSubTool === 'filter'" class="panel-col">
+                    <scroll-view class="tabs-scroll" direction="horizontal" :show-scrollbar="false">
+                        <view class="filter-row">
+                            <view
+                                v-for="flt in filterList"
+                                :key="flt.key"
+                                class="filter-card"
+                                @click="selectFilter(flt.key)"
+                            >
+                                <view class="filter-avatar" :class="{ 'is-active': tempFilter.key === flt.key }" :style="{ backgroundColor: flt.accentColor }">
+                                    <text class="filter-avatar__text">{{ t('workbench.filter.' + flt.key) }}</text>
+                                </view>
+                                <text class="filter-name" :class="{ 'is-active': tempFilter.key === flt.key }">{{ t('workbench.filter.' + flt.key) }}</text>
+                            </view>
+                        </view>
+                    </scroll-view>
+
+                    <view v-if="tempFilter.key !== 'none'" class="slider-block">
+                        <view class="slider-meta-row">
+                            <text class="param-title">{{ t('workbench.filter.intensity') }}</text>
+                            <text class="param-value">{{ tempFilter.intensity }}%</text>
+                        </view>
+                        <slider
+                            :value="tempFilter.intensity"
+                            :min="0"
+                            :max="100"
+                            :step="1"
+                            activeColor="#6366f1"
+                            backgroundColor="rgba(120, 120, 128, 0.2)"
+                            :block-size="18"
+                            @changing="onFilterIntensityChanging"
+                            @change="onFilterIntensityChange"
+                        ></slider>
+                    </view>
+                </view>
+
+                <!-- 文字 -->
+                <view v-else-if="activeSubTool === 'text'" class="panel-col">
+                    <view class="input-box">
+                        <input
+                            v-model="tempTextInput"
+                            class="text-input"
+                            :placeholder="t('workbench.text.placeholder')"
+                            placeholder-style="color: #94a3b8;"
+                        />
+                    </view>
+
+                    <scroll-view class="tabs-scroll" direction="horizontal" :show-scrollbar="false">
+                        <view class="tabs-row">
+                            <view v-for="(phrase, idx) in hotPhraseList" :key="idx" class="chip" @click="tempTextInput = phrase">
+                                <text class="chip__text">{{ phrase }}</text>
+                            </view>
+                        </view>
+                    </scroll-view>
+
+                    <view class="config-row">
+                        <text class="config-label">{{ t('workbench.text.color') }}</text>
+                        <view class="palette-row">
+                            <view
+                                v-for="color in textPalette"
+                                :key="color"
+                                class="color-dot"
+                                :class="{ 'is-active': tempTextColor === color }"
+                                :style="{ backgroundColor: color }"
+                                @click="tempTextColor = color"
+                            ></view>
+                        </view>
+                    </view>
+
+                    <view class="config-row">
+                        <text class="config-label">{{ t('workbench.text.style') }}</text>
+                        <view class="style-row">
+                            <view
+                                v-for="st in textStyleOptions"
+                                :key="st"
+                                class="chip"
+                                :class="{ 'is-active': tempTextStyle === st }"
+                                @click="tempTextStyle = st"
+                            >
+                                <text class="chip__text" :class="{ 'is-active': tempTextStyle === st }">{{ t('workbench.text.' + st) }}</text>
+                            </view>
+                        </view>
+                    </view>
+                </view>
+
+                <!-- 贴纸 -->
+                <view v-else-if="activeSubTool === 'sticker'" class="panel-col">
+                    <text class="sticker-hint">{{ t('workbench.sticker.tapToAdd') }}</text>
+                    <view class="sticker-grid">
+                        <view v-for="(stk, idx) in stickerList" :key="idx" class="sticker-grid__item" @click="addSticker(stk)">
+                            <text class="stk-symbol">{{ stk }}</text>
+                        </view>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <!-- 选图 -->
+        <image-picker-sheet
+            :visible="showPicker"
+            :title="t('puzzle.selectWallpaper')"
+            :max-count="1"
+            :single-mode="true"
+            :initial-images="pickerInitialImages"
+            @update:visible="showPicker = $event"
+            @confirm="handleImageSelected"
+        ></image-picker-sheet>
+
+        <!-- 预览画布 -->
+        <canvas
+            id="workbenchPreviewCanvas"
+            canvas-id="workbenchPreviewCanvas"
+            type="2d"
+            class="hidden-canvas"
+            :width="previewCanvasW"
+            :height="previewCanvasH"
+            :style="{ width: previewCanvasW + 'px', height: previewCanvasH + 'px' }"
+        ></canvas>
+
+        <!-- 导出画布 -->
+        <canvas
+            id="workbenchExportCanvas"
+            canvas-id="workbenchExportCanvas"
+            type="2d"
+            class="hidden-canvas"
+            :width="exportCanvasW"
+            :height="exportCanvasH"
+            :style="{ width: exportCanvasW + 'px', height: exportCanvasH + 'px' }"
+        ></canvas>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, computed, getCurrentInstance, nextTick, onUnmounted } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { onLoad } from '@dcloudio/uni-app';
+import { useSettingsStore } from '@/stores/settings';
+import { useUserStore } from '@/stores/user';
+import { getPageMinHeight, getStatusBarHeight } from '@/utils/layout';
+import {
+    getCanvasBundle,
+    getCanvasPixelSize,
+    loadCanvasImage,
+    resolveLocalImagePath,
+    calcCoverCrop,
+    exportCanvasFile,
+    saveImageToAlbum,
+    applyImageEffects,
+} from '@/utils/canvas';
+import { stackBlurRGBA } from '@/utils/blur';
+import { validateImageSecurity, validateTextSecurity } from '@/utils/security';
+
+interface TextLayer {
+    id: string;
+    text: string;
+    color: string;
+    style: string;
+    fontSize: number;
+    top: number;
+    left: number;
+}
+
+interface StickerLayer {
+    id: string;
+    symbol: string;
+    top: number;
+    left: number;
+}
+
+const { t } = useI18n();
+const settingsStore = useSettingsStore();
+const userStore = useUserStore();
+const instance = getCurrentInstance();
+
+const DEFAULT_PIC = 'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1080&q=85';
+
+const currentPicUrl = ref(DEFAULT_PIC);
+const currentPicLocal = ref('');
+const sourceWidth = ref(1080);
+const sourceHeight = ref(1920);
+
+const currentCrop = reactive({ ratioKey: 'ratio9_16', rotation: 0, flipH: false, flipV: false });
+const currentAdjust = reactive({ brightness: 0, contrast: 0, saturation: 0, warmth: 0, vignette: 0, blur: 0 });
+const currentFilter = reactive({ key: 'none', intensity: 100 });
+
+const textLayers = ref<TextLayer[]>([]);
+const stickerLayers = ref<StickerLayer[]>([]);
+const activeLayerId = ref('');
+
+const isComparing = ref(false);
+const showGrid = ref(false);
+const showLockscreen = ref(false);
+
+const clockTime = ref('09:41');
+const clockDate = ref('');
+let clockTimer: any = null;
+
+const previewSrc = ref('');
+const previewCanvasW = ref(270);
+const previewCanvasH = ref(480);
+const exportCanvasW = ref(1080);
+const exportCanvasH = ref(1920);
+
+const isExporting = ref(false);
+const showPicker = ref(false);
+const pickerInitialImages = computed(() => (currentPicUrl.value ? [currentPicUrl.value] : []));
+
+const pageMinHeight = computed(() => getPageMinHeight());
+const statusBarTop = computed(() => `${getStatusBarHeight() || 24}px`);
+
+// ─── 历史记录 ────────────────────────────────────────────
+const historyStack = ref<any[]>([]);
+const historyIndex = ref(-1);
+const canUndo = computed(() => historyIndex.value > 0);
+const canRedo = computed(() => historyIndex.value < historyStack.value.length - 1);
+
+const serialize = (value: any) => JSON.parse(JSON.stringify(value));
+
+const pushSnapshot = () => {
+    const snapshot = {
+        picUrl: currentPicUrl.value,
+        crop: serialize(currentCrop),
+        adjust: serialize(currentAdjust),
+        filter: serialize(currentFilter),
+        textLayers: serialize(textLayers.value),
+        stickerLayers: serialize(stickerLayers.value),
+    };
+    historyStack.value = historyStack.value.slice(0, historyIndex.value + 1);
+    historyStack.value.push(snapshot);
+    historyIndex.value = historyStack.value.length - 1;
+};
+
+const applySnapshot = (snapshot: any) => {
+    const picChanged = snapshot.picUrl !== currentPicUrl.value;
+    currentPicUrl.value = snapshot.picUrl;
+    Object.assign(currentCrop, snapshot.crop);
+    Object.assign(currentAdjust, snapshot.adjust);
+    Object.assign(currentFilter, snapshot.filter);
+    textLayers.value = serialize(snapshot.textLayers);
+    stickerLayers.value = serialize(snapshot.stickerLayers);
+    activeLayerId.value = '';
+    if (picChanged) {
+        loadCurrentImage();
+    }
+};
+
+const handleUndo = () => {
+    if (!canUndo.value) return;
+    historyIndex.value -= 1;
+    applySnapshot(historyStack.value[historyIndex.value]);
+    schedulePreview();
+};
+
+const handleRedo = () => {
+    if (!canRedo.value) return;
+    historyIndex.value += 1;
+    applySnapshot(historyStack.value[historyIndex.value]);
+    schedulePreview();
+};
+
+// ─── 比例与预览几何 ─────────────────────────────────────
+const effectiveCrop = computed(() => (activeSubTool.value === 'crop' ? tempCrop : currentCrop));
+const effectiveAdjust = computed(() => (activeSubTool.value === 'adjust' ? tempAdjust : currentAdjust));
+const effectiveFilter = computed(() => (activeSubTool.value === 'filter' ? tempFilter : currentFilter));
+
+const ratioValue = computed(() => {
+    const key = effectiveCrop.value.ratioKey;
+    if (key === 'ratio1_1') return 1;
+    if (key === 'ratio3_4') return 3 / 4;
+    if (key === 'ratio4_3') return 4 / 3;
+    if (key === 'ratio16_9') return 16 / 9;
+    if (key === 'original') {
+        const w = sourceWidth.value || 1080;
+        const h = sourceHeight.value || 1920;
+        return w / h;
+    }
+    return 9 / 16;
+});
+
+const windowInfo = uni.getWindowInfo ? uni.getWindowInfo() : ({} as any);
+const windowWidth = Number(windowInfo?.windowWidth) || 375;
+
+const frameSize = computed(() => {
+    let wRpx = 460;
+    let hRpx = Math.round(wRpx / ratioValue.value);
+    if (hRpx > 880) {
+        hRpx = 880;
+        wRpx = Math.round(hRpx * ratioValue.value);
+    }
+    const rpxRatio = windowWidth / 750;
+    return {
+        wRpx,
+        hRpx,
+        wPx: wRpx * rpxRatio,
+        hPx: hRpx * rpxRatio,
+    };
+});
+
+const phoneFrameStyle = computed(() => ({
+    width: `${frameSize.value.wRpx}rpx`,
+    height: `${frameSize.value.hRpx}rpx`,
+}));
+
+const wallpaperTransform = computed(() => {
+    const crop = effectiveCrop.value;
+    return {
+        transform: `rotate(${crop.rotation}deg) scaleX(${crop.flipH ? -1 : 1}) scaleY(${crop.flipV ? -1 : 1})`,
+    };
+});
+
+const layerStyle = (layer: TextLayer) => ({
+    top: `${layer.top}%`,
+    left: `${layer.left}%`,
+});
+
+const stickerStyle = (layer: StickerLayer) => ({
+    top: `${layer.top}%`,
+    left: `${layer.left}%`,
+});
+
+// ─── 工具与抽屉 ─────────────────────────────────────────
+const mainToolList = [
+    { key: 'add', icon: '/static/icons/plus.svg' },
+    { key: 'crop', icon: '/static/icons/cards.svg' },
+    { key: 'adjust', icon: '/static/icons/tune-variant.svg' },
+    { key: 'filter', icon: '/static/icons/palette-swatch.svg' },
+    { key: 'text', icon: '/static/icons/format-quote-close.svg' },
+    { key: 'sticker', icon: '/static/icons/star.svg' },
+];
+
+const activeSubTool = ref('');
+
+const tempCrop = reactive({ ratioKey: 'ratio9_16', rotation: 0, flipH: false, flipV: false });
+const tempAdjust = reactive<Record<string, number>>({ brightness: 0, contrast: 0, saturation: 0, warmth: 0, vignette: 0, blur: 0 });
+const tempFilter = reactive({ key: 'none', intensity: 100 });
+const tempTextInput = ref('');
+const tempTextColor = ref('#ffffff');
+const tempTextStyle = ref('styleCapsule');
+
+const drawerTitle = computed(() => {
+    if (!activeSubTool.value) return '';
+    return t('workbench.' + activeSubTool.value + '.title');
+});
+
+const handleToolClick = (toolKey: string) => {
+    if (toolKey === 'add') {
+        showPicker.value = true;
+        return;
+    }
+    if (toolKey === 'crop') Object.assign(tempCrop, currentCrop);
+    else if (toolKey === 'adjust') Object.assign(tempAdjust, currentAdjust);
+    else if (toolKey === 'filter') Object.assign(tempFilter, currentFilter);
+    else if (toolKey === 'text') tempTextInput.value = '';
+    activeSubTool.value = toolKey;
+    schedulePreview();
+};
+
+const cancelSubTool = () => {
+    activeSubTool.value = '';
+    schedulePreview();
+};
+
+const applySubTool = async () => {
+    if (activeSubTool.value === 'crop') {
+        Object.assign(currentCrop, tempCrop);
+    } else if (activeSubTool.value === 'adjust') {
+        Object.assign(currentAdjust, tempAdjust);
+    } else if (activeSubTool.value === 'filter') {
+        Object.assign(currentFilter, tempFilter);
+    } else if (activeSubTool.value === 'text') {
+        const content = tempTextInput.value.trim();
+        if (content) {
+            // #ifdef MP-WEIXIN
+            const safe = await validateTextSecurity(content);
+            if (!safe) return;
+            // #endif
+            textLayers.value.push({
+                id: `text_${Date.now()}`,
+                text: content,
+                color: tempTextColor.value,
+                style: tempTextStyle.value,
+                fontSize: 18,
+                top: 50,
+                left: 50,
+            });
+            tempTextInput.value = '';
+        }
+    }
+    pushSnapshot();
+    activeSubTool.value = '';
+    schedulePreview();
+};
+
+// 裁剪
+const cropRatioOptions = [
+    { key: 'ratio9_16' },
+    { key: 'ratio1_1' },
+    { key: 'ratio3_4' },
+    { key: 'ratio4_3' },
+    { key: 'ratio16_9' },
+    { key: 'original' },
+];
+const rotateLeft = () => { tempCrop.rotation = (tempCrop.rotation - 90) % 360; schedulePreview(); };
+const rotateRight = () => { tempCrop.rotation = (tempCrop.rotation + 90) % 360; schedulePreview(); };
+const toggleFlipH = () => { tempCrop.flipH = !tempCrop.flipH; schedulePreview(); };
+const toggleFlipV = () => { tempCrop.flipV = !tempCrop.flipV; schedulePreview(); };
+
+// 调节
+const currentAdjustParam = ref('brightness');
+const adjustParamList = ['brightness', 'contrast', 'saturation', 'warmth', 'vignette', 'blur'];
+const adjustParamRanges: Record<string, { min: number; max: number }> = {
+    brightness: { min: -100, max: 100 },
+    contrast: { min: -100, max: 100 },
+    saturation: { min: -100, max: 100 },
+    warmth: { min: -100, max: 100 },
+    vignette: { min: 0, max: 100 },
+    blur: { min: 0, max: 50 },
+};
+const formatAdjustValue = (value: number) => (value > 0 ? `+${value}` : String(value));
+const onAdjustSliderChanging = (e: any) => {
+    tempAdjust[currentAdjustParam.value] = Number(e?.detail?.value ?? 0);
+};
+const onAdjustSliderChange = (e: any) => {
+    tempAdjust[currentAdjustParam.value] = Number(e?.detail?.value ?? 0);
+    schedulePreview();
+};
+
+// 滤镜
+const filterList = [
+    { key: 'none', accentColor: '#cbd5e1' },
+    { key: 'film', accentColor: '#d97706' },
+    { key: 'warm', accentColor: '#f59e0b' },
+    { key: 'cyber', accentColor: '#06b6d4' },
+    { key: 'noir', accentColor: '#334155' },
+    { key: 'vivid', accentColor: '#ec4899' },
+    { key: 'fresh', accentColor: '#10b981' },
+    { key: 'retro', accentColor: '#8b5cf6' },
+];
+const selectFilter = (key: string) => {
+    tempFilter.key = key;
+    schedulePreview();
+};
+const onFilterIntensityChanging = (e: any) => {
+    tempFilter.intensity = Number(e?.detail?.value ?? 100);
+};
+const onFilterIntensityChange = (e: any) => {
+    tempFilter.intensity = Number(e?.detail?.value ?? 100);
+    schedulePreview();
+};
+
+// 文字
+const hotPhraseList = ['生活明朗，万物可爱', '保持热爱，奔赴星海', '未来可期，人间值得', 'Carpe Diem', 'Live in the sunshine'];
+const textPalette = ['#ffffff', '#000000', '#fbbf24', '#a855f7', '#38bdf8', '#f43f5e'];
+const textStyleOptions = ['styleCapsule', 'styleNone', 'styleLightCapsule', 'styleBorder'];
+
+// 贴纸
+const stickerList = ['✦', '★', '♥', '☁', '☀', '✿', '☽', '⚡', '☘', '❄', '☕', '✈'];
+const addSticker = (symbol: string) => {
+    stickerLayers.value.push({ id: `sticker_${Date.now()}`, symbol, top: 50, left: 50 });
+    pushSnapshot();
+    activeSubTool.value = '';
+};
+
+const selectLayer = (id: string) => {
+    activeLayerId.value = id;
+};
+
+// 文字/贴纸图层拖拽（百分比定位，适配不同屏幕）
+let layerDragType = '';
+let layerDragId = '';
+let layerDragStartX = 0;
+let layerDragStartY = 0;
+let layerDragStartTop = 0;
+let layerDragStartLeft = 0;
+
+const onLayerDragStart = (type: string, layer: any, event: any) => {
+    activeLayerId.value = layer.id;
+    layerDragType = type;
+    layerDragId = layer.id;
+    layerDragStartX = Number(event?.touches?.[0]?.clientX ?? 0);
+    layerDragStartY = Number(event?.touches?.[0]?.clientY ?? 0);
+    layerDragStartTop = layer.top;
+    layerDragStartLeft = layer.left;
+};
+
+const onLayerDragMove = (event: any) => {
+    if (!layerDragId) return;
+    const frame = frameSize.value;
+    if (!frame.wPx || !frame.hPx) return;
+    const deltaX = Number(event?.touches?.[0]?.clientX ?? 0) - layerDragStartX;
+    const deltaY = Number(event?.touches?.[0]?.clientY ?? 0) - layerDragStartY;
+    const nextLeft = Math.max(6, Math.min(94, layerDragStartLeft + (deltaX / frame.wPx) * 100));
+    const nextTop = Math.max(6, Math.min(94, layerDragStartTop + (deltaY / frame.hPx) * 100));
+
+    if (layerDragType === 'text') {
+        const target = textLayers.value.find((item) => item.id === layerDragId);
+        if (target) {
+            target.left = Math.round(nextLeft * 10) / 10;
+            target.top = Math.round(nextTop * 10) / 10;
+        }
+    } else if (layerDragType === 'sticker') {
+        const target = stickerLayers.value.find((item) => item.id === layerDragId);
+        if (target) {
+            target.left = Math.round(nextLeft * 10) / 10;
+            target.top = Math.round(nextTop * 10) / 10;
+        }
+    }
+};
+
+const onLayerDragEnd = () => {
+    if (layerDragId) pushSnapshot();
+    layerDragId = '';
+    layerDragType = '';
+};
+
+const removeTextLayer = (id: string) => {
+    textLayers.value = textLayers.value.filter((item) => item.id !== id);
+    activeLayerId.value = '';
+    pushSnapshot();
+};
+
+const removeStickerLayer = (id: string) => {
+    stickerLayers.value = stickerLayers.value.filter((item) => item.id !== id);
+    activeLayerId.value = '';
+    pushSnapshot();
+};
+
+const toggleCompare = () => { isComparing.value = !isComparing.value; };
+const toggleGrid = () => { showGrid.value = !showGrid.value; };
+const toggleLockscreen = () => { showLockscreen.value = !showLockscreen.value; };
+
+// ─── 时钟 ───────────────────────────────────────────────
+const updateClock = () => {
+    const now = new Date();
+    clockTime.value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const week = ['日', '一', '二', '三', '四', '五', '六'][now.getDay()];
+    clockDate.value = `${now.getMonth() + 1}月${now.getDate()}日 星期${week}`;
+};
+
+// ─── 预览渲染 ───────────────────────────────────────────
+let previewTimer: any = null;
+let previewRunning = false;
+
+const schedulePreview = () => {
+    if (previewTimer) clearTimeout(previewTimer);
+    previewTimer = setTimeout(() => {
+        renderPreview();
+    }, 260);
+};
+
+const renderPreview = async () => {
+    if (!currentPicLocal.value || previewRunning) return;
+    previewRunning = true;
+    try {
+        const ratio = ratioValue.value;
+        const pW = 270;
+        const pH = Math.max(1, Math.round(pW / ratio));
+        previewCanvasW.value = pW;
+        previewCanvasH.value = pH;
+        await nextTick();
+        await new Promise((resolve) => setTimeout(resolve, 40));
+
+        const bundle = await getCanvasBundle('workbenchPreviewCanvas', instance?.proxy);
+        try {
+            bundle.canvas.width = pW;
+            bundle.canvas.height = pH;
+        } catch (e) {}
+
+        const pixel = getCanvasPixelSize(bundle, pW, pH);
+        const rw = pixel.width;
+        const rh = pixel.height;
+
+        const img = await loadCanvasImage(bundle, currentPicLocal.value);
+        const crop = calcCoverCrop(sourceWidth.value || 1080, sourceHeight.value || 1920, rw, rh);
+        bundle.ctx.clearRect(0, 0, rw, rh);
+        bundle.ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, rw, rh);
+
+        const adjust = effectiveAdjust.value;
+        const filter = effectiveFilter.value;
+        const imageData = bundle.ctx.getImageData(0, 0, rw, rh);
+        if (adjust.blur > 0) {
+            stackBlurRGBA(imageData, rw, rh, Math.max(1, Math.round(adjust.blur * 0.5)));
+        }
+        applyImageEffects(imageData, rw, rh, adjust as any, filter.key as any, filter.intensity);
+        bundle.ctx.putImageData(imageData, 0, 0);
+
+        const path = await exportCanvasFile({ canvasId: 'workbenchPreviewCanvas', component: instance?.proxy });
+        previewSrc.value = path;
+    } catch (e) {
+        console.warn('[Workbench] 预览渲染失败:', e);
+    } finally {
+        previewRunning = false;
+    }
+};
+
+// ─── 选图 ───────────────────────────────────────────────
+const loadCurrentImage = async () => {
+    const info = await resolveLocalImagePath(currentPicUrl.value);
+    currentPicLocal.value = info.path || currentPicUrl.value;
+    if (info.width > 0) sourceWidth.value = info.width;
+    if (info.height > 0) sourceHeight.value = info.height;
+    previewSrc.value = '';
+    schedulePreview();
+};
+
+const handleImageSelected = (images: string[]) => {
+    if (!images || !images.length) return;
+    currentPicUrl.value = images[0];
+    loadCurrentImage();
+    pushSnapshot();
+};
+
+// ─── 导出 ───────────────────────────────────────────────
+const ensureExportPermission = async (): Promise<boolean> => {
+    if (userStore.isVip) return true;
+
+    if (userStore.isLoggedIn && (userStore.energy || 0) >= 1) {
+        uni.showLoading({ title: '正在处理...', mask: true });
+        try {
+            const res = await userStore.consumeEnergy(0, 'workbench_save');
+            uni.hideLoading();
+            if (!res?.data?.error) return true;
+        } catch (e) {
+            uni.hideLoading();
+        }
+    }
+
+    uni.showModal({
+        title: t('workbench.save'),
+        content: '观看广告可免费导出，或开通 VIP 极速导出。',
+        confirmText: '开通 VIP',
+        cancelText: t('common.cancel'),
+        success: (res) => {
+            if (res.confirm) uni.navigateTo({ url: '/pages/member/payment' });
+        },
+    });
+    return false;
+};
+
+const roundRectPath = (ctx: any, x: number, y: number, w: number, h: number, r: number) => {
+    const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + w - radius, y);
+    ctx.arc(x + w - radius, y + radius, radius, -Math.PI / 2, 0);
+    ctx.lineTo(x + w, y + h - radius);
+    ctx.arc(x + w - radius, y + h - radius, radius, 0, Math.PI / 2);
+    ctx.lineTo(x + radius, y + h);
+    ctx.arc(x + radius, y + h - radius, radius, Math.PI / 2, Math.PI);
+    ctx.lineTo(x, y + radius);
+    ctx.arc(x + radius, y + radius, radius, Math.PI, (Math.PI * 3) / 2);
+    ctx.closePath();
+};
+
+const drawTextLayers = (ctx: any, width: number, height: number) => {
+    textLayers.value.forEach((layer) => {
+        const x = (width * layer.left) / 100;
+        const y = (height * layer.top) / 100;
+        const fontSize = Math.round(layer.fontSize * 3);
+        ctx.font = `bold ${fontSize}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const textWidth = (ctx.measureText(layer.text)?.width || fontSize * layer.text.length) + fontSize * 0.8;
+        const boxHeight = fontSize * 1.7;
+
+        if (layer.style === 'styleCapsule') {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+            roundRectPath(ctx, x - textWidth / 2, y - boxHeight / 2, textWidth, boxHeight, boxHeight / 2);
+            ctx.fill();
+        } else if (layer.style === 'styleLightCapsule') {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            roundRectPath(ctx, x - textWidth / 2, y - boxHeight / 2, textWidth, boxHeight, boxHeight / 2);
+            ctx.fill();
+        } else if (layer.style === 'styleBorder') {
+            ctx.strokeStyle = layer.color || '#ffffff';
+            ctx.lineWidth = Math.max(2, fontSize * 0.06);
+            roundRectPath(ctx, x - textWidth / 2, y - boxHeight / 2, textWidth, boxHeight, 10);
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = layer.color || '#ffffff';
+        ctx.fillText(layer.text, x, y);
+    });
+};
+
+const drawStickerLayers = (ctx: any, width: number, height: number) => {
+    stickerLayers.value.forEach((sticker) => {
+        const x = (width * sticker.left) / 100;
+        const y = (height * sticker.top) / 100;
+        ctx.font = '96px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(sticker.symbol, x, y);
+    });
+};
+
+const handleSaveWorkbench = async () => {
+    if (isExporting.value) return;
+
+    // #ifdef MP-WEIXIN
+    const isSafe = await validateImageSecurity(currentPicUrl.value);
+    if (!isSafe) return;
+    // #endif
+
+    const allowed = await ensureExportPermission();
+    if (!allowed) return;
+
+    isExporting.value = true;
+    uni.showLoading({ title: t('workbench.saving'), mask: true });
+
+    try {
+        const targetW = 1080;
+        const ratio = (() => {
+            const key = currentCrop.ratioKey;
+            if (key === 'ratio1_1') return 1;
+            if (key === 'ratio3_4') return 3 / 4;
+            if (key === 'ratio4_3') return 4 / 3;
+            if (key === 'ratio16_9') return 16 / 9;
+            if (key === 'original') return (sourceWidth.value || 1080) / (sourceHeight.value || 1920);
+            return 9 / 16;
+        })();
+        const targetH = Math.max(1, Math.round(targetW / ratio));
+        exportCanvasW.value = targetW;
+        exportCanvasH.value = targetH;
+        await nextTick();
+        await new Promise((resolve) => setTimeout(resolve, 60));
+
+        const bundle = await getCanvasBundle('workbenchExportCanvas', instance?.proxy);
+        try {
+            bundle.canvas.width = targetW;
+            bundle.canvas.height = targetH;
+        } catch (e) {}
+
+        const pixel = getCanvasPixelSize(bundle, targetW, targetH);
+        const rw = pixel.width;
+        const rh = pixel.height;
+
+        const img = await loadCanvasImage(bundle, currentPicLocal.value || currentPicUrl.value);
+
+        const rotation = ((currentCrop.rotation % 360) + 360) % 360;
+        const swapped = rotation === 90 || rotation === 270;
+        const drawW = swapped ? rh : rw;
+        const drawH = swapped ? rw : rh;
+        const crop = calcCoverCrop(sourceWidth.value || 1080, sourceHeight.value || 1920, drawW, drawH);
+
+        const ctx = bundle.ctx;
+        ctx.clearRect(0, 0, rw, rh);
+        ctx.save();
+        ctx.translate(rw / 2, rh / 2);
+        ctx.rotate((rotation * Math.PI) / 180);
+        ctx.scale(currentCrop.flipH ? -1 : 1, currentCrop.flipV ? -1 : 1);
+        ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, -drawW / 2, -drawH / 2, drawW, drawH);
+        ctx.restore();
+
+        // 像素级调节 + 滤镜 + 暗角
+        const imageData = ctx.getImageData(0, 0, rw, rh);
+        if (currentAdjust.blur > 0) {
+            stackBlurRGBA(imageData, rw, rh, Math.max(1, Math.round(currentAdjust.blur * 1.5)));
+        }
+        applyImageEffects(imageData, rw, rh, currentAdjust, currentFilter.key as any, currentFilter.intensity);
+        ctx.putImageData(imageData, 0, 0);
+
+        drawTextLayers(ctx, rw, rh);
+        drawStickerLayers(ctx, rw, rh);
+
+        const tempPath = await exportCanvasFile({
+            canvasId: 'workbenchExportCanvas',
+            component: instance?.proxy,
+            fileType: 'jpg',
+            quality: 0.95,
+        });
+        await saveImageToAlbum(tempPath);
+        uni.showToast({ title: t('workbench.saveSuccess'), icon: 'success' });
+    } catch (e) {
+        console.error('[Workbench] 导出失败:', e);
+        uni.showToast({ title: t('workbench.saveFailed'), icon: 'none' });
+    } finally {
+        isExporting.value = false;
+        uni.hideLoading();
+    }
+};
+
+const handleNavBack = () => {
+    uni.navigateBack({
+        fail: () => {
+            uni.reLaunch({ url: '/pages/creation/index' });
+        },
+    });
+};
+
+onLoad((options: any) => {
+    if (options?.url) {
+        currentPicUrl.value = decodeURIComponent(options.url);
+    }
+    updateClock();
+    clockTimer = setInterval(updateClock, 30000);
+    loadCurrentImage();
+    pushSnapshot();
+});
+
+onUnmounted(() => {
+    if (clockTimer) clearInterval(clockTimer);
+    if (previewTimer) clearTimeout(previewTimer);
+});
+</script>
+
+<style lang="scss">
+.workbench-page {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    background-color: var(--page-background);
+}
+
+.workbench-nav {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 8rpx;
+}
+
+.nav-header {
+    height: 88rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24rpx;
+    box-sizing: border-box;
+}
+
+.nav-back-btn {
+    width: 72rpx;
+    height: 72rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.nav-title {
+    font-size: 32rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.nav-placeholder {
+    width: 72rpx;
+    height: 72rpx;
+}
+
+.quick-toolbar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8rpx 24rpx;
+}
+
+.history-capsule {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    height: 64rpx;
+    border-radius: 999rpx;
+    padding: 0 8rpx;
+    background-color: var(--panel-background-strong);
+}
+
+.history-btn {
+    width: 56rpx;
+    height: 56rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.history-btn--redo {
+    transform: rotate(180deg);
+}
+
+.history-btn.is-disabled {
+    opacity: 0.4;
+}
+
+.history-divider {
+    width: 1rpx;
+    height: 28rpx;
+    background-color: var(--panel-border);
+}
+
+.quick-actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.quick-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-left: 20rpx;
+}
+
+.quick-action__label {
+    font-size: 18rpx;
+    color: var(--text-secondary);
+    margin-top: 2rpx;
+}
+
+.quick-action__label.is-active {
+    color: #6366f1;
+}
+
+.save-capsule {
+    height: 64rpx;
+    padding: 0 24rpx;
+    border-radius: 999rpx;
+    background: linear-gradient(to bottom right, #6366f1 0%, #8b5cf6 100%);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-left: 24rpx;
+}
+
+.save-capsule__text {
+    font-size: 24rpx;
+    font-weight: 700;
+    color: #ffffff;
+    margin-left: 6rpx;
+}
+
+.stage-wrap {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding: 24rpx 0 176rpx;
+}
+
+.phone-frame {
+    position: relative;
+    border-radius: 52rpx;
+    overflow: hidden;
+    border: 8rpx solid #0f172a;
+    background-color: #0f172a;
+}
+
+.phone-frame--light {
+    border-color: #0f172a;
+    background-color: #0f172a;
+}
+
+.phone-frame--dark {
+    border-color: #334155;
+    background-color: #334155;
+}
+
+.phone-wallpaper {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.lockscreen-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 40rpx 24rpx;
+    box-sizing: border-box;
+}
+
+.lockscreen-top {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.lock-time {
+    font-size: 96rpx;
+    font-weight: 300;
+    color: #ffffff;
+    margin-top: 12rpx;
+}
+
+.lock-date {
+    font-size: 24rpx;
+    color: rgba(255, 255, 255, 0.9);
+    margin-top: 6rpx;
+}
+
+.lockscreen-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.lock-tool-btn {
+    width: 72rpx;
+    height: 72rpx;
+    border-radius: 999rpx;
+    background: rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20rpx;
+}
+
+.home-indicator {
+    width: 240rpx;
+    height: 8rpx;
+    border-radius: 999rpx;
+    background: rgba(255, 255, 255, 0.9);
+}
+
+.text-layer {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    padding: 6rpx 18rpx;
+    border-radius: 12rpx;
+}
+
+.text-layer--styleCapsule {
+    background: rgba(0, 0, 0, 0.65);
+}
+
+.text-layer--styleLightCapsule {
+    background: rgba(255, 255, 255, 0.85);
+}
+
+.text-layer--styleBorder {
+    border: 2rpx solid #ffffff;
+}
+
+.text-layer.is-active {
+    border: 2rpx solid #6366f1;
+}
+
+.text-layer__content {
+    font-weight: 700;
+}
+
+.sticker-layer {
+    position: absolute;
+    transform: translate(-50%, -50%);
+}
+
+.sticker-layer.is-active {
+    border: 2rpx dashed #6366f1;
+}
+
+.sticker-symbol {
+    font-size: 40rpx;
+    color: #ffffff;
+}
+
+.layer-remove {
+    position: absolute;
+    top: -18rpx;
+    right: -18rpx;
+    width: 36rpx;
+    height: 36rpx;
+    border-radius: 999rpx;
+    background: #ef4444;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.grid-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.grid-line {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.55);
+}
+
+.grid-line--v1 {
+    left: 33.33%;
+    top: 0;
+    width: 1px;
+    height: 100%;
+}
+
+.grid-line--v2 {
+    left: 66.66%;
+    top: 0;
+    width: 1px;
+    height: 100%;
+}
+
+.grid-line--h1 {
+    top: 33.33%;
+    left: 0;
+    width: 100%;
+    height: 1px;
+}
+
+.grid-line--h2 {
+    top: 66.66%;
+    left: 0;
+    width: 100%;
+    height: 1px;
+}
+
+.dynamic-island {
+    position: absolute;
+    top: 14rpx;
+    left: 50%;
+    width: 100rpx;
+    height: 28rpx;
+    border-radius: 999rpx;
+    background: #000000;
+    margin-left: -50rpx;
+}
+
+.main-tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 128rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-around;
+    background-color: var(--page-background);
+    border-top: 1rpx solid var(--panel-border);
+}
+
+.tool-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.tool-icon {
+    width: 72rpx;
+    height: 72rpx;
+    border-radius: 999rpx;
+    background-color: var(--panel-background-strong);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.tool-name {
+    font-size: 20rpx;
+    color: var(--text-secondary);
+    margin-top: 4rpx;
+}
+
+.sub-drawer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-top-left-radius: 40rpx;
+    border-top-right-radius: 40rpx;
+    background-color: var(--popup-background);
+    padding-bottom: 40rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.drawer-header {
+    height: 92rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24rpx;
+}
+
+.drawer-btn {
+    width: 72rpx;
+    height: 72rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.drawer-title {
+    font-size: 30rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.drawer-body {
+    padding: 0 24rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.panel-col {
+    display: flex;
+    flex-direction: column;
+}
+
+.chips-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.chip {
+    padding: 14rpx 24rpx;
+    border-radius: 999rpx;
+    background-color: var(--panel-background-strong);
+    margin-right: 12rpx;
+    margin-bottom: 12rpx;
+}
+
+.chip.is-active {
+    background-color: rgba(99, 102, 241, 0.16);
+}
+
+.chip__text {
+    font-size: 24rpx;
+    color: var(--text-secondary);
+}
+
+.chip__text.is-active {
+    color: #6366f1;
+    font-weight: 700;
+}
+
+.transform-row {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    margin-top: 8rpx;
+}
+
+.transform-btn {
+    flex: 1;
+    height: 104rpx;
+    border-radius: 20rpx;
+    background-color: var(--panel-background-strong);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-right: 12rpx;
+}
+
+.transform-btn--reverse {
+    transform: rotate(180deg);
+}
+
+.transform-btn__text {
+    font-size: 20rpx;
+    color: var(--text-secondary);
+    margin-top: 6rpx;
+}
+
+.slider-meta-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8rpx;
+}
+
+.param-title {
+    font-size: 26rpx;
+    color: var(--text-secondary);
+}
+
+.param-value {
+    font-size: 26rpx;
+    font-weight: 700;
+    color: #6366f1;
+}
+
+.slider-block {
+    margin-top: 20rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.tabs-scroll {
+    margin-top: 12rpx;
+    flex-direction: row;
+}
+
+.tabs-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+}
+
+.filter-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+}
+
+.filter-card {
+    width: 120rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-right: 16rpx;
+}
+
+.filter-avatar {
+    width: 92rpx;
+    height: 92rpx;
+    border-radius: 24rpx;
+    border: 4rpx solid transparent;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.filter-avatar.is-active {
+    border-color: #6366f1;
+}
+
+.filter-avatar__text {
+    font-size: 18rpx;
+    color: #ffffff;
+}
+
+.filter-name {
+    font-size: 20rpx;
+    color: var(--text-secondary);
+    margin-top: 6rpx;
+}
+
+.filter-name.is-active {
+    color: #6366f1;
+    font-weight: 700;
+}
+
+.input-box {
+    height: 84rpx;
+    border-radius: 20rpx;
+    background-color: var(--panel-background-strong);
+    padding: 0 20rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 8rpx;
+}
+
+.text-input {
+    flex: 1;
+    height: 84rpx;
+    font-size: 26rpx;
+    color: var(--text-primary);
+}
+
+.config-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-top: 16rpx;
+}
+
+.config-label {
+    font-size: 24rpx;
+    color: var(--text-secondary);
+    width: 140rpx;
+}
+
+.palette-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.color-dot {
+    width: 52rpx;
+    height: 52rpx;
+    border-radius: 999rpx;
+    border: 4rpx solid transparent;
+    margin-right: 12rpx;
+}
+
+.color-dot.is-active {
+    border-color: #6366f1;
+}
+
+.style-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.sticker-hint {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+    margin-bottom: 12rpx;
+}
+
+.sticker-grid {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.sticker-grid__item {
+    width: 88rpx;
+    height: 88rpx;
+    border-radius: 20rpx;
+    background-color: var(--panel-background-strong);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-right: 16rpx;
+    margin-bottom: 16rpx;
+}
+
+.stk-symbol {
+    font-size: 40rpx;
+    color: var(--text-primary);
+}
+
+.hidden-canvas {
+    position: fixed;
+    top: -99999px;
+    left: -99999px;
+    opacity: 0;
+}
+</style>

@@ -1,0 +1,635 @@
+<template>
+    <view v-if="visible" class="picker-root">
+        <view class="picker-mask" @click="handleClose"></view>
+        <view class="picker-sheet">
+            <view class="sheet-drag-handle"></view>
+
+            <view class="sheet-header">
+                <view class="sheet-title-group">
+                    <text class="sheet-title">{{ displayTitle }}</text>
+                    <text class="sheet-counter">{{ selectedImages.length }}/{{ maxCount }}</text>
+                </view>
+                <view class="close-btn" @click="handleClose">
+                    <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-secondary)"></mdi-icon>
+                </view>
+            </view>
+
+            <view class="source-tabs">
+                <view class="source-tab" :class="{ 'is-active': activeTab === 'favorites' }" @click="switchTab('favorites')">
+                    <mdi-icon
+                        path="/static/icons/heart.svg"
+                        size="16px"
+                        :color="activeTab === 'favorites' ? '#ffffff' : 'var(--text-secondary)'"
+                    ></mdi-icon>
+                    <text class="source-tab__text" :class="{ 'is-active': activeTab === 'favorites' }">{{ t('puzzle.myFavorites') }}</text>
+                </view>
+                <view class="source-tab" :class="{ 'is-active': activeTab === 'album' }" @click="switchTab('album')">
+                    <mdi-icon
+                        path="/static/icons/image.svg"
+                        size="16px"
+                        :color="activeTab === 'album' ? '#ffffff' : 'var(--text-secondary)'"
+                    ></mdi-icon>
+                    <text class="source-tab__text" :class="{ 'is-active': activeTab === 'album' }">{{ t('puzzle.localAlbum') }}</text>
+                </view>
+            </view>
+
+            <scroll-view class="picker-body" direction="vertical" :show-scrollbar="false">
+                <view v-if="activeTab === 'favorites'" class="favorites-wrap">
+                    <view v-if="!userStore.isLoggedIn" class="empty-box">
+                        <mdi-icon path="/static/icons/account-circle.svg" size="52px" color="var(--text-tertiary)"></mdi-icon>
+                        <text class="empty-text">{{ t('puzzle.loginToViewFavorites') }}</text>
+                        <view class="empty-btn" @click="toLogin">
+                            <text class="empty-btn__text">{{ t('puzzle.loginNow') }}</text>
+                        </view>
+                    </view>
+
+                    <view v-else-if="loadingFavorites" class="loading-box">
+                        <rotate-loading :size="64" color="#6366f1"></rotate-loading>
+                    </view>
+
+                    <view v-else-if="favoriteList.length === 0" class="empty-box">
+                        <mdi-icon path="/static/icons/heart-broken.svg" size="52px" color="var(--text-tertiary)"></mdi-icon>
+                        <text class="empty-text">{{ t('puzzle.noFavorites') }}</text>
+                        <view class="empty-btn" @click="goFavorites">
+                            <text class="empty-btn__text">{{ t('puzzle.goFavorites') }}</text>
+                        </view>
+                    </view>
+
+                    <view v-else class="favorites-grid">
+                        <view
+                            v-for="item in favoriteList"
+                            :key="item.id"
+                            class="fav-card"
+                            :class="{ 'is-selected': isSelected(item.url) }"
+                            :style="{ width: gridItemSize + 'px', height: gridItemSize + 'px' }"
+                            @click="toggleSelect(item.url)"
+                        >
+                            <image class="fav-img" :src="item.thumbUrl || item.url" mode="aspectFill"></image>
+                            <view class="select-badge" :class="{ 'is-checked': isSelected(item.url) }">
+                                <text v-if="isSelected(item.url)" class="badge-text">{{ singleMode ? '✓' : getSelectedIndex(item.url) }}</text>
+                            </view>
+                        </view>
+                    </view>
+                </view>
+
+                <view v-else class="album-wrap">
+                    <view class="album-trigger" @click="chooseFromAlbum">
+                        <view class="album-trigger__icon">
+                            <mdi-icon path="/static/icons/plus.svg" size="28px" color="#ffffff"></mdi-icon>
+                        </view>
+                        <text class="album-trigger__title">{{ t('puzzle.openAlbum') }}</text>
+                        <text class="album-trigger__hint">{{ singleMode ? t('puzzle.albumSingleHint') : t('puzzle.freeStyle') }}</text>
+                    </view>
+
+                    <view v-if="albumImages.length > 0" class="album-chosen">
+                        <text class="album-chosen__title">{{ t('puzzle.localSelectedPhotos') }}</text>
+                        <view class="album-chosen-grid">
+                            <view
+                                v-for="(img, idx) in albumImages"
+                                :key="'album-' + idx"
+                                class="chosen-item"
+                                :style="{ width: gridItemSize + 'px', height: gridItemSize + 'px' }"
+                            >
+                                <image class="chosen-item__img" :src="img" mode="aspectFill"></image>
+                                <view class="chosen-item__remove" @click.stop="removeImage(img)">
+                                    <mdi-icon path="/static/icons/close.svg" size="14px" color="#ffffff"></mdi-icon>
+                                </view>
+                            </view>
+                        </view>
+                    </view>
+                </view>
+            </scroll-view>
+
+            <view class="sheet-footer">
+                <view class="counter-info">
+                    <text class="counter-info__text">{{ selectedCountText }}</text>
+                </view>
+                <view class="confirm-btn" :class="{ 'is-disabled': selectedImages.length === 0 }" @click="handleConfirm">
+                    <text class="confirm-btn__text">{{ singleMode ? t('common.confirm') : t('puzzle.startPuzzle') }}</text>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, watch } from 'vue';
+import { useTranslateParams } from '@/utils/i18n';
+import { useUserStore } from '@/stores/user';
+import { apiGetActions } from '@/api/wallpaper';
+import { handlePicUrl } from '@/utils/common';
+import { validateImagesSecurityBatch } from '@/utils/security';
+
+interface FavoriteItem {
+    id: number | string;
+    url: string;
+    thumbUrl: string;
+}
+
+const { t, tp } = useTranslateParams();
+const userStore = useUserStore();
+
+const props = defineProps({
+    visible: { type: Boolean, default: false },
+    title: { type: String, default: '' },
+    maxCount: { type: Number, default: 9 },
+    singleMode: { type: Boolean, default: false },
+    initialImages: { type: Array, default: () => [] },
+});
+
+const emit = defineEmits(['update:visible', 'confirm', 'cancel']);
+
+const activeTab = ref('favorites');
+const selectedImages = ref<string[]>([]);
+const albumImages = ref<string[]>([]);
+const favoriteList = ref<FavoriteItem[]>([]);
+const loadingFavorites = ref(false);
+
+const windowInfo = uni.getWindowInfo ? uni.getWindowInfo() : ({} as any);
+const windowWidth = Number(windowInfo?.windowWidth) || 375;
+const windowHeight = Number(windowInfo?.windowHeight) || 700;
+const gridItemSize = ref(Math.floor((windowWidth - 72 - 16) / 3));
+const bodyHeight = ref(Math.round(windowHeight * 0.5));
+
+const displayTitle = computed(() => {
+    if (props.title) return props.title;
+    return props.singleMode ? t('puzzle.selectWallpaper') : t('puzzle.selectPhotos');
+});
+
+const selectedCountText = computed(() => {
+    return tp('puzzle.selectedCount', { count: selectedImages.value.length, max: props.maxCount });
+});
+
+const switchTab = (tab: string) => {
+    activeTab.value = tab;
+    if (tab === 'favorites' && userStore.isLoggedIn && favoriteList.value.length === 0) {
+        loadFavorites();
+    }
+};
+
+watch(
+    () => props.visible,
+    (val) => {
+        if (!val) return;
+        selectedImages.value = [...((props.initialImages || []) as string[])];
+        albumImages.value = selectedImages.value.slice();
+        if (userStore.isLoggedIn && favoriteList.value.length === 0) {
+            loadFavorites();
+        }
+    },
+);
+
+const loadFavorites = async () => {
+    if (!userStore.isLoggedIn) {
+        favoriteList.value = [];
+        return;
+    }
+    loadingFavorites.value = true;
+    try {
+        const res = await apiGetActions({ action_key: 'favorite', pageNum: 1, pageSize: 50 });
+        const rows = Array.isArray(res?.data) ? res.data : [];
+        favoriteList.value = rows.map((item: any) => {
+            const parsed = handlePicUrl(item) as any;
+            return {
+                id: item?.id || item?._id || item?.url || '',
+                thumbUrl: parsed?.smallPicurl || '',
+                url: parsed?.picurl || parsed?.smallPicurl || '',
+            };
+        });
+    } catch (e) {
+        favoriteList.value = [];
+    } finally {
+        loadingFavorites.value = false;
+    }
+};
+
+const chooseFromAlbum = () => {
+    const remain = props.singleMode ? 1 : props.maxCount - selectedImages.value.length;
+    if (remain <= 0) {
+        uni.showToast({ title: t('puzzle.limitReached'), icon: 'none' });
+        return;
+    }
+
+    uni.chooseImage({
+        count: remain,
+        sizeType: ['original', 'compressed'],
+        sourceType: ['album', 'camera'],
+        success: async (res: any) => {
+            const rawPaths: string[] = res.tempFilePaths || [];
+            if (!rawPaths.length) return;
+
+            // #ifdef MP-WEIXIN
+            const checkRes = await validateImagesSecurityBatch(rawPaths);
+            if (!checkRes.pass) return;
+            const paths = checkRes.safePaths;
+            // #endif
+            // #ifndef MP-WEIXIN
+            const paths = rawPaths;
+            // #endif
+
+            if (props.singleMode) {
+                selectedImages.value = paths.slice(0, 1);
+                albumImages.value = selectedImages.value.slice();
+                return;
+            }
+
+            paths.forEach((p) => {
+                if (!selectedImages.value.includes(p) && selectedImages.value.length < props.maxCount) {
+                    selectedImages.value.push(p);
+                    albumImages.value.push(p);
+                }
+            });
+        },
+        fail: (err: any) => {
+            const message = String(err?.errMsg || '');
+            if (message && !message.includes('cancel')) {
+                uni.showToast({ title: t('puzzle.albumSelectFailed'), icon: 'none' });
+            }
+        },
+    });
+};
+
+const isSelected = (url: string): boolean => selectedImages.value.includes(url);
+
+const getSelectedIndex = (url: string): number => selectedImages.value.indexOf(url) + 1;
+
+const toggleSelect = (url: string) => {
+    if (!url) return;
+    if (props.singleMode) {
+        selectedImages.value = [url];
+        return;
+    }
+    const idx = selectedImages.value.indexOf(url);
+    if (idx >= 0) {
+        selectedImages.value.splice(idx, 1);
+        return;
+    }
+    if (selectedImages.value.length >= props.maxCount) {
+        uni.showToast({ title: t('puzzle.limitReached'), icon: 'none' });
+        return;
+    }
+    selectedImages.value.push(url);
+};
+
+const removeImage = (url: string) => {
+    const idx = selectedImages.value.indexOf(url);
+    if (idx >= 0) selectedImages.value.splice(idx, 1);
+    const albumIdx = albumImages.value.indexOf(url);
+    if (albumIdx >= 0) albumImages.value.splice(albumIdx, 1);
+};
+
+const handleConfirm = async () => {
+    if (selectedImages.value.length === 0) {
+        uni.showToast({ title: t('puzzle.atLeastOne'), icon: 'none' });
+        return;
+    }
+
+    // #ifdef MP-WEIXIN
+    const checkRes = await validateImagesSecurityBatch(selectedImages.value);
+    if (!checkRes.pass) return;
+    // #endif
+
+    emit('confirm', [...selectedImages.value]);
+    emit('update:visible', false);
+};
+
+const handleClose = () => {
+    emit('cancel');
+    emit('update:visible', false);
+};
+
+const toLogin = () => {
+    handleClose();
+    uni.navigateTo({ url: '/pages/auth/signin' });
+};
+
+const goFavorites = () => {
+    handleClose();
+    if (!userStore.isLoggedIn) {
+        uni.navigateTo({ url: '/pages/auth/signin' });
+        return;
+    }
+    uni.navigateTo({ url: '/pages/wallpaper/favorite' });
+};
+</script>
+
+<style lang="scss">
+.picker-root {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1000;
+}
+
+.picker-mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.picker-sheet {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    border-top-left-radius: 40rpx;
+    border-top-right-radius: 40rpx;
+    padding: 20rpx 36rpx 48rpx;
+    box-sizing: border-box;
+    background: var(--popup-background);
+}
+
+.sheet-drag-handle {
+    width: 64rpx;
+    height: 8rpx;
+    border-radius: 100rpx;
+    background: rgba(120, 120, 128, 0.3);
+    margin: 8rpx auto 24rpx;
+}
+
+.sheet-header {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24rpx;
+}
+
+.sheet-title-group {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.sheet-title {
+    font-size: 32rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.sheet-counter {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+    margin-left: 16rpx;
+}
+
+.close-btn {
+    width: 56rpx;
+    height: 56rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.source-tabs {
+    display: flex;
+    flex-direction: row;
+    background: rgba(120, 120, 128, 0.12);
+    border-radius: 999rpx;
+    padding: 6rpx;
+    margin-bottom: 24rpx;
+}
+
+.source-tab {
+    flex: 1;
+    height: 68rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999rpx;
+}
+
+.source-tab.is-active {
+    background: linear-gradient(to bottom right, #6366f1 0%, #8b5cf6 100%);
+}
+
+.source-tab__text {
+    font-size: 26rpx;
+    color: var(--text-secondary);
+    margin-left: 8rpx;
+}
+
+.source-tab__text.is-active {
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.picker-body {
+    height: 520rpx;
+}
+
+.favorites-wrap {
+    display: flex;
+    flex-direction: column;
+}
+
+.empty-box {
+    padding: 60rpx 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.empty-text {
+    font-size: 26rpx;
+    color: var(--text-tertiary);
+    margin-top: 20rpx;
+    text-align: center;
+}
+
+.empty-btn {
+    margin-top: 24rpx;
+    padding: 14rpx 36rpx;
+    border-radius: 999rpx;
+    background: #6366f1;
+}
+
+.empty-btn__text {
+    font-size: 26rpx;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.loading-box {
+    padding: 80rpx 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.favorites-grid {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.fav-card {
+    position: relative;
+    border-radius: 20rpx;
+    overflow: hidden;
+    margin-right: 16rpx;
+    margin-bottom: 16rpx;
+    background: rgba(120, 120, 128, 0.12);
+}
+
+.fav-card.is-selected {
+    border: 4rpx solid #6366f1;
+}
+
+.fav-img {
+    width: 100%;
+    height: 100%;
+}
+
+.select-badge {
+    position: absolute;
+    top: 8rpx;
+    right: 8rpx;
+    width: 36rpx;
+    height: 36rpx;
+    border-radius: 999rpx;
+    border: 2rpx solid #ffffff;
+    background: rgba(0, 0, 0, 0.28);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.select-badge.is-checked {
+    background: #6366f1;
+}
+
+.badge-text {
+    font-size: 20rpx;
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.album-wrap {
+    display: flex;
+    flex-direction: column;
+}
+
+.album-trigger {
+    padding: 56rpx 0;
+    border-radius: 28rpx;
+    border: 2rpx dashed rgba(99, 102, 241, 0.5);
+    background: rgba(99, 102, 241, 0.08);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.album-trigger__icon {
+    width: 96rpx;
+    height: 96rpx;
+    border-radius: 999rpx;
+    background: linear-gradient(to bottom right, #6366f1 0%, #8b5cf6 100%);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.album-trigger__title {
+    font-size: 30rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-top: 20rpx;
+}
+
+.album-trigger__hint {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+    margin-top: 8rpx;
+}
+
+.album-chosen {
+    margin-top: 28rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.album-chosen__title {
+    font-size: 26rpx;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 16rpx;
+}
+
+.album-chosen-grid {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.chosen-item {
+    position: relative;
+    border-radius: 20rpx;
+    overflow: hidden;
+    margin-right: 16rpx;
+    margin-bottom: 16rpx;
+}
+
+.chosen-item__img {
+    width: 100%;
+    height: 100%;
+}
+
+.chosen-item__remove {
+    position: absolute;
+    top: 6rpx;
+    right: 6rpx;
+    width: 40rpx;
+    height: 40rpx;
+    border-radius: 999rpx;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.sheet-footer {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 28rpx;
+}
+
+.counter-info__text {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+}
+
+.confirm-btn {
+    height: 84rpx;
+    padding: 0 56rpx;
+    border-radius: 999rpx;
+    background: linear-gradient(to bottom right, #6366f1 0%, #8b5cf6 100%);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.confirm-btn.is-disabled {
+    opacity: 0.45;
+}
+
+.confirm-btn__text {
+    font-size: 28rpx;
+    font-weight: 700;
+    color: #ffffff;
+}
+</style>

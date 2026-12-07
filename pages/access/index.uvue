@@ -1,0 +1,487 @@
+<template>
+    <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
+
+        <view class="hero" :style="{ paddingTop: backTop + 'px' }">
+            <view class="hero-head">
+                <view class="back-btn" @click="goBack">
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="iconColor"></mdi-icon>
+                </view>
+                <view class="hero-title-block">
+                    <text class="hero-kicker">EGO ACCESS</text>
+                    <text class="hero-title">Access Key</text>
+                </view>
+            </view>
+            <text class="hero-subtitle">两种方式，快速获取或使用 Key</text>
+        </view>
+
+        <view class="content">
+            <!-- 方式一 -->
+            <view class="accordion-item" :class="{ 'accordion-item--active': activeIndex === 0 }">
+                <view class="item-header" @click="activeIndex = activeIndex === 0 ? -1 : 0">
+                    <view class="header-left">
+                        <view class="header-icon-wrap header-icon-wrap--pink">
+                            <mdi-icon path="/static/icons/video.svg" size="20px" color="#3461fd"></mdi-icon>
+                        </view>
+                        <view class="item-title-block">
+                            <text class="item-title">方式一</text>
+                            <text class="item-subtitle">观看广告生成随机 Key</text>
+                        </view>
+                    </view>
+                    <view class="arrow-icon">
+                        <mdi-icon
+                            :path="activeIndex === 0 ? '/static/icons/chevron-up.svg' : '/static/icons/chevron-down.svg'"
+                            size="14px"
+                            :color="iconColor"
+                        ></mdi-icon>
+                    </view>
+                </view>
+                <view v-if="activeIndex === 0" class="item-body">
+                    <view class="panel">
+                        <text class="panel-desc">点击按钮观看激励视频，完成后生成 6 位随机 Key。</text>
+                        <view class="action-btn" @click="handleGenerateKeyByAd">
+                            <mdi-icon path="/static/icons/video.svg" size="16px" color="#ffffff"></mdi-icon>
+                            <text class="action-btn__text">观看广告并生成 Key</text>
+                        </view>
+
+                        <view v-if="generatedKey" class="key-result">
+                            <view class="key-icon-wrap">
+                                <mdi-icon path="/static/icons/crown-circle.svg" size="20px" color="#ffffff"></mdi-icon>
+                            </view>
+                            <view class="key-content">
+                                <text class="key-label">当前 Key</text>
+                                <text class="key-value">{{ generatedKey }}</text>
+                            </view>
+                            <view class="key-copy" @click="copyKey">
+                                <mdi-icon path="/static/icons/content-save.svg" size="14px" :color="iconColor"></mdi-icon>
+                            </view>
+                        </view>
+                    </view>
+                </view>
+            </view>
+
+            <!-- 方式二 -->
+            <view class="accordion-item" :class="{ 'accordion-item--active': activeIndex === 1 }">
+                <view class="item-header" @click="activeIndex = activeIndex === 1 ? -1 : 1">
+                    <view class="header-left">
+                        <view class="header-icon-wrap header-icon-wrap--mint">
+                            <mdi-icon path="/static/icons/navigation-variant.svg" size="20px" color="#2bbd8a"></mdi-icon>
+                        </view>
+                        <view class="item-title-block">
+                            <text class="item-title">方式二</text>
+                            <text class="item-subtitle">输入 Key 后观看广告</text>
+                        </view>
+                    </view>
+                    <view class="arrow-icon">
+                        <mdi-icon
+                            :path="activeIndex === 1 ? '/static/icons/chevron-up.svg' : '/static/icons/chevron-down.svg'"
+                            size="14px"
+                            :color="iconColor"
+                        ></mdi-icon>
+                    </view>
+                </view>
+                <view v-if="activeIndex === 1" class="item-body">
+                    <view class="panel">
+                        <text class="panel-desc">输入已有 Key，点击按钮观看激励视频。</text>
+
+                        <view class="input-wrap">
+                            <view class="input-prefix">
+                                <mdi-icon path="/static/icons/crown-circle.svg" size="14px" :color="iconColor"></mdi-icon>
+                            </view>
+                            <input
+                                class="key-input"
+                                :maxlength="32"
+                                placeholder="请输入 Key"
+                                v-model="inputKey"
+                            />
+                            <view v-if="inputKey" class="input-clear" @click="inputKey = ''">
+                                <mdi-icon path="/static/icons/close-circle.svg" size="14px" :color="iconColor"></mdi-icon>
+                            </view>
+                        </view>
+
+                        <view
+                            class="action-btn"
+                            :class="{ 'action-btn--disabled': !inputKey }"
+                            @click="handleWatchAdWithInputKey"
+                        >
+                            <mdi-icon path="/static/icons/video.svg" size="16px" color="#ffffff"></mdi-icon>
+                            <text class="action-btn__text">输入 Key 并观看广告</text>
+                        </view>
+                    </view>
+                </view>
+            </view>
+
+            <view class="tips">
+                <view class="tips-badge">
+                    <text class="tips-badge__text">NOTE</text>
+                </view>
+                <text class="tips-text">提示：广告能力受平台与网络影响，若无法弹出广告请稍后重试。</text>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue';
+import { useSettingsStore } from '@/stores/settings';
+import { getPageMinHeight, getStatusBarHeight } from '@/utils/layout';
+
+const settingsStore = useSettingsStore();
+const iconColor = computed(() => (settingsStore.isDark ? '#f7f7fb' : '#15171c'));
+
+const pageMinHeight = computed(() => getPageMinHeight());
+const backTop = ref(getStatusBarHeight() + 10);
+
+const activeIndex = ref(0);
+const generatedKey = ref('');
+const inputKey = ref('');
+
+const goBack = () => {
+    uni.reLaunch({ url: '/pages/index/index' });
+};
+
+const showAdUnavailable = () => {
+    uni.showToast({ title: '广告功能暂未开放，请稍后再试', icon: 'none' });
+};
+
+const handleGenerateKeyByAd = () => {
+    // TODO(S6): 接入激励视频广告后，广告完成回调中调用 apiPostRewards 获取 access_key
+    showAdUnavailable();
+};
+
+const handleWatchAdWithInputKey = () => {
+    if (!inputKey.value) {
+        uni.showToast({ title: '请先输入 Key', icon: 'none' });
+        return;
+    }
+    // TODO(S6): 接入激励视频广告后，广告完成回调中提交 Key
+    showAdUnavailable();
+};
+
+const copyKey = () => {
+    if (!generatedKey.value) return;
+    uni.setClipboardData({
+        data: generatedKey.value,
+        success: () => {
+            uni.showToast({ title: '已复制 Key', icon: 'success' });
+        },
+    });
+};
+</script>
+
+<style lang="scss">
+.layout {
+    width: 100%;
+    background-color: var(--page-background);
+    display: flex;
+    flex-direction: column;
+}
+
+.hero {
+    width: 100%;
+    padding: 64rpx 44rpx 36rpx;
+    box-sizing: border-box;
+    border-bottom: 1rpx solid var(--panel-border);
+    display: flex;
+    flex-direction: column;
+}
+
+.hero-head {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 24rpx;
+}
+
+.back-btn {
+    width: 72rpx;
+    height: 72rpx;
+    border-radius: 22rpx;
+    background: var(--panel-background-strong);
+    border: 1rpx solid var(--panel-border);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-right: 24rpx;
+}
+
+.hero-title-block {
+    flex: 1;
+    flex-direction: column;
+}
+
+.hero-kicker {
+    font-size: 22rpx;
+    font-weight: 800;
+    letter-spacing: 6rpx;
+    color: #3461fd;
+    margin-bottom: 4rpx;
+}
+
+.hero-title {
+    font-size: 60rpx;
+    font-weight: 900;
+    color: var(--text-primary);
+    line-height: 1.1;
+}
+
+.hero-subtitle {
+    font-size: 28rpx;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-left: 96rpx;
+}
+
+.content {
+    padding: 24rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.accordion-item {
+    background: var(--panel-background-strong);
+    border: 1rpx solid var(--panel-border);
+    border-radius: 28rpx;
+    margin-bottom: 24rpx;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.accordion-item--active {
+    border-color: rgba(52, 97, 253, 0.4);
+}
+
+.item-header {
+    padding: 32rpx 28rpx;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.header-left {
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+}
+
+.header-icon-wrap {
+    width: 76rpx;
+    height: 76rpx;
+    border-radius: 22rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.header-icon-wrap--pink {
+    background: rgba(52, 97, 253, 0.12);
+}
+
+.header-icon-wrap--mint {
+    background: rgba(43, 189, 138, 0.12);
+}
+
+.item-title-block {
+    flex: 1;
+    flex-direction: column;
+    margin-left: 20rpx;
+}
+
+.item-title {
+    font-size: 28rpx;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.item-subtitle {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+    font-weight: 500;
+    margin-top: 6rpx;
+}
+
+.arrow-icon {
+    width: 48rpx;
+    height: 48rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.item-body {
+    padding: 0 24rpx 24rpx;
+}
+
+.panel {
+    background: var(--panel-background);
+    border-radius: 24rpx;
+    padding: 24rpx;
+    border: 1rpx solid var(--panel-border);
+    display: flex;
+    flex-direction: column;
+}
+
+.panel-desc {
+    margin-top: 4rpx;
+    margin-bottom: 20rpx;
+    font-size: 24rpx;
+    line-height: 1.6;
+    color: var(--text-secondary);
+}
+
+.action-btn {
+    width: 100%;
+    height: 92rpx;
+    border-radius: 24rpx;
+    background: linear-gradient(to right, #3461fd 0%, #2bbd8a 100%);
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.action-btn--disabled {
+    opacity: 0.45;
+}
+
+.action-btn__text {
+    font-size: 28rpx;
+    font-weight: 700;
+    color: #ffffff;
+    margin-left: 10rpx;
+}
+
+.key-result {
+    margin-top: 20rpx;
+    border-radius: 20rpx;
+    background: rgba(52, 97, 253, 0.08);
+    border: 1rpx solid rgba(52, 97, 253, 0.22);
+    flex-direction: row;
+    align-items: center;
+    padding: 18rpx 20rpx;
+}
+
+.key-icon-wrap {
+    width: 56rpx;
+    height: 56rpx;
+    border-radius: 16rpx;
+    background: linear-gradient(to right, #3461fd 0%, #2bbd8a 100%);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.key-content {
+    flex: 1;
+    flex-direction: column;
+    margin-left: 16rpx;
+}
+
+.key-label {
+    font-size: 22rpx;
+    color: var(--text-tertiary);
+    font-weight: 600;
+}
+
+.key-value {
+    margin-top: 4rpx;
+    font-size: 36rpx;
+    letter-spacing: 6rpx;
+    font-weight: 900;
+    color: #3461fd;
+}
+
+.key-copy {
+    width: 56rpx;
+    height: 56rpx;
+    border-radius: 16rpx;
+    background: var(--panel-background-strong);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.input-wrap {
+    margin-bottom: 18rpx;
+    flex-direction: row;
+    align-items: center;
+    background: var(--panel-background-strong);
+    border: 1rpx solid var(--panel-border);
+    border-radius: 22rpx;
+    padding: 0 20rpx;
+    height: 88rpx;
+}
+
+.input-prefix {
+    width: 32rpx;
+    height: 32rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-right: 12rpx;
+    flex-shrink: 0;
+}
+
+.key-input {
+    flex: 1;
+    height: 100%;
+    font-size: 28rpx;
+    color: var(--text-primary);
+    font-weight: 600;
+    letter-spacing: 2rpx;
+}
+
+.input-clear {
+    width: 32rpx;
+    height: 32rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.tips {
+    flex-direction: row;
+    align-items: flex-start;
+    padding: 24rpx 28rpx;
+    margin: 8rpx 4rpx 60rpx;
+    background: var(--panel-background);
+    border: 1rpx solid var(--panel-border);
+    border-radius: 18rpx;
+}
+
+.tips-badge {
+    padding: 2rpx 10rpx;
+    background: linear-gradient(to right, #3461fd 0%, #2bbd8a 100%);
+    border-radius: 8rpx;
+    flex-shrink: 0;
+}
+
+.tips-badge__text {
+    color: #ffffff;
+    font-size: 20rpx;
+    font-weight: 800;
+    letter-spacing: 2rpx;
+}
+
+.tips-text {
+    flex: 1;
+    color: var(--text-tertiary);
+    font-size: 22rpx;
+    line-height: 1.5;
+    margin-left: 12rpx;
+}
+</style>

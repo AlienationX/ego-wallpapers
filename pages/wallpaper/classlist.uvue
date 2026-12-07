@@ -1,0 +1,824 @@
+<template>
+    <view class="classlist-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
+        <glass-status-bar :is-scrolled="isScrolled" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
+
+        <view class="topbar" :style="{ paddingTop: `${statusBarHeight + 10}px` }">
+            <view class="topbar__bg" :class="themeClass" :style="{ opacity: topbarProgress }"></view>
+            <view class="topbar__inner" :style="{ height: `${titleBarHeight}px` }">
+                <view class="back-btn" :style="backBtnStyle" @click="goBack">
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="backIconColor"></mdi-icon>
+                </view>
+                <view class="topbar__spacer"></view>
+                <view class="topbar__actions">
+                    <view class="topbar__action" @click="goSearch">
+                        <mdi-icon path="/static/icons/magnify.svg" size="19px" :color="actionIconColor"></mdi-icon>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <!-- 飞行标题：始终 fixed，随滚动从 hero 大标题连续收缩移动到顶栏，不消失 -->
+        <view class="flying-title" :style="flyingTitleStyle">
+            <text class="flying-title__text" :style="{ color: flyingTitleColor }">{{ heroTitle }}</text>
+        </view>
+
+        <view class="hero" :style="{ height: `${heroHeight}rpx` }">
+            <image v-if="heroImage" class="hero__image" :src="heroImage" mode="aspectFill" :style="heroImageStyle"></image>
+            <view class="hero__overlay"></view>
+            <view class="hero__content" :style="heroContentStyle">
+                <text class="hero__badge">{{ t('common.recommend') }}</text>
+                <text class="hero__title" :style="{ opacity: 0 }">{{ heroTitle }}</text>
+                <text class="hero__desc">{{ heroDesc }}</text>
+            </view>
+        </view>
+
+        <view class="content">
+            <!-- 模式一：双列网格（对应原项目 window 模式） -->
+            <view v-if="isWindowMode && wallList.length" class="result-grid">
+                <view
+                    v-for="item in wallList"
+                    :key="item.id"
+                    :id="`class-card-${item.id}`"
+                    class="wall-card"
+                    @click="openPreview(item)"
+                >
+                    <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
+                    <view class="wall-card__mask">
+                        <text class="wall-card__title">{{ getItemTitle(item) }}</text>
+                        <view class="wall-card__meta">
+                            <text class="wall-card__tag">{{ getItemTag(item) }}</text>
+                            <view class="wall-card__score">
+                                <mdi-icon path="/static/icons/star.svg" size="12px" color="#ffbf66"></mdi-icon>
+                                <text class="wall-card__score-text">{{ item.score || '--' }}</text>
+                            </view>
+                        </view>
+                    </view>
+                    <view v-if="item.is_locked" class="wall-card__lock">
+                        <mdi-icon path="/static/icons/lock.svg" size="14px" color="#F9E9B5"></mdi-icon>
+                    </view>
+                </view>
+            </view>
+
+            <!-- 模式二：双列瀑布流（对应原项目 waterfall 模式） -->
+            <view v-else-if="!isWindowMode && wallList.length" class="waterfall-layout">
+                <view class="waterfall-col">
+                    <view
+                        v-for="item in waterfallColumns.left"
+                        :key="`left-${item.id}`"
+                        :id="`class-card-${item.id}`"
+                        class="wall-card wall-card--wf"
+                        :style="{ height: getCardHeight(item) + 'rpx' }"
+                        @click="openPreview(item)"
+                    >
+                        <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
+                        <view class="wall-card__mask">
+                            <text class="wall-card__title">{{ getItemTitle(item) }}</text>
+                            <view class="wall-card__meta">
+                                <text class="wall-card__tag">{{ getItemTag(item) }}</text>
+                                <view class="wall-card__score">
+                                    <mdi-icon path="/static/icons/star.svg" size="12px" color="#ffbf66"></mdi-icon>
+                                    <text class="wall-card__score-text">{{ item.score || '--' }}</text>
+                                </view>
+                            </view>
+                        </view>
+                        <view v-if="item.is_locked" class="wall-card__lock">
+                            <mdi-icon path="/static/icons/lock.svg" size="14px" color="#F9E9B5"></mdi-icon>
+                        </view>
+                    </view>
+                </view>
+                <view class="waterfall-col waterfall-col--right">
+                    <view
+                        v-for="item in waterfallColumns.right"
+                        :key="`right-${item.id}`"
+                        :id="`class-card-${item.id}`"
+                        class="wall-card wall-card--wf"
+                        :style="{ height: getCardHeight(item) + 'rpx' }"
+                        @click="openPreview(item)"
+                    >
+                        <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
+                        <view class="wall-card__mask">
+                            <text class="wall-card__title">{{ getItemTitle(item) }}</text>
+                            <view class="wall-card__meta">
+                                <text class="wall-card__tag">{{ getItemTag(item) }}</text>
+                                <view class="wall-card__score">
+                                    <mdi-icon path="/static/icons/star.svg" size="12px" color="#ffbf66"></mdi-icon>
+                                    <text class="wall-card__score-text">{{ item.score || '--' }}</text>
+                                </view>
+                            </view>
+                        </view>
+                        <view v-if="item.is_locked" class="wall-card__lock">
+                            <mdi-icon path="/static/icons/lock.svg" size="14px" color="#F9E9B5"></mdi-icon>
+                        </view>
+                    </view>
+                </view>
+            </view>
+
+            <view v-if="!wallList.length && !loading" class="empty-state">
+                <text class="empty-state__title">{{ t('common.noResult') }}</text>
+            </view>
+            <view v-else-if="loading" class="load-more">
+                <text class="load-more__text">{{ t('common.loading') }}</text>
+            </view>
+            <view v-else-if="noMore && wallList.length" class="load-more">
+                <text class="load-more__text">{{ t('index.feedNoMore') }}</text>
+            </view>
+        </view>
+
+        <!-- 底部悬浮工具栏：排序 + 视图切换 + 回到顶部 -->
+        <bottom-dock
+            :visible="dockVisible"
+            :items="dockItems"
+            :show-scroll-top="showScrollTop"
+            :collapsed="isCollapsed"
+            :is-window-mode="isWindowMode"
+            :is-dark="settingsStore.isDark"
+            :bottom="dockBottom"
+            @select="selectSort"
+            @toggle-view="toggleViewMode"
+            @scroll-top="scrollToTop"
+        ></bottom-dock>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { apiGetClassList, apiGetClassify } from '@/api/wallpaper';
+import { useSettingsStore } from '@/stores/settings';
+import { useAppStore } from '@/stores/app';
+import { getPageMinHeight, getSafeAreaBottom, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
+import { handlePicUrl } from '@/utils/common';
+import { openWallpaperPreview } from '@/utils/preview';
+import { showNoticeDialog } from '@/utils/navigation-dialog';
+
+interface ClassWall {
+    id: number | string;
+    description?: string;
+    description_en?: string;
+    classify_name?: string;
+    smallPicurl?: string;
+    mediumPicurl?: string;
+    [key: string]: any;
+}
+
+interface ClassifyItem {
+    id: number | string;
+    name?: string;
+    name_en?: string;
+    picurl?: string;
+    mediumPicurl?: string;
+    classify_type?: number;
+    [key: string]: any;
+}
+
+const { t, locale } = useI18n();
+const settingsStore = useSettingsStore();
+const appStore = useAppStore();
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+const isEn = computed(() => locale.value === 'en');
+
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
+const pageMinHeight = computed(() => getPageMinHeight());
+const heroHeight = ref(560);
+
+const isScrolled = ref(false);
+const showScrollTop = ref(false);
+// 下滑收起为单个回到顶部按钮，上滑展开完整工具栏
+const isCollapsed = ref(false);
+const lastScrollTop = ref(0);
+const dockVisible = computed(() => showScrollTop.value || wallList.value.length > 0);
+const dockBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 12)}px`);
+
+// ── 顶部栏滚动折叠动画：透明 -> 实色，标题由 hero 收缩进顶栏 ──
+const headerScrollTop = ref(0);
+const rpx2px = (rpx: number) => {
+    try {
+        const w = Number(uni.getWindowInfo().windowWidth || 375);
+        return (rpx * w) / 750;
+    } catch (e) {
+        return rpx / 2;
+    }
+};
+const heroHeightPx = computed(() => rpx2px(heroHeight.value));
+const navBarHeight = computed(() => statusBarHeight.value + 10 + titleBarHeight.value);
+// hero 顶部滑出视口所需的滚动距离
+const collapseDistance = computed(() => Math.max(1, heroHeightPx.value - navBarHeight.value));
+
+// 顶栏背景显隐进度（0 -> 1）
+const topbarProgress = computed(() => {
+    const scroll = headerScrollTop.value;
+    const fadeDistance = rpx2px(140);
+    const start = Math.max(0, collapseDistance.value - fadeDistance);
+    const end = collapseDistance.value;
+    if (scroll <= start) return 0;
+    if (scroll >= end) return 1;
+    const t = (scroll - start) / (end - start);
+    return t * t * (3 - 2 * t);
+});
+
+// 顶栏标题：由 hero 大标题连续收缩移动上来，不采用消失后重现
+const collapseProgress = computed(() => {
+    const scroll = Math.max(0, headerScrollTop.value);
+    const t = Math.min(1, scroll / collapseDistance.value);
+    // smoothstep，起止两端更柔和
+    return t * t * (3 - 2 * t);
+});
+
+// 56rpx 标题收缩为顶栏 28rpx 标题
+const TITLE_SCALE = 0.5;
+
+const flyingTitleStyle = computed(() => {
+    const p = collapseProgress.value;
+    const titleHeightPx = rpx2px(73);
+    // 顶部：hero 内标题位置（hero 高度 - 底部留白 - 说明文字 - 标题高度）
+    const startTop = heroHeightPx.value - rpx2px(150);
+    const startLeft = rpx2px(40);
+    // 终点：顶栏内标题垂直居中，左侧紧随返回按钮（对齐顶栏红框位置）
+    const endTop = statusBarHeight.value + 10 + (titleBarHeight.value - titleHeightPx * TITLE_SCALE) / 2;
+    const endLeft = rpx2px(128);
+    const dx = (endLeft - startLeft) * p;
+    const dy = (endTop - startTop) * p;
+    const scale = 1 + (TITLE_SCALE - 1) * p;
+    return {
+        left: `${startLeft}px`,
+        top: `${startTop}px`,
+        transform: `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`,
+    };
+});
+
+// 文字颜色：在图片上为白色，进入顶栏后跟随主题前景色
+const flyingTitleColor = computed(() => {
+    const p = collapseProgress.value;
+    if (p > 0.55) return settingsStore.isDark ? '#f8fbff' : '#1e293b';
+    return '#ffffff';
+});
+
+const backIconColor = computed(() => {
+    if (topbarProgress.value > 0.5) return settingsStore.isDark ? '#f8fbff' : '#1e293b';
+    return '#ffffff';
+});
+
+const actionIconColor = computed(() => {
+    if (topbarProgress.value > 0.5) return settingsStore.isDark ? '#94a3b8' : '#64748b';
+    return 'rgba(255, 255, 255, 0.88)';
+});
+
+// 顶栏按钮底色：未实色化时用半透明深色保证图片上的可读性，实色化后跟随主题面板色
+const backBtnStyle = computed(() => {
+    if (topbarProgress.value > 0.5) {
+        return { backgroundColor: 'var(--panel-background)' };
+    }
+    return { backgroundColor: 'rgba(15, 23, 42, 0.32)' };
+});
+
+// hero 背景视差（下拉放大、上滑缓慢上移）
+const heroImageStyle = computed(() => {
+    const scroll = headerScrollTop.value;
+    if (scroll < 0) {
+        return {
+            transform: `scale(${1 + Math.abs(scroll) / heroHeightPx.value})`,
+            transformOrigin: 'center top',
+        };
+    }
+    return {
+        transform: `translate3d(0, ${scroll * 0.38}px, 0)`,
+    };
+});
+
+// hero 文案：随滚动上浮、微缩、淡出
+const heroContentStyle = computed(() => {
+    const scroll = Math.max(0, headerScrollTop.value);
+    const fadeEnd = Math.max(1, collapseDistance.value * 0.65);
+    const t = Math.min(1, scroll / fadeEnd);
+    const progress = t * t;
+    return {
+        opacity: Math.max(0, 1 - progress),
+        transform: `translate3d(0, ${-t * 26}px, 0) scale(${1 - t * 0.04})`,
+        transformOrigin: 'left bottom',
+    };
+});
+
+const currentId = ref('');
+const currentClassify = ref<ClassifyItem | null>(null);
+const wallList = ref<ClassWall[]>([]);
+const pageNum = ref(1);
+const loading = ref(false);
+const noMore = ref(false);
+
+const sortord = ref('random');
+// 日期排序支持升/降序：首次点击使用降序，再次点击切换
+const dateSortAsc = ref(false);
+const isDateActive = computed(() => sortord.value === 'date_desc' || sortord.value === 'date_asc');
+const sortOptions = computed(() => [
+    { key: 'random', label: t('common.random') },
+    { key: 'score', label: t('common.score') },
+    { key: 'date', label: t('common.publishDate') },
+]);
+const isOptionActive = (key: string) => (key === 'date' ? isDateActive.value : sortord.value === key);
+// 传给底部工具栏的排序项（含激活态与日期升降序方向）
+const dockItems = computed(() =>
+    sortOptions.value.map((opt) => ({
+        key: opt.key,
+        label: opt.label,
+        active: isOptionActive(opt.key),
+        isDate: opt.key === 'date',
+        dateAsc: dateSortAsc.value,
+    })),
+);
+const isWindowMode = computed(() => settingsStore.options?.view === 'window');
+
+// 各排序 tab 的滚动位置与访问记录（默认 tab 视为已访问）
+const tabScroll: Record<string, number> = { random: 0, score: 0, date_desc: 0, date_asc: 0 };
+const visitedTabs = new Set<string>();
+visitedTabs.add('random');
+
+const heroImage = computed(() => currentClassify.value?.mediumPicurl || currentClassify.value?.picurl || '');
+const heroTitle = computed(() => {
+    const item = currentClassify.value;
+    if (isEn.value) return item?.name_en || item?.name || t('category.title');
+    return item?.name || t('category.title');
+});
+const heroDesc = computed(() => t('category.desc'));
+
+const getItemTitle = (item: ClassWall) => {
+    if (isEn.value && item.description_en) return item.description_en;
+    return item.description || item.classify_name || `#${item.id}`;
+};
+
+const getItemTag = (item: ClassWall) => {
+    if (isEn.value && item.classify_name_en) return item.classify_name_en;
+    return item.classify_name || (isEn.value ? 'Wallpaper' : '壁纸');
+};
+
+/** 瀑布流卡片高度：优先使用接口宽高比，缺省 9:16 */
+const getCardHeight = (item: ClassWall) => {
+    const width = Number(item.width) || 0;
+    const height = Number(item.height) || 0;
+    const ratio = width > 0 && height > 0 ? height / width : 16 / 9;
+    return Math.round(Math.max(360, Math.min(760, 341 * ratio)));
+};
+
+/** 双列瀑布流动态平衡分配 */
+const waterfallColumns = computed(() => {
+    const left: ClassWall[] = [];
+    const right: ClassWall[] = [];
+    let leftHeight = 0;
+    let rightHeight = 0;
+
+    wallList.value.forEach((item) => {
+        const itemHeight = getCardHeight(item) + 20;
+        if (leftHeight <= rightHeight) {
+            left.push(item);
+            leftHeight += itemHeight;
+        } else {
+            right.push(item);
+            rightHeight += itemHeight;
+        }
+    });
+
+    return { left, right };
+});
+
+const fetchClassifyInfo = async (id: string) => {
+    const cached = (appStore.classifyList || []).find((item: any) => String(item.id) === String(id));
+    if (cached) {
+        currentClassify.value = cached as ClassifyItem;
+        return;
+    }
+    try {
+        const res: any = await apiGetClassify({ pageSize: 100 });
+        const list = ((res?.data || []) as any[]).map((item) => handlePicUrl(item));
+        appStore.classifyList = list;
+        currentClassify.value = (list.find((item: any) => String(item.id) === String(id)) || null) as ClassifyItem | null;
+    } catch (e) {
+        console.warn('[Classlist] classify info failed:', e);
+    }
+};
+
+const fetchList = async (reset = false) => {
+    if (!currentId.value) return;
+    if (reset) {
+        pageNum.value = 1;
+        wallList.value = [];
+        noMore.value = false;
+    }
+    if (loading.value || noMore.value) return;
+    loading.value = true;
+    try {
+        const res: any = await apiGetClassList({
+            classify_id: Number(currentId.value),
+            sortord: sortord.value,
+            pageNum: pageNum.value,
+            pageSize: 12,
+        });
+        const items = ((res?.data || []) as any[]).map((item) => handlePicUrl(item)) as ClassWall[];
+        wallList.value = reset ? items : [...wallList.value, ...items];
+        const totalPages = Number(res?.pagination?.total_pages || 1);
+        noMore.value = pageNum.value >= totalPages || items.length === 0;
+    } catch (e) {
+        console.warn('[Classlist] fetch failed:', e);
+        noMore.value = true;
+    } finally {
+        loading.value = false;
+    }
+};
+
+/** 切换排序 tab：首次进入回到顶部，已访问过的 tab 恢复各自滚动位置 */
+const switchSort = async (nextKey: string) => {
+    if (sortord.value === nextKey) return;
+    // 记录当前 tab 的滚动位置
+    tabScroll[sortord.value] = Math.max(0, Number(lastScrollTop.value) || 0);
+    const isFirst = !visitedTabs.has(nextKey);
+    visitedTabs.add(nextKey);
+    const saved = tabScroll[nextKey] || 0;
+    sortord.value = nextKey;
+    if (isFirst) uni.pageScrollTo({ scrollTop: 0, duration: 0 });
+    await fetchList(true);
+    if (!isFirst && saved > 0) {
+        setTimeout(() => {
+            uni.pageScrollTo({ scrollTop: saved, duration: 0 });
+        }, 0);
+    }
+};
+
+const selectSort = (key: string) => {
+    if (key === 'date') {
+        if (isDateActive.value) {
+            // 已选中日期时再点一次：切换升/降序
+            dateSortAsc.value = !dateSortAsc.value;
+        }
+        switchSort(dateSortAsc.value ? 'date_asc' : 'date_desc');
+        return;
+    }
+    switchSort(key);
+};
+
+const toggleViewMode = () => {
+    settingsStore.options.view = isWindowMode.value ? 'waterfall' : 'window';
+};
+
+const openPreview = (item: ClassWall) => {
+    openWallpaperPreview({
+        id: item.id,
+        list: wallList.value,
+        selector: `#class-card-${item.id}`,
+        borderRadius: 20,
+    });
+};
+
+const goBack = () => {
+    uni.navigateBack({
+        fail: () => uni.reLaunch({ url: '/pages/index/index' }),
+    });
+};
+
+const goSearch = () => {
+    uni.navigateTo({ url: '/pages/wallpaper/search' });
+};
+
+const scrollToTop = () => {
+    uni.pageScrollTo({ scrollTop: 0, duration: 350 });
+};
+
+onLoad((options: any) => {
+    currentId.value = String(options?.id || '');
+    if (!currentId.value) {
+        showNoticeDialog({
+            title: t('common.tip'),
+            description: t('common.noResult'),
+            onConfirm: () => uni.reLaunch({ url: '/pages/index/index' }),
+        });
+        return;
+    }
+    fetchClassifyInfo(currentId.value);
+    fetchList(true);
+});
+
+onReachBottom(() => {
+    if (!noMore.value && !loading.value) {
+        pageNum.value += 1;
+        fetchList(false);
+    }
+});
+
+onPageScroll((e: any) => {
+    const top = Number(e?.scrollTop || 0);
+    const delta = top - lastScrollTop.value;
+    lastScrollTop.value = top;
+    headerScrollTop.value = top;
+    isScrolled.value = top > 24;
+    // 实时记录当前 tab 的滚动位置
+    tabScroll[sortord.value] = top;
+
+    const windowHeight = (uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 800) || 800;
+    const nextVisible = top > windowHeight / 2;
+    showScrollTop.value = nextVisible;
+
+    if (!nextVisible) {
+        isCollapsed.value = false;
+        return;
+    }
+    // 下滑超过阈值收起，上滑再展开
+    if (delta > 8) isCollapsed.value = true;
+    else if (delta < -8) isCollapsed.value = false;
+});
+</script>
+
+<style lang="scss">
+.classlist-page {
+    width: 100%;
+    background: var(--page-background);
+    box-sizing: border-box;
+}
+
+.topbar {
+    width: 100%;
+    box-sizing: border-box;
+    background: transparent;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+}
+
+/* 顶栏实色背景层，透明度随滚动进度渐变 */
+.topbar__bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.topbar__bg.theme-light {
+    background: #f8fafc;
+}
+
+.topbar__bg.theme-dark {
+    background: #121213;
+}
+
+.topbar__inner {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 24rpx;
+    box-sizing: border-box;
+    position: relative;
+    z-index: 1;
+}
+
+.back-btn {
+    width: 64rpx;
+    height: 64rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.topbar__title {
+    flex: 1;
+    text-align: center;
+    font-size: 28rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.topbar__spacer {
+    flex: 1;
+}
+
+/* 飞行标题：随滚动在 hero 与顶栏之间连续移动收缩 */
+.flying-title {
+    position: fixed;
+    z-index: 30;
+    transform-origin: left top;
+}
+
+.flying-title__text {
+    font-size: 56rpx;
+    line-height: 73rpx;
+    font-weight: 900;
+}
+
+.topbar__actions {
+    width: 64rpx;
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    flex-shrink: 0;
+}
+
+.topbar__action {
+    width: 64rpx;
+    height: 64rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.hero {
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+}
+
+.hero__image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.hero__overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(
+        to bottom,
+        rgba(8, 11, 18, 0.42) 0%,
+        rgba(8, 11, 18, 0.14) 26%,
+        rgba(8, 11, 18, 0.52) 68%,
+        rgba(8, 11, 18, 0.86) 100%
+    );
+}
+
+.hero__content {
+    position: absolute;
+    left: 40rpx;
+    right: 40rpx;
+    bottom: 44rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.hero__badge {
+    font-size: 22rpx;
+    font-weight: 800;
+    letter-spacing: 4rpx;
+    color: #c7dbff;
+    margin-bottom: 12rpx;
+}
+
+.hero__title {
+    font-size: 56rpx;
+    font-weight: 900;
+    color: #ffffff;
+    margin-bottom: 12rpx;
+}
+
+.hero__desc {
+    font-size: 25rpx;
+    color: rgba(226, 232, 240, 0.86);
+}
+
+.content {
+    width: 100%;
+    padding: 32rpx 24rpx 220rpx;
+    box-sizing: border-box;
+}
+
+.result-grid {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+.wall-card {
+    width: 341rpx;
+    height: 580rpx;
+    border-radius: 28rpx;
+    overflow: hidden;
+    background: var(--panel-background);
+    margin-bottom: 20rpx;
+    position: relative;
+}
+
+.wall-card--wf {
+    width: 100%;
+    height: auto;
+}
+
+.wall-card__image {
+    width: 100%;
+    height: 100%;
+}
+
+.wall-card__mask {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 180rpx;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.72) 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 20rpx;
+    box-sizing: border-box;
+}
+
+.wall-card__title {
+    font-size: 24rpx;
+    font-weight: 600;
+    color: #ffffff;
+    max-height: 66rpx;
+    overflow: hidden;
+}
+
+.wall-card__meta {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8rpx;
+}
+
+.wall-card__tag {
+    flex: 1;
+    font-size: 20rpx;
+    color: rgba(255, 255, 255, 0.82);
+}
+
+.wall-card__score {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.wall-card__score-text {
+    font-size: 20rpx;
+    color: #ffd28a;
+    margin-left: 4rpx;
+}
+
+.wall-card__lock {
+    position: absolute;
+    top: 16rpx;
+    right: 16rpx;
+    width: 48rpx;
+    height: 48rpx;
+    border-radius: 999rpx;
+    background: rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.waterfall-layout {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.waterfall-col {
+    width: 341rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.empty-state {
+    width: 100%;
+    min-height: 360rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.empty-state__title {
+    font-size: 28rpx;
+    color: var(--text-secondary);
+}
+
+.load-more {
+    width: 100%;
+    padding: 32rpx 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.load-more__text {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+}
+</style>

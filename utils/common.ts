@@ -91,7 +91,7 @@ export function gotoHome(): void {
         description: '页面有误将返回首页',
         onConfirm: () => {
             uni.reLaunch({
-                url: '/pages/app/index',
+                url: '/pages/index/index',
             });
         },
     });
@@ -157,6 +157,6 @@ export function formatPreviewDate(date: Date, isZh: boolean): string {
 /** 打开法律协议页面（自动根据语言环境加载对应中英文页面） */
 export function openLegalAgreement(type = 'privacy'): void {
     uni.navigateTo({
-        url: `/pages/webview/webview?url=${encodeURIComponent(type)}`,
+        url: `/pages/webview/index?url=${encodeURIComponent(type)}`,
     });
 }

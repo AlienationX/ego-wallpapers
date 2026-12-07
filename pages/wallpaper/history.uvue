@@ -1,0 +1,179 @@
+<template>
+    <view class="history-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
+        <glass-status-bar :is-scrolled="false" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
+
+        <view class="header" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
+            <view class="header__inner" :style="{ height: `${titleBarHeight}px` }">
+                <view class="back-btn" @click="goBack">
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"></mdi-icon>
+                </view>
+                <text class="header__title">{{ t('historyPage.title') }}</text>
+                <view class="header__action" @click="goWatchLater">
+                    <mdi-icon path="/static/icons/bookmark.svg" size="18px" :color="settingsStore.isDark ? '#e2e8f0' : '#334155'"></mdi-icon>
+                </view>
+            </view>
+        </view>
+
+        <view class="content">
+            <view class="intro">
+                <text class="intro__subtitle">{{ t('historyPage.subtitle') }}</text>
+                <text class="intro__clear" @click="clearAll">{{ t('historyPage.clearAll') }}</text>
+            </view>
+
+            <view v-if="!groups.length" class="empty-state">
+                <text class="empty-state__title">{{ t('historyPage.empty') }}</text>
+                <text class="empty-state__desc">{{ t('historyPage.emptyDesc') }}</text>
+            </view>
+
+            <view v-for="group in groups" :key="group.date" class="day-group">
+                <view class="day-group__head">
+                    <text class="day-group__date">{{ group.date }}</text>
+                    <text class="day-group__clear" @click="clearDay(group.date)">{{ t('historyPage.clear') }}</text>
+                </view>
+                <view class="day-group__list">
+                    <view v-for="item in group.items" :key="item.id" :id="`history-card-${item.id}`" class="history-card" @click="openPreview(item)">
+                        <image class="history-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill"></image>
+                        <view class="history-card__body">
+                            <text class="history-card__title">{{ getItemTitle(item) }}</text>
+                            <text class="history-card__meta">{{ formatTime(item.viewed_at) }}</text>
+                        </view>
+                        <view class="history-card__save" @click.stop="saveForLater(item)">
+                            <mdi-icon path="/static/icons/bookmark.svg" size="18px" color="#2b8cee"></mdi-icon>
+                        </view>
+                    </view>
+                </view>
+            </view>
+
+            <view v-if="groups.length" class="retention">
+                <text class="retention__text">{{ t('historyPage.retentionHint') }}</text>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useSettingsStore } from '@/stores/settings';
+import { useLibraryStore } from '@/stores/library';
+import { getPageMinHeight, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
+import { openWallpaperPreview } from '@/utils/preview';
+import { showNavigationDialog } from '@/utils/navigation-dialog';
+
+interface HistoryItem {
+    id: number | string;
+    description?: string;
+    description_en?: string;
+    classify_name?: string;
+    smallPicurl?: string;
+    mediumPicurl?: string;
+    viewed_at?: number;
+    [key: string]: any;
+}
+
+const { t, locale } = useI18n();
+const settingsStore = useSettingsStore();
+const libraryStore = useLibraryStore();
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+const isEn = computed(() => locale.value === 'en');
+
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
+const pageMinHeight = computed(() => getPageMinHeight());
+
+const groups = computed(() => {
+    const map = new Map<string, HistoryItem[]>();
+    (libraryStore.recentViewed || []).forEach((item: any) => {
+        const date = formatDate(item.viewed_at);
+        if (!map.has(date)) map.set(date, []);
+        map.get(date)!.push(item as HistoryItem);
+    });
+    return Array.from(map.entries()).map(([date, items]) => ({ date, items }));
+});
+
+const formatDate = (ts?: number) => {
+    const d = new Date(ts || Date.now());
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+};
+
+const formatTime = (ts?: number) => {
+    if (!ts) return '';
+    const d = new Date(ts);
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+
+const getItemTitle = (item: HistoryItem) => {
+    if (isEn.value && item.description_en) return item.description_en;
+    return item.description || item.classify_name || `#${item.id}`;
+};
+
+const goBack = () => uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/user/index' }) });
+const goWatchLater = () => uni.navigateTo({ url: '/pages/wallpaper/watch-later' });
+
+const openPreview = (item: HistoryItem) => {
+    const all = (libraryStore.recentViewed || []) as HistoryItem[];
+    openWallpaperPreview({ id: item.id, list: all, selector: `#history-card-${item.id}`, borderRadius: 20 });
+};
+
+const saveForLater = (item: HistoryItem) => {
+    libraryStore.toggleWatchLater(item);
+    uni.showToast({ title: t('historyPage.savedToast'), icon: 'none' });
+};
+
+const clearAll = () => {
+    showNavigationDialog({
+        title: t('historyPage.clearAll'),
+        description: t('historyPage.clearAllConfirm'),
+        onConfirm: () => {
+            libraryStore.clearRecentViewed();
+            uni.showToast({ title: t('historyPage.cleared'), icon: 'none' });
+        },
+    });
+};
+
+const clearDay = (date: string) => {
+    const group = groups.value.find((item) => item.date === date);
+    if (!group) return;
+    const ids = group.items.map((item) => item.id);
+    showNavigationDialog({
+        title: t('historyPage.clear'),
+        description: t('historyPage.clearDayConfirm'),
+        onConfirm: () => {
+            ids.forEach((id) => libraryStore.removeRecentViewed(id));
+            uni.showToast({ title: t('historyPage.clearDaySuccess'), icon: 'none' });
+        },
+    });
+};
+</script>
+
+<style lang="scss">
+.history-page { width: 100%; background: var(--page-background); box-sizing: border-box; }
+.header { width: 100%; box-sizing: border-box; background: var(--page-background); }
+.header__inner { display: flex; flex-direction: row; align-items: center; padding: 0 24rpx; box-sizing: border-box; }
+.back-btn, .header__action { width: 64rpx; height: 64rpx; flex-shrink: 0; }
+.back-btn, .header__action { border-radius: 999rpx; background: var(--panel-background); display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.header__title { flex: 1; text-align: center; font-size: 28rpx; font-weight: 700; color: var(--text-primary); }
+.content { width: 100%; padding: 28rpx 24rpx 60rpx; box-sizing: border-box; }
+.intro { display: flex; flex-direction: row; align-items: center; margin-bottom: 28rpx; }
+.intro__subtitle { font-size: 25rpx; color: var(--text-secondary); }
+.intro__clear { font-size: 24rpx; color: #2b8cee; margin-left: auto; }
+.day-group { margin-bottom: 36rpx; }
+.day-group__head { display: flex; flex-direction: row; align-items: center; margin-bottom: 18rpx; }
+.day-group__date { font-size: 27rpx; font-weight: 800; color: var(--text-primary); }
+.day-group__clear { font-size: 22rpx; color: var(--text-tertiary); margin-left: auto; }
+.history-card { width: 100%; display: flex; flex-direction: row; align-items: center; padding: 18rpx; border-radius: 24rpx; background: var(--panel-background); margin-bottom: 16rpx; }
+.history-card__image { width: 108rpx; height: 144rpx; border-radius: 16rpx; }
+.history-card__body { flex: 1; display: flex; flex-direction: column; margin-left: 20rpx; }
+.history-card__title { font-size: 27rpx; font-weight: 600; color: var(--text-primary); }
+.history-card__meta { font-size: 22rpx; color: var(--text-tertiary); margin-top: 12rpx; }
+.history-card__save { width: 64rpx; height: 64rpx; border-radius: 999rpx; background: var(--page-background-secondary); display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.retention { margin-top: 40rpx; }
+.retention__text { font-size: 22rpx; color: var(--text-tertiary); }
+.empty-state { min-height: 400rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.empty-state__title { font-size: 29rpx; font-weight: 700; color: var(--text-secondary); }
+.empty-state__desc { font-size: 24rpx; color: var(--text-tertiary); margin-top: 12rpx; }
+</style>

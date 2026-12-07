@@ -1,0 +1,75 @@
+<template>
+    <view class="help-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
+        <glass-status-bar :is-scrolled="false" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
+
+        <view class="header" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
+            <view class="header__inner" :style="{ height: `${titleBarHeight}px` }">
+                <view class="back-btn" @click="goBack">
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"></mdi-icon>
+                </view>
+                <text class="header__title">{{ t('helpCentre.title') }}</text>
+                <view class="header__placeholder"></view>
+            </view>
+        </view>
+
+        <view class="content">
+            <view class="intro-card">
+                <text class="intro-card__title">{{ t('helpCentre.introTitle') }}</text>
+                <text class="intro-card__desc">{{ t('helpCentre.introDesc') }}</text>
+            </view>
+
+            <view class="group">
+                <text class="group__title">{{ t('helpCentre.faq') }}</text>
+                <view class="row" @click="contactSupport">
+                    <text class="row__label">{{ t('helpCentre.contactSupport') }}</text>
+                    <mdi-icon path="/static/icons/chevron-right.svg" size="17px" color="#94a3b8"></mdi-icon>
+                </view>
+                <view class="row" @click="openLegal('privacy')">
+                    <text class="row__label">{{ t('helpCentre.privacy') }}</text>
+                    <mdi-icon path="/static/icons/chevron-right.svg" size="17px" color="#94a3b8"></mdi-icon>
+                </view>
+                <view class="row" @click="openLegal('terms')">
+                    <text class="row__label">{{ t('helpCentre.agreement') }}</text>
+                    <mdi-icon path="/static/icons/chevron-right.svg" size="17px" color="#94a3b8"></mdi-icon>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useSettingsStore } from '@/stores/settings';
+import { getPageMinHeight, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
+import { openLegalAgreement } from '@/utils/common';
+
+const { t } = useI18n();
+const settingsStore = useSettingsStore();
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
+const pageMinHeight = computed(() => getPageMinHeight());
+
+const goBack = () => uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/settings/settings' }) });
+const contactSupport = () => uni.navigateTo({ url: '/pages/settings/feedback' });
+const openLegal = (type: string) => openLegalAgreement(type);
+</script>
+
+<style lang="scss">
+.help-page { width: 100%; background: var(--page-background); box-sizing: border-box; }
+.header { width: 100%; box-sizing: border-box; background: var(--page-background); }
+.header__inner { display: flex; flex-direction: row; align-items: center; padding: 0 24rpx; box-sizing: border-box; }
+.back-btn, .header__placeholder { width: 64rpx; height: 64rpx; flex-shrink: 0; }
+.back-btn { border-radius: 999rpx; background: var(--panel-background); display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.header__title { flex: 1; text-align: center; font-size: 28rpx; font-weight: 700; color: var(--text-primary); }
+.content { width: 100%; padding: 32rpx 24rpx 60rpx; box-sizing: border-box; }
+.intro-card { padding: 32rpx; border-radius: 32rpx; background: var(--panel-background); margin-bottom: 36rpx; }
+.intro-card__title { font-size: 32rpx; font-weight: 800; color: var(--text-primary); }
+.intro-card__desc { font-size: 25rpx; color: var(--text-secondary); margin-top: 12rpx; line-height: 1.6; }
+.group { margin-bottom: 32rpx; }
+.group__title { font-size: 24rpx; color: var(--text-tertiary); margin-bottom: 12rpx; }
+.row { width: 100%; min-height: 96rpx; display: flex; flex-direction: row; align-items: center; padding: 0 24rpx; border-radius: 24rpx; background: var(--panel-background); margin-bottom: 12rpx; }
+.row__label { flex: 1; font-size: 27rpx; color: var(--text-primary); }
+</style>

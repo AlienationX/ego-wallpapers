@@ -1,0 +1,133 @@
+<template>
+    <view class="widgets-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
+        <glass-status-bar :is-scrolled="false" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
+
+        <view class="header" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
+            <view class="header__inner" :style="{ height: `${titleBarHeight}px` }">
+                <view class="back-btn" @click="goBack">
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"></mdi-icon>
+                </view>
+                <text class="header__title">{{ t('widgets.title') }}</text>
+                <view class="header__placeholder"></view>
+            </view>
+        </view>
+
+        <view class="content">
+            <view class="hero">
+                <text class="hero__title">{{ t('widgets.heroTitle') }}</text>
+                <text class="hero__desc">{{ t('widgets.heroDesc') }}</text>
+            </view>
+
+            <view class="widget-card" @click="addWidget('2x2')">
+                <view class="widget-card__icon">
+                    <mdi-icon path="/static/icons/clock.svg" size="30px" color="#2b8cee"></mdi-icon>
+                </view>
+                <view class="widget-card__body">
+                    <text class="widget-card__title">{{ t('widgets.clockTitle') }}</text>
+                    <text class="widget-card__desc">{{ t('widgets.clockDesc') }}</text>
+                    <text class="widget-card__size">{{ t('widgets.clockSize') }}</text>
+                </view>
+                <mdi-icon path="/static/icons/plus.svg" size="20px" color="#2b8cee"></mdi-icon>
+            </view>
+
+            <view class="widget-card" @click="addWidget('4x4')">
+                <view class="widget-card__icon">
+                    <mdi-icon path="/static/icons/image.svg" size="30px" color="#a78bfa"></mdi-icon>
+                </view>
+                <view class="widget-card__body">
+                    <text class="widget-card__title">{{ t('widgets.dailyTitle') }}</text>
+                    <text class="widget-card__desc">{{ t('widgets.dailyDesc') }}</text>
+                    <text class="widget-card__size">{{ t('widgets.dailySize') }}</text>
+                </view>
+                <mdi-icon path="/static/icons/plus.svg" size="20px" color="#2b8cee"></mdi-icon>
+            </view>
+
+            <view class="widget-card" @click="addWidget('4x2')">
+                <view class="widget-card__icon">
+                    <mdi-icon path="/static/icons/widgets.svg" size="30px" color="#f59e0b"></mdi-icon>
+                </view>
+                <view class="widget-card__body">
+                    <text class="widget-card__title">{{ t('widgets.largeTitle') }}</text>
+                    <text class="widget-card__desc">{{ t('widgets.largeDesc') }}</text>
+                    <text class="widget-card__size">{{ t('widgets.largeSize') }}</text>
+                </view>
+                <mdi-icon path="/static/icons/plus.svg" size="20px" color="#2b8cee"></mdi-icon>
+            </view>
+
+            <view class="faq">
+                <text class="faq__title">{{ t('widgets.faqTitle') }}</text>
+                <view class="faq__item">
+                    <text class="faq__q">{{ t('widgets.manualAddTitle') }}</text>
+                    <text class="faq__a">{{ t('widgets.manualAddDesc') }}</text>
+                </view>
+                <view class="faq__item">
+                    <text class="faq__q">{{ t('widgets.faqIosTitle') }}</text>
+                    <text class="faq__a">{{ t('widgets.faqIosDesc') }}</text>
+                </view>
+                <view class="faq__item">
+                    <text class="faq__q">{{ t('widgets.faqAutoStartTitle') }}</text>
+                    <text class="faq__a">{{ t('widgets.faqAutoStartDesc') }}</text>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useSettingsStore } from '@/stores/settings';
+import { getPageMinHeight, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
+import { showNoticeDialog } from '@/utils/navigation-dialog';
+
+// #ifdef APP
+import { requestPinWidget } from '@/uni_modules/ego-widget';
+// #endif
+
+const { t } = useI18n();
+const settingsStore = useSettingsStore();
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
+const pageMinHeight = computed(() => getPageMinHeight());
+
+const goBack = () => uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/settings/settings' }) });
+
+const addWidget = (size: string) => {
+    // #ifdef APP
+    requestPinWidget({
+        size: size as any,
+        success: () => uni.showToast({ title: t('widgets.pinSuccess'), icon: 'none' }),
+        fail: () => showNoticeDialog({ title: t('common.tip'), description: t('widgets.manualAddDesc') }),
+    });
+    // #endif
+    // #ifndef APP
+    showNoticeDialog({ title: t('common.tip'), description: t('widgets.manualAddDesc') });
+    // #endif
+};
+</script>
+
+<style lang="scss">
+.widgets-page { width: 100%; background: var(--page-background); box-sizing: border-box; }
+.header { width: 100%; box-sizing: border-box; background: var(--page-background); }
+.header__inner { display: flex; flex-direction: row; align-items: center; padding: 0 24rpx; box-sizing: border-box; }
+.back-btn, .header__placeholder { width: 64rpx; height: 64rpx; flex-shrink: 0; }
+.back-btn { border-radius: 999rpx; background: var(--panel-background); display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.header__title { flex: 1; text-align: center; font-size: 28rpx; font-weight: 700; color: var(--text-primary); }
+.content { width: 100%; padding: 28rpx 24rpx 60rpx; box-sizing: border-box; }
+.hero { margin-bottom: 32rpx; }
+.hero__title { font-size: 48rpx; font-weight: 900; color: var(--text-primary); }
+.hero__desc { font-size: 25rpx; color: var(--text-secondary); margin-top: 12rpx; line-height: 1.6; }
+.widget-card { width: 100%; display: flex; flex-direction: row; align-items: center; padding: 24rpx; border-radius: 28rpx; background: var(--panel-background); margin-bottom: 20rpx; }
+.widget-card__icon { width: 88rpx; height: 88rpx; border-radius: 24rpx; background: var(--page-background-secondary); display: flex; flex-direction: row; align-items: center; justify-content: center; margin-right: 20rpx; }
+.widget-card__body { flex: 1; display: flex; flex-direction: column; }
+.widget-card__title { font-size: 28rpx; font-weight: 700; color: var(--text-primary); }
+.widget-card__desc { font-size: 23rpx; color: var(--text-secondary); margin-top: 8rpx; }
+.widget-card__size { font-size: 21rpx; color: var(--text-tertiary); margin-top: 8rpx; }
+.faq { margin-top: 48rpx; }
+.faq__title { font-size: 30rpx; font-weight: 800; color: var(--text-primary); margin-bottom: 20rpx; }
+.faq__item { padding: 24rpx; border-radius: 24rpx; background: var(--panel-background); margin-bottom: 16rpx; display: flex; flex-direction: column; }
+.faq__q { font-size: 26rpx; font-weight: 700; color: var(--text-primary); }
+.faq__a { font-size: 23rpx; color: var(--text-secondary); margin-top: 10rpx; line-height: 1.55; }
+</style>

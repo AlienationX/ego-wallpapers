@@ -1,0 +1,255 @@
+<template>
+    <view class="notice-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
+        <glass-status-bar :is-scrolled="false" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
+
+        <view class="header" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
+            <view class="header__inner" :style="{ height: `${titleBarHeight}px` }">
+                <view class="back-btn" @click="goBack">
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"></mdi-icon>
+                </view>
+                <text class="header__title">{{ t('notice.title') }}</text>
+                <view class="header__placeholder"></view>
+            </view>
+        </view>
+
+        <view class="content">
+            <view v-if="loading" class="skeleton-list">
+                <view v-for="i in 4" :key="i" class="skeleton-card">
+                    <view class="skeleton-card__title"></view>
+                    <view class="skeleton-card__desc"></view>
+                </view>
+            </view>
+
+            <view v-else-if="!list.length" class="empty-state">
+                <text class="empty-state__text">{{ t('notice.empty') }}</text>
+            </view>
+
+            <view v-else class="notice-list">
+                <view v-for="item in list" :key="item.id" class="notice-card" @click="goDetail(item)">
+                    <view class="notice-card__head">
+                        <text class="notice-card__title">{{ getTitle(item) }}</text>
+                        <view v-if="item.select" class="notice-card__badge">
+                            <text class="notice-card__badge-text">{{ t('notice.featured') }}</text>
+                        </view>
+                    </view>
+                    <text class="notice-card__summary">{{ getSummary(item) }}</text>
+                    <text class="notice-card__date">{{ formatDate(item) }}</text>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { apiGetNotice } from '@/api/wallpaper';
+import { useSettingsStore } from '@/stores/settings';
+import { getPageMinHeight, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
+
+interface NoticeItem {
+    id: number | string;
+    title?: string;
+    title_en?: string;
+    summary?: string;
+    summary_en?: string;
+    publish_date?: string;
+    created_at?: string;
+    select?: boolean;
+    [key: string]: any;
+}
+
+const { t, locale } = useI18n();
+const settingsStore = useSettingsStore();
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+const isEn = computed(() => locale.value === 'en');
+
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
+const pageMinHeight = computed(() => getPageMinHeight());
+const loading = ref(true);
+const list = ref<NoticeItem[]>([]);
+
+const getTitle = (item: NoticeItem) => (isEn.value ? item.title_en || item.title : item.title) || '';
+const getSummary = (item: NoticeItem) => (isEn.value ? item.summary_en || item.summary : item.summary) || '';
+const formatDate = (item: NoticeItem) => String(item.publish_date || item.created_at || '').slice(0, 10);
+
+const fetchList = async () => {
+    loading.value = true;
+    try {
+        const res: any = await apiGetNotice({ pageSize: 100 });
+        list.value = Array.isArray(res?.data) ? res.data : [];
+    } catch (e) {
+        console.warn('[Notice] fetch failed:', e);
+        list.value = [];
+    } finally {
+        loading.value = false;
+    }
+};
+
+const goDetail = (item: NoticeItem) => {
+    const title = getTitle(item);
+    uni.navigateTo({
+        url: `/pages/wallpaper/notice-detail?id=${item.id}&name=${encodeURIComponent(title)}`,
+    });
+};
+
+const goBack = () => {
+    uni.navigateBack({
+        fail: () => uni.reLaunch({ url: '/pages/index/index' }),
+    });
+};
+
+onLoad(() => {
+    fetchList();
+});
+</script>
+
+<style lang="scss">
+.notice-page {
+    width: 100%;
+    background: var(--page-background);
+    box-sizing: border-box;
+}
+
+.header {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--page-background);
+}
+
+.header__inner {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 24rpx;
+    box-sizing: border-box;
+}
+
+.back-btn,
+.header__placeholder {
+    width: 64rpx;
+    height: 64rpx;
+    flex-shrink: 0;
+}
+
+.back-btn {
+    border-radius: 999rpx;
+    background: var(--panel-background);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.header__title {
+    flex: 1;
+    text-align: center;
+    font-size: 30rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.content {
+    width: 100%;
+    padding: 32rpx 24rpx 60rpx;
+    box-sizing: border-box;
+}
+
+.notice-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.notice-card {
+    width: 100%;
+    padding: 30rpx;
+    border-radius: 28rpx;
+    background: var(--panel-background);
+    border: 1rpx solid var(--panel-border);
+    margin-bottom: 20rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.notice-card__head {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 14rpx;
+}
+
+.notice-card__title {
+    flex: 1;
+    font-size: 29rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.notice-card__badge {
+    padding: 6rpx 14rpx;
+    border-radius: 999rpx;
+    background: rgba(43, 140, 238, 0.14);
+    margin-left: 16rpx;
+}
+
+.notice-card__badge-text {
+    font-size: 20rpx;
+    color: #2b8cee;
+}
+
+.notice-card__summary {
+    font-size: 25rpx;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    max-height: 76rpx;
+    overflow: hidden;
+}
+
+.notice-card__date {
+    font-size: 22rpx;
+    color: var(--text-tertiary);
+    margin-top: 16rpx;
+}
+
+.skeleton-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.skeleton-card {
+    padding: 30rpx;
+    border-radius: 28rpx;
+    background: var(--panel-background);
+    margin-bottom: 20rpx;
+}
+
+.skeleton-card__title {
+    width: 60%;
+    height: 32rpx;
+    border-radius: 8rpx;
+    background: var(--panel-background-strong);
+    margin-bottom: 18rpx;
+}
+
+.skeleton-card__desc {
+    width: 100%;
+    height: 24rpx;
+    border-radius: 8rpx;
+    background: var(--panel-background-strong);
+}
+
+.empty-state {
+    min-height: 360rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.empty-state__text {
+    font-size: 27rpx;
+    color: var(--text-tertiary);
+}
+</style>

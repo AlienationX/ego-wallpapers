@@ -1,0 +1,1354 @@
+<template>
+    <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
+        <glass-status-bar :is-scrolled="isScrolled" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
+
+        <view class="nav-bar" :style="{ top: statusBarHeight + 'px' }">
+            <view class="nav-back-btn" @click="handleGoBack">
+                <mdi-icon
+                    path="/static/icons/arrow-left.svg"
+                    size="22px"
+                    :color="settingsStore.isDark ? '#f8fafc' : '#0f172a'"
+                ></mdi-icon>
+            </view>
+        </view>
+
+        <view class="container" :style="{ paddingTop: containerTopPadding + 'px' }">
+            <view class="hero">
+                <text class="hero-title">{{ t('discover.title') }}</text>
+                <text class="hero-subtitle">{{ t('discover.subtitle') }}</text>
+                <text class="hero-desc">{{ t('discover.desc') }}</text>
+            </view>
+
+            <view v-if="chatMessages.length" class="chat-panel">
+                <view v-for="msg in chatMessages" :key="msg.id" class="msg-item">
+                    <template v-if="msg.role === 'assistant'">
+                        <view class="msg-header">
+                            <image class="msg-avatar" :src="msg.avatar" mode="aspectFill"></image>
+                            <text class="msg-label">{{ msg.name }}</text>
+                        </view>
+                        <rich-text class="msg-rich" :nodes="msg.html"></rich-text>
+                    </template>
+                    <template v-else>
+                        <view class="msg-user">
+                            <image class="msg-avatar" :src="msg.avatar" mode="aspectFill"></image>
+                            <view class="msg-user-body">
+                                <text class="msg-label msg-label--user">{{ msg.name }}</text>
+                                <image v-if="msg.image" class="msg-image" :src="msg.image" mode="aspectFill"></image>
+                                <text v-if="msg.text" class="msg-bubble">{{ msg.text }}</text>
+                            </view>
+                        </view>
+                    </template>
+                </view>
+
+                <view v-if="isThinking" class="msg-item">
+                    <view class="msg-header">
+                        <image class="msg-avatar" :src="aiProfile.avatar" mode="aspectFill"></image>
+                        <text class="msg-label">{{ aiProfile.name }}</text>
+                    </view>
+                    <view class="thinking-row">
+                        <rotate-loading :size="30" :speed="1.2"></rotate-loading>
+                        <text class="thinking-text">{{ t('discover.analyzingMessage') }} {{ thinkingTime }}s</text>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <!-- 底部悬浮操作浮岛 -->
+        <view class="island" :style="{ paddingBottom: safeAreaBottom + 'px' }">
+            <!-- 折叠迷你态 -->
+            <view v-if="!pickerOpen" class="island-mini" @click="openPicker">
+                <view class="mini-left">
+                    <image v-if="currentSelectedThumb" class="mini-thumb" :src="currentSelectedThumb" mode="aspectFill"></image>
+                    <view v-else class="mini-thumb mini-thumb--empty">
+                        <mdi-icon path="/static/icons/image.svg" size="16px" color="#94a3b8"></mdi-icon>
+                    </view>
+                    <view class="mini-info">
+                        <text class="mini-title">{{ isRunning ? t('discover.analyzingMessage') : currentImageTitle }}</text>
+                        <text v-if="isRunning" class="mini-timer">{{ thinkingTime }}s</text>
+                    </view>
+                </view>
+                <view class="mini-right">
+                    <text class="mini-action">{{ isRunning ? t('discover.analyzing') : t('discover.changeImage') }}</text>
+                    <mdi-icon
+                        path="/static/icons/chevron-up.svg"
+                        size="13px"
+                        :color="settingsStore.isDark ? '#94a3b8' : '#64748b'"
+                    ></mdi-icon>
+                </view>
+            </view>
+
+            <!-- 展开完整态 -->
+            <view v-else class="island-expanded">
+                <view class="island-header">
+                    <view class="segmented-pill">
+                        <view
+                            class="segment-btn"
+                            :class="{ 'segment-btn--active': sourceMode === 'favorite' }"
+                            @click="setSourceMode('favorite')"
+                        >
+                            <text class="segment-text" :class="{ 'segment-text--active': sourceMode === 'favorite' }">
+                                {{ t('discover.sourceFavorite') }}
+                            </text>
+                        </view>
+                        <view
+                            class="segment-btn"
+                            :class="{ 'segment-btn--active': sourceMode === 'local' }"
+                            @click="setSourceMode('local')"
+                        >
+                            <text class="segment-text" :class="{ 'segment-text--active': sourceMode === 'local' }">
+                                {{ t('discover.sourceLocal') }}
+                            </text>
+                        </view>
+                    </view>
+
+                    <view class="collapse-trigger" @click="closePicker">
+                        <mdi-icon
+                            path="/static/icons/chevron-down.svg"
+                            size="15px"
+                            :color="settingsStore.isDark ? '#94a3b8' : '#64748b'"
+                        ></mdi-icon>
+                    </view>
+                </view>
+
+                <view class="island-gallery">
+                    <!-- 收藏壁纸流 -->
+                    <template v-if="sourceMode === 'favorite'">
+                        <scroll-view
+                            v-if="favoriteList.length"
+                            class="fav-scroll"
+                            direction="horizontal"
+                            :show-scrollbar="false"
+                            @scrolltolower="loadMoreFavorites"
+                        >
+                            <view class="fav-track">
+                                <view
+                                    v-for="item in favoriteList"
+                                    :key="item.id"
+                                    class="fav-card"
+                                    :class="{ 'fav-card--active': selectedId === item.id }"
+                                    @click="selectFavorite(item.id)"
+                                >
+                                    <image class="fav-img" :src="item.smallPicurl" mode="aspectFill"></image>
+                                    <view v-if="selectedId === item.id" class="fav-check">
+                                        <mdi-icon path="/static/icons/check.svg" size="10px" color="#ffffff"></mdi-icon>
+                                    </view>
+                                </view>
+                                <view v-if="favLoadingMore" class="fav-card fav-card--loading">
+                                    <rotate-loading :size="36"></rotate-loading>
+                                </view>
+                            </view>
+                        </scroll-view>
+                        <view v-else-if="!isLoading" class="fav-empty">
+                            <text class="empty-desc">{{ t('discover.empty') }}</text>
+                            <text class="empty-action" @click="goFavorite">{{ t('discover.goFavorite') }}</text>
+                        </view>
+                        <view v-else class="fav-loading">
+                            <rotate-loading :size="36"></rotate-loading>
+                        </view>
+                    </template>
+
+                    <!-- 本地选图 -->
+                    <template v-else>
+                        <view class="local-picker-card" @click="pickLocalImage">
+                            <template v-if="localImage">
+                                <image class="local-img-preview" :src="localImage" mode="aspectFill"></image>
+                                <view class="local-repick-badge">
+                                    <mdi-icon path="/static/icons/image.svg" size="12px" color="#ffffff"></mdi-icon>
+                                    <text class="local-repick-text">{{ t('discover.changeImage') }}</text>
+                                </view>
+                            </template>
+                            <view v-else class="local-placeholder">
+                                <view class="uploader-icon-wrap">
+                                    <mdi-icon
+                                        path="/static/icons/plus.svg"
+                                        size="20px"
+                                        :color="settingsStore.isDark ? '#e2e8f0' : '#334155'"
+                                    ></mdi-icon>
+                                </view>
+                                <view class="uploader-info">
+                                    <text class="uploader-primary">{{ t('discover.pickLocalBtn') }}</text>
+                                    <text class="uploader-hint">{{ t('discover.localUploaderHint') }}</text>
+                                </view>
+                            </view>
+                        </view>
+                    </template>
+                </view>
+
+                <view class="island-action-bar">
+                    <view
+                        class="analyze-btn"
+                        :class="{ 'analyze-btn--disabled': !canAnalyze || isRunning }"
+                        @click="startExplore"
+                    >
+                        <rotate-loading v-if="isRunning" :size="30" color="#ffffff"></rotate-loading>
+                        <text class="analyze-btn__text">
+                            {{ isRunning ? t('discover.analyzingMessage') + ' ' + thinkingTime + 's' : t('discover.analyzeBtn') }}
+                        </text>
+                    </view>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, nextTick } from 'vue';
+import { onLoad, onShow, onUnload, onPageScroll } from '@dcloudio/uni-app';
+import { useI18n } from 'vue-i18n';
+import { apiGetActions, apiPostDiscoverStream } from '@/api/wallpaper';
+import { handlePicUrl } from '@/utils/common';
+import { useUserStore } from '@/stores/user';
+import { useSettingsStore } from '@/stores/settings';
+import { getPageMinHeight, getSafeAreaBottom, getStatusBarHeight } from '@/utils/layout';
+import { validateImageSecurity } from '@/utils/security';
+
+interface FavoriteItem {
+    id: number;
+    smallPicurl?: string;
+    mediumPicurl?: string;
+    largePicurl?: string;
+    [key: string]: unknown;
+}
+
+interface AiProfile {
+    name: string;
+    avatar: string;
+}
+
+interface ChatMessage {
+    id: number;
+    role: string;
+    name: string;
+    avatar: string;
+    image?: string;
+    text?: string;
+    html?: string;
+    isStreaming?: boolean;
+    streamEnded?: boolean;
+    lastMarkdownAt?: number;
+}
+
+const { t } = useI18n();
+const userStore = useUserStore();
+const settingsStore = useSettingsStore();
+
+const pageMinHeight = computed(() => getPageMinHeight());
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const safeAreaBottom = ref(getSafeAreaBottom());
+const containerTopPadding = computed(() => statusBarHeight.value + 56);
+
+const isScrolled = ref(false);
+onPageScroll((e: any) => {
+    isScrolled.value = e.scrollTop > 8;
+});
+
+const isLoading = ref(false);
+const isRunning = ref(false);
+const favoriteList = ref<FavoriteItem[]>([]);
+const favPageNum = ref(1);
+const favNoMore = ref(false);
+const favLoadingMore = ref(false);
+const selectedId = ref(-1);
+const sourceMode = ref('favorite');
+const localImage = ref('');
+const pickerOpen = ref(true);
+const aiProfile = ref<AiProfile>({ name: 'EgoBot', avatar: '' });
+const isThinking = ref(false);
+const thinkingTime = ref(0);
+
+let thinkingTimer = 0;
+let typingTimer = 0;
+let streamFlushTimer = 0;
+let scrollTimer = 0;
+let msgSeed = 1;
+let autoScrollResumeTimer = 0;
+const streamBufferMap: Map<number, string> = new Map();
+
+const chatMessages = ref<ChatMessage[]>([]);
+const isAutoScrollPaused = ref(false);
+
+const selectedItem = computed<FavoriteItem | null>(() => {
+    return favoriteList.value.find((item) => item.id === selectedId.value) || null;
+});
+
+const userName = computed(() => {
+    const profile = userStore.userinfo?.profile as any;
+    return profile?.nickname || 'User';
+});
+
+const userAvatar = computed(() => {
+    const profile = userStore.userinfo?.profile as any;
+    return profile?.avatar || '';
+});
+
+const canAnalyze = computed(() => {
+    if (sourceMode.value === 'local') return Boolean(localImage.value);
+    return Boolean(selectedItem.value);
+});
+
+const currentSelectedThumb = computed(() => {
+    if (sourceMode.value === 'local') return localImage.value;
+    return selectedItem.value?.smallPicurl || '';
+});
+
+const currentImageTitle = computed(() => {
+    if (sourceMode.value === 'local') return t('discover.sourceLocalImage');
+    if (selectedItem.value) return t('discover.sourceFavoriteImage');
+    return t('discover.noImageSelected');
+});
+
+const containerBottomSpace = computed(() => (pickerOpen.value ? 280 : 96) + 24);
+
+const openPicker = () => {
+    pickerOpen.value = true;
+};
+
+const closePicker = () => {
+    pickerOpen.value = false;
+};
+
+const handleGoBack = () => {
+    const pages = getCurrentPages();
+    if (pages && pages.length > 1) {
+        uni.navigateBack();
+    } else {
+        uni.reLaunch({ url: '/pages/creation/index' });
+    }
+};
+
+// ── Markdown → rich-text HTML ────────────────────────────
+const escapeHtml = (str = ''): string =>
+    String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+const markdownToHtml = (md = '', isStreaming = false): string => {
+    const primary = settingsStore.isDark ? '#f7f7fb' : '#15171c';
+    let html = escapeHtml(String(md));
+
+    html = html.replace(/```([\s\S]*?)```/g, '\n\n<pre style="background:#1e1e1e;color:#d4d4d4;padding:10px;border-radius:6px;margin:8px 0;font-size:13px;">$1</pre>\n\n');
+    html = html.replace(/^######\s*(.*)$/gm, `\n\n<h6 style="font-size:15px;font-weight:700;margin:8px 0 4px;line-height:1.4;color:${primary};">$1</h6>\n\n`);
+    html = html.replace(/^#####\s*(.*)$/gm, `\n\n<h5 style="font-size:16px;font-weight:700;margin:12px 0 6px;line-height:1.4;color:${primary};">$1</h5>\n\n`);
+    html = html.replace(/^####\s*(.*)$/gm, `\n\n<h4 style="font-size:17px;font-weight:700;margin:16px 0 8px;line-height:1.4;color:${primary};">$1</h4>\n\n`);
+    html = html.replace(/^###\s*(.*)$/gm, `\n\n<h3 style="font-size:18px;font-weight:700;margin:20px 0 10px;line-height:1.4;color:${primary};">$1</h3>\n\n`);
+    html = html.replace(/^##\s*(.*)$/gm, `\n\n<h2 style="font-size:20px;font-weight:700;margin:24px 0 12px;line-height:1.4;color:${primary};">$1</h2>\n\n`);
+    html = html.replace(/^#\s*(.*)$/gm, `\n\n<h1 style="font-size:22px;font-weight:700;margin:28px 0 14px;line-height:1.4;color:${primary};">$1</h1>\n\n`);
+
+    html = html.replace(/\*\*(.*?)\*\*/g, '<strong style="font-weight:700;">$1</strong>');
+    html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+    html = html.replace(/`([^`]+)`/g, '<code style="background:#88888822;border-radius:4px;padding:1px 3px;font-size:13px;">$1</code>');
+    html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a style="color:#d9487d;text-decoration:underline;">$1</a>');
+
+    html = html.replace(/(?:^|\n)((?:[-*•]\s+.+(?:\n|$))+)/g, (m, p1) => {
+        const items = String(p1)
+            .trim()
+            .split('\n')
+            .map((line) => `<li style="margin-bottom:4px;line-height:1.6;font-size:15px;color:${primary};">${line.replace(/^[-*•]\s+/, '')}</li>`)
+            .join('');
+        return `\n\n<ul style="padding-left:18px;margin:0 0 8px;">${items}</ul>\n\n`;
+    });
+
+    html = html.replace(/(?:^|\n)((?:\d+\.\s+.+(?:\n|$))+)/g, (m, p1) => {
+        const items = String(p1)
+            .trim()
+            .split('\n')
+            .map((line) => `<li style="margin-bottom:4px;line-height:1.6;font-size:15px;color:${primary};">${line.replace(/^\d+\.\s+/, '')}</li>`)
+            .join('');
+        return `\n\n<ol style="padding-left:18px;margin:0 0 8px;">${items}</ol>\n\n`;
+    });
+
+    html = html
+        .split(/\n{2,}/)
+        .map((block) => {
+            const trimmed = block.trim();
+            if (!trimmed) return '';
+            if (/^<(h[1-6]|ul|ol|pre|blockquote)/.test(trimmed)) {
+                return trimmed;
+            }
+            return `<p style="margin:0 0 8px;line-height:1.6;font-size:15px;color:${primary};">${trimmed.replace(/\n/g, '<br/>')}</p>`;
+        })
+        .join('\n');
+
+    if (isStreaming) {
+        const cursor = '......';
+        if (html.endsWith('</p>')) {
+            html = html.slice(0, -4) + cursor + '</p>';
+        } else if (html.endsWith('</li></ul>')) {
+            html = html.slice(0, -10) + cursor + '</li></ul>';
+        } else if (html.endsWith('</li></ol>')) {
+            html = html.slice(0, -10) + cursor + '</li></ol>';
+        } else {
+            html += cursor;
+        }
+    }
+    return html;
+};
+
+const updateAssistantHtml = (id: number, force = false) => {
+    const idx = chatMessages.value.findIndex((m) => m.id === id);
+    if (idx === -1) return;
+    const target = chatMessages.value[idx];
+    const now = Date.now();
+    const lastMarkdownAt = target.lastMarkdownAt || 0;
+    if (!force && now - lastMarkdownAt < 120) return;
+
+    chatMessages.value[idx] = {
+        ...target,
+        html: markdownToHtml(String(target.text || ''), Boolean(target.isStreaming)),
+        lastMarkdownAt: now,
+    };
+};
+
+const finishAssistantMessage = (id: number) => {
+    const idx = chatMessages.value.findIndex((m) => m.id === id);
+    if (idx === -1) return;
+    const target = chatMessages.value[idx];
+    const text = String(target.text || '');
+    chatMessages.value[idx] = {
+        ...target,
+        isStreaming: false,
+        html: markdownToHtml(text, false),
+        lastMarkdownAt: Date.now(),
+    };
+    streamBufferMap.delete(id);
+    nextTick(() => scrollToBottom(0));
+};
+
+const flushStreamText = () => {
+    let hasPending = false;
+    const keys: number[] = [];
+    streamBufferMap.forEach((_value, key) => keys.push(key));
+    for (let i = 0; i < keys.length; i++) {
+        const id = keys[i];
+        const buffer = streamBufferMap.get(id) || '';
+        if (!buffer) {
+            streamBufferMap.delete(id);
+            continue;
+        }
+        hasPending = true;
+        const idx = chatMessages.value.findIndex((m) => m.id === id);
+        if (idx === -1) {
+            streamBufferMap.delete(id);
+            continue;
+        }
+        const target = chatMessages.value[idx];
+        const currentText = String(target.text || '');
+        const consumeSize = buffer.length > 240 ? 3 : buffer.length > 120 ? 2 : 1;
+        const nextChunk = buffer.slice(0, consumeSize);
+        const remainChunk = buffer.slice(consumeSize);
+        chatMessages.value[idx] = {
+            ...target,
+            text: currentText + nextChunk,
+            isStreaming: true,
+        };
+        updateAssistantHtml(id, !remainChunk || Boolean(target.streamEnded));
+        if (remainChunk) {
+            streamBufferMap.set(id, remainChunk);
+        } else {
+            streamBufferMap.delete(id);
+            if (target.streamEnded) {
+                finishAssistantMessage(id);
+            }
+        }
+    }
+    nextTick(() => scrollToBottom(0));
+    if (!hasPending && streamBufferMap.size === 0) {
+        stopStreamFlush();
+    }
+};
+
+const ensureStreamFlush = () => {
+    if (streamFlushTimer) return;
+    streamFlushTimer = setInterval(() => {
+        flushStreamText();
+    }, 50);
+};
+
+const queueStreamText = (id: number, text: string) => {
+    if (!text) return;
+    const current = streamBufferMap.get(id) || '';
+    streamBufferMap.set(id, current + text);
+    ensureStreamFlush();
+};
+
+const startThinkingTimer = () => {
+    thinkingTime.value = 0;
+    thinkingTimer = setInterval(() => {
+        thinkingTime.value++;
+    }, 1000);
+};
+
+const stopThinkingTimer = () => {
+    if (thinkingTimer) {
+        clearInterval(thinkingTimer);
+        thinkingTimer = 0;
+    }
+};
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const onChatTouchStart = () => {
+    isAutoScrollPaused.value = true;
+    if (autoScrollResumeTimer) {
+        clearTimeout(autoScrollResumeTimer);
+        autoScrollResumeTimer = 0;
+    }
+};
+
+const onChatTouchEnd = () => {
+    autoScrollResumeTimer = setTimeout(() => {
+        isAutoScrollPaused.value = false;
+    }, 5000);
+};
+
+const scrollToBottom = (duration = 0) => {
+    if (isAutoScrollPaused.value) return;
+    if (scrollTimer) return;
+    scrollTimer = setTimeout(() => {
+        uni.pageScrollTo({ scrollTop: 999999, duration });
+        scrollTimer = 0;
+    }, 200);
+};
+
+const appendMessage = (msg: ChatMessage): number => {
+    const id = msgSeed++;
+    chatMessages.value = [...chatMessages.value, { ...msg, id }];
+    nextTick(() => scrollToBottom(0));
+    return id;
+};
+
+const updateMessage = (id: number, patch: Partial<ChatMessage>) => {
+    const idx = chatMessages.value.findIndex((m) => m.id === id);
+    if (idx === -1) return;
+    chatMessages.value[idx] = { ...chatMessages.value[idx], ...patch };
+};
+
+const startTypingToMessage = (targetId: number, text: string) => {
+    stopTyping();
+    const full = String(text || '');
+    let index = 0;
+    updateMessage(targetId, { text: '', html: '', isStreaming: true, lastMarkdownAt: 0 });
+
+    typingTimer = setInterval(() => {
+        index += 1;
+        const next = full.slice(0, index);
+        updateMessage(targetId, { text: next, isStreaming: true });
+        updateAssistantHtml(targetId, index >= full.length || index % 2 === 0);
+        scrollToBottom(0);
+        if (index >= full.length) {
+            stopTyping();
+            finishAssistantMessage(targetId);
+        }
+    }, 80);
+};
+
+const stopTyping = () => {
+    if (typingTimer) {
+        clearInterval(typingTimer);
+        typingTimer = 0;
+    }
+};
+
+const stopStreamFlush = () => {
+    if (streamFlushTimer) {
+        clearInterval(streamFlushTimer);
+        streamFlushTimer = 0;
+    }
+};
+
+// ── 收藏列表 ─────────────────────────────────────────────
+const getFavoriteList = async (isAppend = false) => {
+    if (!userStore.isLoggedIn) {
+        favoriteList.value = [];
+        selectedId.value = -1;
+        return;
+    }
+
+    if (isAppend) {
+        if (favLoadingMore.value || favNoMore.value) return;
+        favLoadingMore.value = true;
+    } else {
+        isLoading.value = true;
+        favPageNum.value = 1;
+        favNoMore.value = false;
+    }
+
+    try {
+        const res = await apiGetActions({
+            pageNum: favPageNum.value,
+            pageSize: 20,
+            action_key: 'favorite',
+        });
+        const newData = ((res.data || []) as FavoriteItem[]).map((item) => handlePicUrl(item));
+        if (isAppend) {
+            favoriteList.value = [...favoriteList.value, ...newData];
+        } else {
+            favoriteList.value = newData;
+            if (favoriteList.value.length) {
+                selectedId.value = favoriteList.value[0].id;
+            }
+        }
+        const pagination = (res as any).pagination;
+        const totalPages = Number(pagination?.total_pages || 1);
+        if (favPageNum.value >= totalPages) {
+            favNoMore.value = true;
+        }
+    } catch (error) {
+        favoriteList.value = [];
+        selectedId.value = -1;
+    } finally {
+        isLoading.value = false;
+        favLoadingMore.value = false;
+    }
+};
+
+const loadMoreFavorites = () => {
+    if (favLoadingMore.value || favNoMore.value) return;
+    favPageNum.value++;
+    getFavoriteList(true);
+};
+
+const selectFavorite = (id: number) => {
+    selectedId.value = id;
+};
+
+const setSourceMode = (mode: string) => {
+    if (mode === 'local' && !userStore.isVip) {
+        uni.showModal({
+            title: t('common.tip'),
+            content: t('discover.localVipRequired'),
+            success: (res) => {
+                if (res.confirm) {
+                    uni.navigateTo({ url: '/pages/member/payment' });
+                }
+            },
+        });
+        return;
+    }
+    if (sourceMode.value === mode) {
+        pickerOpen.value = !pickerOpen.value;
+        return;
+    }
+    sourceMode.value = mode;
+    pickerOpen.value = true;
+};
+
+const createAiProfile = () => {
+    const seed = `${Date.now()}-${Math.floor(Math.random() * 100000)}`;
+    aiProfile.value = {
+        name: 'EgoBot',
+        avatar: `https://api.dicebear.com/9.x/bottts/svg?seed=${seed}`,
+    };
+};
+
+const showPickerPermissionModal = () => {
+    uni.showModal({
+        title: t('feedback.permissionTitle'),
+        content: t('feedback.permissionContent'),
+        confirmText: t('feedback.goToSettings'),
+        cancelText: t('common.cancel'),
+        success: (res) => {
+            if (res.confirm) {
+                const open = (uni as any).openSetting;
+                if (typeof open === 'function') {
+                    open();
+                }
+            }
+        },
+    });
+};
+
+const pickLocalImage = () => {
+    if (isRunning.value) {
+        uni.showToast({ title: t('discover.analyzingMessage'), icon: 'none' });
+        return;
+    }
+
+    if (!userStore.isVip) {
+        uni.showModal({
+            title: t('common.tip'),
+            content: t('discover.localVipRequired'),
+            success: (res) => {
+                if (res.confirm) {
+                    uni.navigateTo({ url: '/pages/member/payment' });
+                }
+            },
+        });
+        return;
+    }
+
+    uni.chooseImage({
+        count: 1,
+        sizeType: ['compressed'],
+        sourceType: ['album'],
+        success: async (res: any) => {
+            const tempPath = res.tempFilePaths?.[0] || '';
+            // #ifdef MP-WEIXIN
+            const isSafe = await validateImageSecurity(tempPath);
+            if (!isSafe) return;
+            // #endif
+            localImage.value = tempPath;
+            await onAnalyze();
+        },
+        fail: (err: any) => {
+            const msg = String(err?.errMsg || '');
+            if (msg.toLowerCase().includes('permission') || msg.includes('权限') || msg.includes('denied')) {
+                showPickerPermissionModal();
+            } else if (!msg.includes('cancel')) {
+                uni.showToast({ title: t('feedback.imageSelectFailed'), icon: 'none' });
+            }
+        },
+    });
+};
+
+// ── AI 分析 ──────────────────────────────────────────────
+const onAnalyze = async () => {
+    if (!canAnalyze.value || isRunning.value) return;
+    isRunning.value = true;
+    stopTyping();
+    stopStreamFlush();
+    streamBufferMap.clear();
+    pickerOpen.value = false;
+
+    const currentImage = sourceMode.value === 'local' ? localImage.value : selectedItem.value?.smallPicurl || '';
+
+    appendMessage({
+        role: 'user',
+        name: userName.value,
+        avatar: userAvatar.value,
+        image: currentImage,
+    });
+
+    await nextTick();
+    isThinking.value = true;
+    startThinkingTimer();
+    await nextTick();
+    scrollToBottom(0);
+    await sleep(2000);
+
+    try {
+        let finalPicUrl =
+            sourceMode.value === 'local'
+                ? localImage.value
+                : selectedItem.value?.largePicurl || selectedItem.value?.mediumPicurl || selectedItem.value?.smallPicurl || '';
+
+        // 本地图片转 Base64（智谱 AI 需要公网 URL 或 Base64）
+        if (sourceMode.value === 'local' && finalPicUrl) {
+            // #ifdef APP || MP-WEIXIN
+            try {
+                const fs = (uni as any).getFileSystemManager();
+                const base64Data = fs.readFileSync(finalPicUrl, 'base64');
+                finalPicUrl = 'data:image/jpeg;base64,' + base64Data;
+            } catch (e) {
+                console.warn('read local image failed:', e);
+            }
+            // #endif
+
+            // #ifdef H5
+            const resBlob = await fetch(finalPicUrl);
+            const blob = await resBlob.blob();
+            finalPicUrl = await new Promise<string>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result || ''));
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+            // #endif
+        }
+
+        let aiMsgId = -1;
+        const result = await apiPostDiscoverStream(
+            {
+                img_url: finalPicUrl,
+                lang: uni.getStorageSync('lang') || 'auto',
+            },
+            {
+                onMessage: (chunk: string) => {
+                    const piece = String(chunk || '');
+                    if (!piece) return;
+                    if (aiMsgId === -1) {
+                        stopThinkingTimer();
+                        isThinking.value = false;
+                        aiMsgId = appendMessage({
+                            role: 'assistant',
+                            name: aiProfile.value.name,
+                            avatar: aiProfile.value.avatar,
+                            text: '',
+                            html: '',
+                            isStreaming: true,
+                            streamEnded: false,
+                            lastMarkdownAt: 0,
+                        });
+                    }
+                    queueStreamText(aiMsgId, piece);
+                },
+                onDone: () => {
+                    if (aiMsgId === -1) return;
+                    const idx = chatMessages.value.findIndex((m) => m.id === aiMsgId);
+                    if (idx === -1) return;
+                    const target = chatMessages.value[idx];
+                    chatMessages.value[idx] = { ...target, streamEnded: true };
+                    if (!streamBufferMap.get(aiMsgId)) {
+                        finishAssistantMessage(aiMsgId);
+                    } else {
+                        ensureStreamFlush();
+                    }
+                },
+            },
+        );
+
+        if (aiMsgId === -1) {
+            stopThinkingTimer();
+            isThinking.value = false;
+            const text = String((result as any)?.text || '').trim();
+            const fallbackText = text || t('discover.systemError');
+            aiMsgId = appendMessage({
+                role: 'assistant',
+                name: aiProfile.value.name,
+                avatar: aiProfile.value.avatar,
+                text: '',
+                html: '',
+                isStreaming: true,
+                streamEnded: false,
+                lastMarkdownAt: 0,
+            });
+            startTypingToMessage(aiMsgId, fallbackText);
+        } else {
+            const idx = chatMessages.value.findIndex((m) => m.id === aiMsgId);
+            if (idx !== -1) {
+                chatMessages.value[idx] = { ...chatMessages.value[idx], streamEnded: true };
+                if (!streamBufferMap.get(aiMsgId)) {
+                    finishAssistantMessage(aiMsgId);
+                } else {
+                    ensureStreamFlush();
+                }
+            }
+        }
+    } catch (error) {
+        stopThinkingTimer();
+        isThinking.value = false;
+        const aiMsgId = appendMessage({
+            role: 'assistant',
+            name: aiProfile.value.name,
+            avatar: aiProfile.value.avatar,
+            text: '',
+            html: '',
+            isStreaming: true,
+            lastMarkdownAt: 0,
+        });
+        startTypingToMessage(aiMsgId, t('discover.systemError'));
+    } finally {
+        stopThinkingTimer();
+        isThinking.value = false;
+        isRunning.value = false;
+    }
+};
+
+const startExplore = async () => {
+    if (!canAnalyze.value || isRunning.value) return;
+    await onAnalyze();
+};
+
+const goFavorite = () => {
+    if (!userStore.isLoggedIn) {
+        uni.navigateTo({ url: '/pages/auth/signin' });
+        return;
+    }
+    uni.navigateTo({ url: '/pages/wallpaper/favorite' });
+};
+
+onLoad(() => {
+    createAiProfile();
+});
+
+onShow(() => {
+    if (userStore.isLoggedIn) {
+        getFavoriteList();
+    }
+});
+
+onUnload(() => {
+    if (scrollTimer) clearTimeout(scrollTimer);
+    if (autoScrollResumeTimer) clearTimeout(autoScrollResumeTimer);
+    stopTyping();
+    stopStreamFlush();
+    streamBufferMap.clear();
+    stopThinkingTimer();
+});
+</script>
+
+<style lang="scss">
+.layout {
+    width: 100%;
+    background-color: var(--page-background);
+    display: flex;
+    flex-direction: column;
+}
+
+.nav-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    height: 88rpx;
+    flex-direction: row;
+    align-items: center;
+    padding-left: 28rpx;
+    z-index: 100;
+}
+
+.nav-back-btn {
+    width: 72rpx;
+    height: 72rpx;
+    border-radius: 999rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    background: var(--panel-background-strong);
+    border: 1rpx solid var(--panel-border);
+}
+
+.container {
+    flex: 1;
+    padding-left: 20rpx;
+    padding-right: 20rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.hero {
+    padding: 0 10rpx 28rpx;
+    margin-bottom: 16rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.hero-title {
+    font-size: 68rpx;
+    font-weight: 900;
+    color: var(--text-primary);
+    line-height: 1.1;
+    margin-bottom: 20rpx;
+}
+
+.hero-subtitle {
+    font-size: 38rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 16rpx;
+}
+
+.hero-desc {
+    font-size: 26rpx;
+    color: var(--text-secondary);
+    line-height: 1.7;
+    font-weight: 500;
+}
+
+.chat-panel {
+    padding: 0 4rpx 24rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.msg-item {
+    margin-top: 30rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.msg-header {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 8rpx;
+}
+
+.msg-avatar {
+    width: 58rpx;
+    height: 58rpx;
+    border-radius: 999rpx;
+    border: 1rpx solid var(--panel-border);
+    background: var(--panel-background);
+}
+
+.msg-label {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-left: 16rpx;
+}
+
+.msg-label--user {
+    color: var(--accent-primary);
+    margin-left: 0;
+    text-align: right;
+}
+
+.msg-rich {
+    width: 100%;
+    padding: 4rpx 12rpx;
+}
+
+.msg-user {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: flex-end;
+}
+
+.msg-user-body {
+    flex-direction: column;
+    align-items: flex-end;
+    margin-right: 16rpx;
+    max-width: 520rpx;
+}
+
+.msg-bubble {
+    border: 1rpx solid var(--panel-border);
+    background: var(--panel-background);
+    padding: 16rpx 18rpx;
+    border-radius: 22rpx;
+    font-size: 30rpx;
+    color: var(--text-primary);
+    line-height: 1.6;
+}
+
+.msg-image {
+    width: 240rpx;
+    height: 520rpx;
+    border-radius: 18rpx;
+    margin-bottom: 10rpx;
+    border: 1rpx solid var(--panel-border);
+}
+
+.thinking-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 8rpx 12rpx;
+}
+
+.thinking-text {
+    font-size: 28rpx;
+    color: var(--text-secondary);
+    margin-left: 12rpx;
+}
+
+/* ── 浮岛 ─────────────────────────────────────────── */
+.island {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    z-index: 99;
+    border-top-left-radius: 40rpx;
+    border-top-right-radius: 40rpx;
+    background: var(--popup-background);
+    border-top: 1rpx solid var(--panel-border);
+    box-sizing: border-box;
+}
+
+.island-mini {
+    height: 96rpx;
+    padding: 0 24rpx;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.mini-left {
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+}
+
+.mini-thumb {
+    width: 68rpx;
+    height: 68rpx;
+    border-radius: 18rpx;
+    flex-shrink: 0;
+    background: var(--panel-background);
+}
+
+.mini-thumb--empty {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.mini-info {
+    flex: 1;
+    flex-direction: column;
+    margin-left: 16rpx;
+}
+
+.mini-title {
+    font-size: 26rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.mini-timer {
+    font-size: 22rpx;
+    color: var(--accent-primary);
+}
+
+.mini-right {
+    flex-direction: row;
+    align-items: center;
+    padding-left: 16rpx;
+    flex-shrink: 0;
+}
+
+.mini-action {
+    font-size: 24rpx;
+    color: var(--text-secondary);
+    margin-right: 8rpx;
+}
+
+.island-expanded {
+    padding: 24rpx 32rpx 16rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.island-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.segmented-pill {
+    flex-direction: row;
+    align-items: center;
+    padding: 6rpx;
+    border-radius: 40rpx;
+    background: var(--panel-background);
+}
+
+.segment-btn {
+    padding: 8rpx 22rpx;
+    border-radius: 32rpx;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.segment-btn--active {
+    background: var(--panel-background-strong);
+}
+
+.segment-text {
+    font-size: 24rpx;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.segment-text--active {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.collapse-trigger {
+    width: 52rpx;
+    height: 52rpx;
+    border-radius: 999rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    background: var(--panel-background);
+}
+
+.island-gallery {
+    width: 100%;
+    margin-top: 16rpx;
+}
+
+.fav-scroll {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: nowrap;
+}
+
+.fav-track {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    padding: 6rpx 4rpx 10rpx;
+}
+
+.fav-card {
+    width: 116rpx;
+    height: 168rpx;
+    border-radius: 20rpx;
+    margin-right: 16rpx;
+    flex-shrink: 0;
+    overflow: hidden;
+    border: 2rpx solid transparent;
+    background: var(--panel-background);
+    position: relative;
+}
+
+.fav-card--active {
+    border-color: #3b82f6;
+}
+
+.fav-card--loading {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+}
+
+.fav-img {
+    width: 100%;
+    height: 100%;
+}
+
+.fav-check {
+    position: absolute;
+    top: 8rpx;
+    right: 8rpx;
+    width: 32rpx;
+    height: 32rpx;
+    border-radius: 999rpx;
+    background: #3b82f6;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.fav-empty {
+    height: 168rpx;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--panel-background);
+    border-radius: 20rpx;
+}
+
+.empty-desc {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+}
+
+.empty-action {
+    font-size: 24rpx;
+    color: var(--accent-primary);
+    font-weight: 600;
+    margin-top: 10rpx;
+}
+
+.fav-loading {
+    height: 168rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.local-picker-card {
+    height: 168rpx;
+    border-radius: 20rpx;
+    border: 2rpx solid var(--panel-border);
+    background: var(--panel-background);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+}
+
+.local-img-preview {
+    width: 100%;
+    height: 100%;
+}
+
+.local-repick-badge {
+    position: absolute;
+    bottom: 10rpx;
+    right: 10rpx;
+    background: rgba(0, 0, 0, 0.65);
+    border-radius: 20rpx;
+    padding: 4rpx 14rpx;
+    flex-direction: row;
+    align-items: center;
+}
+
+.local-repick-text {
+    font-size: 20rpx;
+    color: #ffffff;
+    margin-left: 6rpx;
+}
+
+.local-placeholder {
+    flex-direction: row;
+    align-items: center;
+    padding: 0 24rpx;
+}
+
+.uploader-icon-wrap {
+    width: 64rpx;
+    height: 64rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background-strong);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.uploader-info {
+    flex-direction: column;
+    margin-left: 20rpx;
+}
+
+.uploader-primary {
+    font-size: 26rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.uploader-hint {
+    font-size: 22rpx;
+    color: var(--text-tertiary);
+    margin-top: 4rpx;
+}
+
+.island-action-bar {
+    width: 100%;
+    margin-top: 16rpx;
+}
+
+.analyze-btn {
+    width: 100%;
+    height: 80rpx;
+    border-radius: 40rpx;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(to right, #6366f1 0%, #8b5cf6 50%, #d946ef 100%);
+}
+
+.analyze-btn--disabled {
+    opacity: 0.45;
+}
+
+.analyze-btn__text {
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 28rpx;
+    margin-left: 8rpx;
+}
+</style>

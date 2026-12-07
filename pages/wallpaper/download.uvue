@@ -1,0 +1,214 @@
+<template>
+    <view class="download-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
+        <glass-status-bar :is-scrolled="false" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
+
+        <view class="header" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
+            <view class="header__inner" :style="{ height: `${titleBarHeight}px` }">
+                <view class="back-btn" @click="goBack">
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"></mdi-icon>
+                </view>
+                <text class="header__title">{{ t('download.superTitle') }}</text>
+                <view class="header__placeholder"></view>
+            </view>
+        </view>
+
+        <view class="content">
+            <view class="summary">
+                <text class="summary__title">{{ t('download.totalCount') }}</text>
+                <text class="summary__value">{{ totalCount }}</text>
+                <view class="summary__action" @click="toggleSelectMode">
+                    <text class="summary__action-text">{{ isSelectMode ? t('common.cancel') : t('download.batchDelete') }}</text>
+                </view>
+            </view>
+
+            <view class="wall-grid">
+                <view v-for="item in wallList" :key="item.id" :id="`download-card-${item.id}`" class="wall-card" @click="handleCardClick(item)">
+                    <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
+                    <view class="wall-card__mask">
+                        <text class="wall-card__title">{{ getItemTitle(item) }}</text>
+                    </view>
+                    <view v-if="isSelectMode" class="select-badge" :class="{ 'is-checked': selectedIds.includes(item.id) }" @click.stop="toggleSelect(item.id)">
+                        <text v-if="selectedIds.includes(item.id)" class="select-badge__text">✓</text>
+                    </view>
+                </view>
+
+                <view v-if="!wallList.length && !loading" class="empty-state">
+                    <text class="empty-state__text">{{ t('download.empty') }}</text>
+                </view>
+                <view v-else-if="loading" class="load-more">
+                    <text class="load-more__text">{{ t('common.loading') }}</text>
+                </view>
+                <view v-else-if="noMore && wallList.length" class="load-more">
+                    <text class="load-more__text">{{ t('common.noMore') }}</text>
+                </view>
+            </view>
+        </view>
+
+        <view v-if="isSelectMode" class="batch-bar">
+            <view class="batch-bar__left" @click="toggleSelectAll">
+                <text class="batch-bar__text">{{ isAllSelected ? t('download.deselectAll') : t('download.selectAll') }}</text>
+            </view>
+            <view class="batch-bar__btn" :class="{ 'is-disabled': !selectedIds.length }" @click="confirmDelete">
+                <text class="batch-bar__btn-text">{{ t('download.deleteSelected') }} ({{ selectedIds.length }})</text>
+            </view>
+        </view>
+
+        <fab-back-top :show="showScrollTop && !isSelectMode" @click="scrollToTop"></fab-back-top>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { apiGetActions, apiPostActions } from '@/api/wallpaper';
+import { useSettingsStore } from '@/stores/settings';
+import { getPageMinHeight, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
+import { handlePicUrl } from '@/utils/common';
+import { openWallpaperPreview } from '@/utils/preview';
+import { showNavigationDialog } from '@/utils/navigation-dialog';
+
+interface WallItem {
+    id: number | string;
+    description?: string;
+    description_en?: string;
+    classify_name?: string;
+    smallPicurl?: string;
+    mediumPicurl?: string;
+    [key: string]: any;
+}
+
+const { t, locale } = useI18n();
+const settingsStore = useSettingsStore();
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+const isEn = computed(() => locale.value === 'en');
+
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
+const pageMinHeight = computed(() => getPageMinHeight());
+const showScrollTop = ref(false);
+
+const wallList = ref<WallItem[]>([]);
+const selectedIds = ref<Array<number | string>>([]);
+const isSelectMode = ref(false);
+const isAllSelected = computed(() => wallList.value.length > 0 && selectedIds.value.length === wallList.value.length);
+const totalCount = ref(0);
+const pageNum = ref(1);
+const loading = ref(false);
+const noMore = ref(false);
+
+const getItemTitle = (item: WallItem) => {
+    if (isEn.value && item.description_en) return item.description_en;
+    return item.description || item.classify_name || `#${item.id}`;
+};
+
+const goBack = () => uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/user/index' }) });
+const scrollToTop = () => uni.pageScrollTo({ scrollTop: 0, duration: 350 });
+
+const fetchList = async (reset = false) => {
+    if (reset) {
+        pageNum.value = 1;
+        wallList.value = [];
+        noMore.value = false;
+    }
+    if (loading.value || noMore.value) return;
+    loading.value = true;
+    try {
+        const res: any = await apiGetActions({ action_key: 'download', pageNum: pageNum.value, pageSize: 12 });
+        const rows = ((res?.data || []) as any[]).map((item) => handlePicUrl(item)) as WallItem[];
+        wallList.value = reset ? rows : [...wallList.value, ...rows];
+        totalCount.value = Number(res?.pagination?.total_items || wallList.value.length);
+        noMore.value = pageNum.value >= Number(res?.pagination?.total_pages || 1) || rows.length === 0;
+    } catch (e) {
+        console.warn('[Download] fetch failed:', e);
+        noMore.value = true;
+    } finally {
+        loading.value = false;
+    }
+};
+
+const toggleSelectMode = () => {
+    isSelectMode.value = !isSelectMode.value;
+    selectedIds.value = [];
+};
+
+const toggleSelect = (id: number | string) => {
+    selectedIds.value = selectedIds.value.includes(id)
+        ? selectedIds.value.filter((item) => item !== id)
+        : [...selectedIds.value, id];
+};
+
+const toggleSelectAll = () => {
+    selectedIds.value = isAllSelected.value ? [] : wallList.value.map((item) => item.id);
+};
+
+const handleCardClick = (item: WallItem) => {
+    if (isSelectMode.value) {
+        toggleSelect(item.id);
+        return;
+    }
+    openWallpaperPreview({ id: item.id, list: wallList.value, selector: `#download-card-${item.id}`, borderRadius: 20 });
+};
+
+const confirmDelete = () => {
+    if (!selectedIds.value.length) return;
+    showNavigationDialog({
+        title: t('download.batchDeleteConfirmTitle'),
+        description: t('download.batchDeleteConfirmDesc', { count: selectedIds.value.length }),
+        onConfirm: async () => {
+            const ids = [...selectedIds.value];
+            await Promise.allSettled(ids.map((id) => apiPostActions({ wall_id: id, action_key: 'download', action_value: 0 })));
+            wallList.value = wallList.value.filter((item) => !ids.includes(item.id));
+            totalCount.value = Math.max(0, totalCount.value - ids.length);
+            selectedIds.value = [];
+            isSelectMode.value = false;
+            uni.showToast({ title: t('download.batchDeleteSuccess'), icon: 'none' });
+        },
+    });
+};
+
+onLoad(() => fetchList(true));
+
+onReachBottom(() => {
+    if (!noMore.value && !loading.value) {
+        pageNum.value += 1;
+        fetchList(false);
+    }
+});
+
+onPageScroll((e: any) => {
+    showScrollTop.value = Number(e?.scrollTop || 0) > 400;
+});
+</script>
+
+<style lang="scss">
+.download-page { width: 100%; background: var(--page-background); box-sizing: border-box; }
+.header { width: 100%; box-sizing: border-box; background: var(--page-background); }
+.header__inner { display: flex; flex-direction: row; align-items: center; padding: 0 24rpx; box-sizing: border-box; }
+.back-btn, .header__placeholder { width: 64rpx; height: 64rpx; flex-shrink: 0; }
+.back-btn { border-radius: 999rpx; background: var(--panel-background); display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.header__title { flex: 1; text-align: center; font-size: 28rpx; font-weight: 700; color: var(--text-primary); }
+.content { width: 100%; padding: 24rpx 24rpx 60rpx; box-sizing: border-box; }
+.summary { display: flex; flex-direction: row; align-items: center; margin-bottom: 24rpx; }
+.summary__title { font-size: 25rpx; color: var(--text-secondary); }
+.summary__value { font-size: 30rpx; font-weight: 800; color: var(--text-primary); margin-left: 12rpx; }
+.summary__action { padding: 12rpx 24rpx; border-radius: 999rpx; background: var(--panel-background); margin-left: auto; }
+.summary__action-text { font-size: 24rpx; color: #2b8cee; }
+.wall-grid { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.wall-card { width: 341rpx; height: 460rpx; border-radius: 28rpx; overflow: hidden; background: var(--panel-background); margin-bottom: 20rpx; position: relative; }
+.wall-card__image { width: 100%; height: 100%; }
+.wall-card__mask { position: absolute; left: 0; right: 0; bottom: 0; height: 150rpx; background: linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.68) 100%); justify-content: flex-end; padding: 18rpx; box-sizing: border-box; }
+.wall-card__title { font-size: 24rpx; font-weight: 600; color: #ffffff; max-height: 64rpx; overflow: hidden; }
+.select-badge { position: absolute; top: 16rpx; right: 16rpx; width: 48rpx; height: 48rpx; border-radius: 999rpx; border: 2rpx solid rgba(255,255,255,0.75); background: rgba(0,0,0,0.2); display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.select-badge.is-checked { background: #2b8cee; border-color: #2b8cee; }
+.select-badge__text { font-size: 26rpx; color: #ffffff; font-weight: 700; }
+.empty-state { width: 100%; min-height: 360rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.empty-state__text { font-size: 27rpx; color: var(--text-tertiary); }
+.load-more { width: 100%; padding: 32rpx 0; display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.load-more__text { font-size: 24rpx; color: var(--text-tertiary); }
+.batch-bar { position: fixed; left: 24rpx; right: 24rpx; bottom: 32rpx; height: 96rpx; border-radius: 48rpx; background: var(--chrome-background); display: flex; flex-direction: row; align-items: center; justify-content: space-between; padding: 0 28rpx; box-sizing: border-box; z-index: 80; }
+.batch-bar__text { font-size: 25rpx; color: var(--text-primary); }
+.batch-bar__btn { padding: 16rpx 28rpx; border-radius: 999rpx; background: #ef4444; }
+.batch-bar__btn.is-disabled { opacity: 0.4; }
+.batch-bar__btn-text { font-size: 24rpx; color: #ffffff; }
+</style>

@@ -41,12 +41,44 @@
 
             <!-- TODO(S6): 分类页横版原生广告卡片（custom-ad 组件待迁移，暂不渲染） -->
 
-            <!-- 加载骨架屏 -->
+            <!-- 加载骨架屏：按 classify-grid 的真实 Bento 布局占位 -->
             <view v-if="isLoading" class="classify-grid-padding">
-                <view class="skeleton-grid">
-                    <view v-for="i in 8" :key="i" class="skeleton-item">
-                        <view class="skeleton-pic"></view>
-                        <view class="skeleton-label"></view>
+                <view class="sk-bento">
+                    <view v-for="g in skeletonGroups" :key="g" class="sk-bento__group">
+                        <!-- 顶部双列短卡 -->
+                        <view class="sk-bento__row">
+                            <view class="sk-card sk-card--short">
+                                <view class="sk-card__mask"><view class="sk-card__line"></view></view>
+                            </view>
+                            <view class="sk-card sk-card--short">
+                                <view class="sk-card__mask"><view class="sk-card__line"></view></view>
+                            </view>
+                        </view>
+                        <!-- 中部交错：左高+右短 / 左短+右高 -->
+                        <view class="sk-bento__mid">
+                            <view class="sk-bento__col">
+                                <view class="sk-card sk-card--tall">
+                                    <view class="sk-card__mask"><view class="sk-card__line"></view></view>
+                                </view>
+                                <view class="sk-card sk-card--short">
+                                    <view class="sk-card__mask"><view class="sk-card__line"></view></view>
+                                </view>
+                            </view>
+                            <view class="sk-bento__col">
+                                <view class="sk-card sk-card--short">
+                                    <view class="sk-card__mask"><view class="sk-card__line"></view></view>
+                                </view>
+                                <view class="sk-card sk-card--tall">
+                                    <view class="sk-card__mask"><view class="sk-card__line"></view></view>
+                                </view>
+                            </view>
+                        </view>
+                        <!-- 底部通栏横卡 -->
+                        <view class="sk-bento__row">
+                            <view class="sk-card sk-card--wide">
+                                <view class="sk-card__mask"><view class="sk-card__line"></view></view>
+                            </view>
+                        </view>
                     </view>
                 </view>
             </view>
@@ -120,6 +152,8 @@ const classifyList = computed<any[]>({
 
 const isLoading = ref(true);
 const activeType = ref(0);
+// 骨架屏占位分组（每组对应真实 Bento 布局的 7 个卡片）
+const skeletonGroups = [1, 2];
 
 const selectType = (type: number) => {
     activeType.value = type;
@@ -288,30 +322,72 @@ onShow(() => {
     padding: 10rpx 20rpx;
 }
 
-.skeleton-grid {
+.sk-bento {
+    display: flex;
+    flex-direction: column;
+}
+
+.sk-bento__group {
+    display: flex;
+    flex-direction: column;
+}
+
+.sk-bento__row {
     display: flex;
     flex-direction: row;
-    flex-wrap: wrap;
     justify-content: space-between;
 }
 
-.skeleton-item {
+.sk-bento__mid {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.sk-bento__col {
     width: 345rpx;
-    margin-bottom: 20rpx;
+    display: flex;
+    flex-direction: column;
 }
 
-.skeleton-pic {
-    width: 100%;
-    height: 345rpx;
+.sk-card {
+    position: relative;
     border-radius: 24rpx;
+    overflow: hidden;
+    margin-bottom: 20rpx;
     background: linear-gradient(to right, var(--panel-background) 25%, rgba(200, 200, 200, 0.12) 50%, var(--panel-background) 75%);
 }
 
-.skeleton-label {
-    width: 60%;
-    height: 28rpx;
+.sk-card--short {
+    width: 345rpx;
+    height: 210rpx;
+}
+
+.sk-card--tall {
+    width: 345rpx;
+    height: 440rpx;
+}
+
+.sk-card--wide {
+    width: 100%;
+    height: 210rpx;
+}
+
+.sk-card__mask {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 80rpx;
+    padding: 24rpx 18rpx 16rpx;
+    box-sizing: border-box;
+}
+
+.sk-card__line {
+    width: 140rpx;
+    height: 24rpx;
     border-radius: 8rpx;
-    margin-top: 14rpx;
-    background: linear-gradient(to right, var(--panel-background) 25%, rgba(200, 200, 200, 0.12) 50%, var(--panel-background) 75%);
+    background: rgba(200, 200, 200, 0.12);
 }
 </style>

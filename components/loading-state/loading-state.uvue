@@ -1,0 +1,42 @@
+<template>
+    <view class="loading-state" :style="{ minHeight: minHeight }">
+        <rotate-loading :size="64" :color="color"></rotate-loading>
+        <text v-if="text" class="loading-state__text">{{ text }}</text>
+    </view>
+</template>
+
+<script setup lang="ts">
+defineProps({
+    text: {
+        type: String,
+        default: '',
+    },
+    // 占位高度：与列表可视区接近，切换时不会产生明显高度跳变
+    minHeight: {
+        type: String,
+        default: '480rpx',
+    },
+    color: {
+        type: String,
+        default: '#e5322d',
+    },
+});
+</script>
+
+<style lang="scss">
+.loading-state {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48rpx 0;
+    box-sizing: border-box;
+}
+
+.loading-state__text {
+    margin-top: 20rpx;
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+}
+</style>

@@ -1,0 +1,100 @@
+<template>
+    <!-- 双列网格骨架（对应 window 模式） -->
+    <view v-if="mode === 'grid'" class="sk-grid">
+        <view v-for="(item, idx) in items" :key="idx" class="sk-card sk-card--grid"></view>
+    </view>
+
+    <!-- 双列瀑布流骨架（对应 waterfall 模式），高低错落参考原项目 -->
+    <view v-else class="sk-waterfall">
+        <view class="sk-col">
+            <view class="sk-card sk-card--wf" :style="{ height: '606rpx' }"></view>
+            <view class="sk-card sk-card--wf" :style="{ height: '480rpx' }"></view>
+            <view class="sk-card sk-card--wf" :style="{ height: '540rpx' }"></view>
+        </view>
+        <view class="sk-col sk-col--right">
+            <view class="sk-card sk-card--wf" :style="{ height: '540rpx' }"></view>
+            <view class="sk-card sk-card--wf" :style="{ height: '606rpx' }"></view>
+            <view class="sk-card sk-card--wf" :style="{ height: '480rpx' }"></view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+
+const props = defineProps({
+    // grid: 双列等高卡片；waterfall: 双列瀑布流
+    mode: {
+        type: String,
+        default: 'grid',
+    },
+    count: {
+        type: Number,
+        default: 8,
+    },
+});
+
+const items = computed(() => {
+    const list: number[] = [];
+    for (let i = 0; i < props.count; i++) list.push(i);
+    return list;
+});
+</script>
+
+<style lang="scss">
+.sk-grid {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+.sk-card {
+    border-radius: 36rpx;
+    background: linear-gradient(
+        to right,
+        rgba(200, 200, 200, 0.08) 25%,
+        rgba(200, 200, 200, 0.18) 50%,
+        rgba(200, 200, 200, 0.08) 75%
+    );
+    animation-name: skPulse;
+    animation-duration: 1.5s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+.sk-card--grid {
+    width: 341rpx;
+    height: 580rpx;
+    margin-bottom: 20rpx;
+}
+
+.sk-waterfall {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.sk-col {
+    width: 341rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.sk-card--wf {
+    width: 100%;
+    margin-bottom: 20rpx;
+}
+
+@keyframes skPulse {
+    0% {
+        opacity: 0.55;
+    }
+    50% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0.55;
+    }
+}
+</style>

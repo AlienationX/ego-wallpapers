@@ -21,6 +21,8 @@
     --popup-background: #ffffff;
     --popup-border: rgba(17, 17, 17, 0.08);
     --popup-shadow: rgba(0, 0, 0, 0.12);
+    --popup-option-background: #f4f5f8;
+    --popup-option-border: rgba(17, 17, 17, 0.06);
 }
 
 .theme-dark {
@@ -43,4 +45,6 @@
     --popup-background: #24252c;
     --popup-border: rgba(255, 255, 255, 0.15);
     --popup-shadow: rgba(0, 0, 0, 0.6);
+    --popup-option-background: rgba(255, 255, 255, 0.06);
+    --popup-option-border: rgba(255, 255, 255, 0.1);
 }

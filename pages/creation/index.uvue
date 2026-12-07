@@ -16,6 +16,19 @@
 
         <!-- 工具卡片列表 -->
         <view class="card-container" :style="{ paddingBottom: pagePaddingBottom }">
+            <!-- 1. 创作工作台 -->
+            <view class="tool-card tool-card--workbench" :class="settingsStore.isDark ? 'is-dark' : 'is-light'" @click="goToWorkbench">
+                <view class="card-text-block">
+                    <text class="card-title">{{ t('creation.workbenchTitle') }}</text>
+                    <text class="card-desc">{{ t('creation.workbenchDesc') }}</text>
+                </view>
+                <view class="workbench-visual">
+                    <view class="workbench-icon-box">
+                        <mdi-icon path="/static/icons/pencil.svg" size="30px" color="#ffffff"></mdi-icon>
+                    </view>
+                </view>
+            </view>
+
             <!-- 2. 艺术拼图 -->
             <view class="tool-card tool-card--puzzle" :class="settingsStore.isDark ? 'is-dark' : 'is-light'" @click="goToPuzzle">
                 <view class="card-text-block">
@@ -110,6 +123,12 @@ const pagePaddingBottom = computed(() => {
     const baseTabSpace = getTabBarHeight();
     return `${baseTabSpace + 20}px`;
 });
+
+const goToWorkbench = () => {
+    uni.navigateTo({
+        url: '/pages/creation/workbench',
+    });
+};
 
 const goToPuzzle = () => {
     uni.navigateTo({
@@ -212,6 +231,48 @@ const goToDiscover = () => {
     opacity: 0.72;
     color: var(--text-secondary);
     margin-top: 8rpx;
+}
+
+/* 创作工作台卡片 */
+.tool-card--workbench {
+    padding: 32rpx 36rpx;
+    height: 220rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.tool-card--workbench.is-light {
+    background: linear-gradient(to bottom right, #eff6ff 0%, #e0f2fe 100%);
+    box-shadow: 0 18rpx 42rpx rgba(37, 99, 235, 0.2);
+}
+
+.tool-card--workbench.is-dark {
+    background: linear-gradient(to bottom right, #0f2a4a 0%, #0b1c33 100%);
+    box-shadow: 0 18rpx 44rpx rgba(0, 0, 0, 0.7);
+}
+
+.workbench-visual {
+    position: relative;
+    width: 160rpx;
+    height: 160rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    flex-shrink: 0;
+}
+
+.workbench-icon-box {
+    width: 120rpx;
+    height: 120rpx;
+    border-radius: 32rpx;
+    background: linear-gradient(to bottom right, #3b82f6 0%, #06b6d4 100%);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
 }
 
 /* 艺术拼图卡片 */

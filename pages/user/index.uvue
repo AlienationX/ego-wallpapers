@@ -345,8 +345,6 @@ const toFAQ = () => {
 
 const toFeedback = () => uni.navigateTo({ url: '/pages/settings/feedback' });
 
-const toTest = () => uni.navigateTo({ url: '/pages/test/test' });
-
 const checkin = async () => {
     if (hasCheckedInToday.value) {
         uni.showToast({ title: t('user.profile.alreadyCheckedInToday'), icon: 'none' });
@@ -466,16 +464,7 @@ const menuGroups = computed<Array<{ key: string; items: MenuItem[] }>>(() => [
                 right_text: '',
                 click: toFeedback,
             },
-            ...(userStore.isAdmin
-                ? [
-                      {
-                          left_icon: '/static/icons/ab-testing.svg',
-                          left_text: t('user.profile.testLab'),
-                          right_text: '',
-                          click: toTest,
-                      },
-                  ]
-                : []),
+
         ],
     },
 ]);

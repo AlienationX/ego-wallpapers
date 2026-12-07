@@ -113,7 +113,7 @@ struct DailyCard4x4 {
               abilityName: 'EntryAbility',
               params: {
                 uri: 'egowall://search',
-                targetPage: '/pages/app/search'
+                targetPage: '/pages/wallpaper/search'
               }
             });
           })
@@ -143,7 +143,7 @@ struct DailyCard4x4 {
               abilityName: 'EntryAbility',
               params: {
                 uri: 'egowall://favorite',
-                targetPage: '/pages/app/favorite'
+                targetPage: '/pages/wallpaper/favorite'
               }
             });
           })

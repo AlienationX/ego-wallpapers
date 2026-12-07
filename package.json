@@ -4,5 +4,12 @@
   "description": "本我壁纸 uni-app x 蒸汽模式",
   "dependencies": {
     "pinia-plugin-persistedstate": "^4.3.0"
+  },
+  "scripts": {
+    "icons": "node scripts/build-font.js && node scripts/gen-iconmap.mjs",
+    "icons:map": "node scripts/gen-iconmap.mjs"
+  },
+  "devDependencies": {
+    "svgtofont": "^6.5.2"
   }
 }

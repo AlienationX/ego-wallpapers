@@ -1,0 +1,112 @@
+<template>
+    <view class="watch-later-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
+        <glass-status-bar :is-scrolled="false" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
+
+        <view class="header" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
+            <view class="header__inner" :style="{ height: `${titleBarHeight}px` }">
+                <view class="back-btn" @click="goBack">
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"></mdi-icon>
+                </view>
+                <text class="header__title">{{ t('historyPage.watchLaterTitle') }}</text>
+                <view class="header__placeholder"></view>
+            </view>
+        </view>
+
+        <view class="content">
+            <view class="intro">
+                <text class="intro__subtitle">{{ t('historyPage.watchLaterSubtitle') }}</text>
+            </view>
+
+            <view v-if="!items.length" class="empty-state">
+                <text class="empty-state__title">{{ t('historyPage.watchLaterEmpty') }}</text>
+                <text class="empty-state__desc">{{ t('historyPage.watchLaterEmptyDesc') }}</text>
+            </view>
+
+            <view v-else class="wall-grid">
+                <view v-for="item in items" :key="item.id" :id="`later-card-${item.id}`" class="wall-card" @click="openPreview(item)">
+                    <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill"></image>
+                    <view class="wall-card__mask">
+                        <text class="wall-card__title">{{ getItemTitle(item) }}</text>
+                    </view>
+                    <view class="wall-card__remove" @click.stop="removeItem(item)">
+                        <mdi-icon path="/static/icons/close.svg" size="16px" color="#ffffff"></mdi-icon>
+                    </view>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useSettingsStore } from '@/stores/settings';
+import { useLibraryStore } from '@/stores/library';
+import { getPageMinHeight, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
+import { openWallpaperPreview } from '@/utils/preview';
+import { showNavigationDialog } from '@/utils/navigation-dialog';
+
+interface LaterItem {
+    id: number | string;
+    description?: string;
+    description_en?: string;
+    classify_name?: string;
+    smallPicurl?: string;
+    mediumPicurl?: string;
+    [key: string]: any;
+}
+
+const { t, locale } = useI18n();
+const settingsStore = useSettingsStore();
+const libraryStore = useLibraryStore();
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+const isEn = computed(() => locale.value === 'en');
+
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
+const pageMinHeight = computed(() => getPageMinHeight());
+const items = computed(() => (libraryStore.watchLater || []) as LaterItem[]);
+
+const getItemTitle = (item: LaterItem) => {
+    if (isEn.value && item.description_en) return item.description_en;
+    return item.description || item.classify_name || `#${item.id}`;
+};
+
+const goBack = () => uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/user/index' }) });
+
+const openPreview = (item: LaterItem) => {
+    openWallpaperPreview({ id: item.id, list: items.value, selector: `#later-card-${item.id}`, borderRadius: 20 });
+};
+
+const removeItem = (item: LaterItem) => {
+    showNavigationDialog({
+        title: t('historyPage.clearSaved'),
+        onConfirm: () => {
+            libraryStore.toggleWatchLater(item);
+            uni.showToast({ title: t('historyPage.savedCleared'), icon: 'none' });
+        },
+    });
+};
+</script>
+
+<style lang="scss">
+.watch-later-page { width: 100%; background: var(--page-background); box-sizing: border-box; }
+.header { width: 100%; box-sizing: border-box; background: var(--page-background); }
+.header__inner { display: flex; flex-direction: row; align-items: center; padding: 0 24rpx; box-sizing: border-box; }
+.back-btn, .header__placeholder { width: 64rpx; height: 64rpx; flex-shrink: 0; }
+.back-btn { border-radius: 999rpx; background: var(--panel-background); display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.header__title { flex: 1; text-align: center; font-size: 28rpx; font-weight: 700; color: var(--text-primary); }
+.content { width: 100%; padding: 28rpx 24rpx 60rpx; box-sizing: border-box; }
+.intro { margin-bottom: 24rpx; }
+.intro__subtitle { font-size: 25rpx; color: var(--text-secondary); }
+.wall-grid { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.wall-card { width: 341rpx; height: 460rpx; border-radius: 28rpx; overflow: hidden; background: var(--panel-background); margin-bottom: 20rpx; position: relative; }
+.wall-card__image { width: 100%; height: 100%; }
+.wall-card__mask { position: absolute; left: 0; right: 0; bottom: 0; height: 150rpx; background: linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.68) 100%); justify-content: flex-end; padding: 18rpx; box-sizing: border-box; }
+.wall-card__title { font-size: 24rpx; font-weight: 600; color: #ffffff; max-height: 64rpx; overflow: hidden; }
+.wall-card__remove { position: absolute; top: 16rpx; right: 16rpx; width: 56rpx; height: 56rpx; border-radius: 999rpx; background: rgba(0,0,0,0.45); display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.empty-state { min-height: 400rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.empty-state__title { font-size: 29rpx; font-weight: 700; color: var(--text-secondary); }
+.empty-state__desc { font-size: 24rpx; color: var(--text-tertiary); margin-top: 12rpx; }
+</style>

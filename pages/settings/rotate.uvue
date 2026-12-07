@@ -1,0 +1,263 @@
+<template>
+    <view class="rotate-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
+        <popup-navigation-dialog />
+        <glass-status-bar :is-scrolled="false" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
+
+        <view class="header" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
+            <view class="header__inner" :style="{ height: `${titleBarHeight}px` }">
+                <view class="back-btn" @click="goBack">
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"></mdi-icon>
+                </view>
+                <text class="header__title">{{ t('autoWallpaper.pageTitle') }}</text>
+                <view class="header__placeholder"></view>
+            </view>
+        </view>
+
+        <view class="content">
+            <view class="hero">
+                <text class="hero__badge">{{ t('autoWallpaper.vipFeatureTitle') }}</text>
+                <text class="hero__title">{{ t('autoWallpaper.pageTitle') }}</text>
+                <text class="hero__desc">{{ t('autoWallpaper.vipActiveDesc') }}</text>
+            </view>
+
+            <view v-if="!userStore.isVip" class="vip-gate" @click="goVip">
+                <text class="vip-gate__text">{{ t('previewPage.openVipNow') }}</text>
+            </view>
+
+            <view class="group">
+                <text class="group__title">{{ t('autoWallpaper.modeSelectTitle') }}</text>
+                <view class="option" :class="{ 'is-active': mode === 'bing' }" @click="mode = 'bing'">
+                    <view class="option__body">
+                        <text class="option__title">{{ t('autoWallpaper.modeBingTitle') }}</text>
+                        <text class="option__desc">{{ t('autoWallpaper.modeBingDesc') }}</text>
+                    </view>
+                    <view class="option__check" :class="{ 'is-active': mode === 'bing' }"></view>
+                </view>
+                <view class="option" :class="{ 'is-active': mode === 'board' }" @click="mode = 'board'">
+                    <view class="option__body">
+                        <text class="option__title">{{ t('autoWallpaper.modeBoardTitle') }}</text>
+                        <text class="option__desc">{{ t('autoWallpaper.modeBoardDesc') }}</text>
+                    </view>
+                    <view class="option__check" :class="{ 'is-active': mode === 'board' }"></view>
+                </view>
+                <view v-if="mode === 'board'" class="board-select" @click="goBoards">
+                    <text class="board-select__text">{{ boardName || t('autoWallpaper.pickBoardPlaceholder') }}</text>
+                    <mdi-icon path="/static/icons/chevron-right.svg" size="17px" color="#94a3b8"></mdi-icon>
+                </view>
+            </view>
+
+            <view class="group">
+                <text class="group__title">{{ t('autoWallpaper.frequencyTitle') }}</text>
+                <view class="chip-list">
+                    <view
+                        v-for="(item, idx) in frequencies"
+                        :key="item.value"
+                        class="chip"
+                        :class="{ 'is-active': frequency === item.value }"
+                        @click="frequency = item.value"
+                    >
+                        <text class="chip__text" :class="{ 'is-active': frequency === item.value }">{{ item.label }}</text>
+                    </view>
+                </view>
+            </view>
+
+            <view class="group">
+                <text class="group__title">{{ t('autoWallpaper.strategyTitle') }}</text>
+                <view class="option" :class="{ 'is-active': strategy === 'random' }" @click="strategy = 'random'">
+                    <view class="option__body">
+                        <text class="option__title">{{ t('autoWallpaper.strategyRandom') }}</text>
+                        <text class="option__desc">{{ t('autoWallpaper.strategyRandomDesc') }}</text>
+                    </view>
+                    <view class="option__check" :class="{ 'is-active': strategy === 'random' }"></view>
+                </view>
+                <view class="option" :class="{ 'is-active': strategy === 'sequential' }" @click="strategy = 'sequential'">
+                    <view class="option__body">
+                        <text class="option__title">{{ t('autoWallpaper.strategySequential') }}</text>
+                        <text class="option__desc">{{ t('autoWallpaper.strategySequentialDesc') }}</text>
+                    </view>
+                    <view class="option__check" :class="{ 'is-active': strategy === 'sequential' }"></view>
+                </view>
+            </view>
+
+            <view class="group">
+                <text class="group__title">{{ t('autoWallpaper.targetTitle') }}</text>
+                <view class="chip-list">
+                    <view v-for="item in targets" :key="item.value" class="chip" :class="{ 'is-active': target === item.value }" @click="target = item.value">
+                        <text class="chip__text" :class="{ 'is-active': target === item.value }">{{ item.label }}</text>
+                    </view>
+                </view>
+            </view>
+
+            <view class="group switch-group">
+                <view class="switch-row">
+                    <view class="switch-row__body">
+                        <text class="switch-row__title">{{ t('autoWallpaper.masterSwitchTitle') }}</text>
+                        <text class="switch-row__desc">{{ t('autoWallpaper.masterSwitchDesc') }}</text>
+                    </view>
+                    <view class="switch" :class="{ 'is-on': enabled }" @click="enabled = !enabled">
+                        <view class="switch__knob" :class="{ 'is-on': enabled }"></view>
+                    </view>
+                </view>
+            </view>
+
+            <view class="actions">
+                <view class="action-btn" @click="testRotate">
+                    <text class="action-btn__text">{{ t('autoWallpaper.testRotateBtn') }}</text>
+                </view>
+                <view class="action-btn action-btn--primary" @click="saveConfig">
+                    <text class="action-btn__text action-btn__text--primary">{{ t('common.save') }}</text>
+                </view>
+            </view>
+
+            <view class="feed">
+                <text class="feed__label">{{ t('autoWallpaper.feedUrlLabel') }}</text>
+                <text class="feed__url">{{ feedUrl }}</text>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { apiGetRotateConfig, apiSaveRotateConfig } from '@/api/member';
+import { useSettingsStore } from '@/stores/settings';
+import { useUserStore } from '@/stores/user';
+import { getPageMinHeight, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
+import { showNoticeDialog } from '@/utils/navigation-dialog';
+
+const { t } = useI18n();
+const settingsStore = useSettingsStore();
+const userStore = useUserStore();
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
+const pageMinHeight = computed(() => getPageMinHeight());
+
+const mode = ref('bing');
+const boardId = ref('');
+const boardName = ref('');
+const frequency = ref('daily');
+const strategy = ref('random');
+const target = ref('both');
+const enabled = ref(false);
+
+const frequencies = computed(() => [
+    { value: '1h', label: t('autoWallpaper.freq1h') },
+    { value: '12h', label: t('autoWallpaper.freq12h') },
+    { value: 'daily', label: t('autoWallpaper.freqDaily') },
+    { value: 'unlock', label: t('autoWallpaper.freqUnlock') },
+]);
+const targets = computed(() => [
+    { value: 'home', label: t('autoWallpaper.targetHome') },
+    { value: 'lock', label: t('autoWallpaper.targetLock') },
+    { value: 'both', label: t('autoWallpaper.targetBoth') },
+]);
+
+const feedUrl = computed(() => {
+    const base = '/api/rotate/feed/';
+    if (mode.value === 'board' && boardId.value) return `${base}?board_id=${boardId.value}&strategy=${strategy.value}`;
+    return `${base}?mode=bing&strategy=${strategy.value}`;
+});
+
+const goBack = () => uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/settings/settings' }) });
+const goVip = () => uni.navigateTo({ url: '/pages/member/payment' });
+const goBoards = () => uni.navigateTo({ url: '/pages/wallpaper/favorite?tab=boards' });
+
+const loadConfig = async () => {
+    try {
+        const res: any = await apiGetRotateConfig();
+        const cfg = res?.data || {};
+        mode.value = cfg.mode || 'bing';
+        boardId.value = String(cfg.board_id || '');
+        boardName.value = cfg.board_name || '';
+        frequency.value = cfg.frequency || 'daily';
+        strategy.value = cfg.strategy || 'random';
+        target.value = cfg.target || 'both';
+        enabled.value = !!cfg.enabled;
+    } catch (e) {
+        console.warn('[Rotate] config failed:', e);
+    }
+};
+
+const saveConfig = async () => {
+    try {
+        await apiSaveRotateConfig({
+            mode: mode.value,
+            board_id: boardId.value,
+            frequency: frequency.value,
+            strategy: strategy.value,
+            target: target.value,
+            enabled: enabled.value,
+        });
+        uni.showToast({ title: t('autoWallpaper.saveSuccess'), icon: 'none' });
+    } catch (e) {
+        uni.showToast({ title: t('autoWallpaper.saveFailed'), icon: 'none' });
+    }
+};
+
+const testRotate = () => {
+    showNoticeDialog({
+        title: t('autoWallpaper.testResultTitle'),
+        description: feedUrl.value,
+    });
+};
+
+onLoad(() => {
+    loadConfig();
+    uni.$on('rotate-board-selected', (board: any) => {
+        boardId.value = String(board?.id || '');
+        boardName.value = board?.name || '';
+    });
+});
+</script>
+
+<style lang="scss">
+.rotate-page { width: 100%; background: var(--page-background); box-sizing: border-box; }
+.header { width: 100%; box-sizing: border-box; background: var(--page-background); }
+.header__inner { display: flex; flex-direction: row; align-items: center; padding: 0 24rpx; box-sizing: border-box; }
+.back-btn, .header__placeholder { width: 64rpx; height: 64rpx; flex-shrink: 0; }
+.back-btn { border-radius: 999rpx; background: var(--panel-background); display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.header__title { flex: 1; text-align: center; font-size: 28rpx; font-weight: 700; color: var(--text-primary); }
+.content { width: 100%; padding: 28rpx 24rpx 60rpx; box-sizing: border-box; }
+.hero { display: flex; flex-direction: column; margin-bottom: 28rpx; }
+.hero__badge { font-size: 21rpx; font-weight: 800; letter-spacing: 3rpx; color: #f59e0b; }
+.hero__title { font-size: 52rpx; font-weight: 900; color: var(--text-primary); margin-top: 10rpx; }
+.hero__desc { font-size: 24rpx; color: var(--text-secondary); margin-top: 10rpx; line-height: 1.55; }
+.vip-gate { height: 88rpx; border-radius: 44rpx; background: linear-gradient(to right, #7c5c2b, #b8860b); display: flex; flex-direction: row; align-items: center; justify-content: center; margin-bottom: 32rpx; }
+.vip-gate__text { font-size: 27rpx; font-weight: 800; color: #fff7d6; }
+.group { margin-bottom: 32rpx; }
+.group__title { font-size: 24rpx; color: var(--text-tertiary); margin-bottom: 14rpx; }
+.option { width: 100%; padding: 24rpx; border-radius: 24rpx; background: var(--panel-background); margin-bottom: 12rpx; display: flex; flex-direction: row; align-items: center; }
+.option.is-active { border: 1rpx solid rgba(43,140,238,0.5); }
+.option__body { flex: 1; display: flex; flex-direction: column; }
+.option__title { font-size: 27rpx; font-weight: 700; color: var(--text-primary); }
+.option__desc { font-size: 22rpx; color: var(--text-tertiary); margin-top: 8rpx; }
+.option__check { width: 36rpx; height: 36rpx; border-radius: 999rpx; border: 2rpx solid var(--panel-border); margin-left: 16rpx; }
+.option__check.is-active { background: #2b8cee; border-color: #2b8cee; }
+.board-select { width: 100%; height: 88rpx; border-radius: 24rpx; background: var(--panel-background); display: flex; flex-direction: row; align-items: center; padding: 0 24rpx; box-sizing: border-box; }
+.board-select__text { flex: 1; font-size: 25rpx; color: var(--text-secondary); }
+.chip-list { display: flex; flex-direction: row; flex-wrap: wrap; }
+.chip { padding: 14rpx 24rpx; border-radius: 999rpx; background: var(--panel-background); margin: 0 14rpx 14rpx 0; }
+.chip.is-active { background: #2b8cee; }
+.chip__text { font-size: 23rpx; color: var(--text-secondary); }
+.chip__text.is-active { color: #ffffff; font-weight: 700; }
+.switch-group { padding: 8rpx 0; }
+.switch-row { width: 100%; display: flex; flex-direction: row; align-items: center; padding: 24rpx; border-radius: 24rpx; background: var(--panel-background); }
+.switch-row__body { flex: 1; display: flex; flex-direction: column; }
+.switch-row__title { font-size: 27rpx; font-weight: 700; color: var(--text-primary); }
+.switch-row__desc { font-size: 22rpx; color: var(--text-tertiary); margin-top: 8rpx; }
+.switch { width: 88rpx; height: 48rpx; border-radius: 999rpx; background: rgba(148,163,184,0.35); padding: 4rpx; box-sizing: border-box; }
+.switch.is-on { background: #28b389; }
+.switch__knob { width: 40rpx; height: 40rpx; border-radius: 999rpx; background: #ffffff; }
+.switch__knob.is-on { margin-left: 40rpx; }
+.actions { display: flex; flex-direction: row; margin-top: 16rpx; }
+.action-btn { flex: 1; height: 88rpx; border-radius: 44rpx; background: var(--panel-background); display: flex; flex-direction: row; align-items: center; justify-content: center; margin-right: 16rpx; }
+.action-btn--primary { background: #2b8cee; margin-right: 0; }
+.action-btn__text { font-size: 26rpx; color: var(--text-primary); font-weight: 700; }
+.action-btn__text--primary { color: #ffffff; }
+.feed { margin-top: 32rpx; display: flex; flex-direction: column; }
+.feed__label { font-size: 22rpx; color: var(--text-tertiary); }
+.feed__url { font-size: 22rpx; color: #2b8cee; margin-top: 8rpx; }
+</style>

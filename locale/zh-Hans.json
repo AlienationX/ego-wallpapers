@@ -22,6 +22,7 @@
         "comingSoon": "该功能正在精心打造中，敬请期待！"
     },
     "common": {
+        "save": "保存",
         "ago": "前更新",
         "back": "返回上一页",
         "empty": "暂无数据",
@@ -513,6 +514,15 @@
         "placeholder": "搜索壁纸...",
         "clearAll": "清空",
         "noResultTitle": "未找到相关结果"
+    },
+    "notice": {
+        "title": "公告",
+        "detailTitle": "公告详情",
+        "official": "官方公告",
+        "featured": "置顶精选",
+        "empty": "暂无公告",
+        "theEnd": "以上为全部内容",
+        "copyright": "本我壁纸 · 探索壁纸，亦探索自我。"
     },
     "guide": {
         "skip": "跳过",
