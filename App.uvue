@@ -30,6 +30,21 @@ watch(
 onLaunch(() => {
     console.log('App Launch');
 
+    // #ifdef APP
+    // 隐私合规检查：未同意前弹出个人信息保护指引 dialogPage
+    if (typeof uni.getPrivacySetting === 'function') {
+        uni.getPrivacySetting({
+            success: (res) => {
+                if (res.needAuthorization) {
+                    uni.openDialogPage({
+                        url: '/pages/privacy/index',
+                    });
+                }
+            },
+        });
+    }
+    // #endif
+
     // 主题初始化（优先读取持久化 store，其次读取本地 theme）
     const savedTheme = (settingsStore.options.theme || uni.getStorageSync('theme') || 'auto') as string;
     applyAppTheme(savedTheme);
@@ -59,12 +74,29 @@ onAppShow(() => {
         applyAppTheme('auto');
     }
 
-    // 同步系统语言（iOS/鸿蒙切语言不重启）
-    const latestOsLang = uni.getDeviceInfo().osLanguage || uni.getAppBaseInfo().hostLanguage || 'en';
-    settingsStore.osLanguage = latestOsLang;
-    if (getLanguagePreference() === LANGUAGE_PREF_AUTO) {
-        applyLanguagePreference(LANGUAGE_PREF_AUTO);
+    // 同步系统语言（iOS/鸿蒙切语言不重启；App 端需在同意隐私政策后再读取设备信息）
+    const syncOsLanguage = () => {
+        const latestOsLang = uni.getDeviceInfo().osLanguage || uni.getAppBaseInfo().hostLanguage || 'en';
+        settingsStore.osLanguage = latestOsLang;
+        if (getLanguagePreference() === LANGUAGE_PREF_AUTO) {
+            applyLanguagePreference(LANGUAGE_PREF_AUTO);
+        }
+    };
+
+    // #ifdef APP
+    if (typeof uni.getPrivacySetting === 'function') {
+        uni.getPrivacySetting({
+            success: (res) => {
+                if (!res.needAuthorization) syncOsLanguage();
+            },
+        });
+    } else {
+        syncOsLanguage();
     }
+    // #endif
+    // #ifndef APP
+    syncOsLanguage();
+    // #endif
 });
 
 onAppHide(() => {

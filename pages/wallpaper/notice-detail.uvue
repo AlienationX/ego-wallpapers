@@ -1,18 +1,22 @@
 <template>
     <view class="notice-detail-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
-        <popup-navigation-dialog />
         <glass-status-bar :is-scrolled="isScrolled" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
 
-        <view class="header" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
+        <view class="header" :style="{ paddingTop: `${statusBarHeight + 8}px` }">
             <view class="header__inner" :style="{ height: `${titleBarHeight}px` }">
                 <view class="back-btn" @click="goBack">
-                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"></mdi-icon>
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="18px" :color="settingsStore.isDark ? '#f4f8ff' : '#1f2937'"></mdi-icon>
                 </view>
-                <text class="header__title">{{ t('notice.detailTitle') }}</text>
+                <text class="header__title">{{ pageTitle }}</text>
+                <!-- #ifndef MP-WEIXIN -->
                 <view v-if="detail.id" class="share-btn" @click="handleShare">
-                    <mdi-icon path="/static/icons/share.svg" size="18px" :color="settingsStore.isDark ? '#e2e8f0' : '#334155'"></mdi-icon>
+                    <mdi-icon path="/static/icons/share.svg" size="16px" :color="settingsStore.isDark ? '#cbd5e1' : '#475569'"></mdi-icon>
                 </view>
                 <view v-else class="header__placeholder"></view>
+                <!-- #endif -->
+                <!-- #ifdef MP-WEIXIN -->
+                <view class="header__placeholder"></view>
+                <!-- #endif -->
             </view>
         </view>
 
@@ -24,30 +28,72 @@
             <view v-for="i in 5" :key="i" class="skeleton-detail__line"></view>
         </view>
 
-        <view v-else class="article" :style="{ paddingTop: `${statusBarHeight + 96}px` }">
+        <view v-else class="article">
             <view class="article__badges">
-                <text class="article__badge">{{ t('notice.official') }}</text>
-                <text v-if="detail.select" class="article__badge article__badge--featured">{{ t('notice.featured') }}</text>
+                <view class="badge badge--primary">
+                    <text class="badge__dot">✦</text>
+                    <text class="badge__text">{{ isEn ? 'OFFICIAL NOTICE' : '官方公告' }}</text>
+                </view>
+                <view v-if="detail.select" class="badge badge--top">
+                    <text class="badge__text badge__text--top">{{ isEn ? 'TOP' : '置顶精选' }}</text>
+                </view>
             </view>
+
             <text class="article__title">{{ title }}</text>
 
             <view class="article__meta">
                 <view class="article__meta-item">
+                    <mdi-icon path="/static/icons/account.svg" size="13px" :color="metaIconColor"></mdi-icon>
                     <text class="article__meta-label">{{ t('common.admin') }}</text>
                 </view>
-                <text class="article__meta-dot">·</text>
-                <text class="article__meta-value">{{ formatDate(detail) }}</text>
-                <text class="article__meta-dot">·</text>
-                <text class="article__meta-value">{{ detail.view_count || 0 }} {{ t('common.views') }}</text>
+                <view class="article__meta-divider"></view>
+                <view class="article__meta-item">
+                    <mdi-icon path="/static/icons/calendar.svg" size="13px" :color="metaIconColor"></mdi-icon>
+                    <text class="article__meta-value">{{ formatDate(detail) }}</text>
+                </view>
+                <view v-if="detail.view_count" class="article__meta-divider"></view>
+                <view v-if="detail.view_count" class="article__meta-item">
+                    <mdi-icon path="/static/icons/eye.svg" size="13px" :color="metaIconColor"></mdi-icon>
+                    <text class="article__meta-value">{{ detail.view_count }} {{ isEn ? 'Views' : '次阅读' }}</text>
+                </view>
             </view>
 
+            <view class="article-divider"></view>
+
+            <!-- 正文内容（纯文本卡片优先用原生 view/text 渲染，彻底消除 rich-text 黑框） -->
             <view class="article__content">
-                <rich-text class="article__rich" :nodes="content"></rich-text>
+                <template v-if="nativeCards && nativeCards.length > 0">
+                    <view v-for="(card, idx) in nativeCards" :key="idx" class="notice-card">
+                        <view v-if="card.title" class="notice-card__title-row">
+                            <text v-if="card.bullet" class="notice-card__bullet">{{ card.bullet }}</text>
+                            <text class="notice-card__title">{{ card.title }}</text>
+                        </view>
+                        <text v-for="(para, pIdx) in card.paragraphs" :key="pIdx" class="notice-card__body">
+                            {{ para }}
+                        </text>
+                    </view>
+                </template>
+                <template v-else-if="parsedNotice.isCardList">
+                    <view v-for="(block, idx) in parsedNotice.blocks" :key="idx" class="notice-card">
+                        <rich-text class="article__rich" mode="native" :nodes="block"></rich-text>
+                    </view>
+                </template>
+                <rich-text v-else class="article__rich" mode="native" :nodes="parsedNotice.blocks[0] || ''"></rich-text>
             </view>
 
             <view class="article__footer">
-                <text class="article__footer-title">{{ t('notice.theEnd') }}</text>
-                <text class="article__footer-desc">{{ t('notice.copyright') }}</text>
+                <view class="article-end-mark">
+                    <view class="article-end-mark__line"></view>
+                    <text class="article-end-mark__text">{{ isEn ? 'THE END' : '正文完 · 感谢阅读' }}</text>
+                    <view class="article-end-mark__line"></view>
+                </view>
+
+                <view class="copyright-card" :class="settingsStore.isDark ? 'copyright-card--dark' : 'copyright-card--light'">
+                    <mdi-icon path="/static/icons/shield-check.svg" size="16px" color="#3b82f6"></mdi-icon>
+                    <text class="copyright-card__text">
+                        {{ isEn ? 'Published by Ego Wallpapers Editorial. All rights reserved.' : '本文由本我壁纸官方团队整理编排，欢迎分享与启发灵感。' }}
+                    </text>
+                </view>
             </view>
         </view>
 
@@ -61,6 +107,7 @@ import { useI18n } from 'vue-i18n';
 import { apiGetNotice } from '@/api/wallpaper';
 import { useSettingsStore } from '@/stores/settings';
 import { getPageMinHeight, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
+import { parseNativeNoticeCards, parseNoticeBlocks } from '@/utils/richText';
 
 interface NoticeDetail {
     id?: number | string;
@@ -79,6 +126,8 @@ const { t, locale } = useI18n();
 const settingsStore = useSettingsStore();
 const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
 const isEn = computed(() => locale.value === 'en');
+const pageTitle = computed(() => (isEn.value ? 'Notice Details' : '公告详情'));
+const metaIconColor = computed(() => (settingsStore.isDark ? '#94a3b8' : '#64748b'));
 
 const statusBarHeight = ref(getStatusBarHeight() || 0);
 const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
@@ -94,11 +143,16 @@ const title = computed(() => {
     if (isEn.value && detail.value.title_en) return detail.value.title_en;
     return detail.value.title || '';
 });
-const content = computed(() => {
+
+const rawContent = computed(() => {
     if (isEn.value && detail.value.content_en) return detail.value.content_en;
     return detail.value.content || '';
 });
-const formatDate = (item: NoticeDetail) => String(item.publish_date || item.created_at || '').slice(0, 10);
+
+const nativeCards = computed(() => parseNativeNoticeCards(rawContent.value));
+const parsedNotice = computed(() => parseNoticeBlocks(rawContent.value, settingsStore.isDark));
+
+const formatDate = (item: NoticeDetail) => String(item.publish_date || item.created_at || '').slice(0, 10).replace(/-/g, '/');
 
 const fetchDetail = async () => {
     if (!noticeId.value) {
@@ -135,7 +189,7 @@ const handleShare = () => {
         href,
         fail: () => {
             uni.setClipboardData({
-                data: href,
+                data: title.value || href,
                 success: () => uni.showToast({ title: t('common.copied'), icon: 'none' }),
             });
         },
@@ -208,9 +262,7 @@ onShareAppMessage(() => ({
 
 .article {
     width: 100%;
-    padding-left: 32rpx;
-    padding-right: 32rpx;
-    padding-bottom: 80rpx;
+    padding: 20rpx 36rpx 100rpx;
     box-sizing: border-box;
 }
 
@@ -218,27 +270,46 @@ onShareAppMessage(() => ({
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin-bottom: 20rpx;
+    margin-bottom: 18rpx;
 }
 
-.article__badge {
-    padding: 8rpx 18rpx;
+.badge {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 6rpx 16rpx;
     border-radius: 999rpx;
-    background: rgba(43, 140, 238, 0.14);
-    font-size: 21rpx;
-    color: #2b8cee;
     margin-right: 12rpx;
 }
 
-.article__badge--featured {
+.badge--primary {
+    background: rgba(43, 140, 238, 0.14);
+}
+
+.badge--top {
     background: rgba(245, 158, 11, 0.16);
+}
+
+.badge__dot {
+    font-size: 18rpx;
+    color: #2b8cee;
+    margin-right: 8rpx;
+}
+
+.badge__text {
+    font-size: 20rpx;
+    font-weight: 600;
+    color: #2b8cee;
+}
+
+.badge__text--top {
     color: #f59e0b;
 }
 
 .article__title {
-    font-size: 48rpx;
-    line-height: 1.3;
-    font-weight: 900;
+    font-size: 38rpx;
+    line-height: 1.4;
+    font-weight: 800;
     color: var(--text-primary);
     margin-bottom: 24rpx;
 }
@@ -247,62 +318,151 @@ onShareAppMessage(() => ({
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 20rpx 24rpx;
-    border-radius: 24rpx;
+    flex-wrap: wrap;
+    padding: 16rpx 22rpx;
+    border-radius: 18rpx;
     background: var(--panel-background);
-    margin-bottom: 32rpx;
 }
 
-.article__meta-item,
+.article__meta-item {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
 .article__meta-value,
-.article__meta-label,
-.article__meta-dot {
+.article__meta-label {
     font-size: 22rpx;
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
+    font-weight: 500;
+    margin-left: 8rpx;
 }
 
-.article__meta-dot {
-    margin: 0 12rpx;
+.article__meta-divider {
+    width: 1px;
+    height: 20rpx;
+    background: rgba(148, 163, 184, 0.3);
+    margin: 0 16rpx;
+}
+
+.article-divider {
+    width: 100%;
+    height: 1px;
+    background: var(--panel-border);
+    margin: 32rpx 0 36rpx;
 }
 
 .article__content {
     width: 100%;
-    min-height: 300rpx;
-    border-radius: 28rpx;
-    background: var(--panel-background);
-    padding: 32rpx;
+    margin-bottom: 40rpx;
+}
+
+.notice-card {
+    width: 100%;
+    padding: 16rpx 0;
+    margin-bottom: 16rpx;
     box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+
+.notice-card__title-row {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    margin-bottom: 12rpx;
+}
+
+.notice-card__bullet {
+    font-size: 26rpx;
+    font-weight: 700;
+    color: #ef4444;
+    margin-right: 10rpx;
+    line-height: 40rpx;
+}
+
+.notice-card__title {
+    flex: 1;
+    font-size: 28rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 40rpx;
+}
+
+.notice-card__body {
+    font-size: 26rpx;
+    line-height: 42rpx;
+    color: var(--text-secondary);
+    margin-bottom: 8rpx;
 }
 
 .article__rich {
+    width: 100%;
+    background-color: transparent;
     font-size: 27rpx;
-    color: var(--text-secondary);
+    color: var(--text-primary);
     line-height: 1.75;
 }
 
 .article__footer {
     margin-top: 40rpx;
+    padding-top: 24rpx;
     display: flex;
     flex-direction: column;
     align-items: center;
 }
 
-.article__footer-title {
-    font-size: 25rpx;
-    font-weight: 700;
-    color: var(--text-secondary);
-    margin-bottom: 12rpx;
+.article-end-mark {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 36rpx;
 }
 
-.article__footer-desc {
-    font-size: 22rpx;
+.article-end-mark__line {
+    flex: 1;
+    height: 1px;
+    background: rgba(148, 163, 184, 0.2);
+}
+
+.article-end-mark__text {
+    font-size: 20rpx;
+    letter-spacing: 2rpx;
     color: var(--text-tertiary);
-    text-align: center;
+    font-weight: 600;
+    margin: 0 20rpx;
+}
+
+.copyright-card {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    padding: 22rpx 26rpx;
+    border-radius: 18rpx;
+    box-sizing: border-box;
+}
+
+.copyright-card--light {
+    background: rgba(43, 140, 238, 0.05);
+}
+
+.copyright-card--dark {
+    background: rgba(43, 140, 238, 0.09);
+}
+
+.copyright-card__text {
+    flex: 1;
+    font-size: 22rpx;
+    line-height: 34rpx;
+    color: var(--text-tertiary);
+    margin-left: 14rpx;
 }
 
 .skeleton-detail {
     width: 100%;
-    padding: 200rpx 32rpx 60rpx;
+    padding: 60rpx 36rpx 60rpx;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;

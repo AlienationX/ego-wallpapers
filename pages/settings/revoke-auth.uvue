@@ -1,29 +1,32 @@
 <template>
-    <view class="revoke-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
-        <popup-navigation-dialog />
-        <glass-status-bar :is-scrolled="false" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
+    <view class="layout" :class="themeClass" :style="{ minHeight: pageMinHeight }">
+        <view class="status-holder" :style="{ height: `${statusBarHeight}px` }"></view>
 
-        <view class="header" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
-            <view class="header__inner" :style="{ height: `${titleBarHeight}px` }">
-                <view class="back-btn" @click="goBack">
-                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"></mdi-icon>
-                </view>
-                <text class="header__title">{{ t('settings.revokeAuth.title') }}</text>
-                <view class="header__placeholder"></view>
+        <view class="header">
+            <view class="back-btn" @click="goBack">
+                <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="backIconColor"></mdi-icon>
             </view>
+            <text class="header-title">{{ t('settings.revokeAuth.title') }}</text>
+            <view class="header-placeholder"></view>
         </view>
 
         <view class="content">
-            <view v-for="item in permissionItems" :key="item.key" class="permission-card">
-                <view class="permission-card__head">
-                    <text class="permission-card__title">{{ item.title }}</text>
-                    <text class="permission-card__status" :class="{ 'is-on': item.enabled }">
-                        {{ item.enabled ? t('settings.revokeAuth.enabled') : t('settings.revokeAuth.pending') }}
-                    </text>
-                </view>
-                <text class="permission-card__desc">{{ item.desc }}</text>
-                <view class="permission-card__action" @click="openSettings">
-                    <text class="permission-card__action-text">{{ t('settings.revokeAuth.action') }}</text>
+            <view class="auth-list">
+                <view
+                    v-for="(item, index) in permissionItems"
+                    :key="item.key"
+                    class="auth-row"
+                    :class="{ 'auth-row--last': index === permissionItems.length - 1 }"
+                    @click="handleItemClick"
+                >
+                    <view class="auth-row__main">
+                        <text class="auth-row__title">{{ item.title }}</text>
+                        <text class="auth-row__desc">{{ item.desc }}</text>
+                    </view>
+                    <view class="auth-row__side" @click.stop="handleItemClick">
+                        <text class="auth-row__status" :class="`is-${item.status}`">{{ item.statusText }}</text>
+                        <mdi-icon path="/static/icons/chevron-right.svg" size="16px" :color="chevronColor"></mdi-icon>
+                    </view>
                 </view>
             </view>
         </view>
@@ -33,81 +36,224 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { getPageMinHeight, getStatusBarHeight } from '@/utils/layout';
 import { useSettingsStore } from '@/stores/settings';
-import { getPageMinHeight, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
-import { showNoticeDialog } from '@/utils/navigation-dialog';
+
+interface PermissionConfig {
+    key: string;
+    title: string;
+    desc: string;
+    authKeys: string[];
+}
 
 const { t } = useI18n();
 const settingsStore = useSettingsStore();
 const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
-const statusBarHeight = ref(getStatusBarHeight() || 0);
-const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
-const pageMinHeight = computed(() => getPageMinHeight());
+const backIconColor = computed(() => (settingsStore.isDark ? '#e5e7eb' : '#374151'));
+const chevronColor = computed(() => (settingsStore.isDark ? '#64748b' : '#c4c9d4'));
 
-const permissionItems = computed(() => [
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const pageMinHeight = computed(() => getPageMinHeight());
+const appAuthorizeSetting = ref<Record<string, any>>({});
+
+const permissionConfigs = computed<PermissionConfig[]>(() => [
     {
         key: 'album',
         title: t('settings.revokeAuth.items.album.title'),
         desc: t('settings.revokeAuth.items.album.desc'),
-        enabled: true,
-    },
-    {
-        key: 'location',
-        title: t('settings.revokeAuth.items.location.title'),
-        desc: t('settings.revokeAuth.items.location.desc'),
-        enabled: true,
+        authKeys: ['albumAuthorized'],
     },
     {
         key: 'camera',
         title: t('settings.revokeAuth.items.camera.title'),
         desc: t('settings.revokeAuth.items.camera.desc'),
-        enabled: false,
+        authKeys: ['cameraAuthorized'],
     },
     {
-        key: 'microphone',
-        title: t('settings.revokeAuth.items.microphone.title'),
-        desc: t('settings.revokeAuth.items.microphone.desc'),
-        enabled: false,
-    },
-    {
-        key: 'notification',
-        title: t('settings.revokeAuth.items.notification.title'),
-        desc: t('settings.revokeAuth.items.notification.desc'),
-        enabled: true,
-    },
-    {
-        key: 'floatWindow',
-        title: t('settings.revokeAuth.items.floatWindow.title'),
-        desc: t('settings.revokeAuth.items.floatWindow.desc'),
-        enabled: false,
+        key: 'location',
+        title: t('settings.revokeAuth.items.location.title'),
+        desc: t('settings.revokeAuth.items.location.desc'),
+        authKeys: ['locationAuthorized'],
     },
 ]);
 
-const goBack = () => uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/settings/settings' }) });
+const resolveStatus = (keys: string[]) => {
+    const settings = appAuthorizeSetting.value || {};
+    const matched = keys.find((key) => settings[key] !== undefined && settings[key] !== null && settings[key] !== '');
+    if (!matched) return 'action';
 
-const openSettings = () => {
+    const value = settings[matched];
+    if (value === true || value === 'authorized' || value === 'granted') return 'enabled';
+    if (value === 'not determined' || value === 'undetermined') return 'pending';
+    return 'action';
+};
+
+const getStatusMeta = (item: PermissionConfig) => {
+    const settings = appAuthorizeSetting.value || {};
+    const status = resolveStatus(item.authKeys);
+
+    if (item.key === 'location') {
+        const locationValue = settings.locationAuthorized;
+        const reducedAccuracy = settings.locationReducedAccuracy;
+        if (locationValue === true || locationValue === 'authorized' || locationValue === 'granted') {
+            if (reducedAccuracy === true || reducedAccuracy === 'authorized' || reducedAccuracy === 'granted') {
+                return { status: 'limited', statusText: t('settings.revokeAuth.status.locationApprox') };
+            }
+            return { status: 'enabled', statusText: t('settings.revokeAuth.status.enabled') };
+        }
+    }
+
+    if (status === 'enabled') {
+        return { status: 'enabled', statusText: t('settings.revokeAuth.status.enabled') };
+    }
+    if (status === 'pending') {
+        return { status: 'pending', statusText: t('settings.revokeAuth.status.pending') };
+    }
+    return { status: 'action', statusText: t('settings.revokeAuth.status.manage') };
+};
+
+const permissionItems = computed(() =>
+    permissionConfigs.value.map((item) => ({
+        ...item,
+        ...getStatusMeta(item),
+    })),
+);
+
+const readAuthorizeSetting = () => {
+    try {
+        appAuthorizeSetting.value = (uni.getAppAuthorizeSetting ? uni.getAppAuthorizeSetting() : {}) || {};
+    } catch (e) {
+        appAuthorizeSetting.value = {};
+    }
+};
+
+const handleItemClick = () => {
     uni.openAppAuthorizeSetting({
         fail: () => {
-            showNoticeDialog({ title: t('common.tip'), description: t('settings.revokeAuth.unsupported') });
+            uni.openSetting();
         },
     });
 };
+
+const goBack = () => {
+    uni.navigateBack({
+        fail: () => uni.reLaunch({ url: '/pages/settings/settings' }),
+    });
+};
+
+onShow(() => {
+    readAuthorizeSetting();
+});
 </script>
 
 <style lang="scss">
-.revoke-page { width: 100%; background: var(--page-background); box-sizing: border-box; }
-.header { width: 100%; box-sizing: border-box; background: var(--page-background); }
-.header__inner { display: flex; flex-direction: row; align-items: center; padding: 0 24rpx; box-sizing: border-box; }
-.back-btn, .header__placeholder { width: 64rpx; height: 64rpx; flex-shrink: 0; }
-.back-btn { border-radius: 999rpx; background: var(--panel-background); display: flex; flex-direction: row; align-items: center; justify-content: center; }
-.header__title { flex: 1; text-align: center; font-size: 28rpx; font-weight: 700; color: var(--text-primary); }
-.content { width: 100%; padding: 28rpx 24rpx 60rpx; box-sizing: border-box; }
-.permission-card { width: 100%; padding: 28rpx; border-radius: 28rpx; background: var(--panel-background); margin-bottom: 20rpx; display: flex; flex-direction: column; }
-.permission-card__head { display: flex; flex-direction: row; align-items: center; }
-.permission-card__title { flex: 1; font-size: 27rpx; font-weight: 700; color: var(--text-primary); }
-.permission-card__status { font-size: 22rpx; color: var(--text-tertiary); margin-left: 16rpx; }
-.permission-card__status.is-on { color: #28b389; }
-.permission-card__desc { font-size: 24rpx; color: var(--text-secondary); line-height: 1.55; margin-top: 14rpx; }
-.permission-card__action { align-self: flex-end; padding: 12rpx 24rpx; border-radius: 999rpx; background: rgba(43, 140, 238, 0.14); margin-top: 20rpx; }
-.permission-card__action-text { font-size: 23rpx; color: #2b8cee; }
+.layout {
+    background: var(--page-background);
+    display: flex;
+    flex-direction: column;
+}
+
+.status-holder {
+    width: 100%;
+    background: var(--page-background);
+}
+
+.header {
+    height: 112rpx;
+    padding: 0 32rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--page-background);
+}
+
+.back-btn,
+.header-placeholder {
+    width: 72rpx;
+    height: 72rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.header-title {
+    font-size: 36rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.content {
+    width: 100%;
+}
+
+.auth-list {
+    border-top: 1px solid var(--panel-border);
+    background: var(--page-background-secondary);
+}
+
+.auth-row {
+    padding: 36rpx 32rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--panel-border);
+}
+
+.auth-row--last {
+    border-bottom-width: 0;
+}
+
+.auth-row__main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    margin-right: 24rpx;
+}
+
+.auth-row__title {
+    font-size: 36rpx;
+    line-height: 48rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.auth-row__desc {
+    margin-top: 12rpx;
+    font-size: 26rpx;
+    line-height: 40rpx;
+    color: var(--text-tertiary);
+}
+
+.auth-row__side {
+    flex-shrink: 0;
+    padding-top: 4rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.auth-row__status {
+    font-size: 28rpx;
+    color: #9ca3af;
+    margin-right: 8rpx;
+}
+
+.is-enabled {
+    color: #9ca3af;
+}
+
+.is-pending {
+    color: #f59e0b;
+}
+
+.is-limited {
+    color: #2563eb;
+}
+
+.is-action {
+    color: #6b7280;
+}
 </style>

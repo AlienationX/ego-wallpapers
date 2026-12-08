@@ -1,0 +1,38 @@
+# 项目开发与 AI 协作规范（ego-wallpapers-vapor）
+
+使用中文回答。
+
+## 项目概述
+
+本项目是「本我壁纸」从 uni-app 向 **uni-app x（蒸汽模式 Vapor）+ TypeScript** 迁移重构后的跨平台应用，目标端涵盖 Android、iOS、HarmonyOS App、微信/支付宝小程序及 H5，后端为 `ego-server`。
+
+## 核心技术约束（必读）
+
+详细规范见 [docs/migration/constraints.md](docs/migration/constraints.md)，日常开发必须严格遵守：
+
+1. **文件与语法**
+   - 页面与组件统一使用 `.uvue`，逻辑统一使用 `<script setup lang="ts">`。
+   - 禁止选项式 API、`mixin` 与 `this`；跨页状态通信使用 Pinia 或 `uni.$on/$emit`。
+   - 模板中禁止直接使用 `$t(...)`，必须在脚本中通过 `const { t } = useI18n()` 后调用 `t(...)`。
+   - 原生插件与平台差异使用 `#ifdef APP` / `#ifdef MP-WEIXIN` / `#ifdef H5` 条件编译隔离。
+
+2. **禁止使用的旧版 API / 组件**
+   - 严禁使用 `plus.*`、`window`、`document` 等 5+ 或浏览器专有 API。
+   - 禁止使用 `uni-icons`、`uni-popup`、`mp-html`，分别使用 `mdi-icon`、自绘弹层 / `dialogPage`、`<rich-text mode="native">` 或原生分段渲染。
+   - App 端禁止使用 `v-html`、`wxs`、`renderjs`。
+
+3. **蒸汽模式 CSS 与模板硬约束**
+   - **仅支持 class 选择器**（简单/分组），禁止 tag、ID、属性、后代/子代关系选择器及伪类/伪元素。
+   - **默认 `flex-direction: column`**：所有横向布局必须显式声明 `flex-direction: row`。
+   - **文本必须包裹在 `<text>` 内**：`<view>` 或 `<button>` 内不要直接写散落文本或嵌套 `<text>`；`<button>` 内不允许包含子元素，复杂按钮请使用 `<view>` + `<text>`。
+   - **高度与单位**：禁止使用 `100vh`/`vw`、`calc()`、`display: grid`、`align-items: baseline`、`linear-gradient(135deg, ...)`；页面铺满首屏请使用 `getPageMinHeight()` 动态绑定 `:style="{ minHeight: pageMinHeight }"`；CSS 单位优先使用 `rpx`（图标 `mdi-icon` 的 `size` 使用 `px`）。
+   - **滚动与表单**：`<scroll-view>` 使用 `direction="vertical"` 或 `direction="horizontal"`，禁止使用 `scroll-y` / `scroll-x`。
+
+4. **隐私合规与安全**
+   - App 启动时在 `App.uvue` `onLaunch` 通过 `uni.getPrivacySetting` 检查授权，未授权时通过 `uni.openDialogPage({ url: '/pages/privacy/index' })` 弹出隐私指引，用户同意前禁止调用 `uni.getDeviceInfo`、广告 SDK 等涉及隐私的接口。
+   - 弹窗页（`dialogPage`）内受样式隔离影响，需显式使用浅色/深色单类名样式，不依赖根页面注入的 CSS 变量。
+   - `dialogPage` 内打开外部协议链接在 App 端使用 `uts-openSchema` 插件的 `openSchema(url)`。
+
+5. **接口与存储约定**
+   - 接口基础地址配置在 `constants/index.ts`（`API_BASE_URL` / `PICS_BASE_URL`）。
+   - 接口统一返回 `{ code, data, message }`，`code === 200` 表示成功；鉴权通过 `stores/user.ts` 与 `api/request.ts` 自动携带。

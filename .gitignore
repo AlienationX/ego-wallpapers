@@ -5,3 +5,7 @@ dist/
 .hbuilderx/
 .hbuilderv/
 *.log
+
+
+# 临时文件夹
+Android-uni-app-x-vapor-SDK*

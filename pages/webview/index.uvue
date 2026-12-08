@@ -1,9 +1,15 @@
 <template>
     <view class="webview-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
-        <popup-navigation-dialog />
-        <glass-status-bar :is-scrolled="false" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
-
-        <view class="header" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
+        <!-- 固定顶部毛玻璃导航栏（未滚动时不重复显示标题，滚动后渐显毛玻璃底色与居中标题） -->
+        <view
+            class="header"
+            :class="[
+                isScrolled ? 'header--scrolled' : '',
+                isScrolled && settingsStore.isDark ? 'header--scrolled-dark' : '',
+                isScrolled && !settingsStore.isDark ? 'header--scrolled-light' : '',
+            ]"
+            :style="{ paddingTop: `${statusBarHeight + 10}px` }"
+        >
             <view class="header__inner" :style="{ height: `${titleBarHeight}px` }">
                 <view class="back-btn" @click="goBack">
                     <mdi-icon
@@ -12,23 +18,71 @@
                         :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"
                     ></mdi-icon>
                 </view>
-                <text class="header__title">{{ pageTitle }}</text>
-                <view class="header__placeholder"></view>
+                <text v-if="isScrolled" class="header__title">{{ pageTitle }}</text>
+                <view v-else class="header__spacer"></view>
+                <view v-if="canSwitchLang" class="lang-btn" @click="toggleDocLang">
+                    <text class="lang-btn__text">{{ docLang === 'en' ? '中文' : 'English' }}</text>
+                </view>
+                <view v-else class="header__placeholder"></view>
             </view>
         </view>
 
-        <!-- 协议内容统一用 rich-text 渲染，避免 App 端 web-view 黑屏问题 -->
+        <!-- 固定导航栏占位 -->
+        <view :style="{ height: `${headerTotalHeight}px` }"></view>
+
         <view v-if="loading" class="state-box">
             <rotate-loading :size="64"></rotate-loading>
         </view>
         <view v-else-if="loadError" class="state-box">
-            <text class="state-box__text">{{ t('common.networkError') }}</text>
+            <text class="state-box__text">{{ docLang === 'en' ? 'Failed to load content, please check your network and try again' : '内容加载失败，请检查网络后重试' }}</text>
             <view class="state-box__btn" @click="fetchHtmlContent">
-                <text class="state-box__btn-text">{{ isEn ? 'Reload' : '重新加载' }}</text>
+                <text class="state-box__btn-text">{{ docLang === 'en' ? 'Reload' : '重新加载' }}</text>
             </view>
         </view>
-        <view v-else class="rich-wrap">
-            <rich-text class="rich-content" :nodes="htmlContent"></rich-text>
+        <view v-else class="content-wrap">
+            <template v-for="(block, idx) in legalBlocks" :key="idx">
+                <view v-if="block.type === 'h1'" class="legal-h1-wrap">
+                    <text class="legal-h1">{{ block.text }}</text>
+                </view>
+                <text v-else-if="block.type === 'date'" class="legal-date">{{ block.text }}</text>
+                <text v-else-if="block.type === 'h2'" class="legal-h2">{{ block.text }}</text>
+                <text v-else-if="block.type === 'h3'" class="legal-h3">{{ block.text }}</text>
+                <text v-else-if="block.type === 'p'" class="legal-p">{{ block.text }}</text>
+                <view v-else-if="block.type === 'li'" class="legal-li">
+                    <text class="legal-li__dot">•</text>
+                    <text class="legal-li__text">{{ block.text }}</text>
+                </view>
+                <view v-else-if="block.type === 'note'" class="legal-note">
+                    <text class="legal-note__text">{{ block.text }}</text>
+                </view>
+                <view v-else-if="block.type === 'table'" class="native-table">
+                    <view v-if="block.headers && block.headers.length > 0" class="native-table__row native-table__row--head">
+                        <view
+                            v-for="(head, hIdx) in block.headers"
+                            :key="hIdx"
+                            class="native-table__cell"
+                            :class="{ 'native-table__cell--last': hIdx === block.headers.length - 1 }"
+                        >
+                            <text class="native-table__head-text">{{ head }}</text>
+                        </view>
+                    </view>
+                    <view
+                        v-for="(row, rIdx) in (block.rows || [])"
+                        :key="rIdx"
+                        class="native-table__row"
+                        :class="{ 'native-table__row--last': rIdx === (block.rows || []).length - 1 }"
+                    >
+                        <view
+                            v-for="(cell, cIdx) in row"
+                            :key="cIdx"
+                            class="native-table__cell"
+                            :class="{ 'native-table__cell--last': cIdx === row.length - 1 }"
+                        >
+                            <text class="native-table__cell-text">{{ cell }}</text>
+                        </view>
+                    </view>
+                </view>
+            </template>
         </view>
     </view>
 </template>
@@ -39,69 +93,48 @@ import { useI18n } from 'vue-i18n';
 import { useSettingsStore } from '@/stores/settings';
 import { PICS_BASE_URL } from '@/constants';
 import { getPageMinHeight, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
+import { parseLegalBlocks } from '@/utils/richText';
 
 const { t, locale } = useI18n();
 const settingsStore = useSettingsStore();
 const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
 
-const docType = ref('');
-const webviewUrl = ref('');
-const isEn = computed(() => String(locale.value || '').toLowerCase().startsWith('en'));
+const docType = ref<'privacy' | 'agreement' | 'vip' | 'custom' | ''>('');
+const docLang = ref<'zh' | 'en'>('zh');
+const customUrl = ref('');
+
 const statusBarHeight = ref(getStatusBarHeight() || 0);
 const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
+const headerTotalHeight = computed(() => statusBarHeight.value + 10 + titleBarHeight.value);
 const pageMinHeight = computed(() => getPageMinHeight());
+const isScrolled = ref(false);
 
 const loading = ref(true);
 const loadError = ref(false);
 const rawHtml = ref('');
 
-/**
- * 把协议 HTML 转成 rich-text 可渲染的内容：
- * - 去掉 script/style/svg，只取 body 内部
- * - 只保留 rich-text 支持的标签（p/ul/li/span/strong/a/h），去掉 div 包裹
- * - 标题统一转 p + strong，并注入当前主题颜色，避免 App 端黑底黑字或整段不渲染
- */
-const applyThemeStyles = (html: string, dark: boolean): string => {
-    if (!html) return '';
-    let out = html
-        .replace(/<script[\s\S]*?<\/script>/gi, '')
-        .replace(/<style[\s\S]*?<\/style>/gi, '')
-        .replace(/<svg[\s\S]*?<\/svg>/gi, '');
-    // 去掉语言切换栏（内部是 a + svg，无需展示）
-    out = out.replace(/<div[^>]*class="lang-switch-bar"[^>]*>[\s\S]*?<\/div>/gi, '');
-    const bodyMatch = out.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-    if (bodyMatch && bodyMatch[1]) out = bodyMatch[1];
-    out = out.replace(/\sstyle="[^"]*"/gi, '');
+const canSwitchLang = computed(() => docType.value === 'privacy' || docType.value === 'agreement' || docType.value === 'vip');
 
-    const text = dark ? 'rgba(243, 244, 246, 0.92)' : 'rgba(31, 41, 55, 0.92)';
-    const muted = dark ? 'rgba(156, 163, 175, 0.92)' : '#6b7280';
-    const accent = '#4f46e5';
+const webviewUrl = computed(() => {
+    const isEnglish = docLang.value === 'en';
+    if (docType.value === 'privacy') {
+        return `${PICS_BASE_URL}/${isEnglish ? 'privacy_en.html' : 'privacy.html'}`;
+    }
+    if (docType.value === 'vip') {
+        return `${PICS_BASE_URL}/${isEnglish ? 'vip_terms_en.html' : 'vip_terms.html'}`;
+    }
+    if (docType.value === 'agreement') {
+        return `${PICS_BASE_URL}/${isEnglish ? 'terms_en.html' : 'terms.html'}`;
+    }
+    return customUrl.value;
+});
 
-    // 标题 -> p + strong（native 模式 h 标签不支持 color）
-    out = out.replace(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/gi, '<p><strong>$1</strong></p>');
-    // rich-text native 不支持 div / table，转换成受支持的 p / span
-    out = out
-        .replace(/<\/?div[^>]*>/gi, '')
-        .replace(/<\/?(table|thead|tbody)[^>]*>/gi, '')
-        .replace(/<tr[^>]*>/gi, '<p>')
-        .replace(/<\/tr>/gi, '</p>')
-        .replace(/<\/t[dh]>/gi, '　｜　')
-        .replace(/<t[dh][^>]*>/gi, '');
-
-    return out
-        .replace(/<p([^>]*)>/gi, `<p$1 style="color:${text};background-color:transparent;">`)
-        .replace(/<li([^>]*)>/gi, `<li$1 style="color:${text};background-color:transparent;">`)
-        .replace(/<span([^>]*)>/gi, `<span$1 style="color:${text};background-color:transparent;">`)
-        .replace(/<small([^>]*)>/gi, `<small$1 style="color:${muted};">`)
-        .replace(/<a([^>]*)>/gi, `<a$1 style="color:${accent};">`);
-};
-
-const htmlContent = computed(() => applyThemeStyles(rawHtml.value, settingsStore.isDark));
+const legalBlocks = computed(() => parseLegalBlocks(rawHtml.value));
 
 const pageTitle = computed(() => {
-    if (docType.value === 'privacy') return t('about.privacy');
-    if (docType.value === 'agreement') return t('about.agreement');
-    if (docType.value === 'vip') return t('about.vipAgreement');
+    if (docType.value === 'privacy') return docLang.value === 'en' ? 'Privacy Policy' : t('about.privacy');
+    if (docType.value === 'agreement') return docLang.value === 'en' ? 'Terms of Service' : t('about.agreement');
+    if (docType.value === 'vip') return docLang.value === 'en' ? 'VIP Agreement' : t('about.vipAgreement');
     return t('common.title');
 });
 
@@ -109,8 +142,17 @@ const goBack = () => {
     uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/settings/settings' }) });
 };
 
+const toggleDocLang = () => {
+    docLang.value = docLang.value === 'en' ? 'zh' : 'en';
+    fetchHtmlContent();
+};
+
 const fetchHtmlContent = () => {
-    if (!webviewUrl.value) return;
+    if (!webviewUrl.value) {
+        loading.value = false;
+        loadError.value = true;
+        return;
+    }
     loading.value = true;
     loadError.value = false;
 
@@ -134,44 +176,43 @@ const fetchHtmlContent = () => {
     });
 };
 
-const resolveAgreementInfo = (rawUrl: string, explicitLang?: string) => {
-    if (!rawUrl) return { type: '', url: '' };
+const initDocTarget = (rawUrl: string, explicitLang?: string) => {
+    const langVal = String(explicitLang || locale.value || 'zh-Hans').toLowerCase();
+    docLang.value = langVal.startsWith('en') ? 'en' : 'zh';
 
     if (/^https?:\/\//i.test(rawUrl)) {
-        return { type: 'custom', url: rawUrl };
+        docType.value = 'custom';
+        customUrl.value = rawUrl;
+        return;
     }
 
-    const currentLang = explicitLang || String(locale.value || 'zh-Hans');
-    const isEnglish = currentLang.toLowerCase().startsWith('en');
     const lower = rawUrl.toLowerCase();
-
     if (lower.includes('privacy')) {
-        return { type: 'privacy', url: `${PICS_BASE_URL}/${isEnglish ? 'privacy_en.html' : 'privacy.html'}` };
+        docType.value = 'privacy';
+    } else if (lower.includes('vip') || lower.includes('subscription')) {
+        docType.value = 'vip';
+    } else if (lower.includes('user') || lower.includes('agreement') || lower.includes('terms')) {
+        docType.value = 'agreement';
+    } else {
+        docType.value = 'custom';
+        const cleanPath = rawUrl.startsWith('/') ? rawUrl.slice(1) : rawUrl;
+        customUrl.value = `${PICS_BASE_URL}/${cleanPath}`;
     }
-
-    if (lower.includes('vip') || lower.includes('subscription')) {
-        return { type: 'vip', url: `${PICS_BASE_URL}/${isEnglish ? 'vip_terms_en.html' : 'vip_terms.html'}` };
-    }
-
-    if (lower.includes('user') || lower.includes('agreement') || lower.includes('terms')) {
-        return { type: 'agreement', url: `${PICS_BASE_URL}/${isEnglish ? 'terms_en.html' : 'terms.html'}` };
-    }
-
-    const cleanPath = rawUrl.startsWith('/') ? rawUrl.slice(1) : rawUrl;
-    return { type: 'custom', url: `${PICS_BASE_URL}/${cleanPath}` };
 };
 
 onLoad((options: any) => {
     if (!options?.url) {
         loading.value = false;
+        loadError.value = true;
         return;
     }
-    const decodedUrl = decodeURIComponent(String(options.url));
-    const resolved = resolveAgreementInfo(decodedUrl, options.lang);
-    docType.value = resolved.type;
-    webviewUrl.value = resolved.url;
-    uni.setNavigationBarTitle({ title: pageTitle.value });
+    initDocTarget(decodeURIComponent(String(options.url)), options.lang);
     fetchHtmlContent();
+});
+
+onPageScroll((e: any) => {
+    const top = Number(e?.scrollTop || 0);
+    isScrolled.value = top > 48;
 });
 </script>
 
@@ -180,12 +221,42 @@ onLoad((options: any) => {
     width: 100%;
     background: var(--page-background);
     box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
 }
 
 .header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 30;
     width: 100%;
+    padding-bottom: 10rpx;
     box-sizing: border-box;
-    background: var(--page-background);
+    background: transparent;
+}
+
+.header--scrolled-light {
+    /* #ifdef H5 || MP */
+    backdrop-filter: blur(20px);
+    background: rgba(238, 241, 244, 0.78);
+    /* #endif */
+    /* #ifdef APP */
+    background: linear-gradient(to bottom, rgba(238, 241, 244, 0.96), rgba(238, 241, 244, 0.88));
+    /* #endif */
+    border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.header--scrolled-dark {
+    /* #ifdef H5 || MP */
+    backdrop-filter: blur(20px);
+    background: rgba(24, 24, 24, 0.78);
+    /* #endif */
+    /* #ifdef APP */
+    background: linear-gradient(to bottom, rgba(24, 24, 24, 0.96), rgba(24, 24, 24, 0.88));
+    /* #endif */
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .header__inner {
@@ -212,12 +283,32 @@ onLoad((options: any) => {
     justify-content: center;
 }
 
-.header__title {
+.header__title,
+.header__spacer {
     flex: 1;
+}
+
+.header__title {
     text-align: center;
     font-size: 28rpx;
     font-weight: 700;
     color: var(--text-primary);
+}
+
+.lang-btn {
+    padding: 10rpx 24rpx;
+    border-radius: 999rpx;
+    background: rgba(79, 70, 229, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.lang-btn__text {
+    font-size: 24rpx;
+    font-weight: 600;
+    color: #6366f1;
 }
 
 .state-box {
@@ -251,15 +342,144 @@ onLoad((options: any) => {
     color: var(--page-background);
 }
 
-.rich-wrap {
+.content-wrap {
     width: 100%;
-    padding: 32rpx 36rpx 80rpx;
+    padding: 24rpx 34rpx 96rpx;
     box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
 }
 
-.rich-content {
-    font-size: 29rpx;
+.legal-h1-wrap {
+    padding-bottom: 20rpx;
+    margin-bottom: 18rpx;
+    border-bottom: 1px solid var(--panel-border);
+}
+
+.legal-h1 {
+    font-size: 40rpx;
+    font-weight: 700;
     color: var(--text-primary);
-    line-height: 1.8;
+    text-align: center;
+    line-height: 54rpx;
+}
+
+.legal-date {
+    font-size: 23rpx;
+    color: var(--text-tertiary);
+    text-align: right;
+    margin-bottom: 24rpx;
+    line-height: 36rpx;
+}
+
+.legal-h2 {
+    font-size: 32rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-top: 30rpx;
+    margin-bottom: 14rpx;
+    line-height: 46rpx;
+}
+
+.legal-h3 {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-top: 22rpx;
+    margin-bottom: 10rpx;
+    line-height: 40rpx;
+}
+
+.legal-p {
+    font-size: 27rpx;
+    color: var(--text-secondary);
+    line-height: 44rpx;
+    margin-bottom: 16rpx;
+}
+
+.legal-li {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    padding-left: 12rpx;
+    margin-bottom: 12rpx;
+}
+
+.legal-li__dot {
+    font-size: 26rpx;
+    color: var(--text-secondary);
+    line-height: 42rpx;
+    margin-right: 12rpx;
+}
+
+.legal-li__text {
+    flex: 1;
+    font-size: 27rpx;
+    color: var(--text-secondary);
+    line-height: 42rpx;
+}
+
+.legal-note {
+    padding: 20rpx 24rpx;
+    border-radius: 12rpx;
+    border-left: 4px solid #4f46e5;
+    background: var(--panel-background);
+    margin: 18rpx 0;
+}
+
+.legal-note__text {
+    font-size: 25rpx;
+    color: var(--text-secondary);
+    line-height: 40rpx;
+}
+
+.native-table {
+    width: 100%;
+    margin: 20rpx 0;
+    border-radius: 14rpx;
+    background: var(--panel-background);
+    border: 1px solid var(--panel-border);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.native-table__row {
+    display: flex;
+    flex-direction: row;
+    border-bottom: 1px solid var(--panel-border);
+}
+
+.native-table__row--head {
+    background: var(--panel-background-strong);
+}
+
+.native-table__row--last {
+    border-bottom-width: 0;
+}
+
+.native-table__cell {
+    flex: 1;
+    padding: 14rpx 12rpx;
+    border-right: 1px solid var(--panel-border);
+    display: flex;
+    align-items: center;
+}
+
+.native-table__cell--last {
+    border-right-width: 0;
+}
+
+.native-table__head-text {
+    font-size: 22rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 30rpx;
+}
+
+.native-table__cell-text {
+    font-size: 21rpx;
+    color: var(--text-secondary);
+    line-height: 30rpx;
 }
 </style>

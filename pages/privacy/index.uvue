@@ -1,0 +1,270 @@
+<template>
+    <view class="privacy-mask" :style="{ height: pageHeight }">
+        <view class="privacy-dialog" :class="isDark ? 'privacy-dialog--dark' : 'privacy-dialog--light'">
+            <view class="privacy-dialog__header">
+                <view class="privacy-dialog__icon">
+                    <mdi-icon path="/static/icons/shield-check.svg" size="26px" color="#28b389"></mdi-icon>
+                </view>
+                <text class="privacy-dialog__title" :class="isDark ? 'text-primary--dark' : 'text-primary--light'">
+                    {{ isEn ? 'Privacy Protection Guidelines' : '个人信息保护指引' }}
+                </text>
+            </view>
+
+            <scroll-view class="privacy-dialog__body" direction="vertical">
+                <text class="privacy-text" :class="isDark ? 'text-secondary--dark' : 'text-secondary--light'">
+                    {{
+                        isEn
+                            ? 'Welcome to Ego Wallpapers! We value your privacy and personal information security. Before using our services, please read and understand:'
+                            : '欢迎使用「本我壁纸」！我们非常重视您的隐私和个人信息保护。在您使用本应用前，请务必仔细阅读并充分理解以下协议：'
+                    }}
+                </text>
+                <view class="privacy-links-row">
+                    <text class="privacy-link" @click="openAgreement('terms')">
+                        {{ isEn ? 'Terms of Service' : '《用户服务协议》' }}
+                    </text>
+                    <text class="privacy-text privacy-links-sep" :class="isDark ? 'text-secondary--dark' : 'text-secondary--light'">
+                        {{ isEn ? ' and ' : ' 和 ' }}
+                    </text>
+                    <text class="privacy-link" @click="openAgreement('privacy')">
+                        {{ isEn ? 'Privacy Policy' : '《隐私政策》' }}
+                    </text>
+                </view>
+                <text class="privacy-text" :class="isDark ? 'text-secondary--dark' : 'text-secondary--light'">
+                    {{
+                        isEn
+                            ? 'To provide wallpaper browsing, downloading, favorites, and ad/payment features, we may collect necessary device and network information only after your consent.'
+                            : '为向您提供壁纸浏览、下载保存、收藏同步以及会员/广告服务，我们会在您同意后按最小必要原则收集设备标识、网络状态及存储权限。'
+                    }}
+                </text>
+            </scroll-view>
+
+            <view class="privacy-dialog__actions">
+                <view class="btn-disagree" :class="isDark ? 'btn-disagree--dark' : 'btn-disagree--light'" @click="handleDisagree">
+                    <text class="btn-disagree__text" :class="isDark ? 'text-secondary--dark' : 'text-secondary--light'">
+                        {{ isEn ? 'Disagree & Exit' : '不同意并退出' }}
+                    </text>
+                </view>
+                <view class="btn-agree" @click="handleAgree">
+                    <text class="btn-agree__text">{{ isEn ? 'Agree & Continue' : '同意并继续' }}</text>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, getCurrentInstance } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useSettingsStore } from '@/stores/settings';
+import { PICS_BASE_URL } from '@/constants';
+import { getPageMinHeight } from '@/utils/layout';
+import { openLegalAgreement } from '@/utils/common';
+// #ifdef APP
+import { openSchema } from '@/uni_modules/uts-openSchema';
+// #endif
+
+const { locale } = useI18n();
+const settingsStore = useSettingsStore();
+const isDark = computed(() => settingsStore.isDark);
+const isEn = computed(() => String(locale.value || '').toLowerCase().startsWith('en'));
+const pageHeight = computed(() => getPageMinHeight());
+
+const currentPage = getCurrentInstance()?.proxy?.$page;
+
+const openAgreement = (type: 'privacy' | 'terms') => {
+    // #ifdef APP
+    const file = type === 'privacy'
+        ? (isEn.value ? 'privacy_en.html' : 'privacy.html')
+        : (isEn.value ? 'terms_en.html' : 'terms.html');
+    openSchema(`${PICS_BASE_URL}/${file}`);
+    // #endif
+    // #ifndef APP
+    openLegalAgreement(type);
+    // #endif
+};
+
+const closeSelf = () => {
+    if (currentPage && typeof uni.closeDialogPage === 'function') {
+        uni.closeDialogPage({ dialogPage: currentPage });
+    } else {
+        uni.navigateBack({ fail: () => {} });
+    }
+};
+
+const handleAgree = () => {
+    try {
+        uni.setStorageSync('ego_privacy_agreed', '1');
+    } catch (e) {}
+
+    // #ifdef APP
+    if (typeof uni.agreePrivacyAuthorization === 'function') {
+        uni.agreePrivacyAuthorization();
+    }
+    // #endif
+
+    uni.$emit('privacyAgreed');
+    closeSelf();
+};
+
+const handleDisagree = () => {
+    // #ifdef APP
+    uni.exit();
+    // #endif
+    // #ifndef APP
+    uni.showToast({
+        title: isEn.value ? 'Please agree to continue using the app' : '需同意隐私政策后方可使用应用服务',
+        icon: 'none',
+    });
+    // #endif
+};
+</script>
+
+<style lang="scss">
+.privacy-mask {
+    width: 100%;
+    background-color: rgba(0, 0, 0, 0.65);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48rpx;
+    box-sizing: border-box;
+}
+
+.privacy-dialog {
+    width: 100%;
+    max-width: 620rpx;
+    border-radius: 32rpx;
+    padding: 40rpx 36rpx 36rpx;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+
+.privacy-dialog--light {
+    background-color: #ffffff;
+    border: 1px solid rgba(17, 17, 17, 0.08);
+}
+
+.privacy-dialog--dark {
+    background-color: #222228;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.privacy-dialog__header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 24rpx;
+}
+
+.privacy-dialog__icon {
+    width: 88rpx;
+    height: 88rpx;
+    border-radius: 999rpx;
+    background-color: rgba(40, 179, 137, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16rpx;
+}
+
+.privacy-dialog__title {
+    font-size: 34rpx;
+    font-weight: 700;
+    text-align: center;
+}
+
+.text-primary--light {
+    color: #15171c;
+}
+
+.text-primary--dark {
+    color: #f7f7fb;
+}
+
+.text-secondary--light {
+    color: #475569;
+}
+
+.text-secondary--dark {
+    color: #cbd5e1;
+}
+
+.privacy-dialog__body {
+    max-height: 440rpx;
+    margin-bottom: 32rpx;
+}
+
+.privacy-links-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 12rpx 0;
+}
+
+.privacy-links-sep {
+    margin: 0 8rpx;
+}
+
+.privacy-text {
+    font-size: 27rpx;
+    line-height: 44rpx;
+}
+
+.privacy-link {
+    font-size: 27rpx;
+    line-height: 44rpx;
+    font-weight: 600;
+    color: #28b389;
+    text-decoration-line: underline;
+}
+
+.privacy-dialog__actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.btn-disagree {
+    flex: 1;
+    height: 84rpx;
+    border-radius: 999rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 20rpx;
+}
+
+.btn-disagree--light {
+    background-color: #eef1f4;
+    border: 1px solid rgba(30, 41, 59, 0.08);
+}
+
+.btn-disagree--dark {
+    background-color: #2d2d35;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.btn-disagree__text {
+    font-size: 27rpx;
+    font-weight: 600;
+}
+
+.btn-agree {
+    flex: 1;
+    height: 84rpx;
+    border-radius: 999rpx;
+    background-color: #28b389;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-agree__text {
+    font-size: 27rpx;
+    font-weight: 600;
+    color: #ffffff;
+}
+</style>

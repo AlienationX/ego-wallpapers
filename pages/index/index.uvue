@@ -509,6 +509,7 @@ import { useUserStore } from '@/stores/user';
 import { useSettingsStore } from '@/stores/settings';
 import { useAppStore } from '@/stores/app';
 import { useStatusStore } from '@/stores/status';
+import { usePreviewStore } from '@/stores/preview';
 
 interface WallItem {
     id: number | string;
@@ -522,6 +523,7 @@ const userStore = useUserStore();
 const settingsStore = useSettingsStore();
 const appStore = useAppStore();
 const statusStore = useStatusStore();
+const previewStore = usePreviewStore();
 
 const isAdmin = computed(() => !!userStore.isAdmin);
 const isEn = computed(() => locale.value === 'en');
@@ -1165,8 +1167,7 @@ onLoad(() => {
     }
 });
 
-onMounted(() => {
-    if (isRedirectingToGuide.value) return;
+const initHomeData = () => {
     refreshStatusBar();
     getBanner();
     getRandomDay();
@@ -1186,6 +1187,28 @@ onMounted(() => {
     setTimeout(() => {
         getRandomRecommend();
     }, 2000);
+};
+
+onMounted(() => {
+    if (isRedirectingToGuide.value) return;
+
+    // #ifdef APP
+    if (typeof uni.getPrivacySetting === 'function') {
+        uni.getPrivacySetting({
+            success: (res) => {
+                if (res.needAuthorization) {
+                    uni.$once('privacyAgreed', initHomeData);
+                } else {
+                    initHomeData();
+                }
+            },
+            fail: () => initHomeData(),
+        });
+        return;
+    }
+    // #endif
+
+    initHomeData();
 });
 
 onShareAppMessage(() => ({
@@ -1196,6 +1219,20 @@ onShareAppMessage(() => ({
 onShareTimeline(() => ({
     title: '本我壁纸 - 探索壁纸，亦探索自我',
 }));
+
+onHide(() => {
+    if (previewStore.visible && previewStore.ownerRoute === 'pages/index/index') {
+        previewStore.resetPreview();
+    }
+});
+
+onBackPress(() => {
+    if (previewStore.visible && previewStore.ownerRoute === 'pages/index/index') {
+        previewStore.closePreview();
+        return true;
+    }
+    return false;
+});
 </script>
 
 <style lang="scss">

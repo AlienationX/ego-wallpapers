@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VIP Subscription Terms - Ego Wallpaper</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scrollbar-gutter: stable;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.8;
+            color: #1f2937;
+            background-color: transparent;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 860px;
+            margin: 0 auto;
+            background-color: transparent;
+            padding: 20px 20px 40px;
+        }
+
+        .lang-switch-bar {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            height: 36px;
+            margin-bottom: 8px;
+        }
+
+        .lang-switch-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 32px;
+            padding: 0 14px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #4f46e5;
+            background-color: #eef2ff;
+            border: 1px solid #c7d2fe;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            box-sizing: border-box;
+            line-height: 1;
+        }
+
+        .lang-switch-btn:hover {
+            background-color: #e0e7ff;
+            color: #4338ca;
+            text-decoration: none;
+        }
+
+        .lang-icon {
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+        }
+
+        h1 {
+            color: #111827;
+            font-size: 24px;
+            font-weight: 700;
+            margin: 16px 0 14px;
+            text-align: center;
+            border-bottom: 1px solid #e5e7eb;
+            padding-bottom: 16px;
+            line-height: 1.35;
+        }
+
+        .date {
+            color: #6b7280;
+            font-size: 13px;
+            text-align: right;
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        h2 {
+            color: #111827;
+            font-size: 19px;
+            font-weight: 700;
+            margin: 28px 0 14px;
+            line-height: 1.4;
+        }
+
+        h3 {
+            color: #1f2937;
+            font-size: 16px;
+            font-weight: 600;
+            margin: 20px 0 10px;
+            line-height: 1.4;
+        }
+
+        p {
+            color: #374151;
+            margin-bottom: 14px;
+            font-size: 15px;
+            line-height: 1.8;
+        }
+
+        ul,
+        ol {
+            padding-left: 24px;
+            margin-bottom: 16px;
+        }
+
+        li {
+            color: #374151;
+            margin-bottom: 8px;
+            font-size: 15px;
+            line-height: 1.8;
+        }
+
+        .note {
+            background-color: #f3f4f6;
+            border-left: 4px solid #4f46e5;
+            padding: 14px 18px;
+            margin: 20px 0;
+            border-radius: 0 8px 8px 0;
+            color: #4b5563;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .step-box {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 16px 0;
+        }
+
+        .step-box ol {
+            margin-bottom: 0;
+            padding-left: 20px;
+        }
+
+        a {
+            color: #4f46e5;
+            text-decoration: underline;
+            word-break: break-all;
+        }
+
+        a:hover {
+            color: #4338ca;
+        }
+
+        .highlight {
+            font-weight: 600;
+            color: #111827;
+        }
+
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin: 16px 0 24px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            line-height: 1.6;
+            background-color: #ffffff;
+        }
+
+        th,
+        td {
+            border: 1px solid #e2e8f0;
+            padding: 10px 12px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            background-color: #f8fafc;
+            color: #0f172a;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        td {
+            color: rgba(21, 23, 28, 0.88);
+        }
+
+        td a {
+            color: #4f46e5;
+            text-decoration: underline;
+            word-break: break-all;
+        }
+
+        td a:hover {
+            color: #4338ca;
+        }
+
+        .sdk-tag {
+            display: inline-block;
+            background: #f1f5f9;
+            color: #475569;
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-top: 4px;
+            font-family: monospace;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            body {
+                background-color: #181818;
+                color: #f3f4f6;
+            }
+
+            .container {
+                background-color: #181818;
+            }
+
+            h1 {
+                color: #f9fafb;
+                border-bottom-color: rgba(255, 255, 255, 0.12);
+            }
+
+            h2,
+            h3 {
+                color: #f9fafb;
+            }
+
+            p,
+            li {
+                color: rgba(243, 244, 246, 0.88);
+            }
+
+            .date {
+                color: #9ca3af;
+            }
+
+            .note {
+                background-color: rgba(255, 255, 255, 0.06);
+                border-left-color: #6366f1;
+                color: rgba(243, 244, 246, 0.8);
+            }
+
+            .step-box {
+                background-color: rgba(255, 255, 255, 0.04);
+                border-color: rgba(255, 255, 255, 0.1);
+            }
+
+            .lang-switch-btn {
+                color: #a5b4fc;
+                background-color: rgba(99, 102, 241, 0.15);
+                border-color: rgba(99, 102, 241, 0.35);
+            }
+
+            .lang-switch-btn:hover {
+                background-color: rgba(99, 102, 241, 0.25);
+                color: #c7d2fe;
+            }
+
+            a {
+                color: #818cf8;
+            }
+
+            .highlight {
+                color: #ffffff;
+            }
+
+            table {
+                background-color: #1f1f1f;
+            }
+
+            th,
+            td {
+                border-color: rgba(255, 255, 255, 0.12);
+            }
+
+            th {
+                background-color: #2a2a2a;
+                color: #f7f7fb;
+            }
+
+            td {
+                color: rgba(247, 247, 251, 0.88);
+            }
+
+            td a {
+                color: #818cf8;
+            }
+
+            .sdk-tag {
+                background: #334155;
+                color: #cbd5e1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="lang-switch-bar">
+            <a href="vip_terms.html?lang=zh" class="lang-switch-btn">
+                <svg class="lang-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                </svg>
+                <span>简体中文</span>
+            </a>
+        </div>
+        <h1>VIP Subscription Terms</h1>
+        <div class="date">Last Updated: October 2026 | Effective Date: October 2026</div>
+
+        <div class="note">
+            <strong>Welcome to Ego Wallpaper VIP Membership!</strong> This Subscription Terms agreement governs your purchase and use of Ego Wallpaper VIP services and auto-renewable subscriptions. By subscribing, you agree to these terms, our <a href="terms_en.html">Terms of Use</a>, and our <a href="privacy_en.html">Privacy Policy</a>.
+        </div>
+
+        <h2>1. VIP Membership Privileges</h2>
+        <p>As an Ego Wallpaper VIP member, you unlock premium features and benefits throughout your active subscription period, including:</p>
+        <ul>
+            <li><strong>Completely Ad-Free Experience:</strong> Enjoy uninterrupted browsing, previewing, and downloading without third-party advertisements.</li>
+            <li><strong>Unlimited Ultra-HD / 4K Downloads:</strong> Access full-resolution original wallpapers with dedicated high-speed download channels.</li>
+            <li><strong>Exclusive Creator & VIP Wallpapers:</strong> Unlock premium collections, artistic series, and subscriber-only wallpaper galleries.</li>
+            <li><strong>Frosted Glass Companion & Advanced Tools:</strong> Free and unlimited use of specialized home screen wallpaper blur and widget companion generators.</li>
+            <li><strong>Priority Customer Support:</strong> Expedited response times for questions and early access to newly released features.</li>
+        </ul>
+
+        <h2>2. Subscription Plans and Billing</h2>
+        <p>2.1 <strong>Available Plans:</strong> We offer flexible auto-renewable subscription periods (e.g., Weekly, Monthly, Quarterly, or Annual) and/or one-time lifetime VIP options as displayed on the in-app purchase screen.</p>
+        <p>2.2 <strong>Payment Processing:</strong> Payment will be charged to your Apple ID / iTunes Account (or designated app store payment account) upon confirmation of purchase.</p>
+        <p>2.3 <strong>Pricing Adjustments:</strong> Current prices are clearly shown within the App before purchase. Prices may vary by country or currency due to local taxes and exchange rates. If subscription prices change, you will receive advance notice from Apple or our platform before the new price takes effect.</p>
+
+        <h2>3. Auto-Renewal Terms</h2>
+        <p>3.1 <strong>Automatic Renewal:</strong> Subscription automatically renews unless auto-renew is turned off at least <strong>24 hours before the end of the current subscription period</strong>.</p>
+        <p>3.2 <strong>Renewal Charges:</strong> Your account will be charged for renewal within <strong>24 hours prior to the end of the current billing period</strong> at the standard rate of the chosen plan.</p>
+
+        <h2>4. How to Manage or Cancel Your Subscription</h2>
+        <p>You can manage your subscriptions and turn off auto-renewal at any time in your device account settings:</p>
+        <div class="step-box">
+            <strong>On your iOS / iPadOS device:</strong>
+            <ol>
+                <li>Open device <strong>Settings</strong>.</li>
+                <li>Tap your <strong>Name / Apple ID</strong> banner at the top.</li>
+                <li>Tap <strong>Subscriptions</strong>.</li>
+                <li>Select <strong>Ego Wallpaper</strong> from your active subscriptions list.</li>
+                <li>Tap <strong>Cancel Subscription</strong> (or <strong>Cancel Free Trial</strong>) and confirm.</li>
+            </ol>
+        </div>
+        <p><em>Note: If you cancel, your VIP benefits remain active until the end of your current paid billing period, and no further recurring charges will be made.</em></p>
+
+        <h2>5. Refunds and Virtual Goods Policy</h2>
+        <p>5.1 Subscriptions and digital contents are classified as intangible digital services. Because digital VIP rights are provisioned instantly upon payment confirmation, refunds are handled in accordance with the policies of the platform where the purchase occurred:</p>
+        <ul>
+            <li>For purchases made through Apple App Store In-App Purchases, refund requests must be submitted directly to Apple Support at <a href="https://reportaproblem.apple.com" target="_blank" rel="noopener">reportaproblem.apple.com</a>.</li>
+        </ul>
+
+        <h2>6. Account Usage Restrictions</h2>
+        <p>6.1 VIP membership privileges are intended solely for the personal, non-commercial use of the authorized account holder.</p>
+        <p>6.2 Transferring, sharing, leasing, reselling, or using automated scraping tools to bulk-download content under a VIP account is strictly prohibited. Violation may result in immediate suspension or termination of VIP status without refund.</p>
+
+        <h2>7. Contact Us</h2>
+        <p>If you have any questions, billing issues, or feedback regarding your VIP subscription, please contact us:</p>
+        <ul>
+            <li><strong>Support Email:</strong> <a href="mailto:le7yi_ss@163.com">le7yi_ss@163.com</a></li>
+            <li><strong>In-App Feedback:</strong> Profile &gt; Settings &gt; Feedback</li>
+        </ul>
+    </div>
+</body>
+
+</html>
+

@@ -1,15 +1,18 @@
 <template>
-    <view v-if="previewStore.visible" class="preview-root">
-        <!-- 1. 背景暗场遮罩（入场淡入 / 出场淡出由 CSS 动画驱动） -->
+    <view v-if="isModalVisible" class="preview-root">
+        <!-- 1. 背景暗场遮罩 -->
         <view
             class="preview-backdrop"
             :class="{ 'is-closing': previewStore.animStage === 'closing' }"
             @click="handleBackdropClick"
         ></view>
 
-        <!-- 2. 内容缩放容器（入场放大淡入 / 出场缩小淡出，用 @keyframes 动画，各端都支持） -->
-        <view class="preview-stage" :class="{ 'is-closing': previewStore.animStage === 'closing' }">
-            <!-- 横向切换 Swiper -->
+        <!-- 2. 共享元素缩放舞台（基于源卡片中心作为 transform-origin，从圆角缩略形态平滑放大至全屏） -->
+        <view
+            class="preview-stage"
+            :class="{ 'is-closing': previewStore.animStage === 'closing' }"
+            :style="stageTransformStyle"
+        >
             <swiper
                 class="preview-swiper"
                 :current="previewStore.currentIndex"
@@ -19,21 +22,32 @@
             >
                 <swiper-item v-for="(item, idx) in previewStore.list" :key="item.id || idx" class="preview-slide">
                     <view class="slide-inner" @click="toggleControls">
+                        <!-- 底层缩略图：复用首页缓存秒开，彻底避免大图加载前黑屏 -->
                         <image
-                            class="slide-image"
+                            class="slide-image slide-image--thumb"
+                            :class="{ 'is-landscape-rotated': isDesktopMode && isLandscapeRotated && idx === previewStore.currentIndex }"
+                            :style="getSlideImageStyle(idx)"
+                            :src="getThumbImageUrl(item)"
+                            :mode="isDesktopMode || isAvatarMode ? 'aspectFit' : 'aspectFill'"
+                        ></image>
+                        <!-- 顶层高清大图：加载完成后平滑淡入替换 -->
+                        <image
+                            v-if="shouldLoadHd(idx) && getLargeImageUrl(item) !== getThumbImageUrl(item)"
+                            class="slide-image slide-image--hd"
                             :class="{
+                                'is-hd-ready': Boolean(hdLoadedMap[String(item.id || idx)]),
                                 'is-landscape-rotated': isDesktopMode && isLandscapeRotated && idx === previewStore.currentIndex,
                             }"
                             :style="getSlideImageStyle(idx)"
-                            :src="getWallImageUrl(item)"
+                            :src="getLargeImageUrl(item)"
                             :mode="isDesktopMode || isAvatarMode ? 'aspectFit' : 'aspectFill'"
-                            @load="onImageLoad(idx, $event)"
+                            @load="onHdImageLoad(item, idx)"
                         ></image>
                     </view>
                 </swiper-item>
             </swiper>
 
-            <!-- 模式 A：手机壁纸锁屏时钟预览（隐藏操作栏且开启锁屏时钟时显示） -->
+            <!-- 模式 A：手机壁纸锁屏时钟预览 -->
             <view
                 v-if="previewStore.animStage === 'entered' && isPhoneMode && !showControls && showLockClock"
                 class="lock-clock-overlay"
@@ -43,13 +57,8 @@
                 <text class="lock-time">{{ currentTimeText }}</text>
             </view>
 
-            <!-- 模式 B：头像壁纸专属预览（圆角聚焦框 + 圆角滑块 + 社交名片模拟） -->
-            <view
-                v-if="chromeMounted && isAvatarMode"
-                class="avatar-overlay"
-                @click="toggleControls"
-            >
-                <!-- 居中圆角聚焦框（与原页面 1:1：750rpx 图片范围 + 748rpx 镂空孔洞） -->
+            <!-- 模式 B：头像壁纸专属预览 -->
+            <view v-if="chromeMounted && isAvatarMode" class="avatar-overlay" @click="toggleControls">
                 <view v-if="avatarTab === 'preview'" class="avatar-mask-stage">
                     <view class="avatar-mask-box">
                         <view class="avatar-focus-box" :style="{ borderRadius: `${avatarRadius + 160}rpx` }">
@@ -58,18 +67,17 @@
                     </view>
                 </view>
 
-                <!-- 社交名片模拟弹窗 -->
                 <view v-if="avatarTab === 'card'" class="profile-card-mask" @click="avatarTab = 'preview'">
                     <view class="profile-card-box" @click.stop>
                         <view class="profile-header-row">
                             <image
                                 class="profile-avatar-img"
-                                :src="getWallImageUrl(currentItem)"
+                                :src="getLargeImageUrl(currentItem)"
                                 mode="aspectFill"
                                 :style="{ borderRadius: `${avatarRadius}rpx` }"
                             ></image>
                             <view class="profile-header-info">
-                                <text class="profile-name">{{ userStore.userinfo?.profile?.nickname || '视觉探索者' }}</text>
+                                <text class="profile-name">{{ (userStore.userinfo?.profile as any)?.nickname || '视觉探索者' }}</text>
                                 <text class="profile-bio">记录光影与生活 · 壁纸与视觉美学爱好者</text>
                             </view>
                         </view>
@@ -91,7 +99,6 @@
                     </view>
                 </view>
 
-                <!-- 头像控制面板（隐藏主操作栏时显示，或常驻于底部上方） -->
                 <view v-if="!showControls && avatarTab === 'preview'" class="avatar-controls-panel" @click.stop>
                     <view class="radius-slider-bar">
                         <view class="slider-info">
@@ -131,7 +138,7 @@
                 </view>
             </view>
 
-            <!-- 模式 C：桌面壁纸专属控制（标准画幅 / 横屏沉浸切换） -->
+            <!-- 模式 C：桌面壁纸横屏切换 -->
             <view
                 v-if="chromeMounted && isDesktopMode && !showControls"
                 class="desktop-controls-panel"
@@ -151,7 +158,7 @@
             </view>
         </view>
 
-        <!-- 3. 顶部与底部通用操作栏：放在缩放容器之外，避免被裁剪、层级与点击更可靠 -->
+        <!-- 3. 顶部操作栏 -->
         <view
             v-if="chromeMounted && showControls"
             class="top-bar"
@@ -184,7 +191,37 @@
             </view>
         </view>
 
-        <!-- 底部操作胶囊 -->
+        <!-- 4. 底部相似推荐缩略图条 -->
+        <view
+            v-if="chromeMounted && showControls && similarList.length > 0"
+            class="similar-strip"
+            :class="{ 'is-closing': previewStore.animStage === 'closing' }"
+            :style="{ bottom: `${Math.max(24, safeBottom + 14) + 66}px` }"
+            @click.stop
+        >
+            <view class="similar-strip__header">
+                <text class="similar-strip__title">{{ t('previewPage.recommendTitle') || '相似推荐' }}</text>
+            </view>
+            <scroll-view class="similar-scroll" direction="horizontal" :show-scrollbar="false">
+                <view class="similar-scroll__inner">
+                    <view
+                        v-for="sim in similarList"
+                        :key="sim.id"
+                        class="similar-card"
+                        :class="{ 'similar-card--active': String(sim.id) === String(currentItem?.id) }"
+                        @click="selectSimilar(sim)"
+                    >
+                        <image
+                            class="similar-card__img"
+                            :src="getThumbImageUrl(sim)"
+                            mode="aspectFill"
+                        ></image>
+                    </view>
+                </view>
+            </scroll-view>
+        </view>
+
+        <!-- 5. 底部操作胶囊 -->
         <view
             v-if="chromeMounted && showControls"
             class="footer-dock"
@@ -220,9 +257,9 @@
             </view>
         </view>
 
-        <!-- 4. 壁纸信息弹窗 -->
+        <!-- 6. 壁纸信息弹窗 -->
         <view v-if="infoModalVisible" class="info-mask" @click="infoModalVisible = false">
-            <view class="info-sheet" @click.stop>
+            <view class="info-sheet" :style="{ paddingBottom: `${safeBottom + 28}px` }" @click.stop>
                 <view class="info-sheet__head">
                     <text class="info-sheet__title">{{ t('previewPage.info') }}</text>
                     <view class="info-sheet__close" @click="infoModalVisible = false">
@@ -245,7 +282,7 @@
                     <text class="info-label">浏览 / 下载</text>
                     <text class="info-val">{{ currentItem?.views || 0 }} / {{ currentItem?.downloads || 0 }}</text>
                 </view>
-                <view class="info-row" v-if="currentItem?.description">
+                <view class="info-row info-row--last" v-if="currentItem?.description">
                     <text class="info-label">描述</text>
                     <text class="info-val info-val--desc">{{ currentItem?.description }}</text>
                 </view>
@@ -259,7 +296,7 @@ import { computed, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { usePreviewStore } from '@/stores/preview';
 import { useUserStore } from '@/stores/user';
-import { apiGetWallDetail, apiPostActions, apiPostIncrementDownloads, apiPostIncrementViews } from '@/api/wallpaper';
+import { apiGetSimilarWall, apiGetWallDetail, apiPostActions, apiPostIncrementDownloads, apiPostIncrementViews } from '@/api/wallpaper';
 import { getSafeAreaBottom, getStatusBarHeight } from '@/utils/layout';
 import { handlePicUrl } from '@/utils/common';
 
@@ -267,9 +304,25 @@ const { t } = useI18n();
 const previewStore = usePreviewStore();
 const userStore = useUserStore();
 
+// 记录本组件所属页面路由，避免切换页面返回首页时误渲染其他页面残留的预览状态
+const getMountedRoute = (): string => {
+    try {
+        const pages = getCurrentPages();
+        return String(pages[pages.length - 1]?.route || '');
+    } catch (e) {
+        return '';
+    }
+};
+const ownerPageRoute = ref(getMountedRoute());
+
+const isModalVisible = computed(() => {
+    if (!previewStore.visible) return false;
+    if (!previewStore.ownerRoute || !ownerPageRoute.value) return true;
+    return previewStore.ownerRoute === ownerPageRoute.value;
+});
+
 const winInfo = uni.getWindowInfo ? uni.getWindowInfo() : ({} as any);
 const windowWidth = Number(winInfo.windowWidth || 390);
-// windowHeight 才是可视区高度（screenHeight 含状态栏/底部区域，直接用会把底部操作栏顶出屏幕）
 const windowHeight = Number(winInfo.windowHeight || 0) > 0 ? Number(winInfo.windowHeight) : 844;
 const screenHeight = Math.max(windowHeight, Number(winInfo.screenHeight || 844));
 const statusBarHeight = ref(getStatusBarHeight() || 24);
@@ -282,6 +335,10 @@ const avatarTab = ref<'preview' | 'card'>('preview');
 const avatarRadius = ref(374);
 const infoModalVisible = ref(false);
 
+const hdLoadedMap = ref<Record<string, boolean>>({});
+const similarList = ref<any[]>([]);
+const similarCache = new Map<string, any[]>();
+
 const currentItem = computed(() => previewStore.currentItem);
 
 const classifyType = computed(() => {
@@ -293,23 +350,41 @@ const classifyType = computed(() => {
 const isDesktopMode = computed(() => classifyType.value === 2);
 const isAvatarMode = computed(() => classifyType.value === 4);
 const isPhoneMode = computed(() => !isDesktopMode.value && !isAvatarMode.value);
-
 const disableSwipe = computed(() => isLandscapeRotated.value || avatarTab.value === 'card');
 
-// 入场/出场动画说明：uvue App 端的 transition 对内联样式变化不可靠（实测无过渡），
-// 但 @keyframes 动画在项目其它组件里已稳定生效，所以动画全部交给 CSS animation 驱动，
-// 容器固定四边铺满，不再依赖内联尺寸。
+// 基于点击卡片位置计算 transform-origin，让缩放动画从源卡片位置展开并缩回
+const stageTransformStyle = computed(() => {
+    const rect = previewStore.sourceRect;
+    if (!rect || rect.width <= 0 || rect.height <= 0) {
+        return { transformOrigin: '50% 50%' };
+    }
+    const cx = Math.round(rect.left + rect.width / 2);
+    const cy = Math.round(rect.top + rect.height / 2);
+    return { transformOrigin: `${cx}px ${cy}px` };
+});
 
-
-// 顶部/底部操作栏：出场时（closing）继续保持挂载，才能看到随内容一起淡出
 const chromeMounted = computed(() => {
     const stage = previewStore.animStage;
     return stage === 'entered' || stage === 'closing';
 });
 
-const getWallImageUrl = (item: any): string => {
+const getThumbImageUrl = (item: any): string => {
+    if (!item) return '';
+    return item.smallPicurl || item.mediumPicurl || item.largePicurl || item.picurl || '';
+};
+
+const getLargeImageUrl = (item: any): string => {
     if (!item) return '';
     return item.largePicurl || item.mediumPicurl || item.smallPicurl || item.picurl || '';
+};
+
+const shouldLoadHd = (idx: number): boolean => {
+    return Math.abs(idx - previewStore.currentIndex) <= 1;
+};
+
+const onHdImageLoad = (item: any, idx: number) => {
+    const key = String(item?.id || idx);
+    hdLoadedMap.value = { ...hdLoadedMap.value, [key]: true };
 };
 
 const getSlideImageStyle = (idx: number) => {
@@ -341,11 +416,35 @@ const currentDateText = computed(() => {
     return `${d.getMonth() + 1}月${d.getDate()}日 星期${days[d.getDay()]}`;
 });
 
+const loadSimilarWalls = async (wallId: string) => {
+    if (!wallId) {
+        similarList.value = [];
+        return;
+    }
+    if (similarCache.has(wallId)) {
+        similarList.value = similarCache.get(wallId) || [];
+        return;
+    }
+    try {
+        const res: any = await apiGetSimilarWall(wallId);
+        const raw = Array.isArray(res?.data) ? res.data : (res?.data?.results || []);
+        const formatted = raw.map((item: any) => handlePicUrl(item)).filter((i: any) => i && i.id);
+        similarCache.set(wallId, formatted);
+        if (String(currentItem.value?.id) === wallId) {
+            similarList.value = formatted;
+        }
+    } catch (e) {
+        similarList.value = [];
+    }
+};
+
 const syncDetailAndViews = async (item: any) => {
     if (!item?.id) return;
+    const idStr = String(item.id);
+    loadSimilarWalls(idStr);
     try {
-        apiPostIncrementViews(String(item.id)).catch(() => {});
-        const res = await apiGetWallDetail(String(item.id));
+        apiPostIncrementViews(idStr).catch(() => {});
+        const res = await apiGetWallDetail(idStr);
         if (res && res.code === 200 && res.data) {
             const detail = handlePicUrl(res.data);
             Object.assign(item, detail);
@@ -354,7 +453,7 @@ const syncDetailAndViews = async (item: any) => {
 };
 
 watch(
-    () => previewStore.visible,
+    () => isModalVisible.value,
     (vis) => {
         if (vis) {
             showControls.value = true;
@@ -371,6 +470,7 @@ watch(
                 syncDetailAndViews(currentItem.value);
             }
         } else {
+            similarList.value = [];
             if (clockTimer) {
                 clearInterval(clockTimer);
                 clockTimer = null;
@@ -381,6 +481,9 @@ watch(
 
 onUnmounted(() => {
     if (clockTimer) clearInterval(clockTimer);
+    if (previewStore.ownerRoute === ownerPageRoute.value && previewStore.visible) {
+        previewStore.resetPreview();
+    }
 });
 
 const onSwiperChange = (e: any) => {
@@ -393,7 +496,15 @@ const onSwiperChange = (e: any) => {
     }
 };
 
-const onImageLoad = (_idx: number, _e?: any) => {};
+const selectSimilar = (sim: any) => {
+    if (!sim?.id) return;
+    previewStore.openPreview({
+        id: sim.id,
+        list: similarList.value,
+        sourceRect: null,
+    });
+    syncDetailAndViews(sim);
+};
 
 const toggleControls = () => {
     if (previewStore.animStage !== 'entered') return;
@@ -471,7 +582,7 @@ const openRate = () => {
 const handleDownload = () => {
     const item = currentItem.value;
     if (!item) return;
-    const url = getWallImageUrl(item);
+    const url = getLargeImageUrl(item);
     if (!url) return;
 
     uni.showLoading({ title: t('common.loading') || '下载中...' });
@@ -506,7 +617,6 @@ const handleDownload = () => {
 
 <style lang="scss">
 .preview-root {
-    /* 四边锚定铺满窗口，避免用 px 尺寸时在不同机型上出现留白 */
     position: fixed;
     top: 0;
     left: 0;
@@ -516,7 +626,6 @@ const handleDownload = () => {
     overflow: hidden;
 }
 
-/* 暗场：挂载即淡入，出场切到 is-closing 播淡出 */
 .preview-backdrop {
     position: absolute;
     top: 0;
@@ -526,19 +635,18 @@ const handleDownload = () => {
     background: #000000;
     opacity: 0;
     animation-name: preview-backdrop-in;
-    animation-duration: 0.56s;
+    animation-duration: 0.42s;
     animation-timing-function: cubic-bezier(0.2, 0.95, 0.28, 1);
     animation-fill-mode: forwards;
 }
 
 .preview-backdrop.is-closing {
     animation-name: preview-backdrop-out;
-    animation-duration: 0.44s;
+    animation-duration: 0.36s;
     animation-timing-function: cubic-bezier(0.25, 1, 0.35, 1);
     animation-fill-mode: forwards;
 }
 
-/* 内容舞台：四边铺满，挂载即"放大 + 淡入"，出场"缩小 + 淡出"（时长对齐原文件 0.58s / 0.46s） */
 .preview-stage {
     position: absolute;
     top: 0;
@@ -548,25 +656,27 @@ const handleDownload = () => {
     overflow: hidden;
     background: #000000;
     animation-name: preview-stage-in;
-    animation-duration: 0.58s;
-    animation-timing-function: cubic-bezier(0.2, 0.95, 0.28, 1);
+    animation-duration: 0.44s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
 }
 
 .preview-stage.is-closing {
     animation-name: preview-stage-out;
-    animation-duration: 0.46s;
+    animation-duration: 0.36s;
     animation-timing-function: cubic-bezier(0.25, 1, 0.35, 1);
     animation-fill-mode: forwards;
 }
 
 @keyframes preview-stage-in {
     0% {
-        transform: scale(0.88);
-        opacity: 0;
+        transform: scale(0.36);
+        border-radius: 48rpx;
+        opacity: 0.35;
     }
     100% {
         transform: scale(1);
+        border-radius: 0rpx;
         opacity: 1;
     }
 }
@@ -574,10 +684,12 @@ const handleDownload = () => {
 @keyframes preview-stage-out {
     0% {
         transform: scale(1);
+        border-radius: 0rpx;
         opacity: 1;
     }
     100% {
-        transform: scale(0.92);
+        transform: scale(0.4);
+        border-radius: 48rpx;
         opacity: 0;
     }
 }
@@ -600,17 +712,14 @@ const handleDownload = () => {
     }
 }
 
-.preview-swiper {
-    width: 100%;
-    height: 100%;
-}
-
+.preview-swiper,
 .preview-slide {
     width: 100%;
     height: 100%;
 }
 
 .slide-inner {
+    position: relative;
     width: 100%;
     height: 100%;
     display: flex;
@@ -624,7 +733,23 @@ const handleDownload = () => {
     height: 100%;
 }
 
-/* 手机锁屏时钟 */
+.slide-image--thumb {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.slide-image--hd {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+}
+
+.is-hd-ready {
+    opacity: 1;
+}
+
 .lock-clock-overlay {
     position: absolute;
     top: 120rpx;
@@ -638,7 +763,7 @@ const handleDownload = () => {
 .lock-date {
     font-size: 30rpx;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.9);
+    color: rgba(255, 255, 255, 0.92);
     margin-bottom: 8rpx;
 }
 
@@ -649,7 +774,6 @@ const handleDownload = () => {
     line-height: 1.05;
 }
 
-/* 头像预览与名片 */
 .avatar-overlay {
     position: absolute;
     top: 0;
@@ -662,7 +786,6 @@ const handleDownload = () => {
     justify-content: center;
 }
 
-/* 聚焦遮罩舞台（原文件 maskStageFadeIn：0.5s 淡入） */
 .avatar-mask-stage {
     position: absolute;
     top: 0;
@@ -674,12 +797,11 @@ const handleDownload = () => {
     justify-content: center;
     overflow: hidden;
     animation-name: mask-stage-fade-in;
-    animation-duration: 0.5s;
+    animation-duration: 0.45s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
     animation-fill-mode: forwards;
 }
 
-/* 限制在图片范围内的容器（原文件：精准 750rpx × 750rpx） */
 .avatar-mask-box {
     position: relative;
     width: 750rpx;
@@ -691,9 +813,6 @@ const handleDownload = () => {
     justify-content: center;
 }
 
-/* 聚焦透视镂空孔洞：uvue 的 box-shadow 扩散会画进元素内部（孔内出现阴影），
-   所以改用"超厚边框"围出透明孔洞：孔内 100% 透明看到原图，孔外（含四角）被边框压暗。
-   孔洞 748rpx，边框 160rpx（覆盖 750rpx 方形四角需 ≥156rpx），外圈 748 + 2×160 = 1068rpx */
 .avatar-focus-box {
     position: relative;
     width: 1068rpx;
@@ -703,10 +822,6 @@ const handleDownload = () => {
     flex-shrink: 0;
 }
 
-/* 聚焦外圈高光环（原文件 focusRingPulse：3.5s 呼吸发光脉冲）
-   注意：absolute 的包含块是父元素的 padding box（不含 border），
-   .avatar-focus-box 的 160rpx 厚边框已把 padding box 缩到 748rpx（正好是孔洞），
-   所以这里 inset 0 就是贴住孔洞边界，不能再缩 */
 .avatar-focus-ring {
     position: absolute;
     top: 0;
@@ -715,10 +830,6 @@ const handleDownload = () => {
     bottom: 0;
     border: 3rpx solid rgba(255, 255, 255, 0.9);
     box-sizing: border-box;
-    animation-name: focus-ring-pulse;
-    animation-duration: 3.5s;
-    animation-timing-function: ease-in-out;
-    animation-iteration-count: infinite;
 }
 
 @keyframes mask-stage-fade-in {
@@ -727,18 +838,6 @@ const handleDownload = () => {
     }
     100% {
         opacity: 1;
-    }
-}
-
-@keyframes focus-ring-pulse {
-    0%,
-    100% {
-        border-color: rgba(255, 255, 255, 0.85);
-        box-shadow: 0 0 14rpx rgba(255, 255, 255, 0.25);
-    }
-    50% {
-        border-color: rgba(255, 255, 255, 1);
-        box-shadow: 0 0 26rpx rgba(255, 255, 255, 0.65);
     }
 }
 
@@ -829,7 +928,6 @@ const handleDownload = () => {
     background: #1e293b;
     border-radius: 36rpx;
     padding: 36rpx 30rpx;
-    border: 1rpx solid rgba(255, 255, 255, 0.14);
     box-sizing: border-box;
 }
 
@@ -898,7 +996,6 @@ const handleDownload = () => {
     margin-top: 16rpx;
 }
 
-/* 桌面壁纸控制栏 */
 .desktop-controls-panel {
     position: absolute;
     left: 0;
@@ -916,7 +1013,6 @@ const handleDownload = () => {
     padding: 8rpx 10rpx;
     border-radius: 999rpx;
     background: rgba(15, 23, 42, 0.88);
-    border: 1rpx solid rgba(255, 255, 255, 0.16);
 }
 
 .switcher-pill {
@@ -938,7 +1034,6 @@ const handleDownload = () => {
     margin-left: 8rpx;
 }
 
-/* 顶部与底部操作栏：轻微上/下位移 + 淡入 */
 .top-bar {
     position: absolute;
     left: 28rpx;
@@ -947,20 +1042,18 @@ const handleDownload = () => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    /* uvue 只支持 animation-fill-mode: forwards，延迟期间不会应用 0% 帧，所以基础态先置为透明 */
     opacity: 0;
     animation-name: preview-chrome-in-down;
-    animation-duration: 0.26s;
-    animation-delay: 0.12s;
+    animation-duration: 0.24s;
+    animation-delay: 0.1s;
     animation-timing-function: ease-out;
     animation-fill-mode: forwards;
 }
 
 .top-bar.is-closing {
     animation-name: preview-chrome-out;
-    animation-duration: 0.2s;
+    animation-duration: 0.18s;
     animation-delay: 0s;
-    animation-timing-function: ease-in;
     animation-fill-mode: forwards;
 }
 
@@ -968,16 +1061,13 @@ const handleDownload = () => {
     width: 74rpx;
     height: 74rpx;
     border-radius: 999rpx;
-    background: rgba(15, 23, 42, 0.56);
-    border: 1rpx solid rgba(255, 255, 255, 0.18);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.26);
+    background: rgba(15, 23, 42, 0.62);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
 }
 
-/* 按压反馈（配合 hover-class="pressed"） */
 .pressed {
     opacity: 0.68;
 }
@@ -985,8 +1075,7 @@ const handleDownload = () => {
 .count-pill {
     padding: 10rpx 24rpx;
     border-radius: 999rpx;
-    background: rgba(15, 23, 42, 0.56);
-    border: 1rpx solid rgba(255, 255, 255, 0.16);
+    background: rgba(15, 23, 42, 0.62);
 }
 
 .count-text {
@@ -1001,23 +1090,82 @@ const handleDownload = () => {
     align-items: center;
 }
 
+/* 底部相似推荐条 */
+.similar-strip {
+    position: absolute;
+    left: 28rpx;
+    right: 28rpx;
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    animation-name: preview-chrome-in-up;
+    animation-duration: 0.24s;
+    animation-delay: 0.14s;
+    animation-timing-function: ease-out;
+    animation-fill-mode: forwards;
+}
+
+.similar-strip.is-closing {
+    animation-name: preview-chrome-out;
+    animation-duration: 0.18s;
+    animation-delay: 0s;
+    animation-fill-mode: forwards;
+}
+
+.similar-strip__header {
+    margin-bottom: 12rpx;
+    padding-left: 8rpx;
+}
+
+.similar-strip__title {
+    font-size: 22rpx;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.86);
+}
+
+.similar-scroll {
+    width: 100%;
+}
+
+.similar-scroll__inner {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.similar-card {
+    width: 104rpx;
+    height: 156rpx;
+    border-radius: 18rpx;
+    overflow: hidden;
+    margin-right: 16rpx;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.similar-card--active {
+    border: 2px solid #ffffff;
+}
+
+.similar-card__img {
+    width: 100%;
+    height: 100%;
+}
+
 .footer-dock {
     position: absolute;
     left: 40rpx;
     right: 40rpx;
-    height: 112rpx;
+    height: 108rpx;
     border-radius: 999rpx;
-    background: rgba(15, 23, 42, 0.78);
-    border: 1rpx solid rgba(255, 255, 255, 0.16);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    background: rgba(15, 23, 42, 0.84);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-around;
-    /* 同上：延迟期间用基础透明态兜住 */
     opacity: 0;
     animation-name: preview-chrome-in-up;
-    animation-duration: 0.26s;
+    animation-duration: 0.24s;
     animation-delay: 0.12s;
     animation-timing-function: ease-out;
     animation-fill-mode: forwards;
@@ -1025,9 +1173,8 @@ const handleDownload = () => {
 
 .footer-dock.is-closing {
     animation-name: preview-chrome-out;
-    animation-duration: 0.2s;
+    animation-duration: 0.18s;
     animation-delay: 0s;
-    animation-timing-function: ease-in;
     animation-fill-mode: forwards;
 }
 
@@ -1076,14 +1223,13 @@ const handleDownload = () => {
     margin-top: 6rpx;
 }
 
-/* 信息弹层 */
 .info-mask {
     position: absolute;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(0, 0, 0, 0.55);
+    background: rgba(0, 0, 0, 0.58);
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
@@ -1128,6 +1274,10 @@ const handleDownload = () => {
     justify-content: space-between;
     padding: 16rpx 0;
     border-bottom: 1rpx solid rgba(255, 255, 255, 0.08);
+}
+
+.info-row--last {
+    border-bottom-width: 0;
 }
 
 .info-label {

@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>用户协议 - 本我壁纸</title>
+    <script>
+        (function () {
+            try {
+                var params = new URLSearchParams(window.location.search);
+                if (params.get('lang') === 'zh') return;
+                var userLang = (navigator.language || navigator.userLanguage || '').toLowerCase();
+                if (userLang && !userLang.startsWith('zh')) {
+                    window.location.replace('terms_en.html' + (window.location.hash || ''));
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scrollbar-gutter: stable;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.8;
+            color: #1f2937;
+            background-color: transparent;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 860px;
+            margin: 0 auto;
+            background-color: transparent;
+            padding: 20px 20px 40px;
+        }
+
+        .lang-switch-bar {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            height: 36px;
+            margin-bottom: 8px;
+        }
+
+        .lang-switch-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 32px;
+            padding: 0 14px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #4f46e5;
+            background-color: #eef2ff;
+            border: 1px solid #c7d2fe;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            box-sizing: border-box;
+            line-height: 1;
+        }
+
+        .lang-switch-btn:hover {
+            background-color: #e0e7ff;
+            color: #4338ca;
+            text-decoration: none;
+        }
+
+        .lang-icon {
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+        }
+
+        h1 {
+            color: #111827;
+            font-size: 24px;
+            font-weight: 700;
+            margin: 16px 0 14px;
+            text-align: center;
+            border-bottom: 1px solid #e5e7eb;
+            padding-bottom: 16px;
+            line-height: 1.35;
+        }
+
+        .date {
+            color: #6b7280;
+            font-size: 13px;
+            text-align: right;
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        h2 {
+            color: #111827;
+            font-size: 19px;
+            font-weight: 700;
+            margin: 28px 0 14px;
+            line-height: 1.4;
+        }
+
+        h3 {
+            color: #1f2937;
+            font-size: 16px;
+            font-weight: 600;
+            margin: 20px 0 10px;
+            line-height: 1.4;
+        }
+
+        p {
+            color: #374151;
+            margin-bottom: 14px;
+            font-size: 15px;
+            line-height: 1.8;
+        }
+
+        ul,
+        ol {
+            padding-left: 24px;
+            margin-bottom: 16px;
+        }
+
+        li {
+            color: #374151;
+            margin-bottom: 8px;
+            font-size: 15px;
+            line-height: 1.8;
+        }
+
+        .note {
+            background-color: #f3f4f6;
+            border-left: 4px solid #4f46e5;
+            padding: 14px 18px;
+            margin: 20px 0;
+            border-radius: 0 8px 8px 0;
+            color: #4b5563;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .step-box {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin: 16px 0;
+        }
+
+        .step-box ol {
+            margin-bottom: 0;
+            padding-left: 20px;
+        }
+
+        a {
+            color: #4f46e5;
+            text-decoration: underline;
+            word-break: break-all;
+        }
+
+        a:hover {
+            color: #4338ca;
+        }
+
+        .highlight {
+            font-weight: 600;
+            color: #111827;
+        }
+
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin: 16px 0 24px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            line-height: 1.6;
+            background-color: #ffffff;
+        }
+
+        th,
+        td {
+            border: 1px solid #e2e8f0;
+            padding: 10px 12px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            background-color: #f8fafc;
+            color: #0f172a;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        td {
+            color: rgba(21, 23, 28, 0.88);
+        }
+
+        td a {
+            color: #4f46e5;
+            text-decoration: underline;
+            word-break: break-all;
+        }
+
+        td a:hover {
+            color: #4338ca;
+        }
+
+        .sdk-tag {
+            display: inline-block;
+            background: #f1f5f9;
+            color: #475569;
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-top: 4px;
+            font-family: monospace;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            body {
+                background-color: #181818;
+                color: #f3f4f6;
+            }
+
+            .container {
+                background-color: #181818;
+            }
+
+            h1 {
+                color: #f9fafb;
+                border-bottom-color: rgba(255, 255, 255, 0.12);
+            }
+
+            h2,
+            h3 {
+                color: #f9fafb;
+            }
+
+            p,
+            li {
+                color: rgba(243, 244, 246, 0.88);
+            }
+
+            .date {
+                color: #9ca3af;
+            }
+
+            .note {
+                background-color: rgba(255, 255, 255, 0.06);
+                border-left-color: #6366f1;
+                color: rgba(243, 244, 246, 0.8);
+            }
+
+            .step-box {
+                background-color: rgba(255, 255, 255, 0.04);
+                border-color: rgba(255, 255, 255, 0.1);
+            }
+
+            .lang-switch-btn {
+                color: #a5b4fc;
+                background-color: rgba(99, 102, 241, 0.15);
+                border-color: rgba(99, 102, 241, 0.35);
+            }
+
+            .lang-switch-btn:hover {
+                background-color: rgba(99, 102, 241, 0.25);
+                color: #c7d2fe;
+            }
+
+            a {
+                color: #818cf8;
+            }
+
+            .highlight {
+                color: #ffffff;
+            }
+
+            table {
+                background-color: #1f1f1f;
+            }
+
+            th,
+            td {
+                border-color: rgba(255, 255, 255, 0.12);
+            }
+
+            th {
+                background-color: #2a2a2a;
+                color: #f7f7fb;
+            }
+
+            td {
+                color: rgba(247, 247, 251, 0.88);
+            }
+
+            td a {
+                color: #818cf8;
+            }
+
+            .sdk-tag {
+                background: #334155;
+                color: #cbd5e1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="lang-switch-bar">
+            <a href="terms_en.html" class="lang-switch-btn">
+                <svg class="lang-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                </svg>
+                <span>English</span>
+            </a>
+        </div>
+        <h1>[本我壁纸] 用户协议</h1>
+        <div class="date">生效日期：2026年08月19日 | 更新日期：2026年08月19日</div>
+
+        <div class="note">
+            <strong>【特别提示】</strong>欢迎使用 [本我壁纸]！本协议是您与本应用之间就使用本应用所订立的具有法律约束力的协议。请您在使用前仔细阅读，特别是免除或限制责任条款。使用本应用即表示您已阅读、理解并同意接受本协议全部内容。
+        </div>
+
+        
+
+        <h2>一、服务内容</h2>
+        <p>本应用提供以下服务：</p>
+        <ul>
+            <li>壁纸浏览和搜索功能</li>
+            <li>壁纸下载和保存功能</li>
+            <li>壁纸收藏和个人收藏管理功能</li>
+            <li>壁纸评分和评论功能</li>
+            <li>用户注册和登录功能</li>
+            <li>个性化推荐和分类浏览功能</li>
+            <li>用户反馈和意见提交功能</li>
+        </ul>
+
+        <h2>二、用户注册与账号</h2>
+        <h3>2.1 注册资格</h3>
+        <p>您确认在注册时已年满18周岁，或已达到当地法定成年年龄。如未满18周岁，请在监护人陪同下使用本应用。</p>
+
+        <h3>2.2 账号安全</h3>
+        <p>
+            您有责任妥善保管自己的账号和密码，并对通过该账号进行的所有活动承担责任。如发现账号被盗用或存在安全漏洞，应立即通知我们。
+        </p>
+
+        <h3>2.3 账号使用</h3>
+        <p>一个账号仅限一个用户使用，不得与他人共享。如发现多人共用同一账号，我们有权暂停或终止该账号的使用。</p>
+
+        <h2>三、用户行为规范</h2>
+        <h3>3.1 合法使用</h3>
+        <p>您同意遵守所有适用的法律法规，不得利用本应用从事任何违法或非法活动，包括但不限于：</p>
+        <ul>
+            <li>侵犯他人知识产权</li>
+            <li>传播违法、有害、威胁、淫秽、暴力、侮辱性信息</li>
+            <li>干扰或破坏本应用的正常运行</li>
+            <li>未经授权访问或使用他人账号</li>
+            <li>收集或窃取他人个人信息</li>
+        </ul>
+
+        <h3>3.2 内容规范</h3>
+        <p>您上传或发布的内容不得包含以下信息：</p>
+        <ul>
+            <li>违反国家法律法规的内容</li>
+            <li>侵犯他人版权、商标、专利等知识产权的内容</li>
+            <li>涉及政治敏感、暴力、色情、恐怖主义的内容</li>
+            <li>含有病毒、木马、恶意代码的内容</li>
+            <li>垃圾广告、骚扰信息</li>
+        </ul>
+
+        <h3>3.3 禁止行为</h3>
+        <p>您不得进行以下行为：</p>
+        <ul>
+            <li>利用本应用进行商业推广、广告投放等商业活动</li>
+            <li>逆向工程、反编译、反汇编本应用的代码</li>
+            <li>利用技术手段攻击、干扰、破坏本应用的服务器或网络</li>
+            <li>未经授权复制、传播本应用的壁纸内容</li>
+            <li>使用自动化工具、脚本批量下载壁纸</li>
+        </ul>
+
+        <h2>四、知识产权</h2>
+        <h3>4.1 壁纸内容</h3>
+        <p>
+            本应用中的壁纸内容来源于互联网，版权归原作者所有。用户仅可个人欣赏和使用，不得用于商业目的。如发现侵权内容，请及时联系我们，我们将及时处理。
+        </p>
+
+        <h3>4.2 应用软件</h3>
+        <p>本应用软件的知识产权归"舒丽"所有。未经授权，不得复制、修改、分发、出租、出售、传播本应用的任何部分。</p>
+
+        <h2>五、免责声明</h2>
+        <h3>5.1 服务可用性</h3>
+        <p>
+            我们努力确保本应用服务的稳定性和可用性，但不保证服务不中断、无错误、无病毒或其他缺陷。因网络故障、系统维护、不可抗力等原因导致的服务中断，我们不承担责任。
+        </p>
+
+        <h3>5.2 内容准确性</h3>
+        <p>
+            本应用中的壁纸内容和信息仅供参考，我们不对内容的准确性、完整性、时效性承担责任。用户应自行判断和使用相关内容。
+        </p>
+
+        <h3>5.3 第三方链接</h3>
+        <p>
+            本应用可能包含第三方网站、社交媒体链接或广告。点击此类内容即表示您同意其隐私政策和服务条款，我们不对第三方行为负责。
+        </p>
+
+        <h3>5.4 间接损失</h3>
+        <p>因用户违反本协议或法律法规导致的任何损失（包括但不限于利润损失、数据丢失、设备损坏等），我们不承担责任。</p>
+
+        <h2>六、协议变更与终止</h2>
+        <h3>6.1 协议变更</h3>
+        <p>
+            我们有权根据业务需要修改本协议，修改后的协议将通过应用内通知、邮件或弹窗等方式告知。如您不同意修改后的协议，应停止使用本应用。
+        </p>
+
+        <h3>6.2 服务终止</h3>
+        <p>我们有权在以下情况下终止向您提供服务：</p>
+        <ul>
+            <li>您违反本协议的任何条款</li>
+            <li>您提供的注册信息不真实或不完整</li>
+            <li>长期（超过6个月）未使用账号</li>
+            <li>因法律法规或政策要求必须终止服务</li>
+        </ul>
+
+        <h2>七、法律适用与争议解决</h2>
+        <h3>7.1 法律适用</h3>
+        <p>本协议的订立、执行、解释及争议解决均适用中华人民共和国法律。如无相关法律规定，则适用国际商业惯例。</p>
+
+        <h3>7.2 争议解决</h3>
+        <p>
+            因本协议引起的或与本协议有关的任何争议，双方应友好协商解决。协商不成的，任何一方均可向本应用所在地有管辖权的人民法院提起诉讼。
+        </p>
+
+        <h2>八、其他条款</h2>
+        <p>
+            如本协议的任何条款被认定为无效或不可执行，该条款应被视为可分割的，不影响其他条款的效力。我们未行使或延迟行使本协议项下的任何权利或补救措施，不应被视为对该权利或补救措施的放弃。
+        </p>
+
+        <h2>九、联系我们</h2>
+        <p>如有疑问或建议，请通过以下方式联系我们：</p>
+        <ul>
+            <li>电子邮件：le7yi_ss@163.com</li>
+            <li>应用内反馈：[我的-反馈意见]</li>
+        </ul>
+    </div>
+</body>
+
+</html>

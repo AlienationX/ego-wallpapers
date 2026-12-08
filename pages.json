@@ -89,6 +89,13 @@
 			}
 		},
 		{
+			"path": "pages/privacy/index",
+			"style": {
+				"navigationStyle": "custom",
+				"backgroundColor": "transparent"
+			}
+		},
+		{
 			"path": "pages/guide/pc-prompt",
 			"style": {
 				"navigationStyle": "custom"

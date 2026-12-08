@@ -12,15 +12,37 @@ export interface PreviewSourceRect {
 
 export type PreviewAnimStage = 'idle' | 'entering' | 'entered' | 'closing';
 
+function getActivePageRoute(): string {
+    try {
+        const pages = getCurrentPages();
+        const top = pages[pages.length - 1];
+        return String(top?.route || '');
+    } catch (e) {
+        return '';
+    }
+}
+
 export const usePreviewStore = defineStore('preview', () => {
     const visible = ref(false);
     const list = ref<any[]>([]);
     const currentIndex = ref(0);
     const sourceRect = ref<PreviewSourceRect | null>(null);
     const animStage = ref<PreviewAnimStage>('idle');
+    const ownerRoute = ref('');
 
     let closeTimer: ReturnType<typeof setTimeout> | null = null;
     let enterTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const clearTimers = () => {
+        if (closeTimer) {
+            clearTimeout(closeTimer);
+            closeTimer = null;
+        }
+        if (enterTimer) {
+            clearTimeout(enterTimer);
+            enterTimer = null;
+        }
+    };
 
     const currentItem = computed(() => {
         if (!list.value.length) return null;
@@ -32,14 +54,7 @@ export const usePreviewStore = defineStore('preview', () => {
         list: any[];
         sourceRect?: PreviewSourceRect | null;
     }) {
-        if (closeTimer) {
-            clearTimeout(closeTimer);
-            closeTimer = null;
-        }
-        if (enterTimer) {
-            clearTimeout(enterTimer);
-            enterTimer = null;
-        }
+        clearTimers();
 
         const targetList = Array.isArray(options.list) ? options.list.filter((i) => i && !i.is_ad) : [];
         if (!targetList.length) return;
@@ -48,10 +63,11 @@ export const usePreviewStore = defineStore('preview', () => {
         list.value = targetList;
         currentIndex.value = idx >= 0 ? idx : 0;
         sourceRect.value = options.sourceRect || null;
+        ownerRoute.value = getActivePageRoute();
         animStage.value = 'entering';
         visible.value = true;
 
-        // 等首帧渲染完成后再切到全屏态，避免动画起点丢失（uvue 原生渲染首帧较慢，多留几帧）
+        // 等首帧渲染完成后再切到稳定态
         enterTimer = setTimeout(() => {
             animStage.value = 'entered';
         }, 60);
@@ -71,11 +87,18 @@ export const usePreviewStore = defineStore('preview', () => {
         }
         animStage.value = 'closing';
         closeTimer = setTimeout(() => {
-            visible.value = false;
-            animStage.value = 'idle';
-            list.value = [];
-            sourceRect.value = null;
-        }, 500);
+            resetPreview();
+        }, 420);
+    }
+
+    function resetPreview() {
+        clearTimers();
+        visible.value = false;
+        animStage.value = 'idle';
+        list.value = [];
+        currentIndex.value = 0;
+        sourceRect.value = null;
+        ownerRoute.value = '';
     }
 
     return {
@@ -85,8 +108,10 @@ export const usePreviewStore = defineStore('preview', () => {
         currentItem,
         sourceRect,
         animStage,
+        ownerRoute,
         openPreview,
         setCurrentIndex,
         closePreview,
+        resetPreview,
     };
 });
