@@ -36,6 +36,7 @@ const statusBarHeight = computed(() => getStatusBarHeight() || 0);
     width: 100%;
     z-index: 990;
     opacity: 0;
+    pointer-events: none;
 }
 
 .glass-status-bar.is-scrolled {

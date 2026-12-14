@@ -1,59 +1,30 @@
-// utils/preview.ts —— 测量源卡片坐标并拉起共享元素平滑预览
-import { usePreviewStore, type PreviewSourceRect } from '@/stores/preview';
+// utils/preview.ts —— 统一打开壁纸预览页
+// 迁移说明：旧实现用 previewStore + wallpaper-preview-modal 组件做共享元素模态预览；
+// 按新约定不再使用该组件，改为把列表写入 appStore.wallList 后跳转独立预览页。
 import { useAppStore } from '@/stores/app';
 
-export function openWallpaperPreview(options: {
+export interface PreviewOpenOptions {
     id: number | string;
     list: any[];
     selector?: string;
     instance?: any;
     borderRadius?: number;
-}) {
-    const previewStore = usePreviewStore();
+    mode?: string;
+    classifyType?: number;
+}
+
+export function openWallpaperPreview(options: PreviewOpenOptions) {
     const appStore = useAppStore();
     const targetList = Array.isArray(options.list) ? options.list : [];
     appStore.wallList = targetList;
 
-    const radius = options.borderRadius ?? 14;
-
-    if (options.selector) {
-        try {
-            const query = options.instance
-                ? uni.createSelectorQuery().in(options.instance)
-                : uni.createSelectorQuery();
-            query
-                .select(options.selector)
-                .boundingClientRect((rect: any) => {
-                    const r = Array.isArray(rect) ? rect[0] : rect;
-                    if (r && r.width > 0 && r.height > 0) {
-                        const sourceRect: PreviewSourceRect = {
-                            left: Number(r.left || 0),
-                            top: Number(r.top || 0),
-                            width: Number(r.width),
-                            height: Number(r.height),
-                            borderRadius: radius,
-                        };
-                        previewStore.openPreview({
-                            id: options.id,
-                            list: targetList,
-                            sourceRect,
-                        });
-                    } else {
-                        previewStore.openPreview({
-                            id: options.id,
-                            list: targetList,
-                            sourceRect: null,
-                        });
-                    }
-                })
-                .exec();
-            return;
-        } catch (e) {}
+    let url = `/pages/wallpaper/preview?id=${encodeURIComponent(String(options.id))}`;
+    if (options.mode) {
+        url += `&mode=${encodeURIComponent(options.mode)}`;
+    }
+    if (options.classifyType !== undefined && options.classifyType !== null) {
+        url += `&classify_type=${encodeURIComponent(String(options.classifyType))}`;
     }
 
-    previewStore.openPreview({
-        id: options.id,
-        list: targetList,
-        sourceRect: null,
-    });
+    uni.navigateTo({ url });
 }

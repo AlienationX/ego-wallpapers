@@ -1,0 +1,3666 @@
+<template>
+    <view v-if="currentInfo && currentInfo.id" class="preview-page" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+        <!-- 上滑提示 -->
+        <view v-if="showScrollHint && !isCurrentSlideLoading" class="scroll-hint">
+            <mdi-icon path="/static/icons/chevron-up.svg" size="22px" color="#ffffff" class="hint-icon"></mdi-icon>
+            <mdi-icon path="/static/icons/chevron-up.svg" size="22px" color="#ffffff" class="hint-icon hint-icon--second"></mdi-icon>
+            <text class="hint-text">{{ t('previewPage.swipeUpToView') }}</text>
+        </view>
+
+        <glass-status-bar :is-scrolled="isScrolled" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
+
+        <view class="preview-body">
+            <view class="preview-layout">
+                <view class="preview-hero" :style="previewHeroBoxStyle">
+                    <view v-if="!maskState && showTapHint && !isCurrentSlideLoading" class="mode-tip-toast">
+                        <text class="mode-tip-toast__text">{{ t('previewPage.tapToToggleControls') }}</text>
+                    </view>
+
+                    <view v-if="maskState && showSwipeHint && !disableSwipe && classList.length > 1 && !isCurrentSlideLoading" class="mode-tip-toast">
+                        <text class="mode-tip-toast__text">{{ t('previewPage.swipeToSwitch') }}</text>
+                    </view>
+
+                    <swiper class="preview-swiper" :circular="!disableSwipe && classList.length > 1" :disable-touch="disableSwipe" :current="currentIndex" @change="swiperChange">
+                        <swiper-item v-for="(item, index) in classList" :key="item.id">
+                            <view class="preview-slide">
+                                <view v-if="readImgs.includes(index) && !isImageLoaded(index) && !(item.smallPicurl || item.mediumPicurl)" class="preview-loading">
+                                    <view class="preview-loading__glow"></view>
+                                    <rotate-loading :size="88"></rotate-loading>
+                                    <text class="preview-loading__text" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('message.loading') }}</text>
+                                </view>
+                                <image
+                                    v-if="readImgs.includes(index) && (item.smallPicurl || item.mediumPicurl)"
+                                    class="preview-slide__image preview-slide__image--thumb"
+                                    :class="[
+                                        isLandscapeRotated ? 'is-landscape-rotated' : '',
+                                        isAvatarMode && isAvatarCardActive ? 'is-card-active' : '',
+                                        isAvatarMode ? 'is-avatar-image' : ''
+                                    ]"
+                                    @click="maskChange"
+                                    :src="item.smallPicurl || item.mediumPicurl"
+                                    :mode="(isDesktopMode || isAvatarMode) ? 'aspectFit' : 'aspectFill'"
+                                ></image>
+                                <image
+                                    v-if="readImgs.includes(index)"
+                                    class="preview-slide__image"
+                                    :class="[
+                                        isImageLoaded(index) ? 'is-loaded' : '',
+                                        isLandscapeRotated ? 'is-landscape-rotated' : '',
+                                        isHeroEntering && index === initialHeroIndex ? 'is-hero-active' : '',
+                                        isAvatarMode && isAvatarCardActive ? 'is-card-active' : '',
+                                        isAvatarMode ? 'is-avatar-image' : ''
+                                    ]"
+                                    @click="maskChange"
+                                    @load="handleImageLoad(index, $event)"
+                                    @error="handleImageLoad(index)"
+                                    :src="item.largePicurl || item.mediumPicurl"
+                                    :mode="(isDesktopMode || isAvatarMode) ? 'aspectFit' : 'aspectFill'"
+                                ></image>
+                            </view>
+                        </swiper-item>
+                    </swiper>
+
+                    <!-- 沉浸式场景预览模式 -->
+                    <view
+                        class="scene-overlay-wrap"
+                        :class="tempClockStyle ? 'is-previewing-clock' : (isAvatarMode ? 'is-avatar-scene' : sceneAnimClass)"
+                        v-if="isSceneMounted || tempClockStyle || isAvatarMode"
+                    >
+                        <avatar-preview-overlay
+                            v-if="isAvatarMode"
+                            :avatarUrl="currentInfo?.largePicurl || currentInfo?.mediumPicurl || ''"
+                            :show-controls="!maskState"
+                            :is-image-loaded="isImageLoaded(currentIndex)"
+                            @card-active-change="onAvatarCardActiveChange"
+                        ></avatar-preview-overlay>
+                        <desktop-preview-overlay
+                            v-else-if="isDesktopMode"
+                            :is-rotated="isLandscapeRotated"
+                            :show-controls="!maskState"
+                            @rotate-change="onDesktopRotateChange"
+                        ></desktop-preview-overlay>
+                        <lock-screen-overlay v-else :clockStyle="tempClockStyle || activeSessionClockStyle"></lock-screen-overlay>
+                    </view>
+
+                    <template v-if="isMaskMounted">
+                        <view class="go-back" :class="maskAnimClass" :style="{ top: backButtonTop + 'px' }" @click.stop="goBack">
+                            <mdi-icon path="/static/icons/arrow-left.svg" size="20px" color="#fff"></mdi-icon>
+                        </view>
+                        <view class="top-actions" :class="maskAnimClass" :style="{ top: backButtonTop + 'px', right: capsuleRightOffset + 'px' }" @click.stop="noop">
+                            <view v-if="isAdmin" class="icon-btn" @click.stop="openAdminMenu">
+                                <mdi-icon path="/static/icons/menu-open.svg" size="22px" color="#fff"></mdi-icon>
+                            </view>
+                            <view v-if="isDesktopMode" class="icon-btn" @click.stop="isLandscapeRotated = !isLandscapeRotated">
+                                <mdi-icon :path="isLandscapeRotated ? '/static/icons/phone-rotate-portrait.svg' : '/static/icons/phone-rotate-landscape.svg'" size="22px" color="#fff"></mdi-icon>
+                            </view>
+                            <view v-if="!isAvatarMode && !isDesktopMode" class="icon-btn" @click.stop="openClockStyle">
+                                <mdi-icon path="/static/icons/clock.svg" size="28px" color="#fff"></mdi-icon>
+                            </view>
+                            <view v-if="!isAvatarMode" class="icon-btn" @click.stop="openFrostedMaker">
+                                <mdi-icon path="/static/icons/blur.svg" size="28px" color="#fff"></mdi-icon>
+                            </view>
+                            <!-- #ifndef MP-WEIXIN -->
+                            <view v-if="isAdmin" class="icon-btn" @click.stop="handleAdminAction(openShareSheet)">
+                                <mdi-icon path="/static/icons/share-variant.svg" size="20px" color="#fff"></mdi-icon>
+                            </view>
+                            <!-- #endif -->
+                        </view>
+
+                        <view v-if="!disableSwipe && !isClockStylePopupOpen" class="count-wrap" :style="{ top: countTop + 'px' }">
+                            <view class="count" :class="maskAnimClass" @click.stop="noop">
+                                <text class="count__text">{{ currentIndex + 1 }} / {{ classList.length }}</text>
+                            </view>
+                        </view>
+
+                        <view class="footer" :class="maskAnimClass" v-if="currentPreviewType === 'classic'" @click.stop="noop">
+                            <view class="box" @click.stop="openInfo">
+                                <mdi-icon path="/static/icons/information.svg" size="24px" color="#1a1a1a"></mdi-icon>
+                                <text class="box__text">{{ t('previewPage.info') }}</text>
+                            </view>
+                            <view class="box" @click.stop="toggleCollect" @longpress="openBoardSelect">
+                                <mdi-icon path="/static/icons/heart.svg" size="24px" color="#1a1a1a"></mdi-icon>
+                                <text class="box__text">{{ currentInfo.is_favorited ? t('previewPage.favorited') : t('previewPage.favorite') }}</text>
+                            </view>
+                            <view class="box" @click.stop="openScore">
+                                <mdi-icon path="/static/icons/star.svg" size="24px" color="#1a1a1a"></mdi-icon>
+                                <text class="box__text">{{ t('previewPage.rate') }}</text>
+                            </view>
+                            <view class="box" @click.stop="handleApplyWallpaper">
+                                <mdi-icon :path="currentInfo.is_locked ? '/static/icons/lock.svg' : '/static/icons/download.svg'" size="24px" color="#1a1a1a"></mdi-icon>
+                                <text class="box__text">{{ t('common.download') }}</text>
+                            </view>
+                        </view>
+
+                        <template v-else>
+                            <view class="stream-bottom-shadow" :class="maskAnimClass"></view>
+                            <view class="right-actions" :class="maskAnimClass" @click.stop="noop">
+                                <view class="action-item" @click.stop="openInfo">
+                                    <mdi-icon path="/static/icons/information.svg" size="36px" color="#ffffff"></mdi-icon>
+                                    <text class="action-text">{{ t('previewPage.info') }}</text>
+                                </view>
+                                <view class="action-item" @click.stop="openScore">
+                                    <mdi-icon path="/static/icons/star.svg" size="36px" color="#ffffff"></mdi-icon>
+                                    <text class="action-text">{{ t('previewPage.rate') }}</text>
+                                </view>
+                                <view class="action-item" @click.stop="toggleCollect" @longpress="openBoardSelect">
+                                    <mdi-icon path="/static/icons/heart.svg" size="36px" color="#ffffff"></mdi-icon>
+                                    <text class="action-text">{{ currentInfo.is_favorited ? t('previewPage.favorited') : t('previewPage.favorite') }}</text>
+                                </view>
+                                <view class="action-item" @click.stop="handleApplyWallpaper">
+                                    <mdi-icon :path="currentInfo.is_locked ? '/static/icons/lock.svg' : '/static/icons/download.svg'" size="36px" color="#ffffff"></mdi-icon>
+                                    <text class="action-text">{{ t('common.download') }}</text>
+                                </view>
+                            </view>
+
+                            <view class="left-meta" :class="maskAnimClass" @click.stop="noop">
+                                <view class="meta-user">
+                                    <image class="meta-avatar" :src="publisherAvatar" mode="aspectFill"></image>
+                                    <text class="meta-user-name">{{ publisherName }}</text>
+                                </view>
+                                <text class="meta-desc">{{ getLocalizedItem(currentInfo).description || getLocalizedItem(currentInfo).classify_name || '' }}</text>
+                            </view>
+                        </template>
+                    </template>
+
+                    <!-- 水印角标 -->
+                    <view
+                        v-if="settingsStore.options.showWatermark && currentInfo && currentInfo.id"
+                        class="wallpaper-watermark"
+                        :class="maskState ? 'with-mask' : ''"
+                        @click.stop="handleCopyWatermarkId"
+                    >
+                        <text class="watermark-app">{{ t('common.appName') }}</text>
+                        <text class="watermark-sep">·</text>
+                        <text class="watermark-id">#{{ currentInfo.id }}</text>
+                    </view>
+                </view>
+
+                <!-- 作品参数指标与免责声明面板 -->
+                <view class="preview-extra-panel" v-if="currentInfo">
+                    <view class="extra-disclaimer" :class="settingsStore.isDark ? '' : 'is-light'">
+                        <text class="disclaimer-text" :class="settingsStore.isDark ? '' : 'is-light'" user-select>{{ tp('message.copyrightStatement', { email: SERVICE_EMAIL }) }}</text>
+                    </view>
+                    <view class="extra-grid">
+                        <view class="grid-cell">
+                            <mdi-icon path="/static/icons/fire.svg" size="16px" color="#94a3b8"></mdi-icon>
+                            <text class="cell-label" :class="settingsStore.isDark ? '' : 'is-light'">{{ t('common.views') }}</text>
+                            <text class="cell-value" :class="settingsStore.isDark ? '' : 'is-light'">{{ currentInfo.views ?? 0 }}</text>
+                        </view>
+                        <view class="grid-cell">
+                            <mdi-icon path="/static/icons/download.svg" size="16px" color="#94a3b8"></mdi-icon>
+                            <text class="cell-label" :class="settingsStore.isDark ? '' : 'is-light'">{{ t('common.downloads') }}</text>
+                            <text class="cell-value" :class="settingsStore.isDark ? '' : 'is-light'">{{ currentInfo.downloads ?? 0 }}</text>
+                        </view>
+                        <view class="grid-cell">
+                            <mdi-icon path="/static/icons/information-outline.svg" size="16px" color="#94a3b8"></mdi-icon>
+                            <text class="cell-label" :class="settingsStore.isDark ? '' : 'is-light'">{{ t('previewPage.resolution').replace(':', '') }}</text>
+                            <text class="cell-value" :class="settingsStore.isDark ? '' : 'is-light'">{{ currentInfo.width && currentInfo.height ? `${currentInfo.width}×${currentInfo.height}` : '--' }}</text>
+                        </view>
+                        <view class="grid-cell">
+                            <mdi-icon path="/static/icons/image.svg" size="16px" color="#94a3b8"></mdi-icon>
+                            <text class="cell-label" :class="settingsStore.isDark ? '' : 'is-light'">{{ t('previewPage.fileSize').replace(':', '') }}</text>
+                            <text class="cell-value" :class="settingsStore.isDark ? '' : 'is-light'">{{ formatFileSize(currentInfo.file_size) }}</text>
+                        </view>
+                    </view>
+                </view>
+
+                <!-- 横版卡片广告 -->
+                <view
+                    class="preview-meta-ad-wrap"
+                    :class="[previewAdLoaded ? 'is-loaded' : '', previewAdFailed ? 'is-error' : '', IS_INTERNATIONAL ? 'is-international' : '']"
+                >
+                    <custom-ad
+                        direction="horizontal"
+                        @load="previewAdLoaded = true"
+                        @error="previewAdFailed = true"
+                        @close="previewAdFailed = true"
+                    ></custom-ad>
+                </view>
+
+                <recommend-wallpapers :key="currentInfo.id" :current-info="currentInfo"></recommend-wallpapers>
+            </view>
+        </view>
+
+        <!-- 壁纸信息弹窗 -->
+        <view v-if="infoPopupMounted" class="overlay-root" @click="closeInfo">
+            <view class="overlay-mask" :class="infoPopupClosing ? 'is-leaving' : 'is-entering'"></view>
+            <view class="info-popup" :class="[settingsStore.isDark ? 'theme-dark' : 'theme-light', infoPopupClosing ? 'is-leaving' : 'is-entering']" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop="noop">
+                <view class="pop-header">
+                    <text class="pop-header__title" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('previewPage.wallpaperInfo') }}</text>
+                    <view class="pop-header__close" @click="closeInfo">
+                        <mdi-icon path="/static/icons/close-circle.svg" size="30px" :color="settingsStore.isDark ? '#a1a1aa' : '#888888'"></mdi-icon>
+                    </view>
+                </view>
+                <scroll-view class="info-scroll-view" direction="vertical" :show-scrollbar="false">
+                    <view class="info-content">
+                        <view class="info-row">
+                            <text class="info-label">{{ t('previewPage.wallpaperId') }}</text>
+                            <text class="info-value" :class="settingsStore.isDark ? 'is-dark' : ''" user-select>{{ currentInfo.id }}</text>
+                        </view>
+                        <view class="info-row" v-if="getLocalizedItem(currentInfo).classify_name">
+                            <text class="info-label">{{ t('previewPage.category') }}</text>
+                            <text class="info-value info-value--accent" :class="settingsStore.isDark ? 'is-dark' : ''">{{ getLocalizedItem(currentInfo).classify_name }}</text>
+                        </view>
+                        <view class="info-row" v-if="currentInfo.publisher">
+                            <text class="info-label">{{ t('previewPage.publisher') }}</text>
+                            <text class="info-value info-value--accent" :class="settingsStore.isDark ? 'is-dark' : ''">{{ publisherName }}</text>
+                        </view>
+                        <view class="info-row">
+                            <text class="info-label">{{ t('previewPage.score') }}</text>
+                            <view class="rate-box">
+                                <view class="star-row">
+                                    <mdi-icon v-for="n in 5" :key="n" path="/static/icons/star.svg" size="26px" :color="n <= Math.round(currentInfo.score || 0) ? '#ffca3e' : 'rgba(150,150,150,0.4)'"></mdi-icon>
+                                </view>
+                                <text class="rate-box__score" :class="settingsStore.isDark ? 'is-dark' : ''">{{ currentInfo.score }}</text>
+                            </view>
+                        </view>
+                        <view class="info-row" v-if="publishDateText">
+                            <text class="info-label">{{ t('previewPage.publishDate') }}</text>
+                            <text class="info-value" :class="settingsStore.isDark ? 'is-dark' : ''">{{ publishDateText }}</text>
+                        </view>
+                        <view class="info-row" v-if="getLocalizedItem(currentInfo).description">
+                            <text class="info-label">{{ t('previewPage.description') }}</text>
+                            <text class="info-value" :class="settingsStore.isDark ? 'is-dark' : ''" user-select>{{ getLocalizedItem(currentInfo).description }}</text>
+                        </view>
+                        <view class="info-row">
+                            <text class="info-label">{{ t('previewPage.tags') }}</text>
+                            <view class="tag-list">
+                                <view class="tag" v-for="tag in currentTags" :key="tag" @click="goSearchByTag(tag)">
+                                    <text class="tag__text">{{ tag }}</text>
+                                </view>
+                            </view>
+                        </view>
+                        <text class="copyright" :class="settingsStore.isDark ? 'is-dark' : ''" user-select>{{ tp('message.copyrightStatement', { email: SERVICE_EMAIL }) }}</text>
+                    </view>
+                </scroll-view>
+            </view>
+        </view>
+
+        <!-- 评分弹窗 -->
+        <view v-if="scorePopupMounted" class="overlay-root" @click="closeScore">
+            <view class="overlay-mask" :class="scorePopupClosing ? 'is-leaving' : 'is-entering'"></view>
+            <view class="score-popup" :class="[settingsStore.isDark ? 'theme-dark' : 'theme-light', scorePopupClosing ? 'is-leaving' : 'is-entering']" @click.stop="noop">
+                <view class="pop-header">
+                    <text class="pop-header__title" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('previewPage.wallpaperRating') }}</text>
+                    <view class="pop-header__close" @click="closeScore">
+                        <mdi-icon path="/static/icons/close-circle.svg" size="30px" color="var(--text-tertiary)"></mdi-icon>
+                    </view>
+                </view>
+                <view class="score-content">
+                    <view class="star-row star-row--large">
+                        <view v-for="n in 5" :key="n" @click="userScore = n">
+                            <mdi-icon path="/static/icons/star.svg" size="48px" :color="n <= Math.round(userScore) ? '#ffca3e' : 'rgba(150,150,150,0.4)'"></mdi-icon>
+                        </view>
+                    </view>
+                    <text class="score-value">{{ userScore }} {{ t('previewPage.points') }}</text>
+                </view>
+                <view class="score-footer">
+                    <view class="confirm-btn" :class="userScore ? '' : 'confirm-btn--disabled'" @click="submitScore">
+                        <text class="confirm-btn__text">{{ t('previewPage.confirmRating') }}</text>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <!-- 权限级别设置弹窗 -->
+        <view v-if="accessLevelPopupMounted" class="overlay-root" @click="closeAccessLevelPopup">
+            <view class="overlay-mask" :class="accessLevelPopupClosing ? 'is-leaving' : 'is-entering'"></view>
+            <view class="access-level-pop" :class="[settingsStore.isDark ? 'theme-dark' : 'theme-light', accessLevelPopupClosing ? 'is-leaving' : 'is-entering']" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop="noop">
+                <view class="pop-header">
+                    <text class="pop-header__title" :class="settingsStore.isDark ? 'is-dark' : ''">权限层级设置</text>
+                    <view class="pop-header__close" @click="closeAccessLevelPopup">
+                        <mdi-icon path="/static/icons/close-circle.svg" size="30px" :color="settingsStore.isDark ? '#a1a1aa' : '#888888'"></mdi-icon>
+                    </view>
+                </view>
+                <text class="pop-sub">请选择该壁纸在全站的下载与变现规则：</text>
+                <view class="level-options">
+                    <view class="level-card" :class="[selectedAccessLevel === 0 ? 'is-selected' : '', settingsStore.isDark ? 'is-dark' : '']" @click="selectedAccessLevel = 0">
+                        <view class="level-icon">
+                            <mdi-icon path="/static/icons/lock-open.svg" size="30px" :color="settingsStore.isDark ? '#cbd5e1' : '#475569'"></mdi-icon>
+                        </view>
+                        <view class="level-info">
+                            <text class="level-name" :class="[settingsStore.isDark ? 'is-dark' : '', selectedAccessLevel === 0 ? 'is-selected' : '']">0. 免费壁纸</text>
+                            <text class="level-desc">所有人均可直接免费下载</text>
+                        </view>
+                        <view v-if="selectedAccessLevel === 0" class="level-check">
+                            <mdi-icon path="/static/icons/check.svg" size="30px" color="#3b82f6"></mdi-icon>
+                        </view>
+                    </view>
+                    <view class="level-card" :class="[selectedAccessLevel === 1 ? 'is-selected' : '', settingsStore.isDark ? 'is-dark' : '']" @click="selectedAccessLevel = 1">
+                        <view class="level-icon">
+                            <mdi-icon path="/static/icons/advertisements.svg" size="30px" color="#10b981"></mdi-icon>
+                        </view>
+                        <view class="level-info">
+                            <text class="level-name" :class="[settingsStore.isDark ? 'is-dark' : '', selectedAccessLevel === 1 ? 'is-selected' : '']">1. 看广告</text>
+                            <text class="level-desc">非VIP看视频解锁，VIP免广告</text>
+                        </view>
+                        <view v-if="selectedAccessLevel === 1" class="level-check">
+                            <mdi-icon path="/static/icons/check.svg" size="30px" color="#3b82f6"></mdi-icon>
+                        </view>
+                    </view>
+                    <view class="level-card" :class="[selectedAccessLevel === 2 ? 'is-selected' : '', settingsStore.isDark ? 'is-dark' : '']" @click="selectedAccessLevel = 2">
+                        <view class="level-icon">
+                            <mdi-icon path="/static/icons/crown-circle.svg" size="30px" color="#f59e0b"></mdi-icon>
+                        </view>
+                        <view class="level-info">
+                            <text class="level-name" :class="[settingsStore.isDark ? 'is-dark' : '', selectedAccessLevel === 2 ? 'is-selected' : '']">2. VIP 专属壁纸</text>
+                            <text class="level-desc">看广告不可绕过，强制开通VIP</text>
+                        </view>
+                        <view v-if="selectedAccessLevel === 2" class="level-check">
+                            <mdi-icon path="/static/icons/check.svg" size="30px" color="#3b82f6"></mdi-icon>
+                        </view>
+                    </view>
+                </view>
+                <view class="pop-footer">
+                    <view class="save-level-btn" @click="saveAccessLevel"><text class="save-level-btn__text">保存修改</text></view>
+                </view>
+            </view>
+        </view>
+
+        <!-- 管理员编辑弹窗 -->
+        <view v-if="editPopupMounted" class="overlay-root" @click="closeEdit">
+            <view class="overlay-mask" :class="editPopupClosing ? 'is-leaving' : 'is-entering'"></view>
+            <view class="edit-popup" :class="[settingsStore.isDark ? 'theme-dark' : 'theme-light', editPopupClosing ? 'is-leaving' : 'is-entering']" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop="noop">
+                <view class="pop-header">
+                    <text class="pop-header__title" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('previewPage.adminEdit') }}</text>
+                    <view class="pop-header__close" @click="closeEdit">
+                        <mdi-icon path="/static/icons/close-circle.svg" size="30px" :color="settingsStore.isDark ? '#a1a1aa' : '#888888'"></mdi-icon>
+                    </view>
+                </view>
+                <scroll-view class="info-scroll-view" direction="vertical" :show-scrollbar="false">
+                    <view class="edit-content">
+                        <view class="edit-row">
+                            <text class="info-label">{{ t('previewPage.description') }}</text>
+                            <textarea v-model="editForm.description" class="input-textarea" :class="settingsStore.isDark ? 'is-dark' : ''" :auto-height="true" :focus="false"></textarea>
+                        </view>
+                        <view class="edit-row">
+                            <text class="info-label">{{ t('previewPage.tags') }}</text>
+                            <input v-model="editForm.tags" class="input" :class="settingsStore.isDark ? 'is-dark' : ''" :focus="false" />
+                        </view>
+                        <view class="edit-row">
+                            <text class="info-label">{{ t('previewPage.category') }}</text>
+                            <picker :range="classifyList" range-key="classify_name" @change="onClassifyChange" :value="getClassifyIndex()">
+                                <view class="input picker-input" :class="settingsStore.isDark ? 'is-dark' : ''"><text>{{ getClassifyName() || t('previewPage.selectCategory') }}</text></view>
+                            </picker>
+                        </view>
+                        <view class="edit-row">
+                            <text class="info-label">{{ t('previewPage.publisher') }}</text>
+                            <input v-model="editForm.publisher" class="input" :class="settingsStore.isDark ? 'is-dark' : ''" :focus="false" />
+                        </view>
+                        <view class="edit-row edit-row--field">
+                            <text class="info-label">{{ t('previewPage.score') }}</text>
+                            <view class="rate-input" :class="settingsStore.isDark ? 'is-dark' : ''">
+                                <view class="star-row">
+                                    <mdi-icon v-for="n in 5" :key="n" path="/static/icons/star.svg" size="24px" :color="n <= Math.round(editForm.score || 0) ? '#ffca3e' : 'rgba(150,150,150,0.4)'" @click="editForm.score = n"></mdi-icon>
+                                </view>
+                                <text class="rate-input__text">{{ editForm.score || 0 }}</text>
+                            </view>
+                        </view>
+                        <view class="edit-row edit-row--inline">
+                            <view class="inline-item" :class="settingsStore.isDark ? 'is-dark' : ''">
+                                <text class="info-label">{{ t('previewPage.views') }}</text>
+                                <input v-model="editForm.views" class="input stat-input" :class="settingsStore.isDark ? 'is-dark' : ''" type="number" :focus="false" />
+                            </view>
+                            <view class="inline-item" :class="settingsStore.isDark ? 'is-dark' : ''">
+                                <text class="info-label">{{ t('previewPage.downloads') }}</text>
+                                <input v-model="editForm.downloads" class="input stat-input" :class="settingsStore.isDark ? 'is-dark' : ''" type="number" :focus="false" />
+                            </view>
+                        </view>
+                        <view class="edit-row edit-row--inline">
+                            <view class="inline-item" :class="settingsStore.isDark ? 'is-dark' : ''">
+                                <text class="info-label">{{ t('previewPage.active') }}</text>
+                                <switch color="#3b82f6" :checked="Boolean(editForm.is_active)" @change="onEditActiveChange"></switch>
+                            </view>
+                            <view class="inline-item" :class="settingsStore.isDark ? 'is-dark' : ''">
+                                <text class="info-label">权限</text>
+                                <picker :range="accessLevelOptions" range-key="label" @change="onAccessLevelChange" :value="getAccessLevelIndex()">
+                                    <text class="picker-short-text">{{ getAccessLevelShortLabel(editForm.access_level) }}</text>
+                                </picker>
+                            </view>
+                        </view>
+                    </view>
+                </scroll-view>
+                <view class="pop-footer">
+                    <view class="save-level-btn" @click="saveEdit"><text class="save-level-btn__text">{{ t('previewPage.adminSave') }}</text></view>
+                </view>
+            </view>
+        </view>
+
+        <!-- 时钟样式弹窗 -->
+        <view v-if="clockStylePopupMounted" class="overlay-root" @click="closeClockStyle">
+            <view class="overlay-mask" :class="clockStylePopupClosing ? 'is-leaving' : 'is-entering'"></view>
+            <view class="clock-style-popup" :class="[settingsStore.isDark ? 'theme-dark' : 'theme-light', clockStylePopupClosing ? 'is-leaving' : 'is-entering']" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop="noop">
+                <view class="clock-popup-header">
+                    <text class="clock-popup-header__title" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('previewPage.clockStyle') }}</text>
+                    <view class="pop-header__close" @click="closeClockStyle">
+                        <mdi-icon path="/static/icons/close-circle.svg" size="30px" :color="settingsStore.isDark ? '#a1a1aa' : '#888888'"></mdi-icon>
+                    </view>
+                </view>
+                <scroll-view direction="horizontal" class="style-list" :show-scrollbar="false">
+                    <view class="style-scroll-content">
+                        <view class="style-item" v-for="item in clockStyles" :key="item.value" :class="tempClockStyle === item.value ? 'active' : ''" @click="selectClockStyle(item)">
+                            <view class="style-preview" :class="[item.value, tempClockStyle === item.value ? 'is-active' : '', settingsStore.isDark ? 'is-dark' : '']">
+                                <view v-if="item.isVip" class="vip-tag"><text>VIP</text></view>
+                                <view class="mini-clock-layout" :class="[settingsStore.isDark ? 'is-dark' : '', (item.value === 'none' || item.value === 'pixel-nine') ? 'is-center' : '']">
+                                    <template v-if="item.value === 'default'">
+                                        <text class="mc-time default-time">09:41</text>
+                                        <text class="mc-date default-date">10/24</text>
+                                    </template>
+                                    <template v-else-if="item.value === 'ios-classic'">
+                                        <text class="mc-date">10/24</text>
+                                        <text class="mc-time ios-time">09:41</text>
+                                    </template>
+                                    <template v-else-if="item.value === 'ios-poster'">
+                                        <text class="mc-date ios-poster-date">10/24</text>
+                                        <text class="mc-time ios-poster-time">09:41</text>
+                                    </template>
+                                    <template v-else-if="item.value === 'android-stock'">
+                                        <text class="mc-time android-time">09:41</text>
+                                        <text class="mc-date android-date">Tue, Oct 24</text>
+                                    </template>
+                                    <template v-else-if="item.value === 'none'">
+                                        <view class="mc-none"><mdi-icon path="/static/icons/cancel.svg" size="24px" :color="settingsStore.isDark ? '#71717a' : '#9ca3af'"></mdi-icon></view>
+                                    </template>
+                                    <template v-else-if="item.value === 'pixel-nine'">
+                                        <view class="mc-time pixel-nine-time"><text>09</text><text>41</text></view>
+                                        <text class="mc-date pixel-nine-date">Tue, Oct 24</text>
+                                    </template>
+                                    <template v-else-if="item.value === 'hyperos-magazine'">
+                                        <text class="mc-date hyper-date">OCT 24</text>
+                                        <view class="mc-time hyper-time"><text>09</text><text class="hyper-time__muted">41</text></view>
+                                    </template>
+                                    <template v-else-if="item.value === 'harmonyos'">
+                                        <text class="mc-date harmony-date" :class="settingsStore.isDark ? 'is-dark' : ''">10/24</text>
+                                        <text class="mc-time harmony-time">09:41</text>
+                                    </template>
+                                    <template v-else-if="item.value === 'modern-left'">
+                                        <view class="mc-time modern-time"><text>09</text><text>41</text></view>
+                                        <text class="mc-date modern-date">10/24</text>
+                                    </template>
+                                    <template v-else-if="item.value === 'elegant-serif'">
+                                        <text class="mc-time elegant-time">09:41</text>
+                                        <text class="mc-date elegant-date">10/24</text>
+                                    </template>
+                                    <template v-else-if="item.value === 'tech-digital'">
+                                        <text class="mc-time tech-time">09:41</text>
+                                        <text class="mc-date tech-date">OCT 24</text>
+                                    </template>
+                                </view>
+                                <text class="style-name" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('previewPage.styleNames.' + item.value) }}</text>
+                            </view>
+                        </view>
+                    </view>
+                </scroll-view>
+                <view class="clock-action-bar" :class="settingsStore.isDark ? 'is-dark' : ''">
+                    <template v-if="!tempClockStyle || tempClockStyle === activeSessionClockStyle">
+                        <text class="clock-hint">{{ t('previewPage.currentStyle') }}</text>
+                        <view class="apply-btn apply-btn--disabled"><text class="apply-btn__text is-disabled">{{ t('previewPage.applyStyle') }}</text></view>
+                    </template>
+                    <template v-else-if="selectedClockStyleItem && selectedClockStyleItem.isVip && !userStore.isVip">
+                        <text class="clock-hint">{{ t('previewPage.vipStyleHint') }}</text>
+                        <view class="apply-btn" @click="applyTempClockStyle"><text class="apply-btn__text">{{ t('previewPage.unlockBtnVip') }}</text></view>
+                    </template>
+                    <template v-else>
+                        <text class="clock-hint">{{ t('previewPage.applyStyleHint') }}</text>
+                        <view class="apply-btn" @click="applyTempClockStyle"><text class="apply-btn__text">{{ t('previewPage.applyStyle') }}</text></view>
+                    </template>
+                </view>
+            </view>
+        </view>
+
+        <!-- 磨砂伴侣 -->
+        <popup-frosted-maker ref="frostedMakerPopup" :picurl="currentInfo?.picurl" :preview-url="currentInfo?.largePicurl || currentInfo?.mediumPicurl" :id="currentInfo?.id" @requireVip="onFrostedRequireVip"></popup-frosted-maker>
+
+        <!-- 分享弹窗 -->
+        <share-sheet ref="shareSheetRef" :title="t('common.share')" :share-title="getLocalizedItem(currentInfo).description || t('common.appName')" :share-summary="t('about.introText')" :share-image="currentInfo?.mediumPicurl || currentInfo?.smallPicurl" :share-url="shareUrl"></share-sheet>
+
+        <!-- 壁纸设置底部弹层（Android 专属） -->
+        <!-- #ifdef APP -->
+        <wallpaper-action-sheet v-if="isAndroidApp"></wallpaper-action-sheet>
+        <!-- #endif -->
+
+        <!-- 管理员快捷控制面板 -->
+        <view v-if="adminMenuPopupMounted" class="overlay-root" @click="closeAdminMenu">
+            <view class="overlay-mask" :class="adminMenuPopupClosing ? 'is-leaving' : 'is-entering'"></view>
+            <view class="admin-menu-sheet" :class="[settingsStore.isDark ? 'theme-dark' : 'theme-light', adminMenuPopupClosing ? 'is-leaving' : 'is-entering']" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop="noop">
+                <view class="admin-sheet-header">
+                    <text class="admin-sheet-header__title" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('previewPage.adminMenuTitle') || '管理员设置' }}</text>
+                    <view class="pop-header__close" @click="closeAdminMenu">
+                        <mdi-icon path="/static/icons/close-circle.svg" size="30px" :color="settingsStore.isDark ? '#a1a1aa' : '#888888'"></mdi-icon>
+                    </view>
+                </view>
+                <view class="admin-grid">
+                    <view class="admin-item" @click="handleAdminAction(toggleWatchLater)">
+                        <view class="icon-circle" :class="[isCurrentInWatchLater ? 'is-active' : '', settingsStore.isDark ? 'is-dark' : '']">
+                            <mdi-icon :path="isCurrentInWatchLater ? '/static/icons/check.svg' : '/static/icons/bookmark.svg'" size="30px" :color="settingsStore.isDark ? '#f3f4f6' : '#1f2937'"></mdi-icon>
+                        </view>
+                        <text class="item-label" :class="settingsStore.isDark ? 'is-dark' : ''">{{ isCurrentInWatchLater ? (t('previewPage.watchLaterAdded') || '已入待看') : (t('previewPage.watchLaterAdd') || '看后待看') }}</text>
+                    </view>
+                    <view class="admin-item" @click="handleAdminAction(openEdit)">
+                        <view class="icon-circle" :class="settingsStore.isDark ? 'is-dark' : ''">
+                            <mdi-icon path="/static/icons/pencil.svg" size="30px" :color="settingsStore.isDark ? '#f3f4f6' : '#1f2937'"></mdi-icon>
+                        </view>
+                        <text class="item-label" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('previewPage.editWallpaper') || '编辑信息' }}</text>
+                    </view>
+                    <view class="admin-item" @click="handleAdminAction(openAccessLevelPicker)">
+                        <view class="icon-circle" :class="[currentInfo.is_locked ? 'is-locked' : '', settingsStore.isDark ? 'is-dark' : '']">
+                            <mdi-icon :path="currentInfo.access_level === 2 ? '/static/icons/lock.svg' : '/static/icons/lock-open.svg'" size="30px" :color="settingsStore.isDark ? '#f3f4f6' : '#1f2937'"></mdi-icon>
+                        </view>
+                        <text class="item-label" :class="settingsStore.isDark ? 'is-dark' : ''">
+                            {{ currentInfo.access_level === 2 ? (t('previewPage.accessLevelVipOnly') || '权限: VIP专属') : ((currentInfo.access_level === 1 || currentInfo.is_locked) ? (t('previewPage.accessLevelAdOrVip') || '权限: 看广告/VIP') : (t('previewPage.accessLevelFree') || '权限: 免费壁纸')) }}
+                        </text>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <!-- 广告/解锁提示 -->
+        <popup-ad-prompt ref="adPopup" :picurl="effectiveDownloadUrl" :id="currentInfo.id"></popup-ad-prompt>
+
+        <!-- 通用导航对话框 -->
+        <popup-navigation-dialog ref="navDialog" :title="dialogState.title" :description="dialogState.description" :confirmText="dialogState.confirmText" :cancelText="dialogState.cancelText" :showCancel="dialogState.showCancel" @confirm="dialogState.onConfirm" @cancel="dialogState.onCancel"></popup-navigation-dialog>
+
+        <!-- 存入画板弹窗 -->
+        <popup-board-select ref="popupBoardSelectRef"></popup-board-select>
+
+        <!-- 下拉后悬浮快捷操作组 -->
+        <view v-if="showFabControls" class="floating-nav-capsule" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'">
+            <view class="fab-nav-btn" hover-class="fab-nav-btn--active" :hover-stay-time="100" @click="scrollToTop">
+                <mdi-icon path="/static/icons/arrow-up.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
+            </view>
+            <view class="fab-nav-divider" :class="settingsStore.isDark ? 'is-dark' : ''"></view>
+            <view class="fab-nav-btn" hover-class="fab-nav-btn--active" :hover-stay-time="100" @click="goBack">
+                <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, reactive, watch, onMounted, onUnmounted, isRef } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useTranslateParams } from '@/utils/i18n';
+import { onLoad, onUnload, onPageScroll, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app';
+import { getStatusBarHeight, getPageMinHeight, getSafeAreaBottom } from '@/utils/layout';
+import { SERVICE_EMAIL, IS_INTERNATIONAL } from '@/constants';
+import { executeWithAuth } from '@/utils/auth-action';
+import {
+    apiPostIncrementViews,
+    apiPostIncrementDownloads,
+    apiPostActions,
+    apiPostUpdateWall,
+    apiGetClassify,
+    apiPostEarnEnergy,
+    apiGetWallDetail,
+} from '@/api/wallpaper';
+import { useSettingsStore } from '@/stores/settings';
+import { useAppStore } from '@/stores/app';
+import { useUserStore } from '@/stores/user';
+import { useLibraryStore } from '@/stores/library';
+import { useStatusStore } from '@/stores/status';
+import { useAdIntersititial } from '@/hooks/useAd';
+import { formatPreviewDate, formatFileSize, handlePicUrl } from '@/utils/common';
+import { downloadPic } from '@/common/core';
+import { showNavigationDialog } from '@/utils/navigation-dialog';
+
+const libraryStore = useLibraryStore();
+const settingsStore = useSettingsStore();
+const userStore = useUserStore();
+const statusStore = useStatusStore();
+const { createInterstitialAd, showInterstitialAd, destroyInterstitialAd } = useAdIntersititial();
+
+const isAndroidApp = uni.getDeviceInfo().platform === 'android';
+const canShowBannerAd = IS_INTERNATIONAL;
+
+// 通用导航对话框（由统一 showNavigationDialog 调用，这里保留 ref 仅为 1:1 对外结构）
+const navDialog = ref<any>(null);
+const dialogState = reactive({
+    title: '',
+    description: '',
+    confirmText: '',
+    cancelText: '',
+    showCancel: true,
+    onConfirm: () => {},
+    onCancel: () => {},
+});
+
+const showNavDialog = (config: any) => {
+    showNavigationDialog({
+        title: config.title,
+        description: config.content || '',
+        confirmText: config.confirmText,
+        cancelText: config.cancelText,
+        showCancel: config.showCancel !== false,
+        onConfirm: () => {
+            if (config.onConfirm) config.onConfirm();
+        },
+        onCancel: () => {
+            if (config.onCancel) config.onCancel();
+        },
+    });
+};
+
+// 弹窗可见性（对应旧版 uni-popup）
+const infoPopupVisible = ref(false);
+const scorePopupVisible = ref(false);
+const accessLevelPopupVisible = ref(false);
+const editPopupVisible = ref(false);
+const clockStylePopupVisible = ref(false);
+const adminMenuPopupVisible = ref(false);
+
+// 弹窗底部安全区：留出 Home Indicator 高度，避免内容贴底
+const safeAreaBottom = ref(getSafeAreaBottom() || 0);
+const sheetPaddingBottom = computed(() => `${safeAreaBottom.value + 16}px`);
+
+// 弹窗入场/退场：visible 关闭后延迟卸载，保证退场动画完整播放
+const useSheetTransition = (visible: any) => {
+    const mounted = ref(visible.value);
+    const closing = ref(false);
+    let timer: any = 0;
+    watch(visible, (val: boolean) => {
+        if (val) {
+            if (timer) {
+                clearTimeout(timer);
+                timer = 0;
+            }
+            closing.value = false;
+            mounted.value = true;
+        } else if (mounted.value) {
+            closing.value = true;
+            timer = setTimeout(() => {
+                mounted.value = false;
+                closing.value = false;
+                timer = 0;
+            }, 260);
+        }
+    });
+    return { mounted, closing };
+};
+
+const { mounted: infoPopupMounted, closing: infoPopupClosing } = useSheetTransition(infoPopupVisible);
+const { mounted: scorePopupMounted, closing: scorePopupClosing } = useSheetTransition(scorePopupVisible);
+const { mounted: accessLevelPopupMounted, closing: accessLevelPopupClosing } = useSheetTransition(accessLevelPopupVisible);
+const { mounted: editPopupMounted, closing: editPopupClosing } = useSheetTransition(editPopupVisible);
+const { mounted: clockStylePopupMounted, closing: clockStylePopupClosing } = useSheetTransition(clockStylePopupVisible);
+const { mounted: adminMenuPopupMounted, closing: adminMenuPopupClosing } = useSheetTransition(adminMenuPopupVisible);
+
+const clockStyles = computed(() => [
+    { value: 'default', name: 'Default', isVip: false },
+    { value: 'ios-classic', name: 'iOS', isVip: false },
+    { value: 'android-stock', name: 'Android', isVip: false },
+    { value: 'none', name: 'None', isVip: false },
+    { value: 'ios-poster', name: 'iOS Poster', isVip: true },
+    { value: 'pixel-nine', name: 'Pixel 9', isVip: true },
+    { value: 'hyperos-magazine', name: 'HyperOS', isVip: true },
+    { value: 'harmonyos', name: 'HarmonyOS', isVip: true },
+    { value: 'modern-left', name: 'Modern Left', isVip: true },
+    { value: 'elegant-serif', name: 'Elegant Serif', isVip: true },
+    { value: 'tech-digital', name: 'Tech Digital', isVip: true },
+]);
+
+const getInitialClockStyle = (): string => {
+    let savedStyle = settingsStore.options.clockStyle || 'default';
+    const savedItem = clockStyles.value.find((s) => s.value === savedStyle);
+    if (savedItem?.isVip && !userStore.isVip) {
+        savedStyle = 'default';
+        settingsStore.options.clockStyle = savedStyle;
+    }
+    return savedStyle;
+};
+
+const activeSessionClockStyle = ref(getInitialClockStyle());
+
+onMounted(() => {
+    activeSessionClockStyle.value = getInitialClockStyle();
+    // @ts-ignore uni 全局事件
+    uni.$on('triggerClickDownload', clickDownload);
+});
+
+onUnmounted(() => {
+    // @ts-ignore uni 全局事件
+    uni.$off('triggerClickDownload', clickDownload);
+});
+
+const currentClockStyle = computed(() => activeSessionClockStyle.value);
+const tempClockStyle = ref('');
+const selectedClockStyleItem = computed(() => clockStyles.value.find((s) => s.value === tempClockStyle.value));
+const isClockStylePopupOpen = ref(false);
+const frostedMakerPopup = ref<any>(null);
+
+const openFrostedMaker = () => {
+    frostedMakerPopup.value?.open();
+};
+
+const onFrostedRequireVip = async () => {
+    // #ifdef WEB
+    frostedMakerPopup.value?.saveFrostedWallpaperCore();
+    return;
+    // #endif
+
+    // #ifndef WEB
+    await executeWithAuth({
+        adPopup: adPopup.value,
+        wallId: currentInfo.value?.id || 0,
+        actionType: 'consume_frosted_export',
+        costEnergy: 1,
+        customConfig: {
+            title: userStore.isLoggedIn ? t('frostedMaker.energyShortageTitle') : t('frostedMaker.unlockTitle'),
+            desc: userStore.isLoggedIn ? t('frostedMaker.energyShortageDesc') : t('frostedMaker.unlockDesc'),
+            adBtnText: t('frostedMaker.watchAdSaveBtn'),
+            vipBtnText: t('frostedMaker.openVipEnjoyBtn'),
+            vipSuccessTip: t('frostedMaker.vipSuccessTip'),
+            energySuccessTip: t('frostedMaker.energySuccessTip'),
+            adSuccessTip: t('frostedMaker.adSuccessTip'),
+        },
+        onSuccess: () => {
+            frostedMakerPopup.value?.saveFrostedWallpaperCore();
+        },
+    });
+    // #endif
+};
+
+const openClockStyle = () => {
+    tempClockStyle.value = currentClockStyle.value;
+    sceneAnimClass.value = '';
+    isSceneMounted.value = true;
+    isClockStylePopupOpen.value = true;
+    clockStylePopupVisible.value = true;
+};
+const closeClockStyle = () => {
+    isClockStylePopupOpen.value = false;
+    tempClockStyle.value = '';
+    clockStylePopupVisible.value = false;
+    if (maskState.value) {
+        sceneAnimClass.value = 'is-leaving';
+        isSceneMounted.value = false;
+    }
+};
+
+const selectClockStyle = (item: any) => {
+    tempClockStyle.value = item.value;
+};
+
+const applyTempClockStyle = async () => {
+    const item = selectedClockStyleItem.value;
+    if (!item) return;
+
+    if (!item.isVip || userStore.isVip) {
+        settingsStore.options.clockStyle = item.value;
+        activeSessionClockStyle.value = item.value;
+        uni.showToast({ title: t('previewPage.styleApplied'), icon: 'none' });
+        closeClockStyle();
+        return;
+    }
+
+    if (!userStore.isLoggedIn) {
+        closeClockStyle();
+        showNavDialog({
+            title: t('common.tip') || '提示',
+            content: t('previewPage.vipStyleLoginPrompt') || '使用 VIP 锁屏样式需先登录账号，是否立即前往登录？',
+            confirmText: t('user.profile.loginPromptConfirm') || '去登录',
+            cancelText: t('common.cancel') || '取消',
+            onConfirm: () => {
+                uni.navigateTo({ url: '/pages/auth/signin' });
+            },
+        });
+        return;
+    }
+
+    if (userStore.energy < 1) {
+        closeClockStyle();
+        const payEnabled = appStore.versionConfig?.pay_enabled !== false;
+        if (adPopup.value) {
+            adPopup.value.open({
+                title: t('previewPage.energyNotEnoughTitle') || '能量不足',
+                desc: t('previewPage.energyNotEnoughHint') || '您的能量不足，观看一段视频广告即可免费获取能量，或开通 VIP 享受无限制下载。',
+                showAdBtn: true,
+                adBtnText: t('previewPage.watchAdToUnlock') || '看广告免费解锁',
+                showVipBtn: payEnabled,
+                vipBtnText: t('previewPage.openVipNow') || '开通 VIP',
+                onAdSuccess: async () => {
+                    try {
+                        const consumeRes = await userStore.consumeEnergy(0, 'consume_preview_style');
+                        if (consumeRes.data?.error) {
+                            uni.showToast({ title: consumeRes.data.error, icon: 'none' });
+                            return;
+                        }
+                    } catch (e) {
+                        console.error('Consume energy for style error:', e);
+                    }
+                    activeSessionClockStyle.value = item.value;
+                    uni.showToast({ title: t('previewPage.unlockStyleSuccess') || '解锁成功', icon: 'none' });
+                },
+            });
+        }
+        return;
+    }
+
+    uni.showLoading({ title: t('common.loading') });
+    try {
+        const res = await userStore.consumeEnergy(0, 'consume_preview_style');
+        if (res.data?.error) {
+            uni.showToast({ title: res.data.error, icon: 'none' });
+        } else {
+            activeSessionClockStyle.value = item.value;
+            uni.showToast({ title: t('previewPage.unlockStyleSuccess'), icon: 'none' });
+            closeClockStyle();
+        }
+    } catch (e) {
+        uni.showToast({ title: t('common.networkError'), icon: 'none' });
+    } finally {
+        uni.hideLoading();
+    }
+};
+
+const { t, locale } = useI18n();
+const { tp } = useTranslateParams();
+const isEn = computed(() => locale.value === 'en');
+
+const getLocalizedItem = (item: any) => {
+    if (!item) return item;
+    return {
+        ...item,
+        description: isEn.value && item.description_en ? item.description_en : item.description,
+        classify_name: isEn.value && item.classify_name_en ? item.classify_name_en : item.classify_name,
+    };
+};
+
+const currentTags = computed(() => {
+    const item = currentInfo.value || {};
+    if (isEn.value && item.tags_en_list?.length) {
+        return item.tags_en_list;
+    }
+    return item.tags_list || [];
+});
+const initDate = new Date();
+const timeText = computed(() => {
+    const hh = String(initDate.getHours()).padStart(2, '0');
+    const mm = String(initDate.getMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
+});
+const dateText = computed(() => {
+    const isZh = String(locale.value || '').startsWith('zh');
+    return formatPreviewDate(initDate, isZh);
+});
+const currentPreviewType = computed(() => settingsStore.options.previewType || 'classic');
+const isAdmin = computed(() => !!userStore.isAdmin);
+const isCurrentInWatchLater = computed(() => libraryStore.isInWatchLater(currentInfo.value?.id));
+const publisherName = computed(() => {
+    const publisher = currentInfo.value?.publisher;
+    if (publisher === 'Admin') {
+        return t('common.appName');
+    }
+    return publisher || '';
+});
+const imageSizeMap = ref<Record<string, { width: number; height: number }>>({});
+const publisherAvatar = computed(() => {
+    const rawPublisher = String(currentInfo.value?.publisher || '').trim().toLowerCase();
+    if (rawPublisher === 'bing') return '/static/icons/brands/microsoft-bing.svg';
+    if (rawPublisher === 'pokemon') return '/static/icons/pokeball.svg';
+    const seed = `${publisherName.value}-${currentInfo.value?.id || 'wall'}-${Date.now()}`;
+    return `https://api.dicebear.com/9.x/bottts/svg?seed=${encodeURIComponent(seed)}`;
+});
+
+const getNumberField = (keys: string[] = []) => {
+    for (const key of keys) {
+        const value = Number(currentInfo.value?.[key]);
+        if (value > 0) return value;
+    }
+    return 0;
+};
+
+const currentImageSize = computed(() => {
+    const fromWall = {
+        width: getNumberField(['width', 'image_width', 'pic_width']),
+        height: getNumberField(['height', 'image_height', 'pic_height']),
+    };
+    if (fromWall.width && fromWall.height) return fromWall;
+    return imageSizeMap.value[currentInfo.value?.id] || { width: 0, height: 0 };
+});
+
+const resolutionText = computed(() => {
+    const { width, height } = currentImageSize.value;
+    if (!width || !height) return '';
+    return `${Math.round(width)} x ${Math.round(height)}`;
+});
+
+const getGreatestCommonDivisor = (a: number, b: number) => {
+    let x = Math.abs(Math.round(a));
+    let y = Math.abs(Math.round(b));
+    while (y) {
+        const next = x % y;
+        x = y;
+        y = next;
+    }
+    return x || 1;
+};
+
+const aspectRatioText = computed(() => {
+    const { width, height } = currentImageSize.value;
+    if (!width || !height) return '';
+    const divisor = getGreatestCommonDivisor(width, height);
+    return `${Math.round(width / divisor)}:${Math.round(height / divisor)}`;
+});
+
+const publishDateText = computed(() => {
+    const raw = currentInfo.value?.created_at || currentInfo.value?.updated_at || '';
+    if (!raw) return '';
+    const date = new Date(raw);
+    if (Number.isNaN(date.getTime())) return '';
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+});
+
+const classList = ref<any[]>([]);
+const appStore = useAppStore();
+const rawList = appStore.wallList || uni.getStorageSync('classList') || [];
+const wallList = isRef(rawList) ? rawList.value : Array.isArray(rawList) ? rawList : [];
+classList.value = (wallList as any[]).map((item) => {
+    return {
+        ...item,
+        is_favorited: !!item.is_favorited,
+        tags_list: typeof item.tags === 'string' ? item.tags.split(',') : item.tags_list || [],
+        tags_en_list: typeof item.tags_en === 'string' ? item.tags_en.split(',') : item.tags_en_list || [],
+    };
+});
+const disableSwipe = ref(false);
+const statusBarHeight = ref(getStatusBarHeight() || 0);
+const isScrolled = ref(false);
+const showFabControls = ref(false);
+
+const scrollToTop = () => {
+    uni.pageScrollTo({
+        scrollTop: 0,
+        duration: 300,
+    });
+};
+
+onPageScroll((e) => {
+    const scrollTop = Number(e?.scrollTop || 0);
+    isScrolled.value = scrollTop > 20;
+    showFabControls.value = scrollTop > 240;
+    if (scrollTop > 40 && statusStore.appStatus && !statusStore.appStatus.hasSeenPreviewHint) {
+        statusStore.appStatus.hasSeenPreviewHint = true;
+    }
+});
+
+const requestingViewIds = new Set<any>();
+let viewDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+const incrementViews = (id: any) => {
+    if (requestingViewIds.has(id)) return;
+    clearTimeout(viewDebounceTimer as any);
+    viewDebounceTimer = setTimeout(async () => {
+        requestingViewIds.add(id);
+        try {
+            await apiPostIncrementViews(id);
+            await apiPostActions({
+                wall_id: id,
+                action_key: 'view',
+                action_value: 1,
+            });
+        } finally {
+            requestingViewIds.delete(id);
+        }
+    }, 2000);
+};
+
+const incrementDownloads = async (id: any) => {
+    await apiPostIncrementDownloads(id);
+    await apiPostActions({
+        wall_id: currentInfo.value.id,
+        action_key: 'download',
+        action_value: 1,
+    });
+};
+
+const capsuleRect = ref<any>(null);
+// #ifdef MP-WEIXIN
+capsuleRect.value = uni.getMenuButtonBoundingClientRect();
+// #endif
+
+const backButtonTop = computed(() => {
+    if (capsuleRect.value) {
+        return capsuleRect.value.top + (capsuleRect.value.height - 38) / 2;
+    }
+    const sb = getStatusBarHeight();
+    if (sb === 0) return 24;
+    return sb + 8;
+});
+
+const countTop = computed(() => backButtonTop.value + 38 + 14);
+
+const capsuleRightOffset = computed(() => {
+    // #ifdef MP-WEIXIN
+    if (capsuleRect.value) {
+        const windowInfo = uni.getWindowInfo();
+        return windowInfo.windowWidth - capsuleRect.value.left + 10;
+    }
+    // #endif
+    return 15;
+});
+
+const goBack = () => {
+    uni.navigateBack({
+        success: () => {},
+        fail: () => {
+            uni.reLaunch({
+                url: '/pages/index/index',
+            });
+        },
+    });
+};
+
+const maskState = ref(false);
+// 引导提示与已读标记联动：轻触/滑动/上滑过一次后自动消失（与原项目一致）
+const FORCE_SHOW_PREVIEW_HINTS = false;
+const showTapHint = computed(() => FORCE_SHOW_PREVIEW_HINTS || !statusStore.appStatus?.hasSeenTapHint);
+const showSwipeHint = computed(() => FORCE_SHOW_PREVIEW_HINTS || !statusStore.appStatus?.hasSeenSwipeHint);
+const showScrollHint = computed(() => FORCE_SHOW_PREVIEW_HINTS || !statusStore.appStatus?.hasSeenPreviewHint);
+
+const isSceneMounted = ref(true);
+const sceneAnimClass = ref('is-entering');
+const isMaskMounted = ref(false);
+const maskAnimClass = ref('');
+
+let sceneTimer: ReturnType<typeof setTimeout> | null = null;
+let maskTimer: ReturnType<typeof setTimeout> | null = null;
+
+const noop = () => {};
+
+const maskChange = () => {
+    maskState.value = !maskState.value;
+    if (statusStore.appStatus && !statusStore.appStatus.hasSeenTapHint) {
+        statusStore.appStatus.hasSeenTapHint = true;
+    }
+
+    if (maskState.value) {
+        if (sceneTimer) clearTimeout(sceneTimer);
+        sceneAnimClass.value = 'is-leaving';
+        sceneTimer = setTimeout(() => {
+            if (maskState.value && !tempClockStyle.value && !isAvatarMode.value) {
+                isSceneMounted.value = false;
+            }
+        }, 250);
+
+        if (maskTimer) clearTimeout(maskTimer);
+        isMaskMounted.value = true;
+        maskAnimClass.value = 'is-entering';
+    } else {
+        if (maskTimer) clearTimeout(maskTimer);
+        maskAnimClass.value = 'is-leaving';
+        maskTimer = setTimeout(() => {
+            if (!maskState.value) {
+                isMaskMounted.value = false;
+                maskAnimClass.value = '';
+            }
+        }, 250);
+
+        if (sceneTimer) clearTimeout(sceneTimer);
+        isSceneMounted.value = true;
+        sceneAnimClass.value = 'is-entering';
+    }
+};
+
+const currentInfo = ref<any>(null);
+const previewAdLoaded = ref(false);
+const previewAdFailed = ref(false);
+
+const effectiveDownloadUrl = computed(() => {
+    if (userStore.isVip) {
+        return currentInfo.value?.picurl || '';
+    }
+    return currentInfo.value?.largePicurl || currentInfo.value?.picurl || '';
+});
+
+const isAvatarMode = computed(() => {
+    const info = currentInfo.value;
+    if (!info) return false;
+    const type = Number(info.classify_type ?? info.classify?.classify_type);
+    return type === 4;
+});
+
+const isDesktopMode = computed(() => {
+    const info = currentInfo.value;
+    if (!info) return false;
+    const type = Number(info.classify_type ?? info.classify?.classify_type);
+    return type === 2;
+});
+
+const isLandscapeRotated = ref(false);
+const onDesktopRotateChange = (val: boolean) => {
+    isLandscapeRotated.value = val;
+};
+
+const windowInfo = uni.getWindowInfo?.() || uni.getSystemInfoSync?.() || {};
+const deviceScreenWidth = windowInfo.windowWidth || 375;
+const deviceScreenHeight = windowInfo.windowHeight || 667;
+const landscapeScaleRatio = computed(() => {
+    if (!deviceScreenWidth || !deviceScreenHeight) return 2.16;
+    return Number((deviceScreenHeight / deviceScreenWidth).toFixed(3));
+});
+const pageMinHeight = computed(() => getPageMinHeight());
+const previewHeroBoxStyle = computed(() => ({
+    height: pageMinHeight.value,
+    '--landscape-scale': landscapeScaleRatio.value,
+}));
+
+const isAvatarCardActive = ref(false);
+const onAvatarCardActiveChange = (val: boolean) => {
+    isAvatarCardActive.value = !!val;
+};
+
+const displayAd = ref(false);
+const openInfo = () => {
+    infoPopupVisible.value = true;
+    displayAd.value = true;
+};
+const closeInfo = () => {
+    infoPopupVisible.value = false;
+    displayAd.value = false;
+};
+
+const recordCurrentHistory = () => {
+    if (!currentInfo.value?.id) return;
+    libraryStore.recordRecentView(currentInfo.value);
+};
+
+const userScore = ref(0);
+const openScore = () => {
+    if (Object.keys(userStore.userinfo).length === 0) {
+        showNavDialog({
+            title: t('common.information'),
+            content: t('previewPage.loginPrompt'),
+            cancelText: t('previewPage.cancel'),
+            confirmText: t('previewPage.login'),
+            onConfirm: () => {
+                uni.navigateTo({ url: '/pages/auth/signin' });
+            },
+        });
+        return;
+    }
+    userScore.value = currentInfo.value.userScore || 0;
+    scorePopupVisible.value = true;
+};
+const closeScore = () => {
+    scorePopupVisible.value = false;
+};
+
+const showEditPopup = ref(false);
+const classifyList = ref<any[]>([]);
+const accessLevelOptions = [
+    { value: 0, label: '0. 免费壁纸' },
+    { value: 1, label: '1. 看广告' },
+    { value: 2, label: '2. VIP专属' },
+];
+
+const editForm = ref({
+    description: '',
+    tags: '',
+    classify_id: '' as any,
+    publisher: '',
+    score: 0,
+    views: 0,
+    downloads: 0,
+    is_active: true,
+    access_level: 0,
+});
+
+const openEdit = async () => {
+    const res: any = await apiGetClassify();
+    classifyList.value = (res.data || []).map((item: any) => ({
+        classify_id: item.id,
+        classify_name: item.name,
+    }));
+    const currentClassify = classifyList.value.find((item) => item.classify_name === currentInfo.value.classify_name);
+    editForm.value = {
+        description: currentInfo.value.description || '',
+        tags: currentInfo.value.tags || (currentInfo.value.tags_list || []).join(','),
+        classify_id: currentClassify ? currentClassify.classify_id : '',
+        publisher: currentInfo.value.publisher || '',
+        score: currentInfo.value.score || 0,
+        views: currentInfo.value.views || 0,
+        downloads: currentInfo.value.downloads || 0,
+        is_active: currentInfo.value.is_active === true || currentInfo.value.is_active === 1,
+        access_level: currentInfo.value.access_level ?? (currentInfo.value.is_locked ? 1 : 0),
+    };
+    showEditPopup.value = true;
+    editPopupVisible.value = true;
+};
+
+const closeEdit = () => {
+    editPopupVisible.value = false;
+    showEditPopup.value = false;
+};
+
+const getAccessLevelShortLabel = (val: number) => {
+    const map: Record<number, string> = { 0: '免费壁纸', 1: '看广告/VIP', 2: 'VIP专属' };
+    return map[val] || '免费壁纸';
+};
+
+const getAccessLevelIndex = () => {
+    const index = accessLevelOptions.findIndex((opt) => opt.value === editForm.value.access_level);
+    return index >= 0 ? index : 0;
+};
+
+const onAccessLevelChange = (e: any) => {
+    const index = Number(e.detail.value);
+    if (index >= 0 && index < accessLevelOptions.length) {
+        editForm.value.access_level = accessLevelOptions[index].value;
+    }
+};
+
+const onEditActiveChange = (e: any) => {
+    editForm.value.is_active = !!e.detail.value;
+};
+
+const onClassifyChange = (e: any) => {
+    const index = e.detail.value;
+    if (index >= 0 && index < classifyList.value.length) {
+        editForm.value.classify_id = classifyList.value[index].classify_id;
+    }
+};
+
+const getClassifyIndex = () => {
+    return classifyList.value.findIndex((item) => item.classify_id === editForm.value.classify_id);
+};
+
+const getClassifyName = () => {
+    const item = classifyList.value.find((item) => item.classify_id === editForm.value.classify_id);
+    return item ? item.classify_name : '';
+};
+
+const applyLocalUpdate = (payload: any) => {
+    const next = { ...currentInfo.value, ...payload };
+    currentInfo.value = next;
+    if (classList.value[currentIndex.value]) {
+        classList.value[currentIndex.value] = { ...classList.value[currentIndex.value], ...payload };
+    }
+};
+
+const saveEdit = async () => {
+    try {
+        const payload = {
+            id: currentInfo.value.id,
+            description: editForm.value.description,
+            tags: editForm.value.tags,
+            classify_id: editForm.value.classify_id,
+            publisher: editForm.value.publisher,
+            score: Number(editForm.value.score) || 0,
+            views: Number(editForm.value.views) || 0,
+            downloads: Number(editForm.value.downloads) || 0,
+            is_active: editForm.value.is_active,
+            access_level: editForm.value.access_level,
+        };
+        await apiPostUpdateWall(payload);
+        const unlockTypeMap: Record<number, string> = { 0: 'free', 1: 'ad_or_vip', 2: 'vip_only' };
+        applyLocalUpdate({
+            ...payload,
+            effective_access_level: editForm.value.access_level,
+            unlock_type: unlockTypeMap[editForm.value.access_level],
+            is_locked: editForm.value.access_level > 0,
+            tags_list: editForm.value.tags ? editForm.value.tags.split(',').map((t) => t.trim()).filter(Boolean) : [],
+        });
+        uni.showToast({ title: t('previewPage.adminSaveSuccess'), icon: 'none' });
+        closeEdit();
+    } catch (error) {
+        uni.showToast({ title: t('previewPage.adminSaveFailed'), icon: 'none' });
+    }
+};
+
+const selectedAccessLevel = ref(0);
+
+const openAccessLevelPicker = () => {
+    selectedAccessLevel.value = currentInfo.value?.access_level ?? (currentInfo.value?.is_locked ? 1 : 0);
+    accessLevelPopupVisible.value = true;
+};
+
+const closeAccessLevelPopup = () => {
+    accessLevelPopupVisible.value = false;
+};
+
+const saveAccessLevel = async () => {
+    const nextLevel = selectedAccessLevel.value;
+    try {
+        await apiPostUpdateWall({ id: currentInfo.value.id, access_level: nextLevel });
+        const unlockTypeMap: Record<number, string> = { 0: 'free', 1: 'ad_or_vip', 2: 'vip_only' };
+        applyLocalUpdate({
+            access_level: nextLevel,
+            effective_access_level: nextLevel,
+            unlock_type: unlockTypeMap[nextLevel],
+            is_locked: nextLevel > 0,
+        });
+        const levelToastMap: Record<number, string> = {
+            0: t('previewPage.accessLevelFreeToast') || '已设为免费壁纸',
+            1: t('previewPage.accessLevelAdOrVipToast') || '已设为看广告/VIP',
+            2: t('previewPage.accessLevelVipOnlyToast') || '已设为VIP专属',
+        };
+        uni.showToast({ title: levelToastMap[nextLevel], icon: 'none' });
+        closeAccessLevelPopup();
+    } catch (error) {
+        uni.showToast({ title: t('previewPage.lockToggleFailed') || '保存失败', icon: 'none' });
+    }
+};
+
+const shareSheetRef = ref<any>(null);
+const shareUrl = computed(() => {
+    if (!currentInfo.value?.id) return '';
+    return `https://egowallpaper.space/preview?id=${currentInfo.value.id}`;
+});
+
+const openShareSheet = () => {
+    shareSheetRef.value?.open();
+};
+
+const handleShare = () => {
+    openShareSheet();
+};
+
+const openAdminMenu = () => {
+    adminMenuPopupVisible.value = true;
+};
+
+const closeAdminMenu = () => {
+    adminMenuPopupVisible.value = false;
+};
+
+const handleAdminAction = (actionFn: any) => {
+    closeAdminMenu();
+    if (typeof actionFn === 'function') {
+        actionFn();
+    }
+};
+
+const toggleCollect = async () => {
+    if (Object.keys(userStore.userinfo).length === 0) {
+        showNavDialog({
+            title: t('common.information'),
+            content: t('previewPage.loginPrompt'),
+            cancelText: t('previewPage.cancel'),
+            confirmText: t('previewPage.login'),
+            onConfirm: () => {
+                uni.navigateTo({ url: '/pages/auth/signin' });
+            },
+        });
+        return;
+    }
+
+    const nextCollect = !currentInfo.value.is_favorited;
+    try {
+        await apiPostActions({
+            wall_id: currentInfo.value.id,
+            action_key: 'favorite',
+            action_value: nextCollect ? 1 : 0,
+        });
+
+        currentInfo.value.is_favorited = nextCollect;
+        if (classList.value[currentIndex.value]) {
+            classList.value[currentIndex.value].is_favorited = nextCollect;
+        }
+
+        uni.showToast({
+            title: nextCollect ? t('previewPage.favoriteSuccess') : t('previewPage.unfavoriteSuccess'),
+            icon: 'none',
+        });
+    } catch (error) {
+        uni.showToast({
+            title: t('previewPage.favoriteFailed'),
+            icon: 'none',
+        });
+    }
+};
+
+const popupBoardSelectRef = ref<any>(null);
+const openBoardSelect = () => {
+    if (Object.keys(userStore.userinfo).length === 0) {
+        showNavDialog({
+            title: t('common.information'),
+            content: t('previewPage.loginPrompt'),
+            cancelText: t('previewPage.cancel'),
+            confirmText: t('previewPage.login'),
+            onConfirm: () => {
+                uni.navigateTo({ url: '/pages/auth/signin' });
+            },
+        });
+        return;
+    }
+    if (!currentInfo.value?.id) return;
+    popupBoardSelectRef.value?.open(currentInfo.value.id);
+};
+
+const toggleWatchLater = () => {
+    if (!currentInfo.value?.id) return;
+    const saved = libraryStore.toggleWatchLater(currentInfo.value);
+    uni.showToast({
+        title: saved ? t('historyPage.savedToast') : t('historyPage.removedToast'),
+        icon: 'none',
+    });
+};
+
+const goSearchByTag = (tag: string) => {
+    const keyword = String(tag || '').trim();
+    if (!keyword) return;
+    if (isAdmin.value) {
+        libraryStore.bumpPreferredTag(keyword);
+    }
+    closeInfo();
+    uni.navigateTo({
+        url: `/pages/wallpaper/search?keyword=${encodeURIComponent(keyword)}`,
+    });
+};
+
+const submitScore = async () => {
+    try {
+        await apiPostActions({
+            wall_id: currentInfo.value.id,
+            action_key: 'rate',
+            action_value: userScore.value,
+        });
+
+        if (userStore.isAdmin) {
+            apiPostEarnEnergy({ action_type: 'wallpaper_rate', amount: 1 }).then((energyRes: any) => {
+                if (energyRes.data?.energy !== undefined) {
+                    userStore.updateEnergy(energyRes.data.energy);
+                }
+            });
+        }
+
+        uni.showToast({
+            title: t('previewPage.ratingSuccess'),
+            icon: 'none',
+        });
+        closeScore();
+    } catch (error) {
+        uni.showToast({
+            title: t('previewPage.ratingFailed'),
+            icon: 'none',
+        });
+    }
+};
+
+function handleApplyWallpaper(itemInfo: any = null) {
+    // #ifdef APP
+    if ((isAndroidApp && appStore.versionConfig?.set_wallpaper_enabled) || userStore.isDeveloper) {
+        // @ts-ignore uni 全局事件
+        uni.$emit('showWallpaperSheet', { picUrl: effectiveDownloadUrl.value, itemInfo });
+        return;
+    }
+    // #endif
+    clickDownload();
+}
+
+const adPopup = ref<any>(null);
+
+const clickDownload = async () => {
+    // #ifdef WEB
+    showNavDialog({
+        content: t('previewPage.savePrompt'),
+        showCancel: false,
+    });
+    return;
+    // #endif
+
+    // #ifndef WEB
+    const downloadUrl = effectiveDownloadUrl.value;
+    if (!downloadUrl) return;
+
+    if (userStore.isVip) {
+        downloadPic(downloadUrl);
+        incrementDownloads(currentInfo.value?.id);
+        return;
+    }
+
+    const effectiveLevel = currentInfo.value.effective_access_level;
+    const isLocked = effectiveLevel > 0;
+
+    if (!isLocked) {
+        showInterstitialAd(downloadUrl, {
+            onSuccess: (url) => {
+                downloadPic(url);
+                incrementDownloads(currentInfo.value?.id);
+            },
+            onFallback: (url) => {
+                downloadPic(url);
+                incrementDownloads(currentInfo.value?.id);
+            },
+        });
+        return;
+    }
+
+    const adEnabled = appStore.versionConfig?.ad_enabled !== false;
+    const payEnabled = appStore.versionConfig?.pay_enabled !== false;
+
+    if (effectiveLevel === 2) {
+        if (payEnabled) {
+            if (adPopup.value) {
+                adPopup.value.open({
+                    title: t('previewPage.vipExclusiveTitle') || 'VIP 专属壁纸',
+                    desc: t('previewPage.vipExclusiveHint') || '该壁纸为 VIP 专属高精资源，开通会员后可无限制一键下载全站壁纸。',
+                    showAdBtn: false,
+                    showVipBtn: true,
+                    vipBtnText: t('previewPage.openVipNow') || '立即开通 VIP',
+                });
+            }
+            return;
+        } else if (adEnabled) {
+            if (adPopup.value) {
+                adPopup.value.open({
+                    title: t('previewPage.unlockTitle') || '解锁高精壁纸',
+                    desc: t('previewPage.unlockHintSingleAd') || '观看一段视频广告即可免费解锁下载。',
+                    showAdBtn: true,
+                    adBtnText: t('previewPage.watchAdToUnlock') || '看广告免费解锁',
+                    showVipBtn: false,
+                });
+            }
+            return;
+        } else {
+            downloadPic(downloadUrl);
+            incrementDownloads(currentInfo.value?.id);
+            return;
+        }
+    }
+
+    if (adEnabled && payEnabled) {
+        if (adPopup.value) {
+            adPopup.value.open({
+                title: t('previewPage.unlockTitle') || '解锁高精壁纸',
+                desc: t('previewPage.unlockHint') || '观看一段视频广告即可免费解锁下载，或开通 VIP 享受无广告全站畅下。',
+                showAdBtn: true,
+                adBtnText: t('previewPage.watchAdToUnlock') || '看广告免费解锁',
+                showVipBtn: true,
+                vipBtnText: t('previewPage.openVipNow') || '开通 VIP 畅下',
+            });
+        }
+        return;
+    }
+
+    if (!adEnabled && payEnabled) {
+        if (adPopup.value) {
+            adPopup.value.open({
+                title: t('previewPage.vipRequiredTitle') || '开通会员解锁',
+                desc: t('previewPage.noAdSupportHint') || '本平台暂不支持广告解锁，需开通会员解锁下载。',
+                showAdBtn: false,
+                showVipBtn: true,
+                vipBtnText: t('previewPage.openVipNow') || '立即开通 VIP',
+            });
+        }
+        return;
+    }
+
+    if (adEnabled && !payEnabled) {
+        if (adPopup.value) {
+            adPopup.value.open({
+                title: t('previewPage.unlockTitle') || '解锁高精壁纸',
+                desc: t('previewPage.unlockHintSingleAd') || '观看一段视频广告即可免费解锁下载。',
+                showAdBtn: true,
+                adBtnText: t('previewPage.watchAdToUnlock') || '看广告免费解锁',
+                showVipBtn: false,
+            });
+        }
+        return;
+    }
+
+    console.warn('异常情况或数据异常，未捕获 -> 直接放行');
+    downloadPic(downloadUrl);
+    incrementDownloads(currentInfo.value?.id);
+    // #endif
+};
+
+const readImgs = ref<number[]>([]);
+const loadedImageMap = ref<Record<number, boolean>>({});
+
+function readImgsFun() {
+    readImgs.value.push(
+        currentIndex.value <= 0 ? classList.value.length - 1 : currentIndex.value - 1,
+        currentIndex.value,
+        currentIndex.value >= classList.value.length ? 0 : currentIndex.value + 1,
+    );
+    readImgs.value = [...new Set(readImgs.value)];
+}
+
+const isImageLoaded = (index: number) => !!loadedImageMap.value[index];
+
+const handleImageLoad = (index: number, event?: any) => {
+    loadedImageMap.value[index] = true;
+    const item = classList.value[index];
+    const width = Number(event?.detail?.width || 0);
+    const height = Number(event?.detail?.height || 0);
+    if (!item?.id || !width || !height) return;
+    imageSizeMap.value[item.id] = { width, height };
+};
+
+const currentId = ref<any>(null);
+const currentIndex = ref(0);
+const isHeroEntering = ref(true);
+const initialHeroIndex = ref(0);
+
+const isCurrentSlideLoading = computed(
+    () => readImgs.value.includes(currentIndex.value) && !loadedImageMap.value[currentIndex.value],
+);
+const fetchSingleWallDetail = async (id: any) => {
+    if (!id) return;
+    try {
+        const res: any = await apiGetWallDetail(id);
+        if (res.code === 200 && res.data) {
+            const detail = handlePicUrl(res.data);
+            const formatted = {
+                ...detail,
+                is_favorited: !!detail.is_favorited,
+                tags_list: typeof detail.tags === 'string' ? detail.tags.split(',') : detail.tags_list || [],
+                tags_en_list: typeof detail.tags_en === 'string' ? detail.tags_en.split(',') : detail.tags_en_list || [],
+            };
+
+            const matchIndex = classList.value.findIndex((item) => item.id === parseInt(id));
+            if (matchIndex >= 0) {
+                classList.value[matchIndex] = { ...classList.value[matchIndex], ...formatted };
+            } else {
+                classList.value = [formatted];
+                currentIndex.value = 0;
+            }
+            currentInfo.value = classList.value[currentIndex.value];
+        }
+    } catch (err) {
+        console.error('Fetch single wall detail failed:', err);
+    }
+};
+
+onLoad(async (e: any) => {
+    currentId.value = e.id;
+    disableSwipe.value = e.mode === 'recommend' || e.disableSwipe === '1';
+
+    const matchIndex = classList.value.findIndex((item) => item.id === parseInt(currentId.value));
+    if (matchIndex >= 0) {
+        currentIndex.value = matchIndex;
+        initialHeroIndex.value = matchIndex;
+        currentInfo.value = classList.value[currentIndex.value];
+        if (e.classify_type && currentInfo.value && currentInfo.value.classify_type === undefined) {
+            currentInfo.value.classify_type = Number(e.classify_type);
+        }
+    } else {
+        initialHeroIndex.value = 0;
+    }
+
+    setTimeout(() => {
+        isHeroEntering.value = false;
+    }, 650);
+
+    if (!currentInfo.value || !currentInfo.value.width || !currentInfo.value.file_size || e.mode === 'recommend' || e.type === 'share') {
+        await fetchSingleWallDetail(currentId.value);
+    }
+
+    if (currentInfo.value) {
+        readImgsFun();
+        recordCurrentHistory();
+        incrementViews(currentInfo.value.id);
+    }
+});
+
+onUnload(() => {
+    clearTimeout(viewDebounceTimer as any);
+    viewDebounceTimer = null;
+    if (sceneTimer) clearTimeout(sceneTimer);
+    if (maskTimer) clearTimeout(maskTimer);
+    destroyInterstitialAd();
+});
+
+const swiperChange = (e: any) => {
+    if (disableSwipe.value) return;
+    currentIndex.value = e.detail.current;
+    currentInfo.value = classList.value[currentIndex.value];
+
+    if (statusStore.appStatus && !statusStore.appStatus.hasSeenSwipeHint) {
+        statusStore.appStatus.hasSeenSwipeHint = true;
+    }
+
+    if (currentInfo.value?.id && (!currentInfo.value.width || !currentInfo.value.file_size)) {
+        fetchSingleWallDetail(currentInfo.value.id);
+    }
+
+    readImgsFun();
+    recordCurrentHistory();
+    incrementViews(currentInfo.value.id);
+};
+
+onShareAppMessage(() => {
+    if (userStore.isLoggedIn) {
+        apiPostEarnEnergy({ action_type: 'share_image', amount: 1 }).then((res: any) => {
+            if (res.data?.energy !== undefined) {
+                userStore.updateEnergy(res.data.energy);
+            }
+        });
+    }
+
+    return {
+        title: t('common.appName'),
+        path: '/pages/wallpaper/preview?id=' + currentId.value + '&type=share',
+    };
+});
+
+onShareTimeline(() => {
+    if (userStore.isLoggedIn) {
+        apiPostEarnEnergy({ action_type: 'share_timeline', amount: 3 }).then((res: any) => {
+            if (res.data?.energy !== undefined) {
+                userStore.updateEnergy(res.data.energy);
+            }
+        });
+    }
+
+    return {
+        title: t('common.appName'),
+        query: 'id=' + currentId.value + '&type=share',
+    };
+});
+
+const handleCopyWatermarkId = () => {
+    if (!currentInfo.value?.id) return;
+    const idText = String(currentInfo.value.id);
+    uni.setClipboardData({
+        data: idText,
+        success: () => {
+            uni.showToast({
+                title: `${t('common.appName')} #${idText} ${t('common.copied')}`,
+                icon: 'none',
+            });
+        },
+    });
+};
+</script>
+
+<style lang="scss">
+.preview-page {
+    position: relative;
+    background: var(--page-background);
+    color: #fff;
+}
+
+.scroll-hint {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 999;
+    bottom: 50rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0.85;
+    animation-name: preview-bounce;
+    animation-duration: 1.5s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+.hint-icon {
+    opacity: 0.9;
+    width: 48rpx;
+    height: 48rpx;
+    line-height: 48rpx;
+    text-align: center;
+}
+
+.hint-icon--second {
+    margin-top: -16rpx;
+    opacity: 0.55;
+}
+
+.hint-text {
+    font-size: 22rpx;
+    color: #ffffff;
+    font-weight: 500;
+    letter-spacing: 2rpx;
+    text-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.8), 0 0 4rpx rgba(0, 0, 0, 0.8);
+    margin-top: 4rpx;
+}
+
+.preview-body {
+    width: 100%;
+}
+
+.preview-layout {
+    width: 100%;
+    position: relative;
+    background: var(--page-background);
+}
+
+.preview-hero {
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    background: #000000;
+}
+
+.preview-swiper {
+    width: 100%;
+    height: 100%;
+}
+
+.preview-slide {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    background: #000000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.preview-slide__image {
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    animation-name: heroWallpaperEntrance;
+    animation-duration: 0.52s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
+}
+
+.preview-slide__image--thumb {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 1;
+}
+
+.preview-slide__image.is-loaded {
+    opacity: 1;
+}
+
+.preview-slide__image.is-landscape-rotated {
+    transform: rotate(90deg) scale(2.16);
+}
+
+.preview-slide__image.is-card-active {
+    opacity: 0;
+}
+
+.preview-slide__image.is-avatar-image {
+    opacity: 1;
+}
+
+.preview-loading {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--page-background-secondary);
+    z-index: 1;
+}
+
+.preview-loading__glow {
+    position: absolute;
+    width: 220rpx;
+    height: 220rpx;
+    border-radius: 999rpx;
+    /* 原项目为径向渐变柔光；uvue 不支持 radial-gradient，用无实心 + 大范围模糊投影还原软晕效果 */
+    background-color: transparent;
+    box-shadow: 0 0 160rpx 60rpx rgba(110, 168, 255, 0.08);
+    opacity: 0.85;
+    animation-name: preview-loading-glow-breathe;
+    animation-duration: 2.4s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+.preview-loading__text {
+    position: relative;
+    z-index: 1;
+    margin-top: 18rpx;
+    font-size: 24rpx;
+    color: var(--text-secondary);
+    letter-spacing: 1rpx;
+}
+
+.preview-loading__text.is-dark {
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.mode-tip-toast {
+    position: absolute;
+    bottom: 20%;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: rgba(0, 0, 0, 0.8);
+    color: #ffffff;
+    font-size: 24rpx;
+    font-weight: 500;
+    padding: 14rpx 36rpx;
+    border-radius: 100rpx;
+    border: 1rpx solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 8rpx 32rpx rgba(0, 0, 0, 0.4);
+    z-index: 999;
+    pointer-events: none;
+    white-space: nowrap;
+    text-align: center;
+    animation-name: fadeInToast;
+    animation-duration: 0.4s;
+    animation-timing-function: ease-out;
+    animation-fill-mode: forwards;
+}
+
+.mode-tip-toast__text {
+    color: #ffffff;
+    font-size: 24rpx;
+    font-weight: 500;
+}
+
+.scene-overlay-wrap {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 5;
+}
+
+.scene-overlay-wrap.is-avatar-scene {
+    opacity: 1;
+    pointer-events: none;
+}
+
+.scene-overlay-wrap.is-previewing-clock {
+    opacity: 1;
+    pointer-events: none;
+}
+
+.scene-overlay-wrap.is-entering {
+    animation-name: sceneOverlayEntrance;
+    animation-duration: 0.24s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.scene-overlay-wrap.is-leaving {
+    animation-name: sceneOverlayExit;
+    animation-duration: 0.22s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+    pointer-events: none;
+}
+
+.mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.stream-bottom-shadow.is-entering {
+    animation-name: shadowFadeIn;
+    animation-duration: 0.24s;
+    animation-timing-function: ease-out;
+    animation-fill-mode: forwards;
+}
+
+.go-back.is-entering {
+    animation-name: heroControlTopLeftIn;
+    animation-duration: 0.24s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.top-actions.is-entering {
+    animation-name: heroControlTopSlideIn;
+    animation-duration: 0.24s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.count.is-entering {
+    animation-name: heroControlCountSlideIn;
+    animation-duration: 0.24s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.footer.is-entering {
+    animation-name: heroControlBottomSlideIn;
+    animation-duration: 0.24s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.right-actions.is-entering {
+    animation-name: heroControlRightSlideIn;
+    animation-duration: 0.24s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.left-meta.is-entering {
+    animation-name: heroControlLeftMetaIn;
+    animation-duration: 0.24s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.mask.is-leaving {
+    pointer-events: none;
+}
+
+.go-back.is-leaving,
+.top-actions.is-leaving,
+.count.is-leaving,
+.footer.is-leaving,
+.right-actions.is-leaving,
+.left-meta.is-leaving {
+    pointer-events: none;
+}
+
+.stream-bottom-shadow.is-leaving {
+    animation-name: shadowFadeOut;
+    animation-duration: 0.22s;
+    animation-timing-function: ease-out;
+    animation-fill-mode: forwards;
+}
+
+.go-back.is-leaving {
+    animation-name: heroControlTopLeftOut;
+    animation-duration: 0.22s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.top-actions.is-leaving {
+    animation-name: heroControlTopSlideOut;
+    animation-duration: 0.22s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.count.is-leaving {
+    animation-name: heroControlCountSlideOut;
+    animation-duration: 0.22s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.footer.is-leaving {
+    animation-name: heroControlBottomSlideOut;
+    animation-duration: 0.22s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.right-actions.is-leaving {
+    animation-name: heroControlRightSlideOut;
+    animation-duration: 0.22s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.left-meta.is-leaving {
+    animation-name: heroControlLeftMetaOut;
+    animation-duration: 0.22s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.go-back {
+    position: absolute;
+    width: 76rpx;
+    height: 76rpx;
+    background-color: rgba(0, 0, 0, 0.5);
+    left: 30rpx;
+    border-radius: 100rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+    z-index: 995;
+}
+
+.top-actions {
+    position: absolute;
+    right: 30rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    pointer-events: auto;
+    z-index: 995;
+}
+
+.icon-btn {
+    width: 76rpx;
+    height: 76rpx;
+    border-radius: 100rpx;
+    background-color: rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-left: 16rpx;
+}
+
+/* 页码胶囊：外层负责居中定位，内层按文字自适应宽度 */
+.count-wrap {
+    position: absolute;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 129;
+}
+
+.count {
+    background-color: rgba(0, 0, 0, 0.25);
+    border-radius: 40rpx;
+    padding: 8rpx 28rpx;
+}
+
+.count__text {
+    font-size: 26rpx;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.78);
+    text-align: center;
+}
+
+.footer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    margin: auto;
+    width: 615rpx;
+    background-color: rgba(255, 255, 255, 0.9);
+    bottom: 134rpx;
+    height: 112rpx;
+    z-index: 130;
+    pointer-events: auto;
+    border-radius: 112rpx;
+    color: #1a1a1a;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    box-shadow: 0 4rpx 24rpx rgba(0, 0, 0, 0.15);
+    padding: 0 12rpx;
+    box-sizing: border-box;
+    pointer-events: auto;
+}
+
+.box {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 0 4rpx;
+    min-width: 0;
+}
+
+.box__text {
+    font-size: 22rpx;
+    font-weight: 600;
+    color: #1a1a1a;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.2;
+    margin-top: 4rpx;
+}
+
+.right-actions {
+    position: absolute;
+    right: 8rpx;
+    bottom: 56rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 128rpx;
+    color: #fff;
+    z-index: 130;
+    pointer-events: auto;
+    z-index: 10;
+    margin: 0;
+    left: auto;
+    pointer-events: auto;
+}
+
+.action-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 24rpx;
+    width: 100%;
+}
+
+.action-text {
+    font-size: 22rpx;
+    font-weight: 500;
+    text-align: center;
+    white-space: nowrap;
+    color: rgba(255, 255, 255, 0.95);
+    margin-top: 8rpx;
+}
+
+.stream-bottom-shadow {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 440rpx;
+    margin: 0;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.44) 42%, rgba(0, 0, 0, 0.08) 82%, transparent 100%);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.left-meta {
+    position: absolute;
+    left: 44rpx;
+    bottom: 0;
+    right: 170rpx;
+    width: auto;
+    min-width: 0;
+    color: #fff;
+    z-index: 2;
+    padding: 20rpx 20rpx 96rpx;
+    margin: 0;
+    pointer-events: auto;
+}
+
+.meta-user {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 12rpx;
+}
+
+.meta-avatar {
+    width: 44rpx;
+    height: 44rpx;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.95);
+    border: 1rpx solid rgba(255, 255, 255, 0.7);
+    margin-right: 12rpx;
+}
+
+.meta-user-name {
+    font-size: 30rpx;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.meta-desc {
+    font-size: 26rpx;
+    line-height: 44rpx;
+    font-weight: 400;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    word-break: break-all;
+    opacity: 0.95;
+}
+
+.wallpaper-watermark {
+    position: absolute;
+    right: 24rpx;
+    bottom: 30rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 8rpx 14rpx;
+    z-index: 50;
+    pointer-events: auto;
+    opacity: 0.85;
+}
+
+.wallpaper-watermark.with-mask {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.watermark-app {
+    font-size: 22rpx;
+    font-weight: 500;
+    color: #ffffff;
+    letter-spacing: 1.5rpx;
+}
+
+.watermark-sep {
+    font-size: 18rpx;
+    color: rgba(255, 255, 255, 0.75);
+    margin: 0 6rpx;
+}
+
+.watermark-id {
+    font-size: 22rpx;
+    font-weight: 600;
+    color: #ffffff;
+    letter-spacing: 1rpx;
+}
+
+.preview-extra-panel {
+    padding: 24rpx 36rpx 30rpx 36rpx;
+    background: transparent;
+}
+
+.extra-disclaimer {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    padding-bottom: 24rpx;
+    margin-bottom: 24rpx;
+    border-bottom: 1rpx dashed rgba(255, 255, 255, 0.1);
+}
+
+.extra-disclaimer.is-light {
+    border-bottom-color: rgba(0, 0, 0, 0.08);
+}
+
+.disclaimer-text {
+    font-size: 22rpx;
+    color: #94a3b8;
+    line-height: 1.5;
+}
+
+.disclaimer-text.is-light {
+    color: #64748b;
+}
+
+.extra-grid {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.grid-cell {
+    width: 50%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 8rpx 0;
+}
+
+.cell-label {
+    font-size: 24rpx;
+    color: #94a3b8;
+    margin-left: 12rpx;
+}
+
+.cell-label.is-light {
+    color: #64748b;
+}
+
+.cell-value {
+    font-size: 24rpx;
+    font-weight: 600;
+    color: #f1f5f9;
+    margin-left: auto;
+}
+
+.cell-value.is-light {
+    color: #0f172a;
+}
+
+.preview-meta-ad-wrap {
+    width: 100%;
+    padding: 0 24rpx;
+    margin: 10rpx 0 16rpx;
+    box-sizing: border-box;
+}
+
+.preview-meta-ad-wrap.is-international {
+    padding: 0 24rpx;
+}
+
+.preview-meta-ad-wrap.is-error {
+    display: none;
+}
+
+.overlay-root {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.overlay-mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+/* 弹窗统一入场/退场动画 */
+.overlay-mask.is-entering {
+    animation-name: sheetMaskIn;
+    animation-duration: 0.26s;
+    animation-timing-function: ease-out;
+    animation-fill-mode: forwards;
+}
+
+.overlay-mask.is-leaving {
+    animation-name: sheetMaskOut;
+    animation-duration: 0.22s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+.info-popup.is-entering,
+.score-popup.is-entering,
+.access-level-pop.is-entering,
+.edit-popup.is-entering,
+.clock-style-popup.is-entering,
+.admin-menu-sheet.is-entering {
+    animation-name: sheetSlideUpIn;
+    animation-duration: 0.36s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.info-popup.is-leaving,
+.score-popup.is-leaving,
+.access-level-pop.is-leaving,
+.edit-popup.is-leaving,
+.clock-style-popup.is-leaving,
+.admin-menu-sheet.is-leaving {
+    animation-name: sheetSlideUpOut;
+    animation-duration: 0.24s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+@keyframes sheetMaskIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes sheetMaskOut {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes sheetSlideUpIn {
+    from {
+        transform: translateY(100%);
+    }
+    to {
+        transform: translateY(0);
+    }
+}
+
+@keyframes sheetSlideUpOut {
+    from {
+        transform: translateY(0);
+    }
+    to {
+        transform: translateY(100%);
+    }
+}
+
+.info-popup {
+    position: relative;
+    width: 100%;
+    background-color: #ffffff;
+    padding: 30rpx;
+    border-radius: 44rpx 44rpx 0 0;
+    overflow: hidden;
+    z-index: 100;
+    box-sizing: border-box;
+}
+
+.info-popup.theme-dark {
+    background-color: #1c222b;
+}
+
+.pop-header {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    min-height: 88rpx;
+}
+
+.pop-header__title {
+    font-size: 32rpx;
+    font-weight: 600;
+    color: #18181b;
+}
+
+.pop-header__title.is-dark {
+    color: #f4f5f6;
+}
+
+/* 关闭按钮：外层扩大点击热区，避免图标超出父容器导致触摸失效 */
+.pop-header__close {
+    position: absolute;
+    top: 12rpx;
+    right: 0;
+    width: 64rpx;
+    height: 64rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+}
+
+.info-scroll-view {
+    max-height: 800rpx;
+}
+
+.info-content {
+    display: flex;
+    flex-direction: column;
+}
+
+.info-row {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    padding: 10rpx 0;
+}
+
+.info-label {
+    font-size: 28rpx;
+    font-weight: 500;
+    color: #94a3b8;
+    margin-right: 20rpx;
+    flex-shrink: 0;
+    min-width: 140rpx;
+    text-align: right;
+}
+
+.info-value {
+    flex: 1;
+    font-size: 28rpx;
+    line-height: 1.8em;
+    color: #18181b;
+    text-align: left;
+}
+
+.info-value.is-dark {
+    color: #f1f5f9;
+}
+
+.info-value--accent {
+    color: #28b389;
+    font-weight: 600;
+}
+
+.rate-box {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.star-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.rate-box__score {
+    font-size: 28rpx;
+    font-weight: 500;
+    color: #64748b;
+    margin-left: 8rpx;
+}
+
+.rate-box__score.is-dark {
+    color: #94a3b8;
+}
+
+.tag-list {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.tag {
+    padding: 6rpx 20rpx;
+    border: 1rpx solid #28b389;
+    border-radius: 24rpx;
+    margin: 0 12rpx 12rpx 0;
+    background-color: rgba(40, 179, 137, 0.05);
+}
+
+.tag__text {
+    font-size: 22rpx;
+    color: #28b389;
+}
+
+.copyright {
+    display: flex;
+    font-size: 24rpx;
+    padding: 20rpx;
+    border-radius: 10rpx;
+    margin: 20rpx 0;
+    line-height: 1.6em;
+    background-color: #f6f6f6;
+    color: #666666;
+}
+
+.copyright.is-dark {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #94a3b8;
+}
+
+.score-popup {
+    position: relative;
+    width: 600rpx;
+    background-color: #ffffff;
+    padding: 30rpx;
+    border-radius: 44rpx;
+    box-shadow: 0 20rpx 60rpx rgba(0, 0, 0, 0.15);
+    overflow: hidden;
+    margin-bottom: 200rpx;
+}
+
+.score-popup.theme-dark {
+    background-color: #24252c;
+}
+
+.score-content {
+    padding: 40rpx 20rpx;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.star-row--large {
+    margin-bottom: 20rpx;
+}
+
+.score-value {
+    color: #ffca3e;
+    line-height: 1.2em;
+    text-align: center;
+    font-size: 32rpx;
+    font-weight: 700;
+}
+
+.score-footer {
+    padding: 20rpx 0 10rpx 0;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+}
+
+.confirm-btn {
+    height: 76rpx;
+    padding: 0 48rpx;
+    border-radius: 999rpx;
+    background-color: #15171c;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.confirm-btn--disabled {
+    opacity: 0.4;
+}
+
+.confirm-btn__text {
+    font-size: 28rpx;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.edit-popup {
+    position: relative;
+    width: 100%;
+    background-color: #ffffff;
+    padding: 30rpx;
+    border-radius: 44rpx 44rpx 0 0;
+    overflow: hidden;
+    z-index: 100;
+    box-sizing: border-box;
+}
+
+.edit-popup.theme-dark {
+    background-color: #1c222b;
+}
+
+.edit-content {
+    display: flex;
+    flex-direction: column;
+}
+
+.edit-row {
+    display: flex;
+    flex-direction: column;
+    padding: 12rpx 0;
+}
+
+.edit-row--field {
+    flex-direction: row;
+    align-items: center;
+}
+
+.edit-row--inline {
+    flex-direction: row;
+    align-items: center;
+}
+
+.inline-item {
+    flex: 1;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    background-color: #f7f7f9;
+    border-radius: 16rpx;
+    padding: 16rpx 20rpx;
+    box-sizing: border-box;
+    min-height: 88rpx;
+    margin-right: 12rpx;
+}
+
+.inline-item.is-dark {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.picker-short-text {
+    font-size: 26rpx;
+    color: #3b82f6;
+    font-weight: 600;
+}
+
+.input,
+.input-textarea {
+    width: 100%;
+    background-color: #f7f7f9;
+    border-radius: 16rpx;
+    padding: 16rpx 20rpx;
+    font-size: 28rpx;
+    color: #333333;
+    box-sizing: border-box;
+    min-height: 80rpx;
+    line-height: 1.5;
+}
+
+.input.is-dark,
+.input-textarea.is-dark {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #f1f5f9;
+}
+
+.stat-input {
+    flex: 1;
+    width: auto;
+    height: 40rpx;
+    min-height: 40rpx;
+    padding: 0;
+    background-color: transparent;
+    text-align: right;
+}
+
+.rate-input {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    min-height: 80rpx;
+    flex: 1;
+}
+
+.rate-input__text {
+    font-size: 28rpx;
+    color: #18181b;
+    margin-left: 16rpx;
+}
+
+.pop-footer {
+    margin: 20rpx 0;
+}
+
+.save-level-btn {
+    width: 100%;
+    height: 92rpx;
+    border-radius: 28rpx;
+    background-color: #3b82f6;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    box-shadow: 0 8rpx 20rpx rgba(37, 99, 235, 0.25);
+}
+
+.save-level-btn__text {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.clock-style-popup {
+    position: relative;
+    width: 100%;
+    background-color: #ffffff;
+    border-radius: 44rpx 44rpx 0 0;
+    padding: 30rpx;
+    box-sizing: border-box;
+}
+
+.clock-style-popup.theme-dark {
+    background-color: #1a1a1a;
+}
+
+.clock-popup-header {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 88rpx;
+    margin-bottom: 10rpx;
+}
+
+.clock-popup-header__title {
+    font-size: 36rpx;
+    font-weight: 600;
+    color: #1a1a1a;
+}
+
+.clock-popup-header__title.is-dark {
+    color: #ffffff;
+}
+
+.style-list {
+    width: 100%;
+}
+
+.style-scroll-content {
+    display: flex;
+    flex-direction: row;
+    padding: 10rpx;
+}
+
+.style-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 180rpx;
+    margin-right: 24rpx;
+}
+
+.style-preview {
+    width: 100%;
+    height: 320rpx;
+    background-color: #f0f2f5;
+    border: 4rpx solid transparent;
+    border-radius: 24rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    position: relative;
+    overflow: hidden;
+}
+
+.style-preview.is-dark {
+    background-color: #2a2a2a;
+    border-color: #333333;
+}
+
+.style-preview.is-active {
+    border-color: #007aff;
+    background-color: rgba(0, 122, 255, 0.05);
+    transform: scale(1.02);
+    box-shadow: 0 8rpx 24rpx rgba(0, 122, 255, 0.15);
+}
+
+.vip-tag {
+    position: absolute;
+    top: 12rpx;
+    right: 12rpx;
+    background-color: #fecfef;
+    color: #e91e63;
+    font-size: 18rpx;
+    font-weight: 800;
+    padding: 2rpx 10rpx;
+    border-radius: 12rpx;
+    z-index: 2;
+}
+
+.mini-clock-layout {
+    position: absolute;
+    top: 40rpx;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #333333;
+}
+
+.mini-clock-layout.is-dark {
+    color: #ffffff;
+}
+
+.mini-clock-layout.is-center {
+    top: 50%;
+    transform: translateY(-56%);
+}
+
+.mc-date {
+    font-size: 18rpx;
+}
+
+.mc-time {
+    font-size: 48rpx;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.mc-none {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    width: 72rpx;
+    height: 72rpx;
+    border-radius: 50%;
+    background-color: rgba(120, 120, 128, 0.08);
+}
+
+.default-time {
+    font-weight: 400;
+    font-size: 56rpx;
+    letter-spacing: 2rpx;
+    margin-top: 6rpx;
+}
+
+.default-date {
+    font-weight: 500;
+    font-size: 16rpx;
+    letter-spacing: 1rpx;
+    margin-top: 10rpx;
+    opacity: 0.9;
+}
+
+.ios-time {
+    font-weight: 800;
+    font-size: 52rpx;
+    margin-top: 4rpx;
+}
+
+.ios-poster-date {
+    font-size: 14rpx;
+    font-weight: 600;
+    margin-bottom: 6rpx;
+}
+
+.ios-poster-time {
+    font-weight: 700;
+    font-size: 66rpx;
+    letter-spacing: -2rpx;
+    line-height: 0.8;
+    transform: scaleY(1.58) scaleX(0.86);
+    margin-top: 6rpx;
+}
+
+.android-time {
+    font-weight: 300;
+    font-size: 46rpx;
+}
+
+.android-date {
+    opacity: 0.9;
+    margin-top: 4rpx;
+    font-size: 16rpx;
+}
+
+.pixel-nine-time {
+    display: flex;
+    flex-direction: column;
+    font-weight: 800;
+    font-size: 56rpx;
+    line-height: 0.82;
+    color: #e09f7a;
+    letter-spacing: -1rpx;
+}
+
+.pixel-nine-date {
+    font-size: 14rpx;
+    font-weight: 500;
+    margin-top: 8rpx;
+    opacity: 0.9;
+}
+
+.hyper-date {
+    font-weight: 800;
+    letter-spacing: 2rpx;
+    font-size: 16rpx;
+    margin-bottom: -4rpx;
+}
+
+.hyper-time {
+    display: flex;
+    flex-direction: row;
+    font-weight: 900;
+    line-height: 0.85;
+    font-size: 54rpx;
+    margin-left: 20rpx;
+}
+
+.hyper-time__muted {
+    color: rgba(255, 255, 255, 0.6);
+    margin-left: 20rpx;
+}
+
+.harmony-date {
+    background-color: rgba(0, 0, 0, 0.05);
+    padding: 2rpx 12rpx;
+    border-radius: 20rpx;
+    margin-top: 8rpx;
+}
+
+.harmony-date.is-dark {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.harmony-time {
+    font-weight: 500;
+    font-size: 50rpx;
+}
+
+.modern-time {
+    display: flex;
+    flex-direction: column;
+    font-weight: 600;
+    font-size: 48rpx;
+    line-height: 0.85;
+    align-items: flex-start;
+    left: 24rpx;
+    position: absolute;
+    margin-top: 10rpx;
+}
+
+.modern-date {
+    font-size: 14rpx;
+    font-weight: 600;
+    letter-spacing: 2rpx;
+    position: absolute;
+    left: 78rpx;
+    top: 12rpx;
+}
+
+.elegant-time {
+    font-family: serif;
+    font-weight: 500;
+    font-size: 52rpx;
+    margin-top: 10rpx;
+}
+
+.elegant-date {
+    font-family: serif;
+    font-style: italic;
+    font-size: 16rpx;
+    margin-top: 4rpx;
+}
+
+.tech-time {
+    font-family: monospace;
+    font-weight: 300;
+    font-size: 46rpx;
+    letter-spacing: -2rpx;
+    margin-top: 10rpx;
+}
+
+.tech-date {
+    font-family: monospace;
+    font-size: 14rpx;
+    letter-spacing: 2rpx;
+    margin-top: 6rpx;
+    background-color: rgba(128, 128, 128, 0.1);
+    padding: 2rpx 6rpx;
+    border: 1rpx solid rgba(128, 128, 128, 0.2);
+}
+
+.style-name {
+    font-size: 22rpx;
+    color: #666666;
+    font-weight: 500;
+    text-align: center;
+    padding: 12rpx 10rpx;
+    width: 100%;
+}
+
+.style-name.is-dark {
+    color: #cccccc;
+}
+
+.clock-action-bar {
+    margin: 20rpx;
+    padding-top: 20rpx;
+    border-top: 1rpx solid #eeeeee;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.clock-action-bar.is-dark {
+    border-top-color: #333333;
+}
+
+.clock-hint {
+    font-size: 20rpx;
+    color: #999999;
+    text-align: center;
+    margin-bottom: 16rpx;
+}
+
+.apply-btn {
+    width: 100%;
+    height: 80rpx;
+    border-radius: 40rpx;
+    background-color: #007aff;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.apply-btn--disabled {
+    background-color: #e0e0e0;
+}
+
+.apply-btn__text {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.apply-btn__text.is-disabled {
+    color: #aaaaaa;
+}
+
+.admin-menu-sheet {
+    position: relative;
+    width: 100%;
+    background-color: #ffffff;
+    border-radius: 44rpx 44rpx 0 0;
+    padding: 30rpx;
+    box-sizing: border-box;
+}
+
+.admin-menu-sheet.theme-dark {
+    background-color: #18181b;
+}
+
+.admin-sheet-header {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 88rpx;
+    margin-bottom: 36rpx;
+    padding-left: 20rpx;
+}
+
+.admin-sheet-header__title {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #18181b;
+}
+
+.admin-sheet-header__title.is-dark {
+    color: #f4f5f6;
+}
+
+.admin-grid {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 20rpx;
+}
+
+.admin-item {
+    width: 25%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.icon-circle {
+    width: 104rpx;
+    height: 104rpx;
+    border-radius: 30rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14rpx;
+    background-color: #f4f4f5;
+}
+
+.icon-circle.is-dark {
+    background-color: #27272a;
+}
+
+.icon-circle.is-active {
+    background-color: rgba(59, 130, 246, 0.15);
+}
+
+.icon-circle.is-locked {
+    background-color: rgba(245, 158, 11, 0.15);
+}
+
+.item-label {
+    font-size: 24rpx;
+    font-weight: 500;
+    text-align: center;
+    color: #52525b;
+}
+
+.item-label.is-dark {
+    color: #a1a1aa;
+}
+
+.access-level-pop {
+    position: relative;
+    width: 100%;
+    padding: 30rpx;
+    border-radius: 44rpx 44rpx 0 0;
+    box-sizing: border-box;
+    background-color: #ffffff;
+}
+
+.access-level-pop.theme-dark {
+    background-color: #1e293b;
+}
+
+.pop-sub {
+    font-size: 24rpx;
+    opacity: 0.6;
+    margin-top: 10rpx;
+    margin-bottom: 32rpx;
+}
+
+.level-options {
+    display: flex;
+    flex-direction: column;
+}
+
+.level-card {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 26rpx 28rpx;
+    border-radius: 28rpx;
+    border: 3rpx solid transparent;
+    margin-bottom: 22rpx;
+    overflow: hidden;
+    box-sizing: border-box;
+    background-color: #f8fafc;
+}
+
+.level-card.is-dark {
+    background-color: #0f172a;
+}
+
+.level-card.is-selected {
+    border-color: #3b82f6;
+    background-color: #eff6ff;
+}
+
+.level-card.is-selected.is-dark {
+    background-color: rgba(59, 130, 246, 0.16);
+}
+
+.level-icon {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-right: 24rpx;
+    flex-shrink: 0;
+}
+
+.level-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.level-name {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.level-name.is-dark {
+    color: #f3f4f6;
+}
+
+.level-name.is-selected {
+    color: #3b82f6;
+}
+
+.level-desc {
+    font-size: 22rpx;
+    opacity: 0.65;
+    margin-top: 6rpx;
+}
+
+.level-check {
+    margin-left: 16rpx;
+}
+
+.floating-nav-capsule {
+    position: fixed;
+    right: 32rpx;
+    bottom: 62rpx;
+    width: 84rpx;
+    border-radius: 42rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 998;
+    background-color: rgba(255, 255, 255, 0.9);
+    border: 2rpx solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 12rpx 36rpx rgba(0, 0, 0, 0.1);
+    pointer-events: auto;
+    animation-name: fabCapsulePop;
+    animation-duration: 0.28s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
+}
+
+.floating-nav-capsule.theme-dark {
+    background-color: rgba(28, 28, 34, 0.9);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 12rpx 36rpx rgba(0, 0, 0, 0.45);
+}
+
+.fab-nav-btn {
+    width: 84rpx;
+    height: 84rpx;
+    border-radius: 42rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.fab-nav-btn--active {
+    background-color: rgba(0, 0, 0, 0.06);
+}
+
+.fab-nav-btn--active.is-dark {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.fab-nav-divider {
+    width: 48rpx;
+    height: 1rpx;
+    margin: 0 auto;
+    background-color: rgba(0, 0, 0, 0.06);
+}
+
+.fab-nav-divider.is-dark {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+@keyframes fadeInToast {
+    0% {
+        opacity: 0;
+        transform: translateX(-50%) translateY(10rpx);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+    }
+}
+
+@keyframes preview-bounce {
+    0% {
+        transform: translate(-50%, 0);
+    }
+    50% {
+        transform: translate(-50%, 12rpx);
+    }
+    100% {
+        transform: translate(-50%, 0);
+    }
+}
+
+@keyframes heroWallpaperEntrance {
+    0% {
+        opacity: 0.2;
+        transform: scale(1.08);
+    }
+    40% {
+        opacity: 0.95;
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes preview-loading-glow-breathe {
+    0% {
+        opacity: 0.4;
+    }
+    50% {
+        opacity: 0.8;
+    }
+    100% {
+        opacity: 0.4;
+    }
+}
+
+@keyframes sceneOverlayEntrance {
+    0% {
+        opacity: 0;
+        transform: translateY(-120rpx) scale(0.95);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes sceneOverlayExit {
+    0% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-140rpx) scale(0.95);
+    }
+}
+
+@keyframes heroControlTopLeftIn {
+    0% {
+        opacity: 0;
+        transform: translateY(-240rpx);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes heroControlTopLeftOut {
+    0% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-240rpx);
+    }
+}
+
+@keyframes heroControlTopSlideIn {
+    0% {
+        opacity: 0;
+        transform: translateY(-240rpx);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes heroControlTopSlideOut {
+    0% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-240rpx);
+    }
+}
+
+@keyframes heroControlCountSlideIn {
+    0% {
+        opacity: 0;
+        transform: translateY(-20rpx);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes heroControlCountSlideOut {
+    0% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-20rpx);
+    }
+}
+
+@keyframes heroControlBottomSlideIn {
+    0% {
+        opacity: 0;
+        transform: translateY(380rpx);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes heroControlBottomSlideOut {
+    0% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(380rpx);
+    }
+}
+
+@keyframes heroControlRightSlideIn {
+    0% {
+        opacity: 0;
+        transform: translateX(260rpx);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes heroControlRightSlideOut {
+    0% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    100% {
+        opacity: 0;
+        transform: translateX(260rpx);
+    }
+}
+
+@keyframes shadowFadeIn {
+    0% {
+        opacity: 0;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+@keyframes shadowFadeOut {
+    0% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+    }
+}
+
+@keyframes heroControlLeftMetaIn {
+    0% {
+        opacity: 0;
+        transform: translateX(-100%);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes heroControlLeftMetaOut {
+    0% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    100% {
+        opacity: 0;
+        transform: translateX(-100%);
+    }
+}
+
+@keyframes fabCapsulePop {
+    0% {
+        opacity: 0;
+        transform: scale(0.7) translateY(30rpx);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+</style>

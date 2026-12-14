@@ -1,0 +1,308 @@
+<template>
+    <view class="recommend-panel" :class="themeClass">
+        <view class="recommend-panel__head">
+            <view class="recommend-panel__head-left">
+                <text class="recommend-panel__title">{{ t('previewPage.recommend.title') }}</text>
+                <text class="recommend-panel__desc">{{ t('previewPage.recommend.desc') }}</text>
+            </view>
+        </view>
+
+        <view v-if="loading" class="recommend-panel__loading">
+            <rotate-loading :size="70"></rotate-loading>
+        </view>
+
+        <view v-else-if="!list.length" class="recommend-panel__empty">
+            <text class="recommend-panel__empty-text">{{ t('previewPage.recommend.empty') }}</text>
+        </view>
+
+        <view v-else class="recommend-list">
+            <template v-for="(item, idx) in list" :key="item.id">
+                <view class="recommend-card" @click="openPreview(item)">
+                    <image class="recommend-card__image" :src="item.smallPicurl" mode="aspectFill"></image>
+                    <view class="recommend-card__body">
+                        <text class="recommend-card__title" :class="settingsStore.isDark ? 'is-dark' : 'is-light'" max-lines="3">{{ getLocalizedItem(item).description || `#${item.id}` }}</text>
+                        <view class="recommend-card__meta" :class="settingsStore.isDark ? 'is-dark' : 'is-light'">
+                            <text class="recommend-card__meta-text">{{ getLocalizedItem(item).classify_name || t('top10.wallpaper') }}</text>
+                            <view class="recommend-card__score">
+                                <mdi-icon path="/static/icons/star.svg" size="16px" color="#f4b400"></mdi-icon>
+                                <text class="recommend-card__score-text">{{ item.score ?? '--' }}</text>
+                            </view>
+                        </view>
+                    </view>
+                    <view class="recommend-card__arrow">
+                        <mdi-icon path="/static/icons/chevron-right.svg" size="16px" :color="arrowIconColor"></mdi-icon>
+                    </view>
+                </view>
+
+                <!-- 推荐列表流横版原生广告卡片 -->
+                <view v-if="(idx + 1) % 6 === 0" class="recommend-ad-wrap">
+                    <custom-ad border-radius="20rpx" />
+                </view>
+            </template>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useTranslateParams } from '@/utils/i18n';
+import { apiGetSimilarWall } from '@/api/wallpaper';
+import { handlePicUrl } from '@/utils/common';
+import { useLibraryStore } from '@/stores/library';
+import { useUserStore } from '@/stores/user';
+import { useSettingsStore } from '@/stores/settings';
+import { useAppStore } from '@/stores/app';
+
+const props = defineProps({
+    currentInfo: {
+        type: Object,
+        default: () => ({}),
+    },
+});
+
+const LIMIT = 20;
+
+const { t, locale } = useI18n();
+const { tp } = useTranslateParams();
+const libraryStore = useLibraryStore();
+const userStore = useUserStore();
+const settingsStore = useSettingsStore();
+const appStore = useAppStore();
+
+const list = ref<any[]>([]);
+const loading = ref(false);
+const isAdmin = computed(() => !!userStore.isAdmin);
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+const isEn = computed(() => locale.value === 'en');
+const arrowIconColor = computed(() => (settingsStore.isDark ? '#94a3b8' : '#7c8aa5'));
+
+const getLocalizedItem = (item: any) => {
+    if (!item) return item;
+    return {
+        ...item,
+        description: isEn.value && item.description_en ? item.description_en : item.description,
+        classify_name: isEn.value && item.classify_name_en ? item.classify_name_en : item.classify_name,
+    };
+};
+
+const normalizeTags = (wall: any = {}): string[] => {
+    if (Array.isArray(wall.tabs_list)) return (wall.tabs_list as any[]).filter(Boolean);
+    if (typeof wall.tabs === 'string') {
+        return (wall.tabs as string)
+            .split(',')
+            .map((tag) => tag.trim())
+            .filter(Boolean);
+    }
+    return [];
+};
+
+const getRecommendReason = (item: any = {}, current: any = {}) => {
+    const itemTags = normalizeTags(item);
+    const currentTags = normalizeTags(current);
+    const matchedTag = itemTags.find((tag) => currentTags.includes(tag));
+    if (matchedTag) {
+        return tp('previewPage.recommend.reasonTag', { tag: matchedTag });
+    }
+
+    if (item.classify_name && current.classify_name && item.classify_name === current.classify_name) {
+        return t('previewPage.recommend.reasonCategory');
+    }
+
+    const itemScore = Number(item.score);
+    const currentScore = Number(current.score);
+    if (!Number.isNaN(itemScore) && !Number.isNaN(currentScore) && Math.abs(itemScore - currentScore) <= 0.5) {
+        return t('previewPage.recommend.reasonScore');
+    }
+
+    return t('previewPage.recommend.reasonStyle');
+};
+
+const loadRecommend = async () => {
+    const current: any = props.currentInfo || {};
+    const currentId = Number(current.id) || current.id;
+
+    if (!currentId) {
+        list.value = [];
+        return;
+    }
+
+    loading.value = true;
+    try {
+        const res = await apiGetSimilarWall(currentId);
+        // 必须添加 id 字段，否则会报错，因为 id 字段是必填项
+        list.value = (res.data as any[])
+            .map((item: any) => {
+                const normalized = handlePicUrl({ ...item, id: item.wall_id });
+                return {
+                    ...normalized,
+                    reason: getRecommendReason(normalized, current),
+                };
+            })
+            .filter((item: any) => !isAdmin.value || !libraryStore.isWallHidden(item))
+            .slice(0, LIMIT);
+    } catch (error) {
+        list.value = [];
+    } finally {
+        loading.value = false;
+    }
+};
+
+const openPreview = (item: any) => {
+    appStore.wallList = [item];
+    uni.navigateTo({
+        url: `/pages/wallpaper/preview?id=${item.id}`,
+    });
+};
+
+watch(
+    () => (props.currentInfo as any)?.id,
+    () => {
+        loadRecommend();
+    },
+    { immediate: true },
+);
+</script>
+
+<style lang="scss">
+.recommend-panel {
+    padding: 32rpx 24rpx 40rpx;
+    background: var(--page-background);
+}
+
+.recommend-panel__head {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 30rpx;
+}
+
+.recommend-panel__head-left {
+    display: flex;
+    flex-direction: column;
+}
+
+.recommend-panel__title {
+    font-size: 34rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.recommend-panel__desc {
+    margin-top: 6rpx;
+    font-size: 24rpx;
+    color: var(--text-secondary);
+}
+
+.recommend-panel__loading,
+.recommend-panel__empty {
+    min-height: 240rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.recommend-panel__empty-text {
+    font-size: 24rpx;
+    color: var(--text-tertiary);
+}
+
+.recommend-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.recommend-ad-wrap {
+    margin-bottom: 18rpx;
+}
+
+.recommend-card {
+    height: 280rpx;
+    min-height: 280rpx;
+    border-radius: 28rpx;
+    background: var(--panel-background-solid);
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    overflow: hidden;
+    box-shadow: 0 10rpx 24rpx rgba(0, 0, 0, 0.2);
+    margin-bottom: 30rpx;
+}
+
+.recommend-card__image {
+    width: 214rpx;
+    height: 280rpx;
+    flex-shrink: 0;
+}
+
+.recommend-card__body {
+    flex: 1;
+    min-width: 0;
+    padding: 22rpx 18rpx;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.recommend-card__title {
+    color: var(--text-primary);
+    font-size: 28rpx;
+    font-weight: 600;
+    line-height: 1.38;
+    text-overflow: ellipsis;
+}
+
+.recommend-card__title.is-dark {
+    color: #dce4ee;
+}
+
+.recommend-card__title.is-light {
+    color: var(--text-primary);
+}
+
+.recommend-card__meta {
+    margin-top: 8rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* uvue 的 <text> 不继承父级 color，颜色必须直接写在 <text> 上 */
+.recommend-card__meta-text {
+    min-width: 0;
+    flex: 1;
+    font-size: 22rpx;
+    color: var(--text-secondary);
+}
+
+.recommend-card__score {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.recommend-card__score-text {
+    margin-left: 8rpx;
+    font-size: 24rpx;
+    font-weight: 600;
+    color: #f4b400;
+    line-height: 1;
+}
+
+.recommend-card__arrow {
+    width: 48rpx;
+    height: 48rpx;
+    border-radius: 999rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    background: var(--panel-border);
+    align-self: center;
+    margin-right: 10rpx;
+}
+</style>

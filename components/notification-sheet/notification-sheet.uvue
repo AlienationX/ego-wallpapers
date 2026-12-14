@@ -1,8 +1,8 @@
 <template>
-    <view v-if="visible" class="notification-sheet-root">
-        <view class="notification-sheet-mask" @click="close"></view>
+    <view v-if="sheetMounted" class="notification-sheet-root">
+        <view class="notification-sheet-mask" :class="sheetClosing ? 'is-leaving' : 'is-entering'" @click="close"></view>
 
-        <view class="notification-sheet" :style="{ paddingTop: sheetPaddingTop }">
+        <view class="notification-sheet" :class="sheetClosing ? 'is-leaving' : 'is-entering'" :style="{ paddingTop: sheetPaddingTop }">
             <!-- 头部标题栏 -->
             <view class="sheet-header">
                 <view class="sheet-header__left">
@@ -11,7 +11,7 @@
                     <view v-if="hasUnread" class="sheet-header__unread"></view>
                 </view>
                 <view class="sheet-header__close" @click="close">
-                    <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-secondary)"></mdi-icon>
+                    <mdi-icon path="/static/icons/close-circle.svg" size="30px" color="var(--text-secondary)"></mdi-icon>
                 </view>
             </view>
 
@@ -124,6 +124,31 @@ const visible = ref(false);
 const activeTab = ref<'all' | 'wallpapers' | 'notices'>('all');
 const noticeList = ref<NoticeItem[]>([]);
 
+// 入场/退场动画状态：visible 仍表示逻辑可见，sheetMounted 控制真正挂载
+const sheetMounted = ref(false);
+const sheetClosing = ref(false);
+let sheetTimer: any = 0;
+
+const openSheet = () => {
+    if (sheetTimer) {
+        clearTimeout(sheetTimer);
+        sheetTimer = 0;
+    }
+    sheetClosing.value = false;
+    sheetMounted.value = true;
+};
+
+const closeSheet = (after?: () => void) => {
+    if (!sheetMounted.value || sheetClosing.value) return;
+    sheetClosing.value = true;
+    sheetTimer = setTimeout(() => {
+        sheetMounted.value = false;
+        sheetClosing.value = false;
+        sheetTimer = 0;
+        if (after) after();
+    }, 240);
+};
+
 const getNoticeTitle = (item: NoticeItem): string => {
     if (!item) return '';
     if (isEn.value && item.title_en) return item.title_en;
@@ -174,11 +199,14 @@ const fetchNotices = async () => {
 
 const open = () => {
     visible.value = true;
+    openSheet();
     fetchNotices();
 };
 
 const close = () => {
+    if (!visible.value) return;
     visible.value = false;
+    closeSheet();
 };
 
 const goTimeline = () => {
@@ -219,6 +247,21 @@ defineExpose({
     right: 0;
     bottom: 0;
     background: rgba(0, 0, 0, 0.45);
+    opacity: 0;
+}
+
+.notification-sheet-mask.is-entering {
+    animation-name: notificationSheetMaskIn;
+    animation-duration: 0.26s;
+    animation-timing-function: ease-out;
+    animation-fill-mode: forwards;
+}
+
+.notification-sheet-mask.is-leaving {
+    animation-name: notificationSheetMaskOut;
+    animation-duration: 0.22s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
 }
 
 .notification-sheet {
@@ -234,18 +277,56 @@ defineExpose({
     display: flex;
     flex-direction: column;
     box-shadow: 0 20rpx 50rpx var(--popup-shadow);
-    animation-name: notification-sheet-in;
-    animation-duration: 0.28s;
-    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+    transform: translateY(-100%);
+}
+
+.notification-sheet.is-entering {
+    animation-name: notificationSheetSlideDownIn;
+    animation-duration: 0.36s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
 }
 
-@keyframes notification-sheet-in {
-    0% {
+.notification-sheet.is-leaving {
+    animation-name: notificationSheetSlideDownOut;
+    animation-duration: 0.24s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+@keyframes notificationSheetMaskIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes notificationSheetMaskOut {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes notificationSheetSlideDownIn {
+    from {
         transform: translateY(-100%);
     }
-    100% {
+    to {
         transform: translateY(0);
+    }
+}
+
+@keyframes notificationSheetSlideDownOut {
+    from {
+        transform: translateY(0);
+    }
+    to {
+        transform: translateY(-100%);
     }
 }
 
@@ -254,6 +335,7 @@ defineExpose({
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+    min-height: 88rpx;
     margin-bottom: 24rpx;
 }
 
@@ -281,14 +363,15 @@ defineExpose({
 }
 
 .sheet-header__close {
-    width: 60rpx;
-    height: 60rpx;
+    width: 64rpx;
+    height: 64rpx;
     border-radius: 50%;
     background: rgba(120, 120, 128, 0.1);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
 }
 
 .tab-segment {

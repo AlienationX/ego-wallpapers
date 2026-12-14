@@ -1,0 +1,824 @@
+<template>
+    <view class="avatar-preview-overlay">
+        <!-- 场景 1：底层动态聚焦镂空遮罩 -->
+        <view v-if="activeMode === 'preview' && !isCardClosing && isMaskStageVisible" class="avatar-mask-stage">
+            <view class="avatar-image-mask-box">
+                <view
+                    class="avatar-mask-hole"
+                    :class="isDraggingRadius ? '' : 'is-smooth'"
+                    :style="{ borderRadius: currentRadius + 'rpx' }"
+                >
+                    <view
+                        class="avatar-border-ring"
+                        :class="isDraggingRadius ? '' : 'is-smooth'"
+                        :style="{ borderRadius: currentRadius + 'rpx' }"
+                    ></view>
+                </view>
+            </view>
+        </view>
+
+        <!-- 场景 2：主流 APP 沉浸式灵动社交名片舞台 -->
+        <view v-if="activeMode === 'card' || isCardClosing" class="profile-card-overlay" @click.stop="closeCard">
+            <view class="card-backdrop" :class="isCardClosing ? 'is-closing' : ''"></view>
+
+            <view class="profile-card-wrapper" :class="isCardClosing ? 'is-closing' : 'is-entering'" @click.stop>
+                <view class="profile-card-box">
+                    <view class="card-ambient-glow"></view>
+
+                    <view class="profile-header-row">
+                        <view class="profile-avatar-wrapper" :style="{ borderRadius: cardAvatarRadius }">
+                            <image class="profile-avatar-img" :src="avatarUrl" mode="aspectFill" :style="{ borderRadius: cardAvatarRadius }"></image>
+                            <view class="profile-verified-badge">
+                                <mdi-icon path="/static/icons/shield-check.svg" size="14px" color="#38bdf8"></mdi-icon>
+                            </view>
+                        </view>
+                        <view class="profile-header-info">
+                            <text class="profile-name">{{ userStore.userinfo?.nickname || '视觉探索者' }}</text>
+                            <text class="profile-bio">记录光影与生活 · 壁纸与视觉美学爱好者 ✨</text>
+                        </view>
+                    </view>
+
+                    <view class="profile-stats">
+                        <view class="stat-item">
+                            <text class="stat-num">1.2k</text>
+                            <text class="stat-lbl">关注</text>
+                        </view>
+                        <view class="stat-item">
+                            <text class="stat-num">8.9k</text>
+                            <text class="stat-lbl">粉丝</text>
+                        </view>
+                        <view class="stat-item">
+                            <text class="stat-num">24.5k</text>
+                            <text class="stat-lbl">获赞</text>
+                        </view>
+                    </view>
+
+                    <view class="profile-actions">
+                        <view class="card-btn card-btn--primary"><text class="card-btn__text">编辑资料</text></view>
+                        <view class="card-btn card-btn--secondary"><text class="card-btn__text">分享主页</text></view>
+                    </view>
+                </view>
+
+                <view class="card-dismiss-hint" :class="isCardClosing ? 'is-closing' : ''">
+                    <mdi-icon path="/static/icons/chevron-down.svg" size="14px" color="rgba(255, 255, 255, 0.45)"></mdi-icon>
+                    <text class="hint-text">轻触空白区域返回</text>
+                </view>
+            </view>
+        </view>
+
+        <!-- 控制栏容器 -->
+        <view class="overlay-controls-panel" :class="isControlsVisible ? 'is-entering' : 'is-leaving'" :style="controlsPanelStyle" @click.stop>
+            <view class="radius-slider-bar" :class="isCardShowing ? 'is-collapsed' : ''">
+                <view class="slider-info">
+                    <view class="slider-title-group">
+                        <mdi-icon path="/static/icons/tune-variant.svg" size="14px" color="#818cf8"></mdi-icon>
+                        <text class="slider-label">圆角调节</text>
+                    </view>
+                    <text class="slider-val-tag">{{ radiusDescription }}</text>
+                </view>
+
+                <view class="slider-track-wrap">
+                    <view class="slider-icon-btn" hover-class="slider-icon-btn--active" @click.stop="setPresetRadius('square')">
+                        <mdi-icon path="/static/icons/checkbox-blank-outline.svg" size="16px" color="#94a3b8"></mdi-icon>
+                    </view>
+                    <slider
+                        class="radius-slider"
+                        :min="0"
+                        :max="374"
+                        :step="2"
+                        :value="currentRadius"
+                        activeColor="#4f46e5"
+                        backgroundColor="rgba(255, 255, 255, 0.18)"
+                        blockSize="16"
+                        blockColor="#ffffff"
+                        @changing="onRadiusChanging"
+                        @change="onRadiusChange"
+                    ></slider>
+                    <view class="slider-icon-btn" hover-class="slider-icon-btn--active" @click.stop="setPresetRadius('circle')">
+                        <mdi-icon path="/static/icons/checkbox-blank-circle-outline.svg" size="16px" color="#94a3b8"></mdi-icon>
+                    </view>
+                </view>
+            </view>
+
+            <view class="overlay-mode-switcher">
+                <view
+                    class="switcher-pill"
+                    :class="isCardShowing ? '' : 'is-active'"
+                    hover-class="switcher-pill--active"
+                    @click.stop="switchMode('preview')"
+                >
+                    <text>{{ t('avatar.avatarPreview') || '头像预览' }}</text>
+                </view>
+                <view
+                    class="switcher-pill"
+                    :class="isCardShowing ? 'is-active' : ''"
+                    hover-class="switcher-pill--active"
+                    @click.stop="switchMode('card')"
+                >
+                    <text>{{ t('avatar.profileMock') || '社交名片' }}</text>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onUnmounted } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useUserStore } from '@/stores/user';
+import { useSettingsStore } from '@/stores/settings';
+
+const props = defineProps({
+    avatarUrl: {
+        type: String,
+        default: '',
+    },
+    showControls: {
+        type: Boolean,
+        default: true,
+    },
+    isImageLoaded: {
+        type: Boolean,
+        default: false,
+    },
+});
+
+const emit = defineEmits(['card-active-change']);
+
+const isControlsVisible = computed(() => props.showControls !== false);
+const isMaskStageVisible = computed(() => props.isImageLoaded !== false);
+
+const { t } = useI18n();
+const userStore = useUserStore();
+const settingsStore = useSettingsStore();
+
+const activeMode = ref<'preview' | 'card'>('preview');
+const isCardClosing = ref(false);
+let closeTimer: ReturnType<typeof setTimeout> | null = null;
+
+const isCardShowing = computed(() => activeMode.value === 'card');
+
+const getInitialRadius = (): number => {
+    const saved = settingsStore.options.avatarRadius;
+    if (typeof saved === 'number' && !isNaN(saved)) {
+        return Math.min(Math.max(saved, 0), 374);
+    }
+    return 374;
+};
+
+const currentRadius = ref(getInitialRadius());
+const isDraggingRadius = ref(false);
+
+const saveRadiusPreference = (val: number) => {
+    settingsStore.options.avatarRadius = val;
+};
+
+const cardAvatarRadius = computed(() => {
+    const ratio = currentRadius.value / 374;
+    return (ratio * 70).toFixed(1) + 'rpx';
+});
+
+const radiusDescription = computed(() => {
+    if (currentRadius.value >= 370) return '正圆 (50%)';
+    if (currentRadius.value <= 6) return '直角 (0rpx)';
+    if (currentRadius.value >= 42 && currentRadius.value <= 54) return '微信 (48rpx)';
+    return `${currentRadius.value}rpx`;
+});
+
+const controlsPanelStyle = computed(() => {
+    const h = uni.getWindowInfo?.()?.windowHeight || 667;
+    return { bottom: `${Math.round(h * 0.09)}px` };
+});
+
+const onRadiusChanging = (e: any) => {
+    isDraggingRadius.value = true;
+    currentRadius.value = Number(e.detail.value);
+};
+
+const onRadiusChange = (e: any) => {
+    const val = Number(e.detail.value);
+    currentRadius.value = val;
+    isDraggingRadius.value = false;
+    saveRadiusPreference(val);
+};
+
+const setPresetRadius = (type: string) => {
+    if (type === 'circle') {
+        currentRadius.value = 374;
+    } else if (type === 'square') {
+        currentRadius.value = currentRadius.value === 0 ? 48 : 0;
+    }
+    saveRadiusPreference(currentRadius.value);
+};
+
+const closeCard = () => {
+    if (isCardClosing.value) return;
+    isCardClosing.value = true;
+    if (closeTimer) clearTimeout(closeTimer);
+
+    closeTimer = setTimeout(() => {
+        activeMode.value = 'preview';
+        isCardClosing.value = false;
+        emit('card-active-change', false);
+    }, 420);
+};
+
+const switchMode = (mode: 'preview' | 'card') => {
+    if (mode === activeMode.value && !isCardClosing.value) return;
+
+    if (activeMode.value === 'card' && mode === 'preview') {
+        closeCard();
+        return;
+    }
+
+    if (mode === 'card') {
+        if (closeTimer) clearTimeout(closeTimer);
+        isCardClosing.value = false;
+        activeMode.value = 'card';
+        emit('card-active-change', true);
+        return;
+    }
+
+    activeMode.value = mode;
+    emit('card-active-change', false);
+};
+
+onUnmounted(() => {
+    if (closeTimer) clearTimeout(closeTimer);
+});
+</script>
+
+<style lang="scss">
+.avatar-preview-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 20;
+    overflow: hidden;
+}
+
+.avatar-mask-stage {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 22;
+    animation-name: maskStageFadeIn;
+    animation-duration: 0.5s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
+}
+
+.avatar-image-mask-box {
+    position: relative;
+    width: 750rpx;
+    height: 750rpx;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.avatar-mask-hole {
+    position: relative;
+    width: 748rpx;
+    height: 748rpx;
+    box-shadow: 0 0 0 400rpx rgba(0, 0, 0, 0.78);
+    overflow: visible;
+}
+
+.avatar-mask-hole.is-smooth {
+    animation-name: radiusSmooth;
+    animation-duration: 0.35s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
+}
+
+.avatar-border-ring {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border: 3rpx solid rgba(255, 255, 255, 0.9);
+    box-sizing: border-box;
+    pointer-events: none;
+    animation-name: focusRingPulse;
+    animation-duration: 3.5s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+.avatar-border-ring.is-smooth {
+    animation-name: radiusSmooth;
+    animation-duration: 0.35s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
+}
+
+.profile-card-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+    z-index: 26;
+    overflow: hidden;
+}
+
+.card-backdrop {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(8, 12, 22, 0.92);
+    animation-name: backdropFadeIn;
+    animation-duration: 0.55s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
+}
+
+.card-backdrop.is-closing {
+    animation-name: backdropFadeOut;
+    animation-duration: 0.42s;
+    animation-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
+    animation-fill-mode: forwards;
+}
+
+.profile-card-wrapper {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.profile-card-wrapper.is-entering {
+    animation-name: cardSpringEnter;
+    animation-duration: 0.65s;
+    animation-timing-function: cubic-bezier(0.18, 0.9, 0.3, 1.1);
+    animation-fill-mode: forwards;
+}
+
+.profile-card-wrapper.is-closing {
+    animation-name: cardSpringLeave;
+    animation-duration: 0.42s;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+    animation-fill-mode: forwards;
+}
+
+.profile-card-box {
+    position: relative;
+    width: 620rpx;
+    height: 450rpx;
+    box-sizing: border-box;
+    padding: 32rpx;
+    border-radius: 36rpx;
+    background-color: #141827;
+    border: 1rpx solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 32rpx 72rpx rgba(0, 0, 0, 0.72);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+}
+
+.card-ambient-glow {
+    position: absolute;
+    top: 0;
+    left: 10%;
+    right: 10%;
+    height: 2rpx;
+    background-color: rgba(129, 140, 248, 0.6);
+    pointer-events: none;
+}
+
+.profile-header-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+}
+
+.profile-avatar-wrapper {
+    position: relative;
+    width: 140rpx;
+    height: 140rpx;
+    flex-shrink: 0;
+    margin-right: 24rpx;
+    box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.35);
+}
+
+.profile-avatar-img {
+    width: 100%;
+    height: 100%;
+    border: 3rpx solid rgba(255, 255, 255, 0.92);
+    box-sizing: border-box;
+    display: flex;
+}
+
+.profile-verified-badge {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    background-color: #ffffff;
+    border-radius: 50%;
+    width: 28rpx;
+    height: 28rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.3);
+}
+
+.profile-header-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.profile-name {
+    font-size: 32rpx;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.25;
+    margin-bottom: 8rpx;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.profile-bio {
+    font-size: 21rpx;
+    color: #cbd5e1;
+    line-height: 1.4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.profile-stats {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-around;
+    width: 100%;
+    padding: 14rpx 0;
+    border-top: 1rpx solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1rpx solid rgba(255, 255, 255, 0.08);
+}
+
+.stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.stat-num {
+    font-size: 28rpx;
+    font-weight: 800;
+    color: #ffffff;
+    margin-bottom: 2rpx;
+}
+
+.stat-lbl {
+    font-size: 20rpx;
+    color: #94a3b8;
+}
+
+.profile-actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+}
+
+.card-btn {
+    flex: 1;
+    height: 62rpx;
+    border-radius: 18rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-right: 16rpx;
+}
+
+.card-btn--primary {
+    background-color: #4f46e5;
+    box-shadow: 0 4rpx 16rpx rgba(79, 70, 229, 0.4);
+}
+
+.card-btn--secondary {
+    background-color: rgba(255, 255, 255, 0.1);
+    border: 1rpx solid rgba(255, 255, 255, 0.12);
+    margin-right: 0;
+}
+
+.card-btn__text {
+    font-size: 24rpx;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.card-dismiss-hint {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-top: 36rpx;
+    opacity: 0.65;
+    animation-name: hintFadeIn;
+    animation-duration: 0.45s;
+    animation-timing-function: ease;
+    animation-delay: 0.35s;
+    animation-fill-mode: forwards;
+}
+
+.card-dismiss-hint.is-closing {
+    opacity: 0;
+}
+
+.hint-text {
+    font-size: 22rpx;
+    color: rgba(255, 255, 255, 0.7);
+    margin-left: 6rpx;
+}
+
+.overlay-controls-panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 30;
+    pointer-events: auto;
+}
+
+.overlay-controls-panel.is-entering {
+    animation-name: panelSlideIn;
+    animation-duration: 0.8s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
+    pointer-events: auto;
+}
+
+.overlay-controls-panel.is-leaving {
+    animation-name: panelSlideOut;
+    animation-duration: 0.8s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+    pointer-events: none;
+}
+
+.radius-slider-bar {
+    width: 580rpx;
+    height: 124rpx;
+    box-sizing: border-box;
+    padding: 14rpx 24rpx;
+    border-radius: 28rpx;
+    background-color: rgba(15, 23, 42, 0.95);
+    border: 1rpx solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 10rpx 28rpx rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    margin-bottom: 16rpx;
+}
+
+.radius-slider-bar.is-collapsed {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.slider-info {
+    height: 38rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4rpx;
+}
+
+.slider-title-group {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    height: 38rpx;
+}
+
+.slider-label {
+    font-size: 20rpx;
+    font-weight: 600;
+    color: #94a3b8;
+    line-height: 38rpx;
+    margin-left: 8rpx;
+}
+
+.slider-val-tag {
+    font-size: 20rpx;
+    font-weight: 700;
+    color: #818cf8;
+    background-color: rgba(129, 140, 248, 0.15);
+    padding: 0 14rpx;
+    height: 36rpx;
+    line-height: 36rpx;
+    border-radius: 12rpx;
+    min-width: 140rpx;
+    text-align: center;
+    white-space: nowrap;
+    box-sizing: border-box;
+}
+
+.slider-track-wrap {
+    height: 48rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.slider-icon-btn {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding: 4rpx;
+    margin-right: 12rpx;
+}
+
+.slider-icon-btn--active {
+    opacity: 0.7;
+}
+
+.radius-slider {
+    flex: 1;
+    margin: 0;
+    padding: 0;
+}
+
+.overlay-mode-switcher {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 8rpx 10rpx;
+    border-radius: 40rpx;
+    background-color: rgba(15, 23, 42, 0.95);
+    border: 1rpx solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 12rpx 32rpx rgba(0, 0, 0, 0.4);
+}
+
+.switcher-pill {
+    padding: 10rpx 28rpx;
+    border-radius: 30rpx;
+    background-color: transparent;
+    margin-right: 8rpx;
+    font-size: 22rpx;
+    font-weight: 700;
+    color: #94a3b8;
+}
+
+.switcher-pill--active {
+    opacity: 0.85;
+}
+
+.switcher-pill.is-active {
+    background-color: #4f46e5;
+    color: #ffffff;
+    box-shadow: 0 4rpx 12rpx rgba(79, 70, 229, 0.35);
+}
+
+@keyframes focusRingPulse {
+    0% {
+        border-color: rgba(255, 255, 255, 0.85);
+        box-shadow: 0 0 14rpx rgba(255, 255, 255, 0.25);
+    }
+    50% {
+        border-color: rgba(255, 255, 255, 1);
+        box-shadow: 0 0 26rpx rgba(255, 255, 255, 0.65);
+    }
+    100% {
+        border-color: rgba(255, 255, 255, 0.85);
+        box-shadow: 0 0 14rpx rgba(255, 255, 255, 0.25);
+    }
+}
+
+@keyframes radiusSmooth {
+    0% {
+        opacity: 0.85;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+@keyframes maskStageFadeIn {
+    0% {
+        opacity: 0;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+@keyframes backdropFadeIn {
+    0% {
+        opacity: 0;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+@keyframes backdropFadeOut {
+    0% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+    }
+}
+
+@keyframes cardSpringEnter {
+    0% {
+        opacity: 0;
+        transform: translateY(64rpx) scale(0.82);
+    }
+    58% {
+        opacity: 1;
+        transform: translateY(-6rpx) scale(1.032);
+    }
+    80% {
+        transform: translateY(2rpx) scale(0.992);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes cardSpringLeave {
+    0% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(44rpx) scale(0.85);
+    }
+}
+
+@keyframes hintFadeIn {
+    0% {
+        opacity: 0;
+        transform: translateY(12rpx);
+    }
+    100% {
+        opacity: 0.65;
+        transform: translateY(0);
+    }
+}
+
+@keyframes panelSlideIn {
+    0% {
+        opacity: 0;
+        transform: translateY(100rpx);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes panelSlideOut {
+    0% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(120rpx);
+    }
+}
+</style>

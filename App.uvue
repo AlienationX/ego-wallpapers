@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { watch } from 'vue';
 import { useSettingsStore, getSystemTheme } from '@/stores/settings';
+import { useAppStore } from '@/stores/app';
 import { applyLanguagePreference, getLanguagePreference, LANGUAGE_PREF_AUTO } from '@/utils/i18n';
 
 const settingsStore = useSettingsStore();
+const appStore = useAppStore();
 
 function syncStatusBarColor(dark: boolean) {
     try {
@@ -39,10 +41,23 @@ onLaunch(() => {
                     uni.openDialogPage({
                         url: '/pages/privacy/index',
                     });
+                    uni.$once('privacyAgreed', () => {
+                        appStore.fetchVersionConfig();
+                    });
+                } else {
+                    appStore.fetchVersionConfig();
                 }
             },
+            fail: () => {
+                appStore.fetchVersionConfig();
+            },
         });
+    } else {
+        appStore.fetchVersionConfig();
     }
+    // #endif
+    // #ifndef APP
+    appStore.fetchVersionConfig();
     // #endif
 
     // 主题初始化（优先读取持久化 store，其次读取本地 theme）

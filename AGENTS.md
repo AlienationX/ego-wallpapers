@@ -14,7 +14,7 @@
    - 页面与组件统一使用 `.uvue`，逻辑统一使用 `<script setup lang="ts">`。
    - 禁止选项式 API、`mixin` 与 `this`；跨页状态通信使用 Pinia 或 `uni.$on/$emit`。
    - 模板中禁止直接使用 `$t(...)`，必须在脚本中通过 `const { t } = useI18n()` 后调用 `t(...)`。
-   - 原生插件与平台差异使用 `#ifdef APP` / `#ifdef MP-WEIXIN` / `#ifdef H5` 条件编译隔离。
+   - 原生插件与平台差异使用 `#ifdef APP` / `#ifdef APP-ANDROID` / `#ifdef APP-IOS` / `#ifdef APP-HARMONY` / `#ifdef MP-WEIXIN` / `#ifdef WEB` / `#ifndef WEB` / `#ifdef APP || MP-WEIXIN` / `#ifdef APP && VUE3-VAPOR` 条件编译隔离。
 
 2. **禁止使用的旧版 API / 组件**
    - 严禁使用 `plus.*`、`window`、`document` 等 5+ 或浏览器专有 API。

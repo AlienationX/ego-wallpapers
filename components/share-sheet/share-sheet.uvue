@@ -1,10 +1,11 @@
 <template>
-    <view v-if="visible" class="share-sheet-overlay" @click="close">
-        <view class="share-sheet" :class="themeClass" @click.stop="noop">
+    <view v-if="sheetMounted" class="share-sheet-overlay" @click="close">
+        <view class="share-sheet-mask" :class="sheetClosing ? 'is-leaving' : 'is-entering'"></view>
+        <view class="share-sheet" :class="[themeClass, sheetClosing ? 'is-leaving' : 'is-entering']" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop="noop">
             <view class="sheet-header">
                 <text class="sheet-title">{{ title || t('common.share') }}</text>
                 <view class="sheet-close" @click="close">
-                    <mdi-icon path="/static/icons/close.svg" size="32px" :color="settingsStore.isDark ? '#a1a1aa' : '#888888'"></mdi-icon>
+                    <mdi-icon path="/static/icons/close-circle.svg" size="30px" :color="settingsStore.isDark ? '#a1a1aa' : '#888888'"></mdi-icon>
                 </view>
             </view>
 
@@ -55,6 +56,7 @@ import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useSettingsStore } from '@/stores/settings';
 import { useUserStore } from '@/stores/user';
+import { getSafeAreaBottom } from '@/utils/layout';
 import { apiPostEarnEnergy } from '@/api/wallpaper';
 
 const props = defineProps({
@@ -75,14 +77,46 @@ const visible = ref(false);
 const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
 const noop = () => {};
 
+// 底部安全区：避免分享按钮被 Home Indicator 遮挡
+const safeAreaBottom = ref(getSafeAreaBottom() || 0);
+const sheetPaddingBottom = computed(() => `${safeAreaBottom.value + 25}px`);
+
+// 入场/退场动画状态：visible 仍表示逻辑可见，mounted 控制真正挂载
+const sheetMounted = ref(false);
+const sheetClosing = ref(false);
+let sheetTimer: any = 0;
+
+const openSheet = () => {
+    if (sheetTimer) {
+        clearTimeout(sheetTimer);
+        sheetTimer = 0;
+    }
+    sheetClosing.value = false;
+    sheetMounted.value = true;
+};
+
+const closeSheet = (after?: () => void) => {
+    if (!sheetMounted.value || sheetClosing.value) return;
+    sheetClosing.value = true;
+    sheetTimer = setTimeout(() => {
+        sheetMounted.value = false;
+        sheetClosing.value = false;
+        sheetTimer = 0;
+        if (after) after();
+    }, 240);
+};
+
 const open = () => {
     visible.value = true;
+    openSheet();
     emit('open');
 };
 
 const close = () => {
+    if (!visible.value) return;
     visible.value = false;
     emit('close');
+    closeSheet();
 };
 
 const awardEnergy = (scene?: string) => {
@@ -136,17 +170,92 @@ defineExpose({
     right: 0;
     bottom: 0;
     z-index: 9998;
-    background: rgba(0, 0, 0, 0.55);
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
 }
 
+.share-sheet-mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.55);
+    opacity: 0;
+}
+
+.share-sheet-mask.is-entering {
+    animation-name: shareSheetMaskIn;
+    animation-duration: 0.26s;
+    animation-timing-function: ease-out;
+    animation-fill-mode: forwards;
+}
+
+.share-sheet-mask.is-leaving {
+    animation-name: shareSheetMaskOut;
+    animation-duration: 0.22s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
 .share-sheet {
+    position: relative;
     background: var(--panel-background-solid);
-    border-radius: 36rpx 36rpx 0 0;
+    border-radius: 44rpx 44rpx 0 0;
     padding: 36rpx 32rpx 50rpx 32rpx;
     box-sizing: border-box;
+    transform: translateY(100%);
+}
+
+.share-sheet.is-entering {
+    animation-name: shareSheetSlideUpIn;
+    animation-duration: 0.36s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.share-sheet.is-leaving {
+    animation-name: shareSheetSlideUpOut;
+    animation-duration: 0.24s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+@keyframes shareSheetMaskIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes shareSheetMaskOut {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes shareSheetSlideUpIn {
+    from {
+        transform: translateY(100%);
+    }
+    to {
+        transform: translateY(0);
+    }
+}
+
+@keyframes shareSheetSlideUpOut {
+    from {
+        transform: translateY(0);
+    }
+    to {
+        transform: translateY(100%);
+    }
 }
 
 .sheet-header {
@@ -154,6 +263,7 @@ defineExpose({
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+    min-height: 88rpx;
     margin-bottom: 40rpx;
 }
 
@@ -164,12 +274,13 @@ defineExpose({
 }
 
 .sheet-close {
-    width: 60rpx;
-    height: 60rpx;
+    width: 64rpx;
+    height: 64rpx;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     border-radius: 50%;
 }
 

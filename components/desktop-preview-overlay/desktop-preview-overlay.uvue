@@ -1,0 +1,204 @@
+<template>
+    <view class="desktop-preview-overlay">
+        <!-- 底部浮动控制总面板（极简高质感双态胶囊，从容入场，绝无繁冗遮挡） -->
+        <view
+            class="desktop-controls-panel"
+            :class="[isControlsVisible ? 'is-entering' : 'is-leaving', { 'is-immersive-state': currentRotated }]"
+            :style="panelStyle"
+            @click.stop
+        >
+            <view class="desktop-mode-switcher">
+                <!-- 状态 1：标准视角（竖屏原始画幅） -->
+                <view
+                    class="switcher-pill"
+                    :class="{ 'is-active': !currentRotated }"
+                    hover-class="pill-pressed"
+                    @click="setRotateState(false)"
+                >
+                    <mdi-icon
+                        path="/static/icons/phone-rotate-portrait.svg"
+                        size="15px"
+                        :color="!currentRotated ? '#ffffff' : '#94a3b8'"
+                    ></mdi-icon>
+                    <text class="pill-text" :class="{ 'pill-text--active': !currentRotated }">标准画幅</text>
+                </view>
+
+                <!-- 状态 2：横屏沉浸（一键 90° 旋转全屏查看） -->
+                <view
+                    class="switcher-pill switcher-pill--right"
+                    :class="{ 'is-active': currentRotated }"
+                    hover-class="pill-pressed"
+                    @click="setRotateState(true)"
+                >
+                    <mdi-icon
+                        path="/static/icons/phone-rotate-landscape.svg"
+                        size="15px"
+                        :color="currentRotated ? '#ffffff' : '#94a3b8'"
+                    ></mdi-icon>
+                    <text class="pill-text" :class="{ 'pill-text--active': currentRotated }">横屏沉浸</text>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+
+const props = defineProps({
+    isRotated: {
+        type: Boolean,
+        default: false,
+    },
+    showControls: {
+        type: Boolean,
+        default: true,
+    },
+});
+
+const emit = defineEmits(['rotate-change']);
+
+const isControlsVisible = computed(() => {
+    return props.showControls !== false;
+});
+
+// 内部旋转状态与父级保持双向响应
+const currentRotated = ref(props.isRotated);
+
+watch(
+    () => props.isRotated,
+    (val) => {
+        currentRotated.value = !!val;
+    },
+);
+
+const setRotateState = (state: boolean) => {
+    if (currentRotated.value === state) return;
+    currentRotated.value = state;
+    emit('rotate-change', state);
+};
+
+// 底部浮动定位：对齐旧版 bottom: 9vh（App 端不支持 vh 单位，改为按窗口高度动态计算 px）
+const panelStyle = computed(() => {
+    const winInfo = uni.getWindowInfo ? uni.getWindowInfo() : ({} as any);
+    const windowHeight = Number(winInfo.windowHeight || 0);
+    const bottom = windowHeight > 0 ? Math.round(windowHeight * 0.09) : 76;
+    return { bottom: `${bottom}px` };
+});
+</script>
+
+<style lang="scss">
+.desktop-preview-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 20;
+    overflow: hidden;
+}
+
+// 底部浮动控制总面板（参考 preview 时钟 0.8s 舒展入场节奏，无假桌面遮挡）
+.desktop-controls-panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    z-index: 30;
+    pointer-events: auto;
+}
+
+.desktop-controls-panel.is-entering {
+    animation-name: desktop-panel-slide-in;
+    animation-duration: 0.8s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
+}
+
+.desktop-controls-panel.is-leaving {
+    animation-name: desktop-panel-slide-out;
+    animation-duration: 0.8s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+    pointer-events: none;
+}
+
+// 横屏沉浸模式下弱化显示，不喧宾夺主
+.desktop-controls-panel.is-immersive-state {
+    opacity: 0.65;
+}
+
+// 极简双态切换胶囊（App 端不支持 backdrop-filter，降级为高不透明实底）
+.desktop-mode-switcher {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 8rpx 10rpx;
+    border-radius: 40rpx;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1rpx solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 12rpx 32rpx rgba(0, 0, 0, 0.4);
+}
+
+.switcher-pill {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 12rpx 28rpx;
+    border-radius: 30rpx;
+}
+
+.switcher-pill--right {
+    margin-left: 8rpx;
+}
+
+.switcher-pill.is-active {
+    background: #4f46e5;
+    box-shadow: 0 4rpx 14rpx rgba(79, 70, 229, 0.4);
+}
+
+.pill-text {
+    font-size: 22rpx;
+    font-weight: 700;
+    color: #94a3b8;
+    letter-spacing: 0.5rpx;
+    margin-left: 8rpx;
+}
+
+.pill-text--active {
+    color: #ffffff;
+}
+
+.pill-pressed {
+    transform: scale(0.95);
+}
+
+// ── 进退场关键帧（完全匹配 0.8s preview 时钟从容节奏） ──
+@keyframes desktop-panel-slide-in {
+    0% {
+        opacity: 0;
+        transform: translateY(100rpx);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes desktop-panel-slide-out {
+    0% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(120rpx);
+    }
+}
+</style>

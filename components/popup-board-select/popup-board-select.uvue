@@ -1,0 +1,707 @@
+<template>
+    <view v-if="sheetMounted" class="board-select-root">
+        <view class="board-select-mask" :class="sheetClosing ? 'is-leaving' : 'is-entering'" @click="close"></view>
+
+        <view class="board-select-sheet" :class="sheetClosing ? 'is-leaving' : 'is-entering'" :style="{ maxHeight: sheetMaxHeight, paddingBottom: sheetPaddingBottom }">
+            <!-- 弹窗顶部栏 -->
+            <view class="board-select-header">
+                <text class="board-select-header__title">{{ t('board.selectBoardTitle') }}</text>
+                <view class="board-select-header__close" @click="close">
+                    <mdi-icon path="/static/icons/close-circle.svg" size="30px" color="var(--text-secondary)"></mdi-icon>
+                </view>
+            </view>
+
+            <!-- 新建画板快捷条 -->
+            <view class="board-create-bar" @click="openCreateDialog">
+                <view class="board-create-bar__icon">
+                    <mdi-icon path="/static/icons/plus.svg" size="20px" color="#ffffff"></mdi-icon>
+                </view>
+                <text class="board-create-bar__text">{{ t('board.createBoard') }}</text>
+                <mdi-icon path="/static/icons/chevron-right.svg" size="18px" color="var(--text-tertiary)"></mdi-icon>
+            </view>
+
+            <!-- 画板列表 -->
+            <scroll-view class="board-list" direction="vertical" :show-scrollbar="false" :style="{ maxHeight: listMaxHeight }">
+                <view v-if="loading" class="board-loading">
+                    <text class="board-loading__text">{{ t('common.loading') }}</text>
+                </view>
+
+                <view v-else-if="boards.length === 0" class="board-empty">
+                    <mdi-icon path="/static/icons/folder-plus-outline.svg" size="36px" color="var(--text-tertiary)"></mdi-icon>
+                    <text class="board-empty__text">{{ t('board.noBoardsYet') }}</text>
+                    <text class="board-empty__sub">快去「我的收藏」将心仪壁纸添加到画板中吧</text>
+                    <view class="board-empty__btn" @click="goToFavoritePage">
+                        <mdi-icon path="/static/icons/bookmark-multiple.svg" size="15px" color="#ffffff"></mdi-icon>
+                        <text class="board-empty__btn-text">前往「我的收藏」添加壁纸</text>
+                    </view>
+                </view>
+
+                <view v-else class="board-items">
+                    <view v-for="item in boards" :key="item.id" class="board-item" @click="selectBoard(item)">
+                        <view class="board-item__thumb">
+                            <image
+                                v-if="item.preview_images && item.preview_images[0]"
+                                class="board-item__thumb-img"
+                                :src="formatImgUrl(item.preview_images[0] || '')"
+                                mode="aspectFill"
+                            ></image>
+                            <mdi-icon v-else path="/static/icons/image.svg" size="20px" color="var(--text-tertiary)"></mdi-icon>
+                        </view>
+                        <view class="board-item__detail">
+                            <text class="board-item__name">{{ item.name }}</text>
+                            <text class="board-item__meta">{{ tp('board.wallCount', { count: item.items_count || 0 }) }}</text>
+                        </view>
+                        <view class="board-item__save">
+                            <text class="board-item__save-text">{{ targetWallIds.length ? t('board.save') : t('common.confirm') }}</text>
+                        </view>
+                    </view>
+                </view>
+            </scroll-view>
+        </view>
+    </view>
+
+    <!-- 新建画板输入对话框 -->
+    <view v-if="createDialogVisible" class="board-dialog-root">
+        <view class="board-dialog-mask" @click="closeCreateDialog"></view>
+        <view class="board-dialog">
+            <text class="board-dialog__title">{{ t('board.createBoard') }}</text>
+            <input
+                class="board-dialog__input"
+                v-model="createBoardName"
+                type="text"
+                :focus="createDialogFocus"
+                :placeholder="t('board.namePlaceholder')"
+                :placeholder-style="placeholderStyle"
+                :maxlength="30"
+                confirm-type="done"
+                @confirm="handleCreateConfirm"
+            />
+            <view class="board-dialog__actions">
+                <view class="board-dialog__cancel" @click="closeCreateDialog">
+                    <text class="board-dialog__cancel-text">{{ t('common.cancel') }}</text>
+                </view>
+                <view class="board-dialog__confirm" @click="handleCreateConfirm">
+                    <text class="board-dialog__confirm-text">{{ t('common.confirm') }}</text>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue';
+import { useSettingsStore } from '@/stores/settings';
+import { useUserStore } from '@/stores/user';
+import { useTranslateParams } from '@/utils/i18n';
+import { PICS_BASE_URL } from '@/constants';
+import { apiGetBoards, apiCreateBoard, apiAddBoardWalls } from '@/api/wallpaper';
+import { getSafeAreaBottom } from '@/utils/layout';
+
+interface BoardItem {
+    id: number | string;
+    name?: string;
+    preview_images?: string[];
+    items_count?: number;
+    [key: string]: unknown;
+}
+
+const emit = defineEmits(['saved', 'created']);
+
+const settingsStore = useSettingsStore();
+const userStore = useUserStore();
+const { t, tp } = useTranslateParams();
+
+const visible = ref(false);
+const createDialogVisible = ref(false);
+
+// 入场/退场动画状态：visible 仍表示逻辑可见，sheetMounted 控制真正挂载
+const sheetMounted = ref(false);
+const sheetClosing = ref(false);
+let sheetTimer: any = 0;
+
+const openSheet = () => {
+    if (sheetTimer) {
+        clearTimeout(sheetTimer);
+        sheetTimer = 0;
+    }
+    sheetClosing.value = false;
+    sheetMounted.value = true;
+};
+
+const closeSheet = (after?: () => void) => {
+    if (!sheetMounted.value || sheetClosing.value) return;
+    sheetClosing.value = true;
+    sheetTimer = setTimeout(() => {
+        sheetMounted.value = false;
+        sheetClosing.value = false;
+        sheetTimer = 0;
+        if (after) after();
+    }, 240);
+};
+
+// 新建画板输入框仅在弹窗打开后再聚焦，避免页面渲染时自动弹出输入法
+const createDialogFocus = ref(false);
+const createBoardName = ref('');
+const boards = ref<BoardItem[]>([]);
+const loading = ref(false);
+const targetWallIds = ref<Array<string | number>>([]);
+
+const windowInfo = uni.getWindowInfo ? uni.getWindowInfo() : ({} as any);
+const windowHeight = Number(windowInfo?.windowHeight) || 700;
+// 原 75vh / 50vh 改为基于窗口高度动态计算，uni-app x 下避免使用 vh
+const sheetMaxHeight = `${Math.round(windowHeight * 0.75)}px`;
+const listMaxHeight = `${Math.round(windowHeight * 0.5)}px`;
+
+// 底部安全区：避免画板列表贴底
+const safeAreaBottom = ref(getSafeAreaBottom() || 0);
+const sheetPaddingBottom = computed(() => `${safeAreaBottom.value + 24}px`);
+
+const placeholderStyle = computed(() => {
+    return settingsStore.isDark ? 'color: #64748b; font-size: 26rpx;' : 'color: #94a3b8; font-size: 26rpx;';
+});
+
+const formatImgUrl = (url: string): string => {
+    if (!url) return '';
+    let fullUrl = url.startsWith('http://') || url.startsWith('https://') ? url : `${PICS_BASE_URL}/${url.replace(/^\/+/, '')}`;
+    // 画板选择弹窗卡片缩略图属于小图，转换为 _small.webp
+    if (fullUrl.includes('/pics/')) {
+        fullUrl = fullUrl.replace(/(\/?)pics\//, '$1thumbs/').replace(/\.[^/.]+$/, '_small.webp');
+    }
+    return fullUrl;
+};
+
+const open = async (wallIds: string | number | Array<string | number> = []) => {
+    targetWallIds.value = Array.isArray(wallIds) ? wallIds : wallIds ? [wallIds] : [];
+    visible.value = true;
+    openSheet();
+    await loadBoards();
+};
+
+const close = () => {
+    if (!visible.value) return;
+    visible.value = false;
+    closeSheet(() => {
+        targetWallIds.value = [];
+    });
+};
+
+const loadBoards = async () => {
+    if (!userStore.isLoggedIn && !userStore.userinfo?.id) {
+        boards.value = [];
+        return;
+    }
+    loading.value = true;
+    try {
+        const res: any = await apiGetBoards();
+        if (res?.data && Array.isArray(res.data)) {
+            boards.value = res.data as BoardItem[];
+        }
+    } catch (e) {
+        console.error('Failed to load boards', e);
+    } finally {
+        loading.value = false;
+    }
+};
+
+const goToFavoritePage = () => {
+    close();
+    uni.navigateTo({
+        url: '/pages/wallpaper/favorite',
+    });
+};
+
+const selectBoard = async (board: BoardItem) => {
+    if (!targetWallIds.value.length) {
+        if (!board.items_count || board.items_count === 0) {
+            uni.showModal({
+                title: '画板为空',
+                content: `画板「${board.name}」内暂无壁纸，是否前往「我的收藏」添加壁纸？`,
+                confirmText: '去添加壁纸',
+                cancelText: '仍然选择',
+                success: (modalRes: any) => {
+                    if (modalRes.confirm) {
+                        close();
+                        uni.navigateTo({ url: '/pages/wallpaper/favorite' });
+                    } else {
+                        emit('saved', { board, wallIds: [] });
+                        close();
+                    }
+                },
+            });
+            return;
+        }
+        emit('saved', { board, wallIds: [] });
+        close();
+        return;
+    }
+    try {
+        uni.showLoading({ title: t('common.loading') });
+        await apiAddBoardWalls(board.id, {
+            wall_ids: targetWallIds.value,
+        });
+        uni.hideLoading();
+        uni.showToast({
+            title: t('board.saveSuccess'),
+            icon: 'none',
+        });
+        emit('saved', { board, wallIds: targetWallIds.value });
+        close();
+    } catch (e) {
+        uni.hideLoading();
+        uni.showToast({
+            title: t('board.saveFailed'),
+            icon: 'none',
+        });
+    }
+};
+
+const openCreateDialog = () => {
+    if (!userStore.isLoggedIn && !userStore.userinfo?.id) {
+        uni.showToast({ title: t('common.needLogin'), icon: 'none' });
+        setTimeout(() => {
+            uni.navigateTo({ url: '/pages/auth/signin' });
+        }, 300);
+        return;
+    }
+    createDialogVisible.value = true;
+    // 等弹窗动画开始后再触发聚焦
+    setTimeout(() => {
+        createDialogFocus.value = true;
+    }, 300);
+};
+
+const closeCreateDialog = () => {
+    createDialogVisible.value = false;
+    createDialogFocus.value = false;
+    createBoardName.value = '';
+};
+
+const handleCreateConfirm = async () => {
+    createDialogFocus.value = false;
+    const trimmed = String(createBoardName.value || '').trim();
+    if (!trimmed) {
+        uni.showToast({ title: t('board.nameRequired'), icon: 'none' });
+        return;
+    }
+    try {
+        uni.showLoading({ title: t('common.loading') });
+        const res: any = await apiCreateBoard({
+            name: trimmed,
+            wall_ids: targetWallIds.value,
+        });
+        uni.hideLoading();
+        emit('created', res?.data);
+        closeCreateDialog();
+        if (!targetWallIds.value.length && res?.data) {
+            emit('saved', { board: res.data, wallIds: [] });
+            close();
+            uni.showModal({
+                title: '画板创建成功',
+                content: `画板「${trimmed}」已创建，当前为空，是否前往「我的收藏」添加壁纸？`,
+                confirmText: '去添加壁纸',
+                cancelText: '稍后再去',
+                success: (modalRes: any) => {
+                    if (modalRes.confirm) {
+                        uni.navigateTo({ url: '/pages/wallpaper/favorite' });
+                    }
+                },
+            });
+            return;
+        }
+        uni.showToast({
+            title: t('board.createSuccess'),
+            icon: 'none',
+        });
+        close();
+    } catch (e) {
+        uni.hideLoading();
+        uni.showToast({
+            title: t('board.createFailed'),
+            icon: 'none',
+        });
+    }
+};
+
+defineExpose({
+    open,
+    close,
+});
+</script>
+
+<style lang="scss">
+.board-select-root {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1000;
+}
+
+.board-select-mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    opacity: 0;
+}
+
+.board-select-mask.is-entering {
+    animation-name: boardSelectMaskIn;
+    animation-duration: 0.26s;
+    animation-timing-function: ease-out;
+    animation-fill-mode: forwards;
+}
+
+.board-select-mask.is-leaving {
+    animation-name: boardSelectMaskOut;
+    animation-duration: 0.22s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+.board-select-sheet {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    border-top-left-radius: 44rpx;
+    border-top-right-radius: 44rpx;
+    padding: 32rpx 32rpx 48rpx;
+    box-sizing: border-box;
+    background: var(--popup-background);
+    box-shadow: 0 -16rpx 48rpx rgba(0, 0, 0, 0.18);
+    transform: translateY(100%);
+}
+
+.board-select-sheet.is-entering {
+    animation-name: boardSelectSlideUpIn;
+    animation-duration: 0.36s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.board-select-sheet.is-leaving {
+    animation-name: boardSelectSlideUpOut;
+    animation-duration: 0.24s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+@keyframes boardSelectMaskIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes boardSelectMaskOut {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes boardSelectSlideUpIn {
+    from {
+        transform: translateY(100%);
+    }
+    to {
+        transform: translateY(0);
+    }
+}
+
+@keyframes boardSelectSlideUpOut {
+    from {
+        transform: translateY(0);
+    }
+    to {
+        transform: translateY(100%);
+    }
+}
+
+.board-select-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 88rpx;
+    margin-bottom: 28rpx;
+}
+
+.board-select-header__title {
+    font-size: 32rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.board-select-header__close {
+    width: 64rpx;
+    height: 64rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.board-create-bar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 20rpx 24rpx;
+    background: var(--popup-option-background);
+    border-radius: 20rpx;
+    margin-bottom: 24rpx;
+}
+
+.board-create-bar__icon {
+    width: 56rpx;
+    height: 56rpx;
+    border-radius: 50%;
+    background: #4f46e5;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.board-create-bar__text {
+    flex: 1;
+    font-size: 28rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-left: 20rpx;
+    margin-right: 12rpx;
+}
+
+.board-list {
+    /* 高度由行内 maxHeight 动态控制 */
+}
+
+.board-loading {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding: 60rpx 0;
+}
+
+.board-loading__text {
+    font-size: 26rpx;
+    color: var(--text-tertiary);
+}
+
+.board-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60rpx 0;
+}
+
+.board-empty__text {
+    font-size: 26rpx;
+    color: var(--text-tertiary);
+    margin-top: 16rpx;
+}
+
+.board-empty__sub {
+    font-size: 22rpx;
+    color: var(--text-tertiary);
+    text-align: center;
+    margin-top: 8rpx;
+}
+
+.board-empty__btn {
+    margin-top: 12rpx;
+    height: 72rpx;
+    padding: 0 32rpx;
+    border-radius: 999rpx;
+    background: #4f46e5;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4rpx 14rpx rgba(79, 70, 229, 0.3);
+}
+
+.board-empty__btn-text {
+    font-size: 24rpx;
+    font-weight: 600;
+    color: #ffffff;
+    margin-left: 10rpx;
+}
+
+.board-items {
+    display: flex;
+    flex-direction: column;
+}
+
+.board-item {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 16rpx 20rpx;
+    border-radius: 20rpx;
+    background: var(--panel-background);
+    border: 1rpx solid var(--panel-border);
+    margin-bottom: 16rpx;
+}
+
+.board-item__thumb {
+    width: 88rpx;
+    height: 88rpx;
+    border-radius: 16rpx;
+    overflow: hidden;
+    background: rgba(120, 120, 128, 0.12);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.board-item__thumb-img {
+    width: 100%;
+    height: 100%;
+}
+
+.board-item__detail {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    margin-left: 20rpx;
+    overflow: hidden;
+}
+
+.board-item__name {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.board-item__meta {
+    font-size: 22rpx;
+    color: var(--text-secondary);
+    margin-top: 4rpx;
+}
+
+.board-item__save {
+    padding: 10rpx 24rpx;
+    border-radius: 30rpx;
+    background: #4f46e5;
+    box-shadow: 0 4rpx 12rpx rgba(79, 70, 229, 0.3);
+    flex-shrink: 0;
+    margin-left: 16rpx;
+}
+
+.board-item__save-text {
+    color: #ffffff;
+    font-size: 24rpx;
+    font-weight: 600;
+}
+
+.board-dialog-root {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1100;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.board-dialog-mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.board-dialog {
+    position: relative;
+    width: 600rpx;
+    border-radius: 44rpx;
+    padding: 40rpx 32rpx 32rpx;
+    box-sizing: border-box;
+    background: var(--popup-background);
+    display: flex;
+    flex-direction: column;
+}
+
+.board-dialog__title {
+    font-size: 32rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-align: center;
+    margin-bottom: 28rpx;
+}
+
+.board-dialog__input {
+    height: 96rpx;
+    padding: 0 24rpx;
+    border-radius: 20rpx;
+    background: var(--panel-background);
+    border: 2rpx solid var(--panel-border);
+    color: var(--text-primary);
+    font-size: 28rpx;
+    margin-bottom: 32rpx;
+}
+
+.board-dialog__actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.board-dialog__cancel {
+    flex: 1;
+    height: 84rpx;
+    border-radius: 999rpx;
+    background: var(--panel-background-strong);
+    border: 2rpx solid var(--panel-border);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.board-dialog__confirm {
+    flex: 1;
+    height: 84rpx;
+    border-radius: 999rpx;
+    background: #4f46e5;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-left: 20rpx;
+}
+
+.board-dialog__cancel-text {
+    font-size: 28rpx;
+    color: var(--text-secondary);
+}
+
+.board-dialog__confirm-text {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #ffffff;
+}
+</style>

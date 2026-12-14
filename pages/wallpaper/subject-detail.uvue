@@ -104,7 +104,7 @@
             </view>
 
             <!-- 专题详细描述区 -->
-            <view class="detail-section">
+            <view class="detail-section" :style="{ paddingBottom: adBottomSpace > 0 ? `${adBottomSpace + 24}px` : '48rpx' }">
                 <view class="desc-container" v-if="heroDesc">
                     <text class="desc-text">{{ heroDesc }}</text>
                 </view>
@@ -117,9 +117,11 @@
             </view>
         </view>
 
-        <!-- TODO(S6): 专题详情吸底 Banner 广告（custom-ad-banner 待迁移） -->
-
-        <wallpaper-preview-modal />
+        <!-- 吸底 Banner 广告 -->
+        <custom-ad-banner
+            background="transparent"
+            @height-change="onAdHeightChange"
+        ></custom-ad-banner>
     </view>
 </template>
 
@@ -135,6 +137,10 @@ import { openWallpaperPreview } from '@/utils/preview';
 import { PICS_BASE_URL } from '@/constants';
 
 const { t, locale } = useI18n();
+const adBottomSpace = ref(0);
+const onAdHeightChange = (h: number) => {
+    adBottomSpace.value = Math.max(0, Number(h || 0));
+};
 const settingsStore = useSettingsStore();
 const appStore = useAppStore();
 const isEn = computed(() => locale.value === 'en');

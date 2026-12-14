@@ -1,0 +1,446 @@
+<template>
+    <view
+        v-if="canShowAd"
+        class="custom-ad-container"
+        :class="containerClass"
+        :style="containerStyle"
+    >
+        <!-- 骨架占位底座：加载完成前全显，加载后作为底座垫底，杜绝 App 原生模板未上屏前的透明空洞 -->
+        <view
+            v-if="!isSkeletonRemoved"
+            class="custom-ad-skeleton"
+            :class="skeletonClass"
+            :style="skeletonStyle"
+        >
+            <text class="custom-ad-watermark">{{ watermark }}</text>
+        </view>
+
+        <view
+            class="custom-ad-card"
+            :class="cardClass"
+            :style="cardStyle"
+        >
+            <!-- #ifdef MP-WEIXIN -->
+            <ad-custom
+                v-if="effectiveUnitId"
+                class="custom-ad-content"
+                :class="contentModifierClass"
+                :unit-id="effectiveUnitId"
+                @load="handleLoad"
+                @error="handleError"
+            />
+            <!-- #endif -->
+
+            <!-- #ifdef APP -->
+            <ad
+                v-if="effectiveAdpid && active"
+                class="custom-ad-content"
+                :class="contentModifierClass"
+                :adpid="effectiveAdpid"
+                :style="appAdStyle"
+                @load="handleLoad"
+                @error="handleError"
+                @close="handleClose"
+            />
+            <!-- #endif -->
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { useUserStore } from '@/stores/user';
+import { useAppStore } from '@/stores/app';
+import { useSettingsStore } from '@/stores/settings';
+import { AD_CONFIG, IS_INTERNATIONAL } from '@/constants';
+import { t } from '@/utils/i18n';
+
+const props = defineProps({
+    // 广告方向/形态：horizontal（横版/网格通栏）、vertical（竖版/单列）
+    direction: {
+        type: String,
+        default: 'horizontal',
+        validator: (val: string) => ['horizontal', 'vertical'].includes(val),
+    },
+    // 自定义广告高度（选填，竖屏默认 620rpx，可自定义如 '540rpx' 或 '300px'）
+    height: {
+        type: String,
+        default: '',
+    },
+    // 手动指定的微信广告位 ID（若不传则按 direction 自动从 AD_CONFIG.weixin 获取）
+    unitId: {
+        type: String,
+        default: '',
+    },
+    // 手动指定的 App 广告位 ID（若不传则按 direction 自动从 AD_CONFIG.app 获取）
+    adpid: {
+        type: String,
+        default: '',
+    },
+    // 卡片圆角
+    borderRadius: {
+        type: String,
+        default: '28rpx',
+    },
+    // 卡片背景色（选填）
+    background: {
+        type: String,
+        default: '',
+    },
+    // 控制是否处于激活状态（用于宿主页面 onHide/onShow 或转场时主动避让）
+    active: {
+        type: Boolean,
+        default: true,
+    },
+});
+
+const emit = defineEmits(['load', 'error', 'close']);
+
+const userStore = useUserStore();
+const appStore = useAppStore();
+const settingsStore = useSettingsStore();
+
+const watermark = computed(() => t('index.watchUnlock'));
+
+const isLoaded = ref(false);
+const isFailed = ref(false);
+const isClosed = ref(false);
+// 骨架占位层彻底销毁标志（在广告加载完成 1.2s 后销毁，避免常驻占用 GPU）
+const isSkeletonRemoved = ref(false);
+// 容器彻底销毁标志（在折叠动画结束后完全销毁 DOM）
+const isDestroyed = ref(false);
+
+// 微信端生效 unitId
+const effectiveUnitId = computed(() => {
+    if (props.unitId) return props.unitId;
+    return props.direction === 'vertical'
+        ? AD_CONFIG.weixin.customVerticalUnitId
+        : AD_CONFIG.weixin.customHorizontalUnitId;
+});
+
+// App 端生效 adpid
+const effectiveAdpid = computed(() => {
+    if (props.adpid) return props.adpid;
+    return props.direction === 'vertical'
+        ? AD_CONFIG.app.customVerticalAdpid
+        : AD_CONFIG.app.customHorizontalAdpid;
+});
+
+// 是否满足基础展示条件（非 VIP、后台开启广告功能 且 对应端配置了广告位）
+const canShowAd = computed(() => {
+    if (userStore.isVip) return false;
+    if (appStore.versionConfig?.ad_enabled === false) return false;
+    // #ifdef MP-WEIXIN
+    return !!effectiveUnitId.value;
+    // #endif
+    // #ifdef APP
+    return !!effectiveAdpid.value;
+    // #endif
+    // #ifndef MP-WEIXIN || APP
+    return false;
+    // #endif
+});
+
+// 计算容器与占位高度：
+// - 竖屏默认 620rpx
+// - 横屏：微信小程序端与国内 App 端大卡片标准为 380rpx；
+//   国际版（Google AdMob 自适应横版模板）精准匹配 212rpx
+const containerHeight = computed(() => {
+    if (props.height) return props.height;
+    if (props.direction === 'vertical') return '620rpx';
+    if (IS_INTERNATIONAL) return '212rpx';
+    return '380rpx';
+});
+
+const containerStyle = computed(() => {
+    if (isDestroyed.value) {
+        return { display: 'none', height: '0px' };
+    }
+    if (isFailed.value || isClosed.value) {
+        return {
+            height: '0px',
+            minHeight: '0px',
+            maxHeight: '0px',
+            overflow: 'hidden',
+            opacity: '0',
+            marginTop: '0px',
+            marginBottom: '0px',
+            paddingTop: '0px',
+            paddingBottom: '0px',
+            pointerEvents: 'none',
+        };
+    }
+    const h = containerHeight.value;
+    if (props.direction === 'vertical') {
+        return { height: h, minHeight: h, maxHeight: h };
+    }
+    return { minHeight: isLoaded.value ? 'auto' : h };
+});
+
+const skeletonStyle = computed(() => ({
+    width: '100%',
+    height: containerHeight.value,
+    borderRadius: props.borderRadius || '28rpx',
+}));
+
+const cardStyle = computed(() => {
+    if (isFailed.value || isClosed.value) {
+        return { display: 'none', height: '0px' };
+    }
+    const style: Record<string, string> = {
+        borderRadius: props.borderRadius || '28rpx',
+    };
+    // #ifndef APP
+    if (props.background) {
+        style.background = props.background;
+    }
+    // #endif
+    if (props.direction === 'vertical') {
+        style.height = containerHeight.value;
+    }
+    // #ifdef APP
+    if (props.direction === 'horizontal') {
+        if (IS_INTERNATIONAL) {
+            // 国际版 Google AdMob 自适应横版模板无内边距，100% 居中贴合宿主容器
+            style.width = '100%';
+            style.marginLeft = '0';
+            style.marginRight = '0';
+        } else {
+            // 国内原生广告模板自带约 14rpx 内边距，左右外扩 14rpx 抵消（等价于 width: calc(100% + 28rpx)）
+            style.width = '100%';
+            style.marginLeft = '-14rpx';
+            style.marginRight = '-14rpx';
+        }
+    }
+    // #endif
+    return style;
+});
+
+// App 端原生 ad 标签的具体样式（确保传递明确的高度值，避免原生 SDK 无法获取高度而崩溃）
+const appAdStyle = computed(() => {
+    const style: Record<string, string> = { width: '100%' };
+    if (props.direction === 'vertical') {
+        style.height = containerHeight.value;
+    } else {
+        style.minHeight = isLoaded.value ? 'auto' : containerHeight.value;
+    }
+    return style;
+});
+
+const containerClass = computed(() => {
+    const list = [
+        `custom-ad-container--${props.direction}`,
+        settingsStore.isDark ? 'theme-dark' : 'theme-light',
+    ];
+    if (isLoaded.value) list.push('is-loaded');
+    if (isFailed.value) list.push('is-failed');
+    if (isClosed.value) list.push('is-closed');
+    if (IS_INTERNATIONAL) list.push('is-international');
+    return list;
+});
+
+const skeletonClass = computed(() => {
+    const list = ['custom-ad-skeleton'];
+    if (isLoaded.value) list.push('custom-ad-skeleton--covered');
+    return list;
+});
+
+const cardClass = computed(() => {
+    const list = [`custom-ad-card--${props.direction}`];
+    if (!isLoaded.value) list.push('is-hidden');
+    return list;
+});
+
+const contentModifierClass = computed(() => (props.direction === 'vertical' ? 'is-vertical' : ''));
+
+let timeoutTimer: ReturnType<typeof setTimeout> | null = null;
+let skeletonTimer: ReturnType<typeof setTimeout> | null = null;
+
+const clearTimers = () => {
+    if (timeoutTimer) {
+        clearTimeout(timeoutTimer);
+        timeoutTimer = null;
+    }
+    if (skeletonTimer) {
+        clearTimeout(skeletonTimer);
+        skeletonTimer = null;
+    }
+};
+
+const handleLoad = (e: any) => {
+    clearTimers();
+    isLoaded.value = true;
+    isFailed.value = false;
+    // 保持底座骨架垫底 1.2s，确保原生视图已完全完成绘制并覆盖底座，再优雅卸载骨架动画节约 GPU
+    skeletonTimer = setTimeout(() => {
+        isSkeletonRemoved.value = true;
+    }, 1200);
+    emit('load', e);
+};
+
+const handleError = (e: any) => {
+    clearTimers();
+    isFailed.value = true;
+    isLoaded.value = false;
+    // 容器与卡片已通过 0 尺寸折叠隐藏与事件穿透，避免直接拔除原生节点引发视图层异常
+    emit('error', e);
+};
+
+const handleClose = (e: any) => {
+    clearTimers();
+    isClosed.value = true;
+    isLoaded.value = false;
+    emit('close', e);
+};
+
+onMounted(() => {
+    if (!canShowAd.value) {
+        isFailed.value = true;
+        emit('error', { detail: { errMsg: 'ad disabled on current platform' } });
+        return;
+    }
+
+    // #ifdef APP
+    // 超时强制熔断器：APP 端若 3 秒内未触发 @load，视为加载失败/未填充
+    timeoutTimer = setTimeout(() => {
+        if (!isLoaded.value && !isFailed.value && !isClosed.value) {
+            handleError({ detail: { errMsg: 'timeout 3000ms' } });
+        }
+    }, 3000);
+    // #endif
+});
+
+onUnmounted(() => {
+    clearTimers();
+});
+
+defineExpose({
+    isLoaded,
+    isFailed,
+    isClosed,
+});
+</script>
+
+<style lang="scss">
+.custom-ad-container {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    line-height: 1;
+    position: relative;
+    max-height: 1200rpx;
+}
+
+.custom-ad-container--vertical {
+    width: 100%;
+    height: 620rpx;
+    min-height: 620rpx;
+}
+
+.custom-ad-skeleton {
+    width: 100%;
+    height: 380rpx;
+    min-height: 380rpx;
+    border-radius: 28rpx;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 1;
+    background-color: var(--page-background-secondary);
+    animation-name: custom-ad-skeleton-breathe;
+    animation-duration: 1.6s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+.custom-ad-skeleton--covered {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0;
+}
+
+.custom-ad-watermark {
+    font-size: 26rpx;
+    font-weight: 600;
+    letter-spacing: 6rpx;
+    color: var(--text-tertiary);
+    opacity: 0.65;
+    pointer-events: none;
+    text-align: center;
+}
+
+.custom-ad-card {
+    width: 100%;
+    line-height: 1;
+    position: relative;
+    z-index: 2;
+    border-radius: 28rpx;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.custom-ad-card--vertical {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    box-shadow: none;
+    border: none;
+}
+
+/* #ifndef APP */
+.custom-ad-card--horizontal {
+    background: var(--panel-background-solid);
+    box-shadow: 0 10rpx 24rpx var(--shadow-color);
+}
+/* #endif */
+
+/* #ifdef APP */
+.custom-ad-card--horizontal {
+    background: transparent;
+    box-shadow: none;
+    border: none;
+}
+/* #endif */
+
+.custom-ad-card.is-hidden {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    pointer-events: none;
+    z-index: -1;
+}
+
+.custom-ad-content {
+    width: 100%;
+    overflow: hidden;
+    display: flex;
+    line-height: 1;
+}
+
+.custom-ad-content.is-vertical {
+    height: 100%;
+}
+
+@keyframes custom-ad-skeleton-breathe {
+    0% {
+        opacity: 0.55;
+    }
+    50% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0.55;
+    }
+}
+</style>

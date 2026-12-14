@@ -131,7 +131,7 @@
         </view>
 
         <!-- 二级抽屉 -->
-        <view v-else class="sub-drawer">
+        <view v-else class="sub-drawer" :style="{ paddingBottom: `${safeAreaBottom + 20}px` }">
             <view class="drawer-header">
                 <view class="drawer-btn" @click="cancelSubTool">
                     <mdi-icon path="/static/icons/close.svg" size="18px" color="var(--text-tertiary)"></mdi-icon>
@@ -347,7 +347,7 @@ import { useI18n } from 'vue-i18n';
 import { onLoad } from '@dcloudio/uni-app';
 import { useSettingsStore } from '@/stores/settings';
 import { useUserStore } from '@/stores/user';
-import { getPageMinHeight, getStatusBarHeight } from '@/utils/layout';
+import { getPageMinHeight, getStatusBarHeight, getSafeAreaBottom } from '@/utils/layout';
 import {
     getCanvasBundle,
     getCanvasPixelSize,
@@ -360,6 +360,9 @@ import {
 } from '@/utils/canvas';
 import { stackBlurRGBA } from '@/utils/blur';
 import { validateImageSecurity, validateTextSecurity } from '@/utils/security';
+
+// 底部抽屉安全区
+const safeAreaBottom = ref(getSafeAreaBottom() || 0);
 
 interface TextLayer {
     id: string;

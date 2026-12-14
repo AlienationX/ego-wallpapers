@@ -132,7 +132,10 @@
                     </view>
                 </view>
 
-                <!-- TODO(S6): 专题列表穿插原生横版广告（custom-ad 待迁移） -->
+                <!-- 专题列表横版原生广告 -->
+                <view v-if="subjectsList.length > 0" class="subjects-ad-wrap">
+                    <custom-ad border-radius="24rpx" />
+                </view>
 
                 <view class="loading-more">
                     <text v-if="isLoading" class="loading-more__text">{{ t('common.loading') }}</text>
@@ -673,6 +676,10 @@ onShow(() => {
     font-size: 24rpx;
     font-weight: 700;
     color: #ffffff;
+}
+
+.subjects-ad-wrap {
+    margin-bottom: 24rpx;
 }
 
 .loading-more {

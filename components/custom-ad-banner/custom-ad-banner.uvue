@@ -1,0 +1,262 @@
+<template>
+    <view
+        v-if="showAd && !isRemoved"
+        class="custom-ad-banner"
+        :class="[
+            isFixed ? 'custom-ad-banner--fixed' : '',
+            settingsStore.isDark ? 'theme-dark' : 'theme-light',
+            isLoaded ? 'custom-ad-banner--loaded' : 'custom-ad-banner--hidden',
+        ]"
+        :style="containerStyle"
+    >
+        <!-- #ifdef APP -->
+        <view v-if="effectiveAdpid" class="ad-wrapper" :class="{ 'ad-wrapper--loaded': isLoaded }">
+            <ad :adpid="effectiveAdpid" @load="onload" @close="onclose" @error="onerror"></ad>
+        </view>
+        <!-- #endif -->
+
+        <!-- #ifdef MP-WEIXIN -->
+        <view v-if="effectiveUnitId" class="ad-wrapper" :class="{ 'ad-wrapper--loaded': isLoaded }">
+            <ad :unit-id="effectiveUnitId" ad-intervals="30" @load="onload" @close="onclose" @error="onerror"></ad>
+        </view>
+        <!-- #endif -->
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, watch, getCurrentInstance, nextTick, onMounted, onUnmounted } from 'vue';
+import { useUserStore } from '@/stores/user';
+import { useSettingsStore } from '@/stores/settings';
+import { useAppStore } from '@/stores/app';
+import { getSafeAreaBottom, getTabBarHeight } from '@/utils/layout';
+import { AD_CONFIG } from '@/constants';
+
+const props = defineProps({
+    adpid: {
+        type: String,
+        default: '',
+    },
+    unitId: {
+        type: String,
+        default: '',
+    },
+    isFixed: {
+        type: Boolean,
+        default: true,
+    },
+    bottomOffset: {
+        type: Number,
+        default: -1,
+    },
+    hasTabBar: {
+        type: Boolean,
+        default: false,
+    },
+    visible: {
+        type: Boolean,
+        default: true,
+    },
+    background: {
+        type: String,
+        default: '',
+    },
+});
+
+const emit = defineEmits(['height-change', 'load', 'close', 'error']);
+
+const userStore = useUserStore();
+const settingsStore = useSettingsStore();
+const appStore = useAppStore();
+const instance = getCurrentInstance();
+
+const effectiveAdpid = computed(() => props.adpid || AD_CONFIG.app?.bannerAdpid || '');
+const effectiveUnitId = computed(() => props.unitId || AD_CONFIG.weixin?.bannerUnitId || '');
+
+const calculatedBottom = computed(() => {
+    if (!props.isFixed) return 'auto';
+    if (props.bottomOffset >= 0) return `${props.bottomOffset}px`;
+    if (props.hasTabBar) return `${getTabBarHeight()}px`;
+    return '0px';
+});
+
+const containerStyle = computed(() => {
+    const style: Record<string, string> = {
+        bottom: calculatedBottom.value,
+    };
+    if (props.isFixed) {
+        const safeBottom = getSafeAreaBottom();
+        if (safeBottom > 0) {
+            style.paddingBottom = `${safeBottom}px`;
+        }
+    }
+    if (props.background) {
+        style.background = props.background;
+    }
+    return style;
+});
+
+const showAd = computed(() => !userStore.isVip && Boolean(appStore.versionConfig?.ad_enabled));
+
+const isLoaded = ref(false);
+const isError = ref(false);
+const isRemoved = ref(false);
+const currentHeight = ref(0);
+const defaultBannerHeight = 90;
+
+let timeoutTimer: ReturnType<typeof setTimeout> | null = null;
+
+const clearTimers = () => {
+    if (timeoutTimer) {
+        clearTimeout(timeoutTimer);
+        timeoutTimer = null;
+    }
+};
+
+const updateHeight = (height = 0) => {
+    const rawHeight = Math.max(0, Math.round(Number(height) || 0));
+    const safeBottom = getSafeAreaBottom();
+    const totalHeight = rawHeight > 0 ? rawHeight + safeBottom : 0;
+    if (currentHeight.value === totalHeight) return;
+    currentHeight.value = totalHeight;
+    emit('height-change', totalHeight);
+};
+
+const measureActualHeight = () => {
+    nextTick(() => {
+        setTimeout(() => {
+            try {
+                const query = instance?.proxy ? uni.createSelectorQuery().in(instance.proxy) : uni.createSelectorQuery();
+                query
+                    .select('.custom-ad-banner')
+                    .boundingClientRect((rect: any) => {
+                        const r = Array.isArray(rect) ? rect[0] : rect;
+                        if (r && r.height > 0) {
+                            const measuredHeight = Math.max(0, Math.round(r.height));
+                            if (currentHeight.value === measuredHeight) return;
+                            currentHeight.value = measuredHeight;
+                            emit('height-change', measuredHeight);
+                        }
+                    })
+                    .exec();
+            } catch (e) {}
+        }, 150);
+    });
+};
+
+defineExpose({ isLoaded, isError });
+
+const onload = (e: any) => {
+    clearTimers();
+    isError.value = false;
+    isLoaded.value = true;
+    emit('load', e);
+    const fallbackHeight = Math.max(defaultBannerHeight, Number(e?.detail?.height || e?.detail?.adHeight || 0));
+    updateHeight(fallbackHeight);
+    measureActualHeight();
+};
+
+const onclose = (e: any) => {
+    clearTimers();
+    updateHeight(0);
+    isError.value = true;
+    isLoaded.value = false;
+    isRemoved.value = true;
+    emit('close', e);
+};
+
+const onerror = (e: any) => {
+    clearTimers();
+    updateHeight(0);
+    isError.value = true;
+    isLoaded.value = false;
+    isRemoved.value = true;
+    emit('error', e);
+};
+
+onMounted(() => {
+    // #ifdef APP
+    // APP 端 3 秒超时熔断，避免原生 ad 挂起阻断触控
+    timeoutTimer = setTimeout(() => {
+        if (!isLoaded.value && !isError.value) {
+            onerror({ detail: { errMsg: 'timeout 3000ms' } });
+        }
+    }, 3000);
+    // #endif
+});
+
+onUnmounted(() => {
+    clearTimers();
+    isLoaded.value = false;
+    isRemoved.value = true;
+    updateHeight(0);
+});
+
+watch(
+    () => props.visible,
+    (val) => {
+        if (!val) {
+            clearTimers();
+            isLoaded.value = false;
+            isRemoved.value = true;
+            updateHeight(0);
+        } else {
+            isRemoved.value = false;
+            isError.value = false;
+        }
+    },
+);
+
+watch(showAd, (visibleVal) => {
+    if (!visibleVal) {
+        clearTimers();
+        isLoaded.value = false;
+        isError.value = false;
+        isRemoved.value = true;
+        updateHeight(0);
+    }
+});
+</script>
+
+<style lang="scss">
+.custom-ad-banner {
+    width: 100%;
+    position: relative;
+    z-index: 100;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    background: transparent;
+}
+
+.custom-ad-banner--fixed {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    box-sizing: border-box;
+    background: transparent;
+}
+
+.custom-ad-banner--hidden {
+    opacity: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.custom-ad-banner--loaded {
+    opacity: 1;
+}
+
+.ad-wrapper {
+    width: 100%;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.ad-wrapper--loaded {
+    min-height: 140rpx;
+    opacity: 1;
+    pointer-events: auto;
+}
+</style>

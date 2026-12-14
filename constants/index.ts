@@ -11,7 +11,7 @@ export const MAX_PAGE_SIZE = 12;
 export const PICS_BASE_URL = 'https://api.egofish.cn/media/wallpaper';
 
 // 备案信息
-export const RIGHT_ICP = '京ICP备2025123451号-2A';
+export const RIGHT_ICP = '京ICP备2025123451号-7A';
 
 // 客服邮箱
 export const SERVICE_EMAIL = 'le7yi_ss@163.com';

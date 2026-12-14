@@ -58,7 +58,10 @@
                 </view>
             </view>
 
-            <!-- TODO(S6): 创作页横版原生广告卡片（custom-ad 组件待迁移，暂不渲染） -->
+            <!-- 创作页横版原生广告卡片 -->
+            <view class="creation-flow-ad-wrap">
+                <custom-ad border-radius="40rpx" />
+            </view>
 
             <!-- 5. 灵感美学探索 -->
             <view v-if="isAiEnabled" class="tool-card tool-card--explore" :class="settingsStore.isDark ? 'is-dark' : 'is-light'" @click="goToDiscover">
@@ -333,6 +336,10 @@ const goToDiscover = () => {
 }
 
 /* 磨砂伴侣卡片 */
+.creation-flow-ad-wrap {
+    margin-bottom: 24rpx;
+}
+
 .tool-card--blur {
     padding: 32rpx 36rpx;
     height: 220rpx;

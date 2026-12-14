@@ -39,7 +39,10 @@
                 </view>
             </view>
 
-            <!-- TODO(S6): 分类页横版原生广告卡片（custom-ad 组件待迁移，暂不渲染） -->
+            <!-- 分类页横版原生广告卡片 -->
+            <view class="classify-ad-wrap">
+                <custom-ad border-radius="24rpx" />
+            </view>
 
             <!-- 加载骨架屏：按 classify-grid 的真实 Bento 布局占位 -->
             <view v-if="isLoading" class="classify-grid-padding">
@@ -316,6 +319,11 @@ onShow(() => {
     color: var(--text-tertiary);
     max-width: 520rpx;
     text-align: center;
+}
+
+.classify-ad-wrap {
+    padding: 0 28rpx;
+    margin-bottom: 20rpx;
 }
 
 .classify-grid-padding {

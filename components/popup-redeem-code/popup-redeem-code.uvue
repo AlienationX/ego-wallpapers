@@ -1,7 +1,7 @@
 <template>
-    <view v-if="visible" class="redeem-root">
-        <view class="redeem-mask" @click="close"></view>
-        <view class="redeem-sheet">
+    <view v-if="sheetMounted" class="redeem-root">
+        <view class="redeem-mask" :class="sheetClosing ? 'is-leaving' : 'is-entering'" @click="close"></view>
+        <view class="redeem-sheet" :class="sheetClosing ? 'is-leaving' : 'is-entering'" :style="{ paddingBottom: sheetPaddingBottom }">
             <view class="sheet-drag-handle"></view>
             <view class="sheet-header">
                 <view class="sheet-title-group">
@@ -9,7 +9,7 @@
                     <text class="sheet-subtitle">{{ t('redeem.subtitle') }}</text>
                 </view>
                 <view class="close-btn" @click="close">
-                    <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-secondary)"></mdi-icon>
+                    <mdi-icon path="/static/icons/close-circle.svg" size="30px" color="var(--text-secondary)"></mdi-icon>
                 </view>
             </view>
 
@@ -62,6 +62,7 @@ import { useTranslateParams } from '@/utils/i18n';
 import { useSettingsStore } from '@/stores/settings';
 import { useUserStore } from '@/stores/user';
 import { apiPostRedeemCode } from '@/api/payment';
+import { getSafeAreaBottom } from '@/utils/layout';
 
 const { t, tp } = useTranslateParams();
 const settingsStore = useSettingsStore();
@@ -72,6 +73,35 @@ const emit = defineEmits(['success', 'change']);
 const visible = ref(false);
 const code = ref('');
 const loading = ref(false);
+
+// 底部安全区：避免提示文案贴底
+const safeAreaBottom = ref(getSafeAreaBottom() || 0);
+const sheetPaddingBottom = computed(() => `${safeAreaBottom.value + 28}px`);
+
+// 入场/退场动画状态：visible 仍表示逻辑可见，sheetMounted 控制真正挂载
+const sheetMounted = ref(false);
+const sheetClosing = ref(false);
+let sheetTimer: any = 0;
+
+const openSheet = () => {
+    if (sheetTimer) {
+        clearTimeout(sheetTimer);
+        sheetTimer = 0;
+    }
+    sheetClosing.value = false;
+    sheetMounted.value = true;
+};
+
+const closeSheet = (after?: () => void) => {
+    if (!sheetMounted.value || sheetClosing.value) return;
+    sheetClosing.value = true;
+    sheetTimer = setTimeout(() => {
+        sheetMounted.value = false;
+        sheetClosing.value = false;
+        sheetTimer = 0;
+        if (after) after();
+    }, 240);
+};
 
 const canSubmit = computed(() => !!code.value.trim());
 
@@ -108,6 +138,7 @@ const open = () => {
         code.value = '';
     }
     visible.value = true;
+    openSheet();
     emit('change', true);
 };
 
@@ -115,6 +146,7 @@ const close = () => {
     if (!visible.value) return;
     visible.value = false;
     emit('change', false);
+    closeSheet();
 };
 
 const handleRedeem = async () => {
@@ -188,6 +220,21 @@ defineExpose({ open, close });
     right: 0;
     bottom: 0;
     background: rgba(0, 0, 0, 0.5);
+    opacity: 0;
+}
+
+.redeem-mask.is-entering {
+    animation-name: redeemMaskIn;
+    animation-duration: 0.26s;
+    animation-timing-function: ease-out;
+    animation-fill-mode: forwards;
+}
+
+.redeem-mask.is-leaving {
+    animation-name: redeemMaskOut;
+    animation-duration: 0.22s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
 }
 
 .redeem-sheet {
@@ -195,12 +242,63 @@ defineExpose({ open, close });
     bottom: 0;
     left: 0;
     right: 0;
-    border-top-left-radius: 40rpx;
-    border-top-right-radius: 40rpx;
+    border-top-left-radius: 44rpx;
+    border-top-right-radius: 44rpx;
     padding: 20rpx 36rpx 56rpx;
     box-sizing: border-box;
     background: var(--popup-background);
     box-shadow: 0 -16rpx 48rpx rgba(0, 0, 0, 0.18);
+    transform: translateY(100%);
+}
+
+.redeem-sheet.is-entering {
+    animation-name: redeemSlideUpIn;
+    animation-duration: 0.36s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.redeem-sheet.is-leaving {
+    animation-name: redeemSlideUpOut;
+    animation-duration: 0.24s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+@keyframes redeemMaskIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes redeemMaskOut {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes redeemSlideUpIn {
+    from {
+        transform: translateY(100%);
+    }
+    to {
+        transform: translateY(0);
+    }
+}
+
+@keyframes redeemSlideUpOut {
+    from {
+        transform: translateY(0);
+    }
+    to {
+        transform: translateY(100%);
+    }
 }
 
 .sheet-drag-handle {
@@ -216,6 +314,7 @@ defineExpose({ open, close });
     flex-direction: row;
     justify-content: space-between;
     align-items: flex-start;
+    min-height: 88rpx;
     margin-bottom: 36rpx;
 }
 
@@ -238,12 +337,14 @@ defineExpose({ open, close });
 }
 
 .close-btn {
-    width: 60rpx;
-    height: 60rpx;
+    width: 64rpx;
+    height: 64rpx;
     border-radius: 50%;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     background: var(--panel-background-strong);
 }
 

@@ -107,7 +107,10 @@
                     </view>
                 </view>
 
-                <!-- TODO(S6): TOP 3 后横版原生卡片广告（custom-ad 待迁移） -->
+                <!-- TOP 3 后横版原生卡片广告 -->
+                <view class="top-ad-wrap">
+                    <custom-ad border-radius="24rpx" />
+                </view>
 
                 <!-- TOP 4+ 列表 -->
                 <view class="rank-section" v-if="currentList.length > 3">
@@ -187,8 +190,6 @@
                 </view>
             </template>
         </view>
-
-        <wallpaper-preview-modal />
     </view>
 </template>
 
@@ -699,6 +700,10 @@ onShow(() => {
     font-size: 22rpx;
     color: #e2e8f0;
     margin-left: 6rpx;
+}
+
+.top-ad-wrap {
+    margin: 24rpx 28rpx 8rpx;
 }
 
 .rank-section {

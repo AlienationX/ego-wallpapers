@@ -120,14 +120,14 @@
         </view>
 
         <!-- 收银台弹层 -->
-        <view v-if="checkoutVisible" class="overlay">
-            <view class="overlay-mask" @click="closeCheckout"></view>
-            <view class="sheet">
+        <view v-if="checkoutMounted" class="overlay">
+            <view class="overlay-mask" :class="checkoutClosing ? 'is-leaving' : 'is-entering'" @click="closeCheckout"></view>
+            <view class="sheet" :class="checkoutClosing ? 'is-leaving' : 'is-entering'">
                 <view class="sheet-handle"></view>
                 <view class="sheet-head">
                     <text class="sheet-title">{{ t('membership.checkoutTitle') }}</text>
                     <view class="sheet-close" @click="closeCheckout">
-                        <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-secondary)"></mdi-icon>
+                        <mdi-icon path="/static/icons/close-circle.svg" size="30px" color="var(--text-secondary)"></mdi-icon>
                     </view>
                 </view>
 
@@ -275,6 +275,27 @@ const rawProducts = ref<RawProduct[]>([]);
 const isLoading = ref(true);
 
 const checkoutVisible = ref(false);
+// 收银台弹窗入场/退场动画状态
+const checkoutMounted = ref(false);
+const checkoutClosing = ref(false);
+let checkoutTimer: any = 0;
+const openCheckoutSheet = () => {
+    if (checkoutTimer) {
+        clearTimeout(checkoutTimer);
+        checkoutTimer = 0;
+    }
+    checkoutClosing.value = false;
+    checkoutMounted.value = true;
+};
+const closeCheckoutSheet = () => {
+    if (!checkoutMounted.value || checkoutClosing.value) return;
+    checkoutClosing.value = true;
+    checkoutTimer = setTimeout(() => {
+        checkoutMounted.value = false;
+        checkoutClosing.value = false;
+        checkoutTimer = 0;
+    }, 240);
+};
 const sandboxVisible = ref(false);
 const mockOrderNo = ref('');
 const redeemPopup = ref<any>(null);
@@ -452,10 +473,12 @@ const handlePurchase = () => {
     }
     if (selectedCard.value < 0 || !membershipCards.value.length) return;
     checkoutVisible.value = true;
+    openCheckoutSheet();
 };
 
 const closeCheckout = () => {
     checkoutVisible.value = false;
+    closeCheckoutSheet();
 };
 
 const isSubmitting = ref(false);
@@ -1039,13 +1062,77 @@ const goBack = () => {
     background: rgba(0, 0, 0, 0.5);
 }
 
+.overlay-mask.is-entering {
+    animation-name: paymentSheetMaskIn;
+    animation-duration: 0.26s;
+    animation-timing-function: ease-out;
+    animation-fill-mode: forwards;
+}
+
+.overlay-mask.is-leaving {
+    animation-name: paymentSheetMaskOut;
+    animation-duration: 0.22s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+.sheet.is-entering {
+    animation-name: paymentSheetSlideUpIn;
+    animation-duration: 0.36s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.sheet.is-leaving {
+    animation-name: paymentSheetSlideUpOut;
+    animation-duration: 0.24s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+@keyframes paymentSheetMaskIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes paymentSheetMaskOut {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes paymentSheetSlideUpIn {
+    from {
+        transform: translateY(100%);
+    }
+    to {
+        transform: translateY(0);
+    }
+}
+
+@keyframes paymentSheetSlideUpOut {
+    from {
+        transform: translateY(0);
+    }
+    to {
+        transform: translateY(100%);
+    }
+}
+
 .sheet {
     position: absolute;
     left: 0;
     right: 0;
     bottom: 0;
-    border-top-left-radius: 40rpx;
-    border-top-right-radius: 40rpx;
+    border-top-left-radius: 44rpx;
+    border-top-right-radius: 44rpx;
     background: var(--popup-background);
     padding: 20rpx 36rpx 0;
     box-sizing: border-box;
@@ -1076,14 +1163,15 @@ const goBack = () => {
 }
 
 .sheet-close {
-    width: 56rpx;
-    height: 56rpx;
+    width: 64rpx;
+    height: 64rpx;
     border-radius: 999rpx;
     background: var(--panel-background-strong);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
 }
 
 .checkout-product {

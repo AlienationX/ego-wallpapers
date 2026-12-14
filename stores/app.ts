@@ -17,7 +17,7 @@ export const useAppStore = defineStore('app', () => {
             ai_enabled: true,
             ad_enabled: true,
             pay_enabled: true,
-            set_wallpaper_enabled: true,
+            set_wallpaper_enabled: false,
         },
     );
 

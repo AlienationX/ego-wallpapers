@@ -1,7 +1,7 @@
 <template>
-    <view v-if="visible" class="picker-root">
-        <view class="picker-mask" @click="handleClose"></view>
-        <view class="picker-sheet">
+    <view v-if="sheetMounted" class="picker-root">
+        <view class="picker-mask" :class="sheetClosing ? 'is-leaving' : 'is-entering'" @click="handleClose"></view>
+        <view class="picker-sheet" :class="sheetClosing ? 'is-leaving' : 'is-entering'" :style="{ paddingBottom: sheetPaddingBottom }">
             <view class="sheet-drag-handle"></view>
 
             <view class="sheet-header">
@@ -10,7 +10,7 @@
                     <text class="sheet-counter">{{ selectedImages.length }}/{{ maxCount }}</text>
                 </view>
                 <view class="close-btn" @click="handleClose">
-                    <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-secondary)"></mdi-icon>
+                    <mdi-icon path="/static/icons/close-circle.svg" size="30px" color="var(--text-secondary)"></mdi-icon>
                 </view>
             </view>
 
@@ -119,6 +119,7 @@ import { useUserStore } from '@/stores/user';
 import { apiGetActions } from '@/api/wallpaper';
 import { handlePicUrl } from '@/utils/common';
 import { validateImagesSecurityBatch } from '@/utils/security';
+import { getSafeAreaBottom } from '@/utils/layout';
 
 interface FavoriteItem {
     id: number | string;
@@ -145,11 +146,40 @@ const albumImages = ref<string[]>([]);
 const favoriteList = ref<FavoriteItem[]>([]);
 const loadingFavorites = ref(false);
 
+// 入场/退场动画状态：props.visible 是逻辑可见，sheetMounted 控制真正挂载
+const sheetMounted = ref(!!props.visible);
+const sheetClosing = ref(false);
+let sheetTimer: any = 0;
+
+const openSheet = () => {
+    if (sheetTimer) {
+        clearTimeout(sheetTimer);
+        sheetTimer = 0;
+    }
+    sheetClosing.value = false;
+    sheetMounted.value = true;
+};
+
+const closeSheet = (after?: () => void) => {
+    if (!sheetMounted.value || sheetClosing.value) return;
+    sheetClosing.value = true;
+    sheetTimer = setTimeout(() => {
+        sheetMounted.value = false;
+        sheetClosing.value = false;
+        sheetTimer = 0;
+        if (after) after();
+    }, 240);
+};
+
 const windowInfo = uni.getWindowInfo ? uni.getWindowInfo() : ({} as any);
 const windowWidth = Number(windowInfo?.windowWidth) || 375;
 const windowHeight = Number(windowInfo?.windowHeight) || 700;
 const gridItemSize = ref(Math.floor((windowWidth - 72 - 16) / 3));
 const bodyHeight = ref(Math.round(windowHeight * 0.5));
+
+// 底部安全区：避免底部按钮贴底
+const safeAreaBottom = ref(getSafeAreaBottom() || 0);
+const sheetPaddingBottom = computed(() => `${safeAreaBottom.value + 24}px`);
 
 const displayTitle = computed(() => {
     if (props.title) return props.title;
@@ -170,7 +200,11 @@ const switchTab = (tab: string) => {
 watch(
     () => props.visible,
     (val) => {
-        if (!val) return;
+        if (!val) {
+            closeSheet();
+            return;
+        }
+        openSheet();
         selectedImages.value = [...((props.initialImages || []) as string[])];
         albumImages.value = selectedImages.value.slice();
         if (userStore.isLoggedIn && favoriteList.value.length === 0) {
@@ -291,11 +325,13 @@ const handleConfirm = async () => {
 
     emit('confirm', [...selectedImages.value]);
     emit('update:visible', false);
+    closeSheet();
 };
 
 const handleClose = () => {
     emit('cancel');
     emit('update:visible', false);
+    closeSheet();
 };
 
 const toLogin = () => {
@@ -330,6 +366,21 @@ const goFavorites = () => {
     right: 0;
     bottom: 0;
     background: rgba(0, 0, 0, 0.5);
+    opacity: 0;
+}
+
+.picker-mask.is-entering {
+    animation-name: pickerMaskIn;
+    animation-duration: 0.26s;
+    animation-timing-function: ease-out;
+    animation-fill-mode: forwards;
+}
+
+.picker-mask.is-leaving {
+    animation-name: pickerMaskOut;
+    animation-duration: 0.22s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
 }
 
 .picker-sheet {
@@ -337,11 +388,62 @@ const goFavorites = () => {
     bottom: 0;
     left: 0;
     right: 0;
-    border-top-left-radius: 40rpx;
-    border-top-right-radius: 40rpx;
+    border-top-left-radius: 44rpx;
+    border-top-right-radius: 44rpx;
     padding: 20rpx 36rpx 48rpx;
     box-sizing: border-box;
     background: var(--popup-background);
+    transform: translateY(100%);
+}
+
+.picker-sheet.is-entering {
+    animation-name: pickerSheetSlideUpIn;
+    animation-duration: 0.36s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.picker-sheet.is-leaving {
+    animation-name: pickerSheetSlideUpOut;
+    animation-duration: 0.24s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+@keyframes pickerMaskIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes pickerMaskOut {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes pickerSheetSlideUpIn {
+    from {
+        transform: translateY(100%);
+    }
+    to {
+        transform: translateY(0);
+    }
+}
+
+@keyframes pickerSheetSlideUpOut {
+    from {
+        transform: translateY(0);
+    }
+    to {
+        transform: translateY(100%);
+    }
 }
 
 .sheet-drag-handle {
@@ -357,6 +459,7 @@ const goFavorites = () => {
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
+    min-height: 88rpx;
     margin-bottom: 24rpx;
 }
 
@@ -379,12 +482,13 @@ const goFavorites = () => {
 }
 
 .close-btn {
-    width: 56rpx;
-    height: 56rpx;
+    width: 64rpx;
+    height: 64rpx;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
 }
 
 .source-tabs {

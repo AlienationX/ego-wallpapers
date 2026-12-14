@@ -216,6 +216,12 @@
 			}
 		},
 		{
+			"path": "pages/wallpaper/preview",
+			"style": {
+				"navigationStyle": "custom"
+			}
+		},
+		{
 			"path": "pages/settings/feedback",
 			"style": {
 				"navigationStyle": "custom"

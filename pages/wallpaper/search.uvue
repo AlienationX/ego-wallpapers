@@ -82,7 +82,7 @@
                 >
                     <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
                     <view class="wall-card__mask">
-                        <text class="wall-card__title">{{ getItemTitle(item) }}</text>
+                        <text class="wall-card__title" max-lines="2">{{ getItemTitle(item) }}</text>
                         <view class="wall-card__meta">
                             <text class="wall-card__tag">{{ getItemTag(item) }}</text>
                             <view class="wall-card__score">
@@ -110,7 +110,7 @@
                     >
                         <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
                         <view class="wall-card__mask">
-                            <text class="wall-card__title">{{ getItemTitle(item) }}</text>
+                            <text class="wall-card__title" max-lines="2">{{ getItemTitle(item) }}</text>
                             <view class="wall-card__meta">
                                 <text class="wall-card__tag">{{ getItemTag(item) }}</text>
                                 <view class="wall-card__score">
@@ -135,7 +135,7 @@
                     >
                         <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
                         <view class="wall-card__mask">
-                            <text class="wall-card__title">{{ getItemTitle(item) }}</text>
+                            <text class="wall-card__title" max-lines="2">{{ getItemTitle(item) }}</text>
                             <view class="wall-card__meta">
                                 <text class="wall-card__tag">{{ getItemTag(item) }}</text>
                                 <view class="wall-card__score">
@@ -189,11 +189,14 @@
             @toggle-view="toggleViewMode"
             @scroll-top="scrollToTop"
         ></bottom-dock>
+        <!-- 搜索页吸底 Banner 广告（未触发搜索结果时展示） -->
+        <custom-ad-banner :visible="!hasSearched" background="transparent"></custom-ad-banner>
     </view>
 </template>
 
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
+import { onPageScroll } from '@dcloudio/uni-app';
 import { useI18n } from 'vue-i18n';
 import { apiGetSearchData } from '@/api/wallpaper';
 import { useSettingsStore } from '@/stores/settings';
@@ -784,6 +787,8 @@ onPageScroll((e: any) => {
 }
 
 .wall-card__title {
+    /* 临时隐藏卡片文案，代码保留，恢复时去掉 display: none 即可 */
+    display: none;
     font-size: 24rpx;
     font-weight: 600;
     color: #ffffff;
@@ -793,7 +798,7 @@ onPageScroll((e: any) => {
 }
 
 .wall-card__meta {
-    display: flex;
+    display: none;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;

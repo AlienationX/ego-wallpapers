@@ -88,7 +88,10 @@
 
                         <view class="editorial-grid">
                             <template v-for="(item, idx) in day.items" :key="item.id">
-                                <!-- TODO(S6): 时间线卡片广告（custom-ad 待迁移） -->
+                                <!-- 时间线卡片广告 -->
+                                <view v-if="idx > 0 && idx % 6 === 0" class="timeline-ad-wrap">
+                                    <custom-ad border-radius="24rpx" />
+                                </view>
                                 <view
                                     :id="`timeline-card-${item.id}`"
                                     class="timeline-card"
@@ -169,8 +172,6 @@
                 <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
             </view>
         </view>
-
-        <wallpaper-preview-modal />
     </view>
 </template>
 
@@ -813,6 +814,11 @@ onShow(() => {
         opacity: 1;
         transform: translate(0, 0);
     }
+}
+
+.timeline-ad-wrap {
+    width: 100%;
+    margin: 16rpx 0 24rpx;
 }
 
 .timeline-card {

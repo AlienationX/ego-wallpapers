@@ -1,0 +1,846 @@
+<template>
+    <view v-if="sheetMounted" class="frosted-maker-root" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'">
+        <view class="frosted-maker-mask" :class="sheetClosing ? 'is-leaving' : 'is-entering'" @click="close"></view>
+
+        <view class="frosted-maker" :class="sheetClosing ? 'is-leaving' : 'is-entering'">
+            <!-- 弹窗顶部栏 -->
+            <view class="frosted-maker-header">
+                <view class="frosted-maker-header-left">
+                    <text class="frosted-maker-title">{{ t('frostedMaker.title') }}</text>
+                    <text class="frosted-maker-subtitle">{{ t('frostedMaker.subtitle') }}</text>
+                </view>
+                <view class="frosted-maker-close" @click="close">
+                    <mdi-icon path="/static/icons/close-circle.svg" size="30px" color="var(--text-secondary)"></mdi-icon>
+                </view>
+            </view>
+
+            <!-- 实时磨砂预览画板 -->
+            <view class="frosted-maker-preview-area">
+                <view class="frosted-maker-phone-frame">
+                    <!-- 背景壁纸（由画布实时渲染磨砂效果） -->
+                    <image class="frosted-maker-preview-img" :src="previewSrc || displayPreviewUrl" mode="aspectFill"></image>
+
+                    <!-- 模拟主屏桌面 App 图标网格 (开关开启时显示) -->
+                    <view v-if="showMockApps" class="frosted-maker-mock-desktop">
+                        <!-- 顶部小组件栏 -->
+                        <view class="mock-widget">
+                            <text class="mock-widget-date">09:41</text>
+                            <text class="mock-widget-weather">{{ t('frostedMaker.mockWeather') }}</text>
+                        </view>
+
+                        <!-- 桌面应用图标网格 -->
+                        <view class="mock-apps-grid">
+                            <view class="mock-app-item" v-for="(app, idx) in mockAppList" :key="idx">
+                                <view class="mock-app-icon" :style="{ backgroundColor: app.color }">
+                                    <mdi-icon :path="app.icon" size="20px" color="#ffffff"></mdi-icon>
+                                </view>
+                                <text class="mock-app-name">{{ t(app.nameKey) }}</text>
+                            </view>
+                        </view>
+
+                        <!-- 底部 Dock 栏 -->
+                        <view class="mock-dock">
+                            <view class="mock-dock-icon" style="background-color: #34c759;">
+                                <mdi-icon path="/static/icons/cellphone.svg" size="22px" color="#ffffff"></mdi-icon>
+                            </view>
+                            <view class="mock-dock-icon" style="background-color: #007aff;">
+                                <mdi-icon path="/static/icons/comment-processing.svg" size="22px" color="#ffffff"></mdi-icon>
+                            </view>
+                            <view class="mock-dock-icon" style="background-color: #ff9500;">
+                                <mdi-icon path="/static/icons/navigation-variant.svg" size="22px" color="#ffffff"></mdi-icon>
+                            </view>
+                            <view class="mock-dock-icon" style="background-color: #5856d6;">
+                                <mdi-icon path="/static/icons/camera.svg" size="22px" color="#ffffff"></mdi-icon>
+                            </view>
+                        </view>
+                    </view>
+
+                    <!-- 浮动在预览卡片上的“模拟主屏”切换开关 -->
+                    <view class="frosted-maker-toggle-mock" :class="{ 'is-active': showMockApps }" @click="toggleMockApps">
+                        <mdi-icon path="/static/icons/view-grid.svg" size="16px" color="#ffffff"></mdi-icon>
+                        <text class="toggle-text">{{ showMockApps ? t('frostedMaker.hideApps') : t('frostedMaker.showApps') }}</text>
+                    </view>
+                </view>
+            </view>
+
+            <!-- 调节控制面板 -->
+            <view class="frosted-maker-controls">
+                <!-- 预设档位快捷选择 -->
+                <view class="frosted-maker-section">
+                    <text class="frosted-maker-section-title">{{ t('frostedMaker.presets') }}</text>
+                    <view class="frosted-maker-presets">
+                        <view class="preset-pill" v-for="item in presetOptions" :key="item.value"
+                            :class="{ 'is-active': currentPreset === item.value }" @click="selectPreset(item)">
+                            <text class="preset-name" :class="{ 'is-active': currentPreset === item.value }">{{ t(item.nameKey) }}</text>
+                            <text class="preset-val" :class="{ 'is-active': currentPreset === item.value }">{{ item.blur }}px</text>
+                        </view>
+                    </view>
+                </view>
+
+                <!-- 模糊度与暗度微调滑块 -->
+                <view class="frosted-maker-sliders">
+                    <view class="slider-row">
+                        <view class="slider-label">
+                            <text class="label-name">{{ t('frostedMaker.blurLevel') }}</text>
+                            <text class="label-val">{{ blurRadius }}px</text>
+                        </view>
+                        <slider :value="blurRadius" :min="0" :max="100" :step="1" activeColor="#6366f1"
+                            backgroundColor="rgba(120, 120, 128, 0.2)" :block-size="20" @changing="onBlurChanging"
+                            @change="onBlurChange"></slider>
+                    </view>
+
+                    <view class="slider-row">
+                        <view class="slider-label">
+                            <text class="label-name">{{ t('frostedMaker.dimLevel') }}</text>
+                            <text class="label-val">{{ Math.round(darkness * 100) }}%</text>
+                        </view>
+                        <slider :value="Math.round(darkness * 100)" :min="0" :max="50" :step="1" activeColor="#6366f1"
+                            backgroundColor="rgba(120, 120, 128, 0.2)" :block-size="20" @changing="onDarknessChanging"
+                            @change="onDarknessChange"></slider>
+                    </view>
+                </view>
+
+                <!-- 保存导出操作按钮 (单一大按钮，VIP 专属) -->
+                <view class="frosted-maker-actions">
+                    <view class="action-btn action-btn--primary action-btn--full" :class="{ 'is-disabled': isSaving }"
+                        @click="handleSaveClick">
+                        <mdi-icon v-if="!userStore.isVip" path="/static/icons/crown-circle.svg" size="20px" color="#FBBF24"></mdi-icon>
+                        <text class="action-btn-text" :class="{ 'has-icon': !userStore.isVip }">{{ isSaving ? t('frostedMaker.generating') : (userStore.isVip ? t('frostedMaker.saveFrosted') : t('frostedMaker.vipSaveFrosted')) }}</text>
+                    </view>
+                </view>
+            </view>
+
+            <!-- 底部安全间距 -->
+            <view class="safe-area-bottom" :style="{ height: safeBottomHeight }"></view>
+        </view>
+
+        <!-- 预览画布 -->
+        <canvas id="frostedPreviewCanvas" canvas-id="frostedPreviewCanvas" type="2d"
+            class="frosted-maker-hidden-canvas" :width="previewCanvasW" :height="previewCanvasH"
+            :style="{ width: previewCanvasW + 'px', height: previewCanvasH + 'px' }"></canvas>
+
+        <!-- 导出画布 -->
+        <canvas id="frostedCanvas" canvas-id="frostedCanvas" type="2d"
+            class="frosted-maker-hidden-canvas" :width="canvasW" :height="canvasH"
+            :style="{ width: canvasW + 'px', height: canvasH + 'px' }"></canvas>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, getCurrentInstance, nextTick, onUnmounted } from 'vue';
+import { t } from '@/utils/i18n';
+import { useSettingsStore } from '@/stores/settings';
+import { useUserStore } from '@/stores/user';
+import { renderFrostedWallpaperToCanvas } from '@/utils/blur';
+import { resolveLocalImagePath, saveImageToAlbum } from '@/utils/canvas';
+import { getSafeAreaBottom } from '@/utils/layout';
+
+const props = defineProps({
+    picurl: {
+        type: String,
+        default: '',
+    },
+    previewUrl: {
+        type: String,
+        default: '',
+    },
+    id: {
+        type: [Number, String],
+        default: '',
+    },
+});
+
+const emit = defineEmits(['saveSuccess', 'requireVip']);
+
+const settingsStore = useSettingsStore();
+const userStore = useUserStore();
+const instance = getCurrentInstance();
+
+const displayPreviewUrl = computed(() => props.previewUrl || props.picurl);
+
+const visible = ref(false);
+
+// 底部安全区：避免底部按钮贴近 Home Indicator
+const safeAreaBottom = ref(getSafeAreaBottom() || 0);
+const safeBottomHeight = computed(() => `${Math.max(34, safeAreaBottom.value) + 20}px`);
+const blurRadius = ref(15);
+const darkness = ref(0.08);
+const currentPreset = ref('light');
+const showMockApps = ref(true);
+const isSaving = ref(false);
+
+// 入场/退场动画状态：visible 仍表示逻辑可见，sheetMounted 控制真正挂载
+const sheetMounted = ref(false);
+const sheetClosing = ref(false);
+let sheetTimer: any = 0;
+
+const openSheet = () => {
+    if (sheetTimer) {
+        clearTimeout(sheetTimer);
+        sheetTimer = 0;
+    }
+    sheetClosing.value = false;
+    sheetMounted.value = true;
+};
+
+const closeSheet = (after?: () => void) => {
+    if (!sheetMounted.value || sheetClosing.value) return;
+    sheetClosing.value = true;
+    sheetTimer = setTimeout(() => {
+        sheetMounted.value = false;
+        sheetClosing.value = false;
+        sheetTimer = 0;
+        if (after) after();
+    }, 240);
+};
+
+// 预览画布尺寸（与手机模型 2:3 比例一致）
+const previewCanvasW = 270;
+const previewCanvasH = 405;
+
+// 导出画布尺寸（兼顾高斯模糊性能与超清相册导出）
+const canvasW = ref(540);
+const canvasH = ref(1170);
+
+// 源图本地路径与真实物理尺寸
+const sourceLocalPath = ref('');
+const sourceWidth = ref(1080);
+const sourceHeight = ref(2400);
+
+interface PresetOption {
+    value: string;
+    nameKey: string;
+    blur: number;
+    darkness: number;
+}
+
+interface MockAppItem {
+    nameKey: string;
+    color: string;
+    icon: string;
+}
+
+// 预设选项
+const presetOptions: PresetOption[] = [
+    { value: 'light', nameKey: 'frostedMaker.presetLight', blur: 15, darkness: 0.08 },
+    { value: 'balanced', nameKey: 'frostedMaker.presetBalanced', blur: 35, darkness: 0.12 },
+    { value: 'deep', nameKey: 'frostedMaker.presetDeep', blur: 60, darkness: 0.18 },
+    { value: 'pure', nameKey: 'frostedMaker.presetPure', blur: 90, darkness: 0.25 },
+];
+
+// 模拟主屏桌面 App 列表
+const mockAppList: MockAppItem[] = [
+    { nameKey: 'frostedMaker.apps.wechat', color: '#07c160', icon: '/static/icons/comment-processing.svg' },
+    { nameKey: 'frostedMaker.apps.photos', color: '#ff2d55', icon: '/static/icons/image.svg' },
+    { nameKey: 'frostedMaker.apps.camera', color: '#8e8e93', icon: '/static/icons/camera.svg' },
+    { nameKey: 'frostedMaker.apps.music', color: '#fa2d48', icon: '/static/icons/music-box.svg' },
+    { nameKey: 'frostedMaker.apps.maps', color: '#30b0c7', icon: '/static/icons/map-marker.svg' },
+    { nameKey: 'frostedMaker.apps.wallet', color: '#5856d6', icon: '/static/icons/wallet-bifold.svg' },
+    { nameKey: 'frostedMaker.apps.settings', color: '#636366', icon: '/static/icons/cog.svg' },
+    { nameKey: 'frostedMaker.apps.browser', color: '#007aff', icon: '/static/icons/navigation-variant.svg' },
+];
+
+let previewTimer: any = null;
+
+const clearPreviewTimer = () => {
+    if (previewTimer) {
+        clearTimeout(previewTimer);
+        previewTimer = null;
+    }
+};
+
+const schedulePreview = () => {
+    clearPreviewTimer();
+    previewTimer = setTimeout(() => {
+        renderPreview();
+    }, 240);
+};
+
+// 加载源图本地路径与物理尺寸
+const loadSourceImage = async () => {
+    const info = await resolveLocalImagePath(displayPreviewUrl.value);
+    sourceLocalPath.value = info.path || displayPreviewUrl.value;
+    if (info.width > 0) sourceWidth.value = info.width;
+    if (info.height > 0) sourceHeight.value = info.height;
+    previewSrc.value = '';
+    renderPreview();
+};
+
+// 用画布渲染磨砂预览（替换旧 CSS blur 滤镜）
+const previewSrc = ref('');
+
+const renderPreview = async () => {
+    if (!sourceLocalPath.value || isSaving.value) return;
+    try {
+        await nextTick();
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        const path = await renderFrostedWallpaperToCanvas({
+            canvasId: 'frostedPreviewCanvas',
+            component: instance?.proxy,
+            imagePath: sourceLocalPath.value,
+            width: previewCanvasW,
+            height: previewCanvasH,
+            originalWidth: sourceWidth.value,
+            originalHeight: sourceHeight.value,
+            blurRadius: blurRadius.value,
+            darkness: darkness.value,
+            radiusScale: 0.75,
+        });
+        previewSrc.value = path;
+    } catch (e) {
+        console.warn('[FrostedMaker] 预览渲染失败:', e);
+    }
+};
+
+// 切换预设
+const selectPreset = (item: PresetOption) => {
+    currentPreset.value = item.value;
+    blurRadius.value = item.blur;
+    darkness.value = item.darkness;
+    try {
+        uni.vibrateShort({});
+    } catch (e) {}
+    schedulePreview();
+};
+
+// 滑块事件
+const onBlurChanging = (e: any) => {
+    blurRadius.value = Number(e?.detail?.value ?? 0);
+    currentPreset.value = 'custom';
+};
+
+const onBlurChange = (e: any) => {
+    blurRadius.value = Number(e?.detail?.value ?? 0);
+    currentPreset.value = 'custom';
+    schedulePreview();
+};
+
+const onDarknessChanging = (e: any) => {
+    darkness.value = Number(e?.detail?.value ?? 0) / 100;
+};
+
+const onDarknessChange = (e: any) => {
+    darkness.value = Number(e?.detail?.value ?? 0) / 100;
+    schedulePreview();
+};
+
+const toggleMockApps = () => {
+    showMockApps.value = !showMockApps.value;
+};
+
+// 弹窗控制
+const open = () => {
+    visible.value = true;
+    openSheet();
+    loadSourceImage();
+};
+
+const close = () => {
+    if (!visible.value) return;
+    visible.value = false;
+    closeSheet();
+};
+
+// 点击保存主屏磨砂壁纸
+const handleSaveClick = () => {
+    if (!userStore.isVip) {
+        emit('requireVip');
+        return;
+    }
+    saveFrostedWallpaperCore();
+};
+
+// 核心导出单张磨砂壁纸并保存相册（尺寸与原图等比）
+const saveFrostedWallpaperCore = async () => {
+    if (!props.picurl || isSaving.value) return;
+    isSaving.value = true;
+    uni.showLoading({ title: t('frostedMaker.generating'), mask: true });
+
+    try {
+        // 1. 获取原图本地临时路径与真实物理宽高
+        const info = await resolveLocalImagePath(props.picurl);
+        const localPath = info.path || props.picurl;
+        const srcW = info.width || sourceWidth.value || 1080;
+        const srcH = info.height || sourceHeight.value || 2400;
+
+        const sampleW = 540;
+        const sampleH = Math.max(1, Math.round((sampleW * srcH) / srcW));
+        canvasW.value = sampleW;
+        canvasH.value = sampleH;
+        await nextTick();
+        // 缓冲 60ms 确保画布容器完成尺寸同步
+        await new Promise((resolve) => setTimeout(resolve, 60));
+
+        // 2. 在 Canvas 进行真实高斯模糊与暗度处理并导出超清临时图片
+        const frostedTempPath = await renderFrostedWallpaperToCanvas({
+            canvasId: 'frostedCanvas',
+            component: instance?.proxy,
+            imagePath: localPath,
+            width: sampleW,
+            height: sampleH,
+            originalWidth: srcW,
+            originalHeight: srcH,
+            blurRadius: blurRadius.value,
+            darkness: darkness.value,
+            radiusScale: 0.75,
+        });
+
+        // 3. 保存至系统相册
+        const success = await saveImageToAlbum(frostedTempPath);
+        if (success) {
+            uni.showToast({
+                title: t('frostedMaker.saveSuccess'),
+                icon: 'none',
+                duration: 2500,
+            });
+            emit('saveSuccess', { frostedPath: frostedTempPath });
+            close();
+        }
+    } catch (e) {
+        console.error('Failed to generate frosted wallpaper:', e);
+        uni.showToast({
+            title: t('user.profile.operationFailed'),
+            icon: 'none',
+        });
+    } finally {
+        isSaving.value = false;
+        uni.hideLoading();
+    }
+};
+
+onUnmounted(() => {
+    clearPreviewTimer();
+});
+
+defineExpose({
+    open,
+    close,
+    saveFrostedWallpaperCore,
+});
+</script>
+
+<style lang="scss">
+.frosted-maker-root {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1000;
+}
+
+.frosted-maker-mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    opacity: 0;
+}
+
+.frosted-maker-mask.is-entering {
+    animation-name: frostedMakerMaskIn;
+    animation-duration: 0.26s;
+    animation-timing-function: ease-out;
+    animation-fill-mode: forwards;
+}
+
+.frosted-maker-mask.is-leaving {
+    animation-name: frostedMakerMaskOut;
+    animation-duration: 0.22s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+.frosted-maker {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--popup-background);
+    border-radius: 44rpx 44rpx 0 0;
+    padding-top: 30rpx;
+    padding-left: 30rpx;
+    padding-right: 30rpx;
+    padding-bottom: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    max-height: 1400rpx;
+    box-shadow: 0 -16rpx 48rpx var(--popup-shadow);
+    transform: translateY(100%);
+}
+
+.frosted-maker.is-entering {
+    animation-name: frostedMakerSlideUpIn;
+    animation-duration: 0.36s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.frosted-maker.is-leaving {
+    animation-name: frostedMakerSlideUpOut;
+    animation-duration: 0.24s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+@keyframes frostedMakerMaskIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes frostedMakerMaskOut {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes frostedMakerSlideUpIn {
+    from {
+        transform: translateY(100%);
+    }
+    to {
+        transform: translateY(0);
+    }
+}
+
+@keyframes frostedMakerSlideUpOut {
+    from {
+        transform: translateY(0);
+    }
+    to {
+        transform: translateY(100%);
+    }
+}
+
+.frosted-maker-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 88rpx;
+    margin-bottom: 24rpx;
+}
+
+.frosted-maker-header-left {
+    display: flex;
+    flex-direction: column;
+    padding-right: 20rpx;
+}
+
+.frosted-maker-title {
+    font-size: 34rpx;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.frosted-maker-subtitle {
+    font-size: 22rpx;
+    color: var(--text-tertiary);
+    margin-top: 6rpx;
+}
+
+.frosted-maker-close {
+    width: 64rpx;
+    height: 64rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 50%;
+}
+
+/* 手机预览模型框 */
+.frosted-maker-preview-area {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    margin-bottom: 24rpx;
+}
+
+.frosted-maker-phone-frame {
+    position: relative;
+    width: 320rpx;
+    height: 480rpx;
+    border-radius: 36rpx;
+    overflow: hidden;
+    border: 4rpx solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 16rpx 40rpx rgba(0, 0, 0, 0.25);
+    background: #000000;
+}
+
+.frosted-maker-preview-img {
+    width: 100%;
+    height: 100%;
+    display: flex;
+}
+
+/* 桌面图标模拟层 */
+.frosted-maker-mock-desktop {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    padding: 24rpx 16rpx 16rpx;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    z-index: 5;
+}
+
+.mock-widget {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 6rpx;
+}
+
+.mock-widget-date {
+    font-size: 20rpx;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.mock-widget-weather {
+    font-size: 16rpx;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.mock-apps-grid {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 16rpx;
+}
+
+.mock-app-item {
+    width: 25%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 16rpx;
+}
+
+.mock-app-icon {
+    width: 44rpx;
+    height: 44rpx;
+    border-radius: 12rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.mock-app-name {
+    font-size: 14rpx;
+    color: #ffffff;
+    margin-top: 4rpx;
+}
+
+.mock-dock {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-around;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.25);
+    border-radius: 20rpx;
+    padding: 8rpx 12rpx;
+    margin-top: auto;
+}
+
+.mock-dock-icon {
+    width: 44rpx;
+    height: 44rpx;
+    border-radius: 12rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 模拟桌面开关按钮 */
+.frosted-maker-toggle-mock {
+    position: absolute;
+    top: 14rpx;
+    right: 14rpx;
+    z-index: 10;
+    background: rgba(0, 0, 0, 0.55);
+    border-radius: 30rpx;
+    padding: 6rpx 14rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.frosted-maker-toggle-mock.is-active {
+    background: rgba(99, 102, 241, 0.85);
+}
+
+.toggle-text {
+    font-size: 16rpx;
+    color: #ffffff;
+    font-weight: 500;
+    margin-left: 6rpx;
+}
+
+/* 控制面板 */
+.frosted-maker-controls {
+    display: flex;
+    flex-direction: column;
+}
+
+.frosted-maker-section {
+    margin-bottom: 20rpx;
+}
+
+.frosted-maker-section-title {
+    font-size: 24rpx;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 12rpx;
+}
+
+.frosted-maker-presets {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.preset-pill {
+    width: 23%;
+    padding: 14rpx 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 18rpx;
+    background: var(--popup-option-background);
+    border: 2rpx solid transparent;
+}
+
+.preset-pill.is-active {
+    background: rgba(99, 102, 241, 0.12);
+    border-color: #6366f1;
+}
+
+.preset-name {
+    font-size: 22rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.preset-name.is-active {
+    color: #6366f1;
+}
+
+.preset-val {
+    font-size: 18rpx;
+    color: var(--text-tertiary);
+    margin-top: 2rpx;
+}
+
+.preset-val.is-active {
+    color: #6366f1;
+}
+
+.frosted-maker-sliders {
+    display: flex;
+    flex-direction: column;
+    background: var(--popup-option-background);
+    border-radius: 20rpx;
+    padding: 16rpx 20rpx 0;
+    margin-bottom: 20rpx;
+}
+
+.slider-row {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 16rpx;
+}
+
+.slider-label {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8rpx;
+}
+
+.label-name {
+    font-size: 22rpx;
+    color: var(--text-secondary);
+}
+
+.label-val {
+    font-size: 22rpx;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.frosted-maker-actions {
+    display: flex;
+    flex-direction: row;
+    margin-top: 14rpx;
+    margin-bottom: 8rpx;
+}
+
+.action-btn {
+    flex: 1;
+    height: 94rpx;
+    border-radius: 47rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.action-btn--primary {
+    background-color: #6366f1;
+    box-shadow: 0 10rpx 28rpx rgba(99, 102, 241, 0.35);
+}
+
+.action-btn--full {
+    width: 100%;
+}
+
+.action-btn.is-disabled {
+    opacity: 0.75;
+}
+
+.action-btn-text {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.action-btn-text.has-icon {
+    margin-left: 12rpx;
+}
+
+.safe-area-bottom {
+    width: 100%;
+    flex-shrink: 0;
+}
+
+.frosted-maker-hidden-canvas {
+    position: fixed;
+    top: -99999px;
+    left: -99999px;
+    opacity: 0;
+}
+</style>

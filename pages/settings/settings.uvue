@@ -123,14 +123,14 @@
         <view
             v-if="sheets.theme.visible"
             class="sheet-mask"
-            :class="{ 'is-closing': sheets.theme.closing }"
+            :class="sheets.theme.closing ? 'is-leaving' : 'is-entering'"
             @click="closeSheet('theme')"
         >
-            <view class="sheet-panel" :class="{ 'is-closing': sheets.theme.closing }" @click.stop>
+            <view class="sheet-panel" :class="sheets.theme.closing ? 'is-leaving' : 'is-entering'" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop>
                 <view class="sheet-head">
                     <text class="sheet-title">{{ t('settings.items.theme.label') }}</text>
                     <view class="sheet-close" @click="closeSheet('theme')">
-                        <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-tertiary)"></mdi-icon>
+                        <mdi-icon path="/static/icons/close-circle.svg" size="30px" color="var(--text-tertiary)"></mdi-icon>
                     </view>
                 </view>
                 <view class="option-list">
@@ -167,14 +167,14 @@
         <view
             v-if="sheets.language.visible"
             class="sheet-mask"
-            :class="{ 'is-closing': sheets.language.closing }"
+            :class="sheets.language.closing ? 'is-leaving' : 'is-entering'"
             @click="closeSheet('language')"
         >
-            <view class="sheet-panel" :class="{ 'is-closing': sheets.language.closing }" @click.stop>
+            <view class="sheet-panel" :class="sheets.language.closing ? 'is-leaving' : 'is-entering'" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop>
                 <view class="sheet-head">
                     <text class="sheet-title">{{ t('settings.items.language.label') }}</text>
                     <view class="sheet-close" @click="closeSheet('language')">
-                        <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-tertiary)"></mdi-icon>
+                        <mdi-icon path="/static/icons/close-circle.svg" size="30px" color="var(--text-tertiary)"></mdi-icon>
                     </view>
                 </view>
                 <view class="option-list">
@@ -211,14 +211,14 @@
         <view
             v-if="sheets.preview.visible"
             class="sheet-mask"
-            :class="{ 'is-closing': sheets.preview.closing }"
+            :class="sheets.preview.closing ? 'is-leaving' : 'is-entering'"
             @click="closeSheet('preview')"
         >
-            <view class="sheet-panel" :class="{ 'is-closing': sheets.preview.closing }" @click.stop>
+            <view class="sheet-panel" :class="sheets.preview.closing ? 'is-leaving' : 'is-entering'" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop>
                 <view class="sheet-head">
                     <text class="sheet-title">{{ t('settings.preview.title') }}</text>
                     <view class="sheet-close" @click="closeSheet('preview')">
-                        <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-tertiary)"></mdi-icon>
+                        <mdi-icon path="/static/icons/close-circle.svg" size="30px" color="var(--text-tertiary)"></mdi-icon>
                     </view>
                 </view>
                 <view class="preview-list">
@@ -252,14 +252,14 @@
         <view
             v-if="sheets.about.visible"
             class="sheet-mask"
-            :class="{ 'is-closing': sheets.about.closing }"
+            :class="sheets.about.closing ? 'is-leaving' : 'is-entering'"
             @click="closeSheet('about')"
         >
-            <view class="sheet-panel" :class="{ 'is-closing': sheets.about.closing }" @click.stop>
+            <view class="sheet-panel" :class="sheets.about.closing ? 'is-leaving' : 'is-entering'" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop>
                 <view class="sheet-head">
                     <text class="sheet-title">{{ t('about.title') }}</text>
                     <view class="sheet-close" @click="closeSheet('about')">
-                        <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-tertiary)"></mdi-icon>
+                        <mdi-icon path="/static/icons/close-circle.svg" size="30px" color="var(--text-tertiary)"></mdi-icon>
                     </view>
                 </view>
                 <view class="about-app">
@@ -331,6 +331,8 @@ const statusBarHeight = ref(getStatusBarHeight() || 0);
 const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
 const pageMinHeight = computed(() => getPageMinHeight());
 const contentPaddingBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 16)}px`);
+// 底部弹窗安全区：避免选项贴底
+const sheetPaddingBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 16)}px`);
 
 const APP_INFO = uni.getAppBaseInfo();
 const rightICP = RIGHT_ICP;
@@ -1115,71 +1117,77 @@ onShow(() => {
     flex-direction: column;
     justify-content: flex-end;
     opacity: 0;
-    animation-name: sheetMaskIn;
-    animation-duration: 0.24s;
+}
+
+.sheet-mask.is-entering {
+    animation-name: settingsSheetMaskIn;
+    animation-duration: 0.26s;
     animation-timing-function: ease-out;
     animation-fill-mode: forwards;
 }
 
-.sheet-mask.is-closing {
-    animation-name: sheetMaskOut;
-    animation-duration: 0.24s;
+.sheet-mask.is-leaving {
+    animation-name: settingsSheetMaskOut;
+    animation-duration: 0.22s;
     animation-timing-function: ease-in;
     animation-fill-mode: forwards;
 }
 
 .sheet-panel {
     background: var(--popup-background);
-    border-top-left-radius: 36rpx;
-    border-top-right-radius: 36rpx;
+    border-top-left-radius: 44rpx;
+    border-top-right-radius: 44rpx;
     padding: 32rpx 28rpx 56rpx;
     border-top: 1rpx solid var(--popup-border);
     transform: translateY(100%);
-    animation-name: sheetPanelIn;
-    animation-duration: 0.3s;
-    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.sheet-panel.is-entering {
+    animation-name: settingsSheetPanelIn;
+    animation-duration: 0.36s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
 }
 
-.sheet-panel.is-closing {
-    animation-name: sheetPanelOut;
+.sheet-panel.is-leaving {
+    animation-name: settingsSheetPanelOut;
     animation-duration: 0.24s;
-    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+    animation-timing-function: ease-in;
     animation-fill-mode: forwards;
 }
 
-@keyframes sheetMaskIn {
-    0% {
+@keyframes settingsSheetMaskIn {
+    from {
         opacity: 0;
     }
-    100% {
+    to {
         opacity: 1;
     }
 }
 
-@keyframes sheetMaskOut {
-    0% {
+@keyframes settingsSheetMaskOut {
+    from {
         opacity: 1;
     }
-    100% {
+    to {
         opacity: 0;
     }
 }
 
-@keyframes sheetPanelIn {
-    0% {
+@keyframes settingsSheetPanelIn {
+    from {
         transform: translateY(100%);
     }
-    100% {
+    to {
         transform: translateY(0);
     }
 }
 
-@keyframes sheetPanelOut {
-    0% {
+@keyframes settingsSheetPanelOut {
+    from {
         transform: translateY(0);
     }
-    100% {
+    to {
         transform: translateY(100%);
     }
 }
@@ -1189,6 +1197,7 @@ onShow(() => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+    min-height: 88rpx;
     margin-bottom: 24rpx;
 }
 
@@ -1199,14 +1208,15 @@ onShow(() => {
 }
 
 .sheet-close {
-    width: 56rpx;
-    height: 56rpx;
+    width: 64rpx;
+    height: 64rpx;
     border-radius: 999rpx;
     background: var(--popup-option-background);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
 }
 
 .option-list {
