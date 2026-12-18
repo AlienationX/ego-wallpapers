@@ -42,11 +42,16 @@
             </view>
         </view>
 
-        <!-- 骨架屏加载状态 -->
+        <!-- 骨架屏加载状态：卡片尺寸与位置复用真实画廊计算值，加载完成后无跳动 -->
         <view class="loading-state" v-if="isLoading">
-            <view class="skeleton-card"></view>
-            <view class="skeleton-line skeleton-line--short"></view>
-            <view class="skeleton-line"></view>
+            <view class="skeleton-stage" :style="{ height: `${swiperHeightPx}px` }">
+                <view class="skeleton-card" :style="{ width: `${cardWidthPx}px`, height: `${cardHeightPx}px` }"></view>
+            </view>
+            <view class="skeleton-pager"></view>
+            <view class="skeleton-desc">
+                <view class="skeleton-line skeleton-line--short"></view>
+                <view class="skeleton-line"></view>
+            </view>
         </view>
 
         <!-- 空数据状态 -->
@@ -383,22 +388,44 @@ onLoad((options: any) => {
 .loading-state {
     position: relative;
     z-index: 5;
-    padding: 80rpx 96rpx;
+    flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
+    padding-top: 32rpx;
+}
+
+.skeleton-stage {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding: 8rpx 12rpx 16rpx;
+    box-sizing: border-box;
 }
 
 .skeleton-card {
-    width: 480rpx;
-    height: 760rpx;
     border-radius: 36rpx;
     background: var(--panel-background);
-    margin-bottom: 36rpx;
+}
+
+.skeleton-pager {
+    width: 96rpx;
+    height: 32rpx;
+    border-radius: 8rpx;
+    background: var(--panel-background);
+    margin-top: 24rpx;
+}
+
+.skeleton-desc {
+    width: 100%;
+    padding: 24rpx 44rpx 0;
+    box-sizing: border-box;
 }
 
 .skeleton-line {
-    width: 80%;
+    width: 90%;
     height: 28rpx;
     border-radius: 8rpx;
     background: var(--panel-background);
@@ -406,7 +433,7 @@ onLoad((options: any) => {
 }
 
 .skeleton-line--short {
-    width: 45%;
+    width: 78%;
 }
 
 .empty-state {

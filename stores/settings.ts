@@ -37,6 +37,8 @@ export const useSettingsStore = defineStore(
             showWatermark: false,
             customTabBar: true,
             avatarRadius: 374,
+            // 桌面壁纸预览模式：standard（标准画幅）/ immersive（横屏沉浸），全局持久化
+            desktopWallpaperMode: 'standard',
 
             navBarFlat: false,
             navBarBehavior: [] as unknown[],

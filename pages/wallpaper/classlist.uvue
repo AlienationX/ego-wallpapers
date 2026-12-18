@@ -9,6 +9,7 @@
                 <view class="back-btn" :style="backBtnStyle" @click="goBack">
                     <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="backIconColor"></mdi-icon>
                 </view>
+                <text class="topbar__title" :style="{ opacity: topbarProgress }" max-lines="1">{{ heroTitle }}</text>
                 <view class="topbar__spacer"></view>
                 <view class="topbar__actions">
                     <view class="topbar__action" @click="goSearch">
@@ -18,17 +19,12 @@
             </view>
         </view>
 
-        <!-- 飞行大标题：随滚动 1:1 上移并收缩，到达顶栏后常驻 -->
-        <view class="flying-title" :style="flyingTitlePosStyle">
-            <text class="flying-title__text" :style="flyingTitleTextStyle" max-lines="1">{{ heroTitle }}</text>
-        </view>
-
         <view class="hero" :style="{ height: `${heroHeight}rpx` }">
             <image v-if="heroImage" class="hero__image" :src="heroImage" mode="aspectFill" :style="heroImageStyle"></image>
             <view class="hero__overlay"></view>
             <view class="hero__content" :style="heroContentStyle">
                 <text class="hero__badge">{{ t('common.recommend') }}</text>
-                <text class="hero__title" :style="{ opacity: 0 }">{{ heroTitle }}</text>
+                <text class="hero__title">{{ heroTitle }}</text>
                 <text class="hero__desc">{{ heroDesc }}</text>
             </view>
         </view>
@@ -217,42 +213,6 @@ const topbarProgress = computed(() => {
     if (scroll >= end) return 1;
     const t = (scroll - start) / (end - start);
     return t * t * (3 - 2 * t);
-});
-
-// 56rpx 标题收缩为顶栏 28rpx 标题
-const TITLE_SCALE = 0.5;
-
-// 飞行标题几何：起点为 hero 内大标题位置，终点为顶栏返回按钮右侧
-const flyingTitleGeometry = computed(() => {
-    const startTop = heroHeightPx.value - rpx2px(150);
-    const endTop = statusBarHeight.value + 10 + (titleBarHeight.value - rpx2px(73) * TITLE_SCALE) / 2;
-    const travel = Math.max(1, startTop - endTop);
-    const p = Math.min(1, Math.max(0, headerScrollTop.value) / travel);
-    return { startTop, travel, p };
-});
-
-// 位置：与页面滚动 1:1 同步上移，到达顶栏后固定不动
-const flyingTitlePosStyle = computed(() => {
-    const { startTop, travel, p } = flyingTitleGeometry.value;
-    const left = rpx2px(40) + (rpx2px(128) - rpx2px(40)) * p;
-    return {
-        left: `${left}px`,
-        top: `${startTop - travel * p}px`,
-    };
-});
-
-// 字号随进度收缩为顶栏字号；进入顶栏后颜色跟随主题
-const flyingTitleTextStyle = computed(() => {
-    const { p } = flyingTitleGeometry.value;
-    const fontPx = rpx2px(56) * (1 - (1 - TITLE_SCALE) * p);
-    const color = topbarProgress.value > 0.5
-        ? (settingsStore.isDark ? '#f8fbff' : '#1e293b')
-        : '#ffffff';
-    return {
-        fontSize: `${fontPx}px`,
-        lineHeight: `${fontPx * 1.3}px`,
-        color,
-    };
 });
 
 const backIconColor = computed(() => {
@@ -583,27 +543,17 @@ onPageScroll((e: any) => {
     flex-shrink: 0;
 }
 
+// 顶栏分类名：紧跟返回按钮左侧，随滚动进度淡入
 .topbar__title {
-    flex: 1;
-    text-align: center;
-    font-size: 28rpx;
-    font-weight: 700;
+    margin-left: 20rpx;
+    font-size: 30rpx;
+    font-weight: 800;
     color: var(--text-primary);
+    max-width: 360rpx;
 }
 
 .topbar__spacer {
     flex: 1;
-}
-
-/* 飞行标题：随滚动在 hero 与顶栏之间连续移动收缩 */
-.flying-title {
-    position: fixed;
-    z-index: 30;
-    pointer-events: none;
-}
-
-.flying-title__text {
-    font-weight: 900;
 }
 
 .topbar__actions {

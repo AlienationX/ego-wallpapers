@@ -57,7 +57,7 @@ import { computed, getCurrentInstance } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useSettingsStore } from '@/stores/settings';
 import { PICS_BASE_URL } from '@/constants';
-import { getPageMinHeight } from '@/utils/layout';
+import { getPageMinHeightPx } from '@/utils/layout';
 import { openLegalAgreement } from '@/utils/common';
 // #ifdef APP
 import { openSchema } from '@/uni_modules/uts-openSchema';
@@ -67,7 +67,15 @@ const { locale } = useI18n();
 const settingsStore = useSettingsStore();
 const isDark = computed(() => settingsStore.isDark);
 const isEn = computed(() => String(locale.value || '').toLowerCase().startsWith('en'));
-const pageHeight = computed(() => getPageMinHeight());
+// 用整屏高度铺满遮罩，确保覆盖底部 Home Indicator 与 tab bar 区域
+const pageHeight = computed(() => {
+    try {
+        const info = uni.getWindowInfo();
+        const screenHeight = Number(info?.screenHeight || 0);
+        if (screenHeight > 0) return `${Math.max(getPageMinHeightPx(), screenHeight)}px`;
+    } catch (e) {}
+    return `${getPageMinHeightPx()}px`;
+});
 
 const currentPage = getCurrentInstance()?.proxy?.$page;
 

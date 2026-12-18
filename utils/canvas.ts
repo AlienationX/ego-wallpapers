@@ -144,14 +144,16 @@ export function resolveLocalImagePath(url: string): Promise<ImageInfoResult> {
 }
 
 /** dataURL 落盘为本地临时文件（App / 小程序） */
-function dataUrlToTempFile(dataUrl: string): string {
+function dataUrlToTempFile(dataUrl: string, fileNameKey?: string): string {
     const commaIndex = dataUrl.indexOf(',');
     const base64 = commaIndex >= 0 ? dataUrl.slice(commaIndex + 1) : dataUrl;
     const ext = dataUrl.indexOf('image/png') >= 0 ? 'png' : 'jpg';
     const fs = (uni as any).getFileSystemManager();
     const env = (uni as any).env || {};
     const dir = env.USER_DATA_PATH || env.CACHE_PATH || '';
-    const filePath = `${dir}/ego_canvas_${Date.now()}.${ext}`;
+    // 同一画布反复导出时复用固定路径覆盖写，避免文件路径变化触发 <image> 重新加载
+    const name = fileNameKey ? String(fileNameKey).replace(/[^a-zA-Z0-9_-]/g, '_') : `canvas_${Date.now()}`;
+    const filePath = `${dir}/ego_canvas_${name}.${ext}`;
     fs.writeFileSync(filePath, base64, 'base64');
     return filePath;
 }
@@ -161,13 +163,15 @@ export interface ExportCanvasOptions {
     component?: any;
     fileType?: string;
     quality?: number;
+    /** 稳定文件名标识；同一画布反复导出时覆盖同一个文件 */
+    fileNameKey?: string;
 }
 
 /**
  * 将画布导出为本地可用图片路径（H5 返回 dataURL）
  */
 export async function exportCanvasFile(options: ExportCanvasOptions): Promise<string> {
-    const { canvasId, component, fileType = 'jpg', quality = 0.95 } = options;
+    const { canvasId, component, fileType = 'jpg', quality = 0.95, fileNameKey } = options;
     const bundle = await getCanvasBundle(canvasId, component);
 
     // #ifdef H5
@@ -179,7 +183,7 @@ export async function exportCanvasFile(options: ExportCanvasOptions): Promise<st
     if (!dataUrl || dataUrl === 'data:,') {
         throw new Error('画布导出为空，请重试');
     }
-    return dataUrlToTempFile(dataUrl);
+    return dataUrlToTempFile(dataUrl, fileNameKey);
     // #endif
 
     // #ifdef MP

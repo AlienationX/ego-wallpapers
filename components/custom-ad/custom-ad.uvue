@@ -206,10 +206,16 @@ const cardStyle = computed(() => {
             style.marginLeft = '0';
             style.marginRight = '0';
         } else {
-            // 国内原生广告模板自带约 14rpx 内边距，左右外扩 14rpx 抵消（等价于 width: calc(100% + 28rpx)）
-            style.width = '100%';
-            style.marginLeft = '-14rpx';
-            style.marginRight = '-14rpx';
+            // 国内原生广告模板自带内边距（不同创意 14~40rpx 不等）：卡片直接通栏铺满屏幕（0~750rpx），
+            // 让模板内边距成为广告内容唯一的左右留白，最大限度贴近页面 20rpx 栅格
+            try {
+                const w = Number(uni.getWindowInfo().windowWidth || 375);
+                style.width = `${w}px`;
+            } catch (e) {
+                style.width = '100%';
+            }
+            style.marginLeft = '-20rpx';
+            style.marginRight = '-20rpx';
         }
     }
     // #endif
@@ -330,6 +336,8 @@ defineExpose({
     line-height: 1;
     position: relative;
     max-height: 1200rpx;
+    /* 国内模板广告卡片需向左右各外扩 14rpx，容器不能裁切 */
+    overflow: visible;
 }
 
 .custom-ad-container--vertical {

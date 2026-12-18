@@ -48,7 +48,7 @@
                                         <text class="banner-card__target">{{ item.targetLabel }}</text>
                                     </view>
                                     <text class="banner-card__title">{{ item.title }}</text>
-                                    <text class="banner-card__desc">{{ item.desc }}</text>
+                                    <text class="banner-card__desc" max-lines="2">{{ item.desc }}</text>
                                     <view class="banner-card__meta">
                                         <text class="banner-card__meta-chip">{{ item.metaLabel }}</text>
                                     </view>
@@ -177,7 +177,7 @@
 
             <!-- 首页推荐流横版原生广告卡片 -->
             <view class="home-ad-wrap">
-                <custom-ad border-radius="24rpx" />
+                <custom-ad border-radius="28rpx" />
             </view>
 
             <!-- 桌面壁纸专区 -->
@@ -870,6 +870,22 @@ const toTimelineDate = (item: any) => {
     return Number.isNaN(date.getTime()) ? new Date() : date;
 };
 
+const LEGACY_BANNER_ROUTE_MAP: Record<string, string> = {
+    '/pages/app/index': '/pages/index/index',
+    '/pages/app/classlist': '/pages/wallpaper/classlist',
+    '/pages/app/search': '/pages/wallpaper/search',
+    '/pages/app/preview': '/pages/wallpaper/preview',
+    '/pages/app/timeline': '/pages/wallpaper/timeline',
+};
+
+const normalizeBannerUrl = (value: any) => {
+    const url = String(value || '').trim();
+    if (!url) return '';
+    const [path, query] = url.split('?');
+    const nextPath = LEGACY_BANNER_ROUTE_MAP[path] || path;
+    return query ? `${nextPath}?${query}` : nextPath;
+};
+
 const getBannerTextMeta = (item: any) => {
     const url = String(item.url || '');
     let decodedUrl = url;
@@ -885,10 +901,11 @@ const getBannerTextMeta = (item: any) => {
     const rawTitle = nameMatch?.[1] || (keywordMatch?.[1] ? `#${keywordMatch[1]}` : '');
     const rawTitleEn = nameEnMatch?.[1] || rawTitle;
 
+    const normalizedUrl = normalizeBannerUrl(decodedUrl);
     const type = (() => {
-        if (url.includes('/pages/wallpaper/classlist')) return 'classify';
-        if (url.includes('/wall/search/')) return 'search';
-        if (url.includes('/preview')) return 'preview';
+        if (normalizedUrl.includes('/pages/wallpaper/classlist')) return 'classify';
+        if (normalizedUrl.includes('/pages/wallpaper/search') || normalizedUrl.includes('/wall/search/')) return 'search';
+        if (normalizedUrl.includes('/pages/wallpaper/preview')) return 'preview';
         if (item.target === 'miniProgram') return 'miniProgram';
         return 'default';
     })();
@@ -1043,12 +1060,26 @@ const goTimeline = () => {
 };
 
 const goBannerPreview = (data: any) => {
+    if (!data) return;
+
+    // 原项目用 navigator target="miniProgram"，vapor 改为显式 API
+    // #ifdef MP-WEIXIN
+    if (data.target === 'miniProgram' && data.appid) {
+        uni.navigateToMiniProgram({
+            appId: String(data.appid),
+            path: String(data.url || ''),
+        });
+        return;
+    }
+    // #endif
+
     if (data.wall) {
         const wallList = handlePicUrl(data.wall);
         appStore.wallList = [wallList];
     }
-    // TODO(S6): 深链 / 小程序跳转（老项目依赖 navigator target="miniProgram"）
-    uni.navigateTo({ url: data.url });
+    const url = normalizeBannerUrl(data.url);
+    if (!url) return;
+    uni.navigateTo({ url });
 };
 
 const pageInstance = getCurrentInstance();
@@ -1156,15 +1187,6 @@ const refreshStatusBar = () => {
 const GUIDE_SEEN_KEY = 'ego_guide_seen_v1';
 const isRedirectingToGuide = ref(false);
 
-onLoad(() => {
-    if (!uni.getStorageSync(GUIDE_SEEN_KEY)) {
-        isRedirectingToGuide.value = true;
-        uni.reLaunch({
-            url: '/pages/guide/index',
-        });
-    }
-});
-
 const initHomeData = () => {
     refreshStatusBar();
     getBanner();
@@ -1187,6 +1209,18 @@ const initHomeData = () => {
     }, 2000);
 };
 
+// 隐私授权通过后的统一启动流程：首次先跳引导页，否则初始化首页数据
+const onPrivacyGranted = () => {
+    if (!uni.getStorageSync(GUIDE_SEEN_KEY)) {
+        isRedirectingToGuide.value = true;
+        uni.reLaunch({
+            url: '/pages/guide/index',
+        });
+        return;
+    }
+    initHomeData();
+};
+
 onMounted(() => {
     if (isRedirectingToGuide.value) return;
 
@@ -1195,18 +1229,18 @@ onMounted(() => {
         uni.getPrivacySetting({
             success: (res) => {
                 if (res.needAuthorization) {
-                    uni.$once('privacyAgreed', initHomeData);
+                    uni.$once('privacyAgreed', onPrivacyGranted);
                 } else {
-                    initHomeData();
+                    onPrivacyGranted();
                 }
             },
-            fail: () => initHomeData(),
+            fail: () => onPrivacyGranted(),
         });
         return;
     }
     // #endif
 
-    initHomeData();
+    onPrivacyGranted();
 });
 
 onShareAppMessage(() => ({
@@ -1221,8 +1255,8 @@ onShareTimeline(() => ({
 
 <style lang="scss">
 .home-ad-wrap {
-    padding: 0 28rpx;
-    margin-bottom: 24rpx;
+    padding: 0 20rpx;
+    margin: 0 0 24rpx;
 }
 
 .home-page {
@@ -1382,6 +1416,7 @@ onShareTimeline(() => ({
     line-height: 1.45;
     color: rgba(226, 232, 240, 0.84);
     overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .banner-card__meta {

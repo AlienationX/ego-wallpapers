@@ -10,6 +10,11 @@
 - **国际化**：`vue-i18n`（中/英双语，`locale/zh-Hans.json`、`locale/en.json`）
 - **样式**：SCSS + 样式隔离 2.0（`common/styles/theme-variables.scss` + `theme.json` 浅色/深色主题）
 - **原生扩展**：`uni_modules/`（`ego-wallpaper-manager`、`ego-widget`、`uni-chooseSystemImage`、`uts-openSchema`）
+- **官方文档参考css**：https://doc.dcloud.net.cn/uni-app-x/css/
+- **官方文档参考api**：https://doc.dcloud.net.cn/uni-app-x/api/
+- **官方文档参考组件**：https://doc.dcloud.net.cn/uni-app-x/component/
+- **官方文档参考全局文件**：https://doc.dcloud.net.cn/uni-app-x/collocation/pagesjson.html
+- **官方文档参考vue**：https://doc.dcloud.net.cn/uni-app-x/vue/
 
 ## 目录结构
 

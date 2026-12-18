@@ -62,7 +62,7 @@
 		</swiper>
 
 		<!-- 底部指示器与操作按钮 -->
-		<view class="guide-footer">
+		<view class="guide-footer" :style="{ paddingBottom: footerPaddingBottom }">
 			<view class="dots-row">
 				<view
 					v-for="(item, idx) in slides"
@@ -89,7 +89,7 @@
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useSettingsStore } from '@/stores/settings';
-import { getPageMinHeight, getStatusBarHeight } from '@/utils/layout';
+import { getPageMinHeight, getStatusBarHeight, getSafeAreaBottom } from '@/utils/layout';
 
 const GUIDE_SEEN_KEY = 'ego_guide_seen_v1';
 
@@ -110,6 +110,9 @@ const settingsStore = useSettingsStore();
 const isEn = computed(() => locale.value === 'en');
 const pageHeight = computed(() => getPageMinHeight());
 const statusBarHeight = ref(getStatusBarHeight() || 24);
+const safeAreaBottom = ref(getSafeAreaBottom() || 0);
+// 底部按钮垫高：叠加系统安全区，避免贴住 Home Indicator
+const footerPaddingBottom = computed(() => `${safeAreaBottom.value + 36}px`);
 const currentSlide = ref(0);
 
 const slides: GuideSlide[] = [
@@ -390,7 +393,7 @@ const handleNext = () => {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	padding: 24rpx 48rpx 72rpx 48rpx;
+	padding: 24rpx 48rpx 0 48rpx;
 }
 
 .dots-row {

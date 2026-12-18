@@ -54,6 +54,12 @@ function createBlurStack(): BlurStack {
     return { r: 0, g: 0, b: 0, a: 0, next: null };
 }
 
+// App-uvue 下 getImageData().data 可能是 Uint8Array 而非 Uint8ClampedArray，
+// 手动钳位可避免位运算产生的负值/溢出值被按 256 取模而出现花屏、失去模糊效果
+function clampByte(value: number): number {
+    return value < 0 ? 0 : (value > 255 ? 255 : value);
+}
+
 /**
  * 对 ImageData 执行像素级 StackBlur 高斯模糊
  */
@@ -140,9 +146,9 @@ export function stackBlurRGBA(imageData: any, width: number, height: number, rad
         stackOut = stackEnd;
 
         for (let x = 0; x < width; x++) {
-            pixels[yi] = (rSum * mulSum) >> shgSum;
-            pixels[yi + 1] = (gSum * mulSum) >> shgSum;
-            pixels[yi + 2] = (bSum * mulSum) >> shgSum;
+            pixels[yi] = clampByte((rSum * mulSum) >> shgSum);
+            pixels[yi + 1] = clampByte((gSum * mulSum) >> shgSum);
+            pixels[yi + 2] = clampByte((bSum * mulSum) >> shgSum);
 
             rSum -= rOutSum;
             gSum -= gOutSum;
@@ -222,9 +228,9 @@ export function stackBlurRGBA(imageData: any, width: number, height: number, rad
 
         for (let y = 0; y < height; y++) {
             p = yi << 2;
-            pixels[p] = (rSum * mulSum) >> shgSum;
-            pixels[p + 1] = (gSum * mulSum) >> shgSum;
-            pixels[p + 2] = (bSum * mulSum) >> shgSum;
+            pixels[p] = clampByte((rSum * mulSum) >> shgSum);
+            pixels[p + 1] = clampByte((gSum * mulSum) >> shgSum);
+            pixels[p + 2] = clampByte((bSum * mulSum) >> shgSum);
 
             rSum -= rOutSum;
             gSum -= gOutSum;
@@ -281,9 +287,11 @@ export interface FrostedRenderOptions {
 }
 
 /**
- * 渲染磨砂壁纸并导出图片路径
+ * 将磨砂效果渲染到指定 canvas（不导出）
+ * 与 workbench 中已验证的预览链路保持一致：getImageData 失败时直接抛出，
+ * 不能静默降级成只画一层暗度，否则预览和导出都会「看起来没有磨砂」。
  */
-export async function renderFrostedWallpaperToCanvas(options: FrostedRenderOptions): Promise<string> {
+export async function renderFrostedToCanvas(options: FrostedRenderOptions): Promise<void> {
     const {
         canvasId,
         component,
@@ -321,41 +329,42 @@ export async function renderFrostedWallpaperToCanvas(options: FrostedRenderOptio
     ctx.clearRect(0, 0, renderW, renderH);
     ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, renderW, renderH);
 
-    // 像素级模糊 + 暗度
-    let imageData: any = null;
-    try {
-        imageData = ctx.getImageData(0, 0, renderW, renderH);
-    } catch (e) {
-        imageData = null;
+    const imageData = ctx.getImageData(0, 0, renderW, renderH);
+    if (!imageData || !imageData.data) {
+        throw new Error('画布像素读取失败，无法生成磨砂效果');
     }
 
-    if (imageData && imageData.data) {
-        // 模糊半径随画布宽度等比缩放，保证不同分辨率下视觉一致
-        const widthFactor = renderW / 540;
-        const actualRadius = Math.max(1, Math.min(100, Math.round(blurRadius * radiusScale * widthFactor)));
+    if (blurRadius > 0) {
+        // 半径由调用方按画布尺寸通过 radiusScale 给出（预览的小画布传更小值），
+        // 不再用 renderW / 540 二次缩放，否则预览半径被压到 1~6px 几乎没有效果。
+        const actualRadius = Math.max(1, Math.min(120, Math.round(blurRadius * radiusScale)));
         stackBlurRGBA(imageData, renderW, renderH, actualRadius);
-
-        const dim = Math.max(0, Math.min(1, darkness));
-        if (dim > 0) {
-            const factor = 1 - dim;
-            const data = imageData.data;
-            for (let i = 0; i < data.length; i += 4) {
-                data[i] = (data[i] * factor) | 0;
-                data[i + 1] = (data[i + 1] * factor) | 0;
-                data[i + 2] = (data[i + 2] * factor) | 0;
-            }
-        }
-        ctx.putImageData(imageData, 0, 0);
-    } else if (darkness > 0) {
-        // 无法读取像素时降级为半透明遮罩
-        ctx.fillStyle = `rgba(0, 0, 0, ${darkness})`;
-        ctx.fillRect(0, 0, renderW, renderH);
     }
 
+    const dim = Math.max(0, Math.min(1, darkness));
+    if (dim > 0) {
+        const factor = 1 - dim;
+        const data = imageData.data;
+        for (let i = 0; i < data.length; i += 4) {
+            data[i] = clampByte(data[i] * factor);
+            data[i + 1] = clampByte(data[i + 1] * factor);
+            data[i + 2] = clampByte(data[i + 2] * factor);
+        }
+    }
+    ctx.putImageData(imageData, 0, 0);
+}
+
+/**
+ * 渲染磨砂壁纸并导出图片路径
+ */
+export async function renderFrostedWallpaperToCanvas(options: FrostedRenderOptions & { fileNameKey?: string }): Promise<string> {
+    const { canvasId, component, fileNameKey } = options;
+    await renderFrostedToCanvas(options);
     return exportCanvasFile({
         canvasId,
         component,
         fileType: 'jpg',
         quality: 0.95,
+        fileNameKey,
     });
 }

@@ -235,7 +235,9 @@ export const useAdRewardedVideo = () => {
         rewardedVideoAd = uni.createRewardedVideoAd({
             adpid: AD_CONFIG.app.rewardedVideoAdpid,
             urlCallback: {
-                userId: userStore.userinfo?.id || 'anonymous',
+                // App-uvue 原生 UTS 要求 urlCallback 字段为 String；userinfo.id 是 number，
+                // 直接传入会触发 java.lang.Double cannot be cast to String 崩溃，故显式转字符串。
+                userId: userStore.userinfo?.id != null ? String(userStore.userinfo.id) : 'anonymous',
                 extra: 'wallpaper_reward',
             },
         });

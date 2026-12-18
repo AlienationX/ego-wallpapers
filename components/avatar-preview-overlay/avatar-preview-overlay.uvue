@@ -1,17 +1,16 @@
 <template>
-    <view class="avatar-preview-overlay">
-        <!-- 场景 1：底层动态聚焦镂空遮罩 -->
+    <!-- 场景 1：底层动态聚焦镂空遮罩 -->
         <view v-if="activeMode === 'preview' && !isCardClosing && isMaskStageVisible" class="avatar-mask-stage">
             <view class="avatar-image-mask-box">
                 <view
-                    class="avatar-mask-hole"
+                    class="avatar-hole-wrap"
                     :class="isDraggingRadius ? '' : 'is-smooth'"
-                    :style="{ borderRadius: currentRadius + 'rpx' }"
+                    :style="holeWrapStyle"
                 >
                     <view
                         class="avatar-border-ring"
                         :class="isDraggingRadius ? '' : 'is-smooth'"
-                        :style="{ borderRadius: currentRadius + 'rpx' }"
+                        :style="borderRingStyle"
                     ></view>
                 </view>
             </view>
@@ -19,7 +18,7 @@
 
         <!-- 场景 2：主流 APP 沉浸式灵动社交名片舞台 -->
         <view v-if="activeMode === 'card' || isCardClosing" class="profile-card-overlay" @click.stop="closeCard">
-            <view class="card-backdrop" :class="isCardClosing ? 'is-closing' : ''"></view>
+            <view class="card-backdrop" :class="isCardClosing ? 'is-closing' : ''" :style="cardBackdropStyle"></view>
 
             <view class="profile-card-wrapper" :class="isCardClosing ? 'is-closing' : 'is-entering'" @click.stop>
                 <view class="profile-card-box">
@@ -33,68 +32,68 @@
                             </view>
                         </view>
                         <view class="profile-header-info">
-                            <text class="profile-name">{{ userStore.userinfo?.nickname || '视觉探索者' }}</text>
-                            <text class="profile-bio">记录光影与生活 · 壁纸与视觉美学爱好者 ✨</text>
+                            <text class="profile-name">{{ userStore.userinfo?.nickname || t('avatar.profileDefaultName') }}</text>
+                            <text class="profile-bio" max-lines="2">{{ t('avatar.profileBio') }}</text>
                         </view>
                     </view>
 
                     <view class="profile-stats">
                         <view class="stat-item">
                             <text class="stat-num">1.2k</text>
-                            <text class="stat-lbl">关注</text>
+                            <text class="stat-lbl">{{ t('avatar.statFollowing') }}</text>
                         </view>
                         <view class="stat-item">
                             <text class="stat-num">8.9k</text>
-                            <text class="stat-lbl">粉丝</text>
+                            <text class="stat-lbl">{{ t('avatar.statFollowers') }}</text>
                         </view>
                         <view class="stat-item">
                             <text class="stat-num">24.5k</text>
-                            <text class="stat-lbl">获赞</text>
+                            <text class="stat-lbl">{{ t('avatar.statLikes') }}</text>
                         </view>
                     </view>
 
                     <view class="profile-actions">
-                        <view class="card-btn card-btn--primary"><text class="card-btn__text">编辑资料</text></view>
-                        <view class="card-btn card-btn--secondary"><text class="card-btn__text">分享主页</text></view>
+                        <view class="card-btn card-btn--primary" hover-class="card-btn--pressed"><text class="card-btn__text">{{ t('avatar.editProfile') }}</text></view>
+                        <view class="card-btn card-btn--secondary" hover-class="card-btn--pressed"><text class="card-btn__text">{{ t('avatar.shareProfile') }}</text></view>
                     </view>
                 </view>
 
                 <view class="card-dismiss-hint" :class="isCardClosing ? 'is-closing' : ''">
                     <mdi-icon path="/static/icons/chevron-down.svg" size="14px" color="rgba(255, 255, 255, 0.45)"></mdi-icon>
-                    <text class="hint-text">轻触空白区域返回</text>
+                    <text class="hint-text">{{ t('avatar.dismissHint') }}</text>
                 </view>
             </view>
         </view>
 
         <!-- 控制栏容器 -->
         <view class="overlay-controls-panel" :class="isControlsVisible ? 'is-entering' : 'is-leaving'" :style="controlsPanelStyle" @click.stop>
-            <view class="radius-slider-bar" :class="isCardShowing ? 'is-collapsed' : ''">
-                <view class="slider-info">
+            <view class="avatar-preview-radius-bar" :class="isCardShowing ? 'is-collapsed' : ''" :style="sliderBarStyle">
+                <view class="avatar-preview-slider-info">
                     <view class="slider-title-group">
                         <mdi-icon path="/static/icons/tune-variant.svg" size="14px" color="#818cf8"></mdi-icon>
-                        <text class="slider-label">圆角调节</text>
+                        <text class="avatar-preview-slider-label" :style="sliderLabelStyle">{{ t('avatar.radiusAdjust') }}</text>
                     </view>
-                    <text class="slider-val-tag">{{ radiusDescription }}</text>
+                    <text class="avatar-preview-slider-tag" :style="sliderTagStyle">{{ radiusDescription }}</text>
                 </view>
 
-                <view class="slider-track-wrap">
+                <view class="avatar-preview-slider-track">
                     <view class="slider-icon-btn" hover-class="slider-icon-btn--active" @click.stop="setPresetRadius('square')">
                         <mdi-icon path="/static/icons/checkbox-blank-outline.svg" size="16px" color="#94a3b8"></mdi-icon>
                     </view>
-                    <slider
-                        class="radius-slider"
-                        :min="0"
-                        :max="374"
-                        :step="2"
-                        :value="currentRadius"
-                        activeColor="#4f46e5"
-                        backgroundColor="rgba(255, 255, 255, 0.18)"
-                        blockSize="16"
-                        blockColor="#ffffff"
-                        @changing="onRadiusChanging"
-                        @change="onRadiusChange"
-                    ></slider>
-                    <view class="slider-icon-btn" hover-class="slider-icon-btn--active" @click.stop="setPresetRadius('circle')">
+                    <view
+                        class="avatar-preview-custom-slider"
+                        @touchstart.stop="onSliderTouchStart"
+                        @touchmove.stop="onSliderTouchMove"
+                        @touchend.stop="onSliderTouchEnd"
+                        @touchcancel.stop="onSliderTouchEnd"
+                    >
+                        <view class="avatar-preview-custom-slider__inner">
+                            <view class="avatar-preview-custom-slider__rail"></view>
+                            <view class="avatar-preview-custom-slider__fill" :style="sliderFillStyle"></view>
+                            <view class="avatar-preview-custom-slider__thumb" :style="sliderThumbStyle"></view>
+                        </view>
+                    </view>
+                    <view class="slider-icon-btn slider-icon-btn--last" hover-class="slider-icon-btn--active" @click.stop="setPresetRadius('circle')">
                         <mdi-icon path="/static/icons/checkbox-blank-circle-outline.svg" size="16px" color="#94a3b8"></mdi-icon>
                     </view>
                 </view>
@@ -102,28 +101,29 @@
 
             <view class="overlay-mode-switcher">
                 <view
-                    class="switcher-pill"
+                    class="avatar-preview-pill"
                     :class="isCardShowing ? '' : 'is-active'"
-                    hover-class="switcher-pill--active"
+                    :style="pillStyle"
+                    hover-class="avatar-preview-pill--active"
                     @click.stop="switchMode('preview')"
                 >
-                    <text>{{ t('avatar.avatarPreview') || '头像预览' }}</text>
+                    <text :style="previewPillTextStyle">{{ t('avatar.avatarPreview') || '头像预览' }}</text>
                 </view>
                 <view
-                    class="switcher-pill"
+                    class="avatar-preview-pill avatar-preview-pill--last"
                     :class="isCardShowing ? 'is-active' : ''"
-                    hover-class="switcher-pill--active"
+                    :style="pillStyle"
+                    hover-class="avatar-preview-pill--active"
                     @click.stop="switchMode('card')"
                 >
-                    <text>{{ t('avatar.profileMock') || '社交名片' }}</text>
+                    <text :style="cardPillTextStyle">{{ t('avatar.profileMock') || '社交名片' }}</text>
                 </view>
             </view>
         </view>
-    </view>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onUnmounted } from 'vue';
+import { ref, computed, watch, getCurrentInstance, nextTick, onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useUserStore } from '@/stores/user';
 import { useSettingsStore } from '@/stores/settings';
@@ -143,7 +143,7 @@ const props = defineProps({
     },
 });
 
-const emit = defineEmits(['card-active-change']);
+const emit = defineEmits(['card-active-change', 'mask-tap']);
 
 const isControlsVisible = computed(() => props.showControls !== false);
 const isMaskStageVisible = computed(() => props.isImageLoaded !== false);
@@ -151,12 +151,18 @@ const isMaskStageVisible = computed(() => props.isImageLoaded !== false);
 const { t } = useI18n();
 const userStore = useUserStore();
 const settingsStore = useSettingsStore();
+const instance = getCurrentInstance();
 
 const activeMode = ref<'preview' | 'card'>('preview');
 const isCardClosing = ref(false);
 let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
 const isCardShowing = computed(() => activeMode.value === 'card');
+
+// 名片遮罩背景跟随主题（dark 即 #181818），用 JS 传确定色值避开 vapor 下 var() 作用域问题
+const cardBackdropStyle = computed(() => ({
+    backgroundColor: settingsStore.isDark ? '#181818' : '#eef1f4',
+}));
 
 const getInitialRadius = (): number => {
     const saved = settingsStore.options.avatarRadius;
@@ -168,6 +174,43 @@ const getInitialRadius = (): number => {
 
 const currentRadius = ref(getInitialRadius());
 const isDraggingRadius = ref(false);
+const isRadiusEntering = ref(true);
+let radiusTimer: ReturnType<typeof setTimeout> | null = null;
+
+// 圆角收缩入场：先渲染直角，再过渡到保存的圆角值（uvue 首帧需要显式起点）
+const displayRadius = computed(() => (isRadiusEntering.value ? 0 : currentRadius.value));
+
+// 镂空方案：不用 box-shadow（App-uvue 原生 shadow 不可靠），改用超大实心边框。
+// box-sizing: content-box 时 width/height 是"洞"的尺寸，border 向外扩展成暗色遮罩。
+// CSS 规则：内边缘圆角 = 外圆角 - 边框宽度。因此外圆角设为 displayRadius + 边框宽度，
+// 内洞圆角就精确等于 displayRadius；洞内透明，露出底下 swiper 壁纸。
+const MASK_BORDER_RPX = 800;
+const holeWrapStyle = computed(() => ({
+    width: '748rpx',
+    height: '748rpx',
+    boxSizing: 'content-box',
+    borderWidth: `${MASK_BORDER_RPX}rpx`,
+    borderStyle: 'solid',
+    borderColor: 'rgba(0, 0, 0, 0.78)',
+    borderRadius: `${displayRadius.value + MASK_BORDER_RPX}rpx`,
+}));
+const borderRingStyle = computed(() => ({
+    width: '748rpx',
+    height: '748rpx',
+    borderRadius: `${displayRadius.value}rpx`,
+}));
+
+watch(
+    isMaskStageVisible,
+    (visible) => {
+        if (!visible || !isRadiusEntering.value || radiusTimer) return;
+        radiusTimer = setTimeout(() => {
+            isRadiusEntering.value = false;
+            radiusTimer = null;
+        }, 60);
+    },
+    { immediate: true },
+);
 
 const saveRadiusPreference = (val: number) => {
     settingsStore.options.avatarRadius = val;
@@ -179,28 +222,119 @@ const cardAvatarRadius = computed(() => {
 });
 
 const radiusDescription = computed(() => {
-    if (currentRadius.value >= 370) return '正圆 (50%)';
-    if (currentRadius.value <= 6) return '直角 (0rpx)';
-    if (currentRadius.value >= 42 && currentRadius.value <= 54) return '微信 (48rpx)';
+    if (currentRadius.value >= 370) return t('avatar.radiusCircle');
+    if (currentRadius.value <= 6) return t('avatar.radiusSquare');
+    if (currentRadius.value >= 42 && currentRadius.value <= 54) return t('avatar.radiusWechat');
     return `${currentRadius.value}rpx`;
 });
 
+// 面板整体定位与桌面壁纸预览一致（bottom: 9vh → 按窗口高度算 px）
 const controlsPanelStyle = computed(() => {
     const h = uni.getWindowInfo?.()?.windowHeight || 667;
     return { bottom: `${Math.round(h * 0.09)}px` };
 });
 
-const onRadiusChanging = (e: any) => {
-    isDraggingRadius.value = true;
-    currentRadius.value = Number(e.detail.value);
+// 内联样式锁定操作栏尺寸/颜色，避免 uvue 下 class 顺序或同名类覆盖
+// 尺寸对齐原项目（580×124rpx / 字号 20-22rpx），配色沿用当前较亮的方案
+const sliderBarStyle = {
+    width: '580rpx',
+    height: '124rpx',
+    padding: '14rpx 24rpx',
+    borderRadius: '28rpx',
+    backgroundColor: 'rgba(71, 85, 105, 0.82)',
+};
+const sliderLabelStyle = { fontSize: '20rpx', color: '#f1f5f9', lineHeight: '38rpx' };
+const sliderTagStyle = {
+    fontSize: '20rpx',
+    color: '#e0e7ff',
+    height: '40rpx',
+    lineHeight: '40rpx',
+    paddingLeft: '12rpx',
+    paddingRight: '12rpx',
+    textAlign: 'center',
+};
+const pillStyle = { padding: '10rpx 28rpx', borderRadius: '30rpx', marginRight: '8rpx' };
+const previewPillTextStyle = computed(() => ({
+    fontSize: '22rpx',
+    fontWeight: '700',
+    color: isCardShowing.value ? '#e2e8f0' : '#ffffff',
+}));
+const cardPillTextStyle = computed(() => ({
+    fontSize: '22rpx',
+    fontWeight: '700',
+    color: isCardShowing.value ? '#ffffff' : '#e2e8f0',
+}));
+
+// 自定义滑块：clientX 与 boundingClientRect 同为 px，统一用 px 定位。
+// 滑块中心被限制在 [thumbRadius, width - thumbRadius]，两端滑块头都完整落在轨道内，
+// 不会溢出被两侧图标遮挡（uvue 下 margin-left 负值/百分比定位不可靠，故不用）。
+const sliderMetrics = ref({ left: 0, width: 0, thumbRadius: 14 });
+
+const measureSliderRect = () => {
+    try {
+        const winWidth = Number(uni.getWindowInfo?.()?.windowWidth ?? 375);
+        const thumbRadius = (14 * winWidth) / 750;
+        const query = instance?.proxy ? uni.createSelectorQuery().in(instance.proxy) : uni.createSelectorQuery();
+        query
+            .select('.avatar-preview-custom-slider__inner')
+            .boundingClientRect((rect: any) => {
+                const r = Array.isArray(rect) ? rect[0] : rect;
+                if (r && r.width > 0) {
+                    sliderMetrics.value = { left: r.left, width: r.width, thumbRadius };
+                }
+            })
+            .exec();
+    } catch (e) {}
 };
 
-const onRadiusChange = (e: any) => {
-    const val = Number(e.detail.value);
-    currentRadius.value = val;
-    isDraggingRadius.value = false;
-    saveRadiusPreference(val);
+const sliderFillStyle = computed(() => {
+    const { width, thumbRadius } = sliderMetrics.value;
+    const usable = Math.max(0, width - thumbRadius * 2);
+    return { width: `${thumbRadius + (currentRadius.value / 374) * usable}px` };
+});
+const sliderThumbStyle = computed(() => {
+    const { width, thumbRadius } = sliderMetrics.value;
+    const usable = Math.max(0, width - thumbRadius * 2);
+    const centerX = thumbRadius + (currentRadius.value / 374) * usable;
+    return { left: `${centerX - thumbRadius}px` };
+});
+
+const radiusFromClientX = (clientX: number): number => {
+    const { left, width, thumbRadius } = sliderMetrics.value;
+    if (!width) return currentRadius.value;
+    const usable = Math.max(1, width - thumbRadius * 2);
+    const ratio = Math.max(0, Math.min(1, (clientX - left - thumbRadius) / usable));
+    return Math.round((ratio * 374) / 2) * 2;
 };
+
+const onSliderTouchStart = (e: any) => {
+    measureSliderRect();
+    isDraggingRadius.value = true;
+    const clientX = Number(e?.touches?.[0]?.clientX ?? 0);
+    currentRadius.value = radiusFromClientX(clientX);
+};
+
+const onSliderTouchMove = (e: any) => {
+    const clientX = Number(e?.touches?.[0]?.clientX ?? 0);
+    currentRadius.value = radiusFromClientX(clientX);
+};
+
+const onSliderTouchEnd = () => {
+    if (!isDraggingRadius.value) return;
+    isDraggingRadius.value = false;
+    saveRadiusPreference(currentRadius.value);
+};
+
+onMounted(() => {
+    nextTick(() => {
+        setTimeout(measureSliderRect, 120);
+    });
+});
+
+// 控制栏入场动画（translateY）结束后重测，避免动画中 rect 偏移导致滑块定位不准
+watch(isControlsVisible, (visible) => {
+    if (visible) nextTick(() => setTimeout(measureSliderRect, 850));
+});
 
 const setPresetRadius = (type: string) => {
     if (type === 'circle') {
@@ -245,10 +379,15 @@ const switchMode = (mode: 'preview' | 'card') => {
 
 onUnmounted(() => {
     if (closeTimer) clearTimeout(closeTimer);
+    if (radiusTimer) clearTimeout(radiusTimer);
+    radiusTimer = null;
 });
 </script>
 
 <style lang="scss">
+// 根容器保留全屏定位（三个场景层依赖它作为定位参照），
+// 但不设 pointer-events:none——App-uvue 下祖先设 none 会让后代点击全部失效。
+// 点击由根节点统一 emit mask-tap，交父页面切换操作面板。
 .avatar-preview-overlay {
     position: absolute;
     top: 0;
@@ -257,7 +396,6 @@ onUnmounted(() => {
     bottom: 0;
     width: 100%;
     height: 100%;
-    pointer-events: none;
     z-index: 20;
     overflow: hidden;
 }
@@ -274,12 +412,14 @@ onUnmounted(() => {
     pointer-events: none;
     overflow: hidden;
     z-index: 22;
+    opacity: 0;
     animation-name: maskStageFadeIn;
     animation-duration: 0.5s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
     animation-fill-mode: forwards;
 }
 
+// 裁剪盒：把暗色边框限制在 750rpx 壁纸范围内，屏幕其余区域（如顶部）露出主题背景色
 .avatar-image-mask-box {
     position: relative;
     width: 750rpx;
@@ -291,29 +431,28 @@ onUnmounted(() => {
     pointer-events: none;
 }
 
-.avatar-mask-hole {
+// 镂空边框：content-box 让 748rpx 成为洞的尺寸，800rpx 实心边框向外扩散成暗色遮罩。
+// 宽高/圆角/边框均在内联样式动态设置，这里只保留布局与过渡所需的静态属性。
+.avatar-hole-wrap {
     position: relative;
-    width: 748rpx;
-    height: 748rpx;
-    box-shadow: 0 0 0 400rpx rgba(0, 0, 0, 0.78);
     overflow: visible;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
 }
 
-.avatar-mask-hole.is-smooth {
-    animation-name: radiusSmooth;
-    animation-duration: 0.35s;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-    animation-fill-mode: forwards;
+.avatar-hole-wrap.is-smooth {
+    transition-property: border-radius;
+    transition-duration: 0.6s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .avatar-border-ring {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    position: relative;
     border: 3rpx solid rgba(255, 255, 255, 0.9);
     box-sizing: border-box;
+    flex-shrink: 0;
     pointer-events: none;
     animation-name: focusRingPulse;
     animation-duration: 3.5s;
@@ -322,10 +461,9 @@ onUnmounted(() => {
 }
 
 .avatar-border-ring.is-smooth {
-    animation-name: radiusSmooth;
-    animation-duration: 0.35s;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-    animation-fill-mode: forwards;
+    transition-property: border-radius;
+    transition-duration: 0.6s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .profile-card-overlay {
@@ -351,7 +489,7 @@ onUnmounted(() => {
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(8, 12, 22, 0.92);
+    opacity: 0;
     animation-name: backdropFadeIn;
     animation-duration: 0.55s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
@@ -374,6 +512,8 @@ onUnmounted(() => {
 }
 
 .profile-card-wrapper.is-entering {
+    opacity: 0;
+    transform: scale(0.82) translateY(64rpx) rotate(-2.2deg);
     animation-name: cardSpringEnter;
     animation-duration: 0.65s;
     animation-timing-function: cubic-bezier(0.18, 0.9, 0.3, 1.1);
@@ -394,9 +534,8 @@ onUnmounted(() => {
     box-sizing: border-box;
     padding: 32rpx;
     border-radius: 36rpx;
-    background-color: #141827;
+    background: linear-gradient(to bottom left, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.98) 60%, rgba(9, 13, 22, 1) 100%);
     border: 1rpx solid rgba(255, 255, 255, 0.16);
-    box-shadow: 0 32rpx 72rpx rgba(0, 0, 0, 0.72);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -409,7 +548,7 @@ onUnmounted(() => {
     left: 10%;
     right: 10%;
     height: 2rpx;
-    background-color: rgba(129, 140, 248, 0.6);
+    background: linear-gradient(to right, transparent, rgba(129, 140, 248, 0.6), rgba(255, 255, 255, 0.8), rgba(129, 140, 248, 0.6), transparent);
     pointer-events: none;
 }
 
@@ -524,11 +663,19 @@ onUnmounted(() => {
     align-items: center;
     justify-content: center;
     margin-right: 16rpx;
+    transition-property: transform, opacity;
+    transition-duration: 0.15s;
+    transition-timing-function: ease;
 }
 
 .card-btn--primary {
-    background-color: #4f46e5;
+    background: linear-gradient(to bottom right, #6366f1 0%, #4f46e5 100%);
     box-shadow: 0 4rpx 16rpx rgba(79, 70, 229, 0.4);
+}
+
+.card-btn--pressed {
+    transform: scale(0.96);
+    opacity: 0.85;
 }
 
 .card-btn--secondary {
@@ -548,7 +695,8 @@ onUnmounted(() => {
     flex-direction: row;
     align-items: center;
     margin-top: 36rpx;
-    opacity: 0.65;
+    opacity: 0;
+    transform: translateY(12rpx);
     animation-name: hintFadeIn;
     animation-duration: 0.45s;
     animation-timing-function: ease;
@@ -558,6 +706,9 @@ onUnmounted(() => {
 
 .card-dismiss-hint.is-closing {
     opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.25s;
+    transition-timing-function: ease;
 }
 
 .hint-text {
@@ -578,6 +729,8 @@ onUnmounted(() => {
 }
 
 .overlay-controls-panel.is-entering {
+    opacity: 0;
+    transform: translateY(100rpx);
     animation-name: panelSlideIn;
     animation-duration: 0.8s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
@@ -586,6 +739,8 @@ onUnmounted(() => {
 }
 
 .overlay-controls-panel.is-leaving {
+    opacity: 1;
+    transform: translateY(0);
     animation-name: panelSlideOut;
     animation-duration: 0.8s;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
@@ -593,27 +748,31 @@ onUnmounted(() => {
     pointer-events: none;
 }
 
-.radius-slider-bar {
-    width: 580rpx;
-    height: 124rpx;
+.avatar-preview-radius-bar {
     box-sizing: border-box;
-    padding: 14rpx 24rpx;
-    border-radius: 28rpx;
-    background-color: rgba(15, 23, 42, 0.95);
-    border: 1rpx solid rgba(255, 255, 255, 0.14);
     box-shadow: 0 10rpx 28rpx rgba(0, 0, 0, 0.35);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    margin-bottom: 16rpx;
+    // 只让圆角调节面板上移、与下方切换胶囊拉开间距（胶囊/面板整体位置不动）
+    margin-bottom: 48rpx;
+    opacity: 1;
+    transition-property: opacity, transform;
+    transition-duration: 0.35s;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    transition-delay: 0.05s;
 }
 
-.radius-slider-bar.is-collapsed {
+.avatar-preview-radius-bar.is-collapsed {
     opacity: 0;
+    transform: translateY(30rpx);
     pointer-events: none;
+    transition-duration: 0.22s;
+    transition-timing-function: ease;
+    transition-delay: 0s;
 }
 
-.slider-info {
+.avatar-preview-slider-info {
     height: 38rpx;
     display: flex;
     flex-direction: row;
@@ -629,30 +788,23 @@ onUnmounted(() => {
     height: 38rpx;
 }
 
-.slider-label {
-    font-size: 20rpx;
+.avatar-preview-slider-label {
+    font-size: 16rpx;
     font-weight: 600;
-    color: #94a3b8;
-    line-height: 38rpx;
-    margin-left: 8rpx;
+    color: #f1f5f9;
+    line-height: 24rpx;
+    margin-left: 4rpx;
 }
 
-.slider-val-tag {
-    font-size: 20rpx;
+// 尺寸/行高/内边距全部由内联 sliderTagStyle 控制，避免 height 与 line-height 冲突裁字。
+// 透明扁平：不设背景色，仅保留文字颜色。
+.avatar-preview-slider-tag {
     font-weight: 700;
-    color: #818cf8;
-    background-color: rgba(129, 140, 248, 0.15);
-    padding: 0 14rpx;
-    height: 36rpx;
-    line-height: 36rpx;
-    border-radius: 12rpx;
-    min-width: 140rpx;
-    text-align: center;
     white-space: nowrap;
     box-sizing: border-box;
 }
 
-.slider-track-wrap {
+.avatar-preview-slider-track {
     height: 48rpx;
     display: flex;
     flex-direction: row;
@@ -672,10 +824,58 @@ onUnmounted(() => {
     opacity: 0.7;
 }
 
-.radius-slider {
+// 自定义滑块：轨道与滑块头尺寸完全可控，规避原生 slider 尺寸/颜色限制。
+.avatar-preview-custom-slider {
+    position: relative;
     flex: 1;
-    margin: 0;
-    padding: 0;
+    height: 48rpx;
+    margin-right: 6rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+// 内缩轨道：左右各留 16rpx，滑块头（半径 14rpx）到达两端时仍完整落在轨道内，
+// 不会被两侧快捷图标遮挡。测量与换算都基于这个 inner 的宽度。
+.avatar-preview-custom-slider__inner {
+    position: relative;
+    flex: 1;
+    height: 48rpx;
+    margin-left: 16rpx;
+    margin-right: 16rpx;
+}
+
+.avatar-preview-custom-slider__rail {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 22rpx;
+    height: 4rpx;
+    border-radius: 2rpx;
+    background-color: rgba(255, 255, 255, 0.32);
+}
+
+.avatar-preview-custom-slider__fill {
+    position: absolute;
+    left: 0;
+    top: 22rpx;
+    height: 4rpx;
+    border-radius: 2rpx;
+    background-color: #818cf8;
+}
+
+.avatar-preview-custom-slider__thumb {
+    position: absolute;
+    top: 10rpx;
+    width: 28rpx;
+    height: 28rpx;
+    border-radius: 14rpx;
+    background-color: #ffffff;
+    box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.35);
+}
+
+.slider-icon-btn--last {
+    margin-right: 0;
 }
 
 .overlay-mode-switcher {
@@ -684,26 +884,32 @@ onUnmounted(() => {
     align-items: center;
     padding: 8rpx 10rpx;
     border-radius: 40rpx;
-    background-color: rgba(15, 23, 42, 0.95);
-    border: 1rpx solid rgba(255, 255, 255, 0.15);
-    box-shadow: 0 12rpx 32rpx rgba(0, 0, 0, 0.4);
+    background-color: rgba(71, 85, 105, 0.78);
+    box-shadow: 0 12rpx 32rpx rgba(0, 0, 0, 0.35);
 }
 
-.switcher-pill {
-    padding: 10rpx 28rpx;
-    border-radius: 30rpx;
+.avatar-preview-pill {
+    padding: 5rpx 14rpx;
+    border-radius: 20rpx;
     background-color: transparent;
-    margin-right: 8rpx;
-    font-size: 22rpx;
+    margin-right: 6rpx;
+    font-size: 16rpx;
     font-weight: 700;
-    color: #94a3b8;
+    color: #f1f5f9;
+    transition-property: all;
+    transition-duration: 0.25s;
+    transition-timing-function: ease;
 }
 
-.switcher-pill--active {
+.avatar-preview-pill--active {
     opacity: 0.85;
 }
 
-.switcher-pill.is-active {
+.avatar-preview-pill--last {
+    margin-right: 0;
+}
+
+.avatar-preview-pill.is-active {
     background-color: #4f46e5;
     color: #ffffff;
     box-shadow: 0 4rpx 12rpx rgba(79, 70, 229, 0.35);
@@ -721,15 +927,6 @@ onUnmounted(() => {
     100% {
         border-color: rgba(255, 255, 255, 0.85);
         box-shadow: 0 0 14rpx rgba(255, 255, 255, 0.25);
-    }
-}
-
-@keyframes radiusSmooth {
-    0% {
-        opacity: 0.85;
-    }
-    100% {
-        opacity: 1;
     }
 }
 
@@ -763,29 +960,29 @@ onUnmounted(() => {
 @keyframes cardSpringEnter {
     0% {
         opacity: 0;
-        transform: translateY(64rpx) scale(0.82);
+        transform: scale(0.82) translateY(64rpx) rotate(-2.2deg);
     }
     58% {
         opacity: 1;
-        transform: translateY(-6rpx) scale(1.032);
+        transform: scale(1.032) translateY(-6rpx) rotate(0.6deg);
     }
     80% {
-        transform: translateY(2rpx) scale(0.992);
+        transform: scale(0.992) translateY(2rpx) rotate(-0.2deg);
     }
     100% {
         opacity: 1;
-        transform: translateY(0) scale(1);
+        transform: scale(1) translateY(0) rotate(0deg);
     }
 }
 
 @keyframes cardSpringLeave {
     0% {
         opacity: 1;
-        transform: translateY(0) scale(1);
+        transform: scale(1) translateY(0) rotate(0deg);
     }
     100% {
         opacity: 0;
-        transform: translateY(44rpx) scale(0.85);
+        transform: scale(0.85) translateY(44rpx) rotate(-1.5deg);
     }
 }
 

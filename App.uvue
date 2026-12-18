@@ -3,9 +3,49 @@ import { watch } from 'vue';
 import { useSettingsStore, getSystemTheme } from '@/stores/settings';
 import { useAppStore } from '@/stores/app';
 import { applyLanguagePreference, getLanguagePreference, LANGUAGE_PREF_AUTO } from '@/utils/i18n';
+import { isPCWechat, writeAccessLog } from '@/utils/system';
 
 const settingsStore = useSettingsStore();
 const appStore = useAppStore();
+
+// 微信小程序 PC 客户端运行拦截与重定向
+function checkPCPlatformIntercept(options?: any) {
+    // #ifdef MP-WEIXIN
+    if (isPCWechat()) {
+        const pages = getCurrentPages() as any[];
+        const currentPage = pages[pages.length - 1];
+        const route = currentPage?.route || options?.path;
+        if (route !== 'pages/guide/pc-prompt') {
+            uni.reLaunch({
+                url: '/pages/guide/pc-prompt',
+            });
+        }
+    }
+    // #endif
+}
+
+// #ifdef MP-WEIXIN
+// PC 客户端下拦截所有跳转，强制停留在 pc-prompt 提示页
+if (isPCWechat()) {
+    (['navigateTo', 'redirectTo', 'reLaunch', 'switchTab'] as any[]).forEach((method: any) => {
+        uni.addInterceptor(method, {
+            invoke(args: any) {
+                if (args && args.url && !args.url.includes('pages/guide/pc-prompt')) {
+                    args.url = '/pages/guide/pc-prompt';
+                }
+            },
+        });
+    });
+}
+// #endif
+
+// 拉取版本配置 + 写入启动日志
+const initAppData = () => {
+    // 异步获取版本最新配置，主要是广告、支付的开关
+	appStore.fetchVersionConfig();
+	// 写入启动日志
+	writeAccessLog();
+};
 
 function syncStatusBarColor(dark: boolean) {
     try {
@@ -29,36 +69,31 @@ watch(
     { immediate: true },
 );
 
-onLaunch(() => {
+onLaunch((options) => {
     console.log('App Launch');
 
-    // #ifdef APP
-    // 隐私合规检查：未同意前弹出个人信息保护指引 dialogPage
-    if (typeof uni.getPrivacySetting === 'function') {
-        uni.getPrivacySetting({
-            success: (res) => {
-                if (res.needAuthorization) {
-                    uni.openDialogPage({
-                        url: '/pages/privacy/index',
-                    });
-                    uni.$once('privacyAgreed', () => {
-                        appStore.fetchVersionConfig();
-                    });
-                } else {
-                    appStore.fetchVersionConfig();
-                }
-            },
-            fail: () => {
-                appStore.fetchVersionConfig();
-            },
-        });
-    } else {
-        appStore.fetchVersionConfig();
-    }
-    // #endif
-    // #ifndef APP
-    appStore.fetchVersionConfig();
-    // #endif
+    checkPCPlatformIntercept(options);
+	
+	// #ifdef APP
+	// APP端 隐私协议检查
+	uni.getPrivacySetting({
+		success: (res) => {
+			if (res.needAuthorization) {
+				uni.openDialogPage({
+					url: '/pages/privacy/index',
+				});
+				uni.$once('privacyAgreed', initAppData);
+			} else {
+				initAppData();
+			}
+		},
+		fail: () => initAppData(),
+	});
+	// #endif
+	
+	// #ifdef APP
+	initAppData();
+	// #endif
 
     // 主题初始化（优先读取持久化 store，其次读取本地 theme）
     const savedTheme = (settingsStore.options.theme || uni.getStorageSync('theme') || 'auto') as string;
@@ -75,7 +110,7 @@ onLaunch(() => {
         applyAppTheme(settingsStore.options.theme);
     });
 
-    // TODO(S2): 深链 / 自动换壁纸 / 启动日志（老项目 App.vue 中依赖 plus，需迁 uts）
+    // TODO(S2): 深链 / 自动换壁纸
 });
 
 onAppShow(() => {
@@ -99,15 +134,13 @@ onAppShow(() => {
     };
 
     // #ifdef APP
-    if (typeof uni.getPrivacySetting === 'function') {
-        uni.getPrivacySetting({
-            success: (res) => {
-                if (!res.needAuthorization) syncOsLanguage();
-            },
-        });
-    } else {
-        syncOsLanguage();
-    }
+	// 补丁：再次校验隐私协议是否勾选
+	uni.getPrivacySetting({
+		success: (res) => {
+			if (!res.needAuthorization) syncOsLanguage();
+		},
+		fail: () => syncOsLanguage(),
+	});
     // #endif
     // #ifndef APP
     syncOsLanguage();

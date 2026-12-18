@@ -17,8 +17,12 @@
             <!-- 实时磨砂预览画板 -->
             <view class="frosted-maker-preview-area">
                 <view class="frosted-maker-phone-frame">
-                    <!-- 背景壁纸（由画布实时渲染磨砂效果） -->
-                    <image class="frosted-maker-preview-img" :src="previewSrc || displayPreviewUrl" mode="aspectFill"></image>
+                    <!-- 底图：画布尚未渲染完成时显示的原图 -->
+                    <image class="frosted-maker-preview-img" :src="displayPreviewUrl" mode="aspectFill"></image>
+
+                    <!-- 实时磨砂预览画布：原地重绘，不通过临时文件路径切换，避免切换预设时闪现 -->
+                    <canvas id="frostedPreviewCanvas" canvas-id="frostedPreviewCanvas" type="2d"
+                        class="frosted-maker-preview-canvas" :width="previewCanvasW" :height="previewCanvasH"></canvas>
 
                     <!-- 模拟主屏桌面 App 图标网格 (开关开启时显示) -->
                     <view v-if="showMockApps" class="frosted-maker-mock-desktop">
@@ -114,11 +118,6 @@
             <view class="safe-area-bottom" :style="{ height: safeBottomHeight }"></view>
         </view>
 
-        <!-- 预览画布 -->
-        <canvas id="frostedPreviewCanvas" canvas-id="frostedPreviewCanvas" type="2d"
-            class="frosted-maker-hidden-canvas" :width="previewCanvasW" :height="previewCanvasH"
-            :style="{ width: previewCanvasW + 'px', height: previewCanvasH + 'px' }"></canvas>
-
         <!-- 导出画布 -->
         <canvas id="frostedCanvas" canvas-id="frostedCanvas" type="2d"
             class="frosted-maker-hidden-canvas" :width="canvasW" :height="canvasH"
@@ -131,9 +130,8 @@ import { ref, computed, getCurrentInstance, nextTick, onUnmounted } from 'vue';
 import { t } from '@/utils/i18n';
 import { useSettingsStore } from '@/stores/settings';
 import { useUserStore } from '@/stores/user';
-import { renderFrostedWallpaperToCanvas } from '@/utils/blur';
+import { renderFrostedToCanvas, renderFrostedWallpaperToCanvas } from '@/utils/blur';
 import { resolveLocalImagePath, saveImageToAlbum } from '@/utils/canvas';
-import { getSafeAreaBottom } from '@/utils/layout';
 
 const props = defineProps({
     picurl: {
@@ -148,6 +146,11 @@ const props = defineProps({
         type: [Number, String],
         default: '',
     },
+    // 复用页面级安全区高度（同样来自 getSafeAreaBottom），与信息/时钟弹窗同源
+    safeBottom: {
+        type: String,
+        default: '',
+    },
 });
 
 const emit = defineEmits(['saveSuccess', 'requireVip']);
@@ -160,9 +163,9 @@ const displayPreviewUrl = computed(() => props.previewUrl || props.picurl);
 
 const visible = ref(false);
 
-// 底部安全区：避免底部按钮贴近 Home Indicator
-const safeAreaBottom = ref(getSafeAreaBottom() || 0);
-const safeBottomHeight = computed(() => `${Math.max(34, safeAreaBottom.value) + 20}px`);
+// 底部安全区：复用页面级 sheetPaddingBottom，避免组件内重复读取 getSafeAreaBottom 导致 1~2 秒后高度跳变
+// 与信息/时钟弹窗使用同一个值，三者保持一致；默认值兜底为常见全面屏 Home Indicator 高度
+const safeBottomHeight = computed(() => props.safeBottom || '34px');
 const blurRadius = ref(15);
 const darkness = ref(0.08);
 const currentPreset = ref('light');
@@ -262,19 +265,17 @@ const loadSourceImage = async () => {
     sourceLocalPath.value = info.path || displayPreviewUrl.value;
     if (info.width > 0) sourceWidth.value = info.width;
     if (info.height > 0) sourceHeight.value = info.height;
-    previewSrc.value = '';
     renderPreview();
 };
 
-// 用画布渲染磨砂预览（替换旧 CSS blur 滤镜）
-const previewSrc = ref('');
-
+// 预览画布原地重绘：不再导出临时文件喂给 <image>，避免切换预设时路径变化导致图片闪现
 const renderPreview = async () => {
     if (!sourceLocalPath.value || isSaving.value) return;
     try {
         await nextTick();
-        await new Promise((resolve) => setTimeout(resolve, 30));
-        const path = await renderFrostedWallpaperToCanvas({
+        // canvas 位于 v-if 子树内，打开弹窗时才挂载，多留一点缓冲确保节点尺寸已同步
+        await new Promise((resolve) => setTimeout(resolve, 60));
+        await renderFrostedToCanvas({
             canvasId: 'frostedPreviewCanvas',
             component: instance?.proxy,
             imagePath: sourceLocalPath.value,
@@ -284,9 +285,9 @@ const renderPreview = async () => {
             originalHeight: sourceHeight.value,
             blurRadius: blurRadius.value,
             darkness: darkness.value,
-            radiusScale: 0.75,
+            // 预览画布宽 270、导出画布宽 540，按同一视觉强度换算，避免预览半径被压得过小
+            radiusScale: 0.375,
         });
-        previewSrc.value = path;
     } catch (e) {
         console.warn('[FrostedMaker] 预览渲染失败:', e);
     }
@@ -383,6 +384,7 @@ const saveFrostedWallpaperCore = async () => {
             blurRadius: blurRadius.value,
             darkness: darkness.value,
             radiusScale: 0.75,
+            fileNameKey: 'frostedSave',
         });
 
         // 3. 保存至系统相册
@@ -584,6 +586,16 @@ defineExpose({
     width: 100%;
     height: 100%;
     display: flex;
+}
+
+/* 实时磨砂画布：覆盖底图，但位于桌面图标层之下 */
+.frosted-maker-preview-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 320rpx;
+    height: 480rpx;
+    z-index: 1;
 }
 
 /* 桌面图标模拟层 */
@@ -811,7 +823,6 @@ defineExpose({
 
 .action-btn--primary {
     background-color: #6366f1;
-    box-shadow: 0 10rpx 28rpx rgba(99, 102, 241, 0.35);
 }
 
 .action-btn--full {

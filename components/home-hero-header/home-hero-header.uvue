@@ -270,6 +270,8 @@ const goTimeline = () => {
 }
 
 .hero-header__greeting-row {
+    /* 角标半悬出铃铛按钮，行容器也不能裁切 */
+    overflow: visible;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -352,6 +354,8 @@ const goTimeline = () => {
     align-items: center;
     position: relative;
     flex-shrink: 0;
+    /* uvue 的 view 默认 overflow: hidden，会裁掉半悬在铃铛外的角标，必须显式放开 */
+    overflow: visible;
 }
 
 .dynamic-drawer {
@@ -403,22 +407,25 @@ const goTimeline = () => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
+    /* 角标半悬在按钮外，禁止按钮裁切子元素 */
+    overflow: visible;
     position: relative;
     flex-shrink: 0;
     box-sizing: border-box;
 }
 
-/* 徽章按内容撑开（min-width + padding），多位数不会被固定宽挤压 */
+/* 徽章按内容撑开（min-width + padding），多位数不会被固定宽挤压；
+   铃铛是圆形按钮，徽章中心需落在圆周 45° 处（距包围盒角约 11rpx），才能"一半压在圆角上、一半悬在外" */
 .bell-badge {
     position: absolute;
-    top: -6rpx;
-    right: -6rpx;
+    top: 12rpx;
+    right: 12rpx;
+    transform: translate(50%, -50%);
     background: #ef4444;
     height: 34rpx;
-    min-width: 34rpx;
-    padding: 0 8rpx;
+    width: 34rpx;
+    padding: 0 10rpx;
     border-radius: 999rpx;
-    border: 3rpx solid #ffffff;
     box-sizing: border-box;
     display: flex;
     flex-direction: row;
@@ -430,14 +437,13 @@ const goTimeline = () => {
 
 .bell-badge.is-single {
     width: 34rpx;
-    min-width: 34rpx;
     height: 34rpx;
     padding: 0;
     border-radius: 999rpx;
 }
 
 .badge-num {
-    font-size: 18rpx;
+    font-size: 20rpx;
     font-weight: 700;
     color: #ffffff;
     line-height: 1;

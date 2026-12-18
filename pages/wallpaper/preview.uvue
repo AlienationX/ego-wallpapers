@@ -1,5 +1,5 @@
 <template>
-    <view v-if="currentInfo && currentInfo.id" class="preview-page" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+    <view v-if="currentInfo && currentInfo.id" class="preview-page" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="previewPageStyle">
         <!-- 上滑提示 -->
         <view v-if="showScrollHint && !isCurrentSlideLoading" class="scroll-hint">
             <mdi-icon path="/static/icons/chevron-up.svg" size="22px" color="#ffffff" class="hint-icon"></mdi-icon>
@@ -12,12 +12,8 @@
         <view class="preview-body">
             <view class="preview-layout">
                 <view class="preview-hero" :style="previewHeroBoxStyle">
-                    <view v-if="!maskState && showTapHint && !isCurrentSlideLoading" class="mode-tip-toast">
-                        <text class="mode-tip-toast__text">{{ t('previewPage.tapToToggleControls') }}</text>
-                    </view>
-
-                    <view v-if="maskState && showSwipeHint && !disableSwipe && classList.length > 1 && !isCurrentSlideLoading" class="mode-tip-toast">
-                        <text class="mode-tip-toast__text">{{ t('previewPage.swipeToSwitch') }}</text>
+                    <view v-if="modeTipMounted" class="mode-tip-toast" :class="modeTipLeaving ? 'is-leaving' : 'is-entering'">
+                        <text class="mode-tip-toast__text">{{ modeTipText }}</text>
                     </view>
 
                     <swiper class="preview-swiper" :circular="!disableSwipe && classList.length > 1" :disable-touch="disableSwipe" :current="currentIndex" @change="swiperChange">
@@ -33,12 +29,14 @@
                                     class="preview-slide__image preview-slide__image--thumb"
                                     :class="[
                                         isLandscapeRotated ? 'is-landscape-rotated' : '',
+                                        isDesktopMode && hasModeSwitched ? 'is-mode-switched' : '',
                                         isAvatarMode && isAvatarCardActive ? 'is-card-active' : '',
                                         isAvatarMode ? 'is-avatar-image' : ''
                                     ]"
                                     @click="maskChange"
                                     :src="item.smallPicurl || item.mediumPicurl"
                                     :mode="(isDesktopMode || isAvatarMode) ? 'aspectFit' : 'aspectFill'"
+                                    :style="modeTransformStyle"
                                 ></image>
                                 <image
                                     v-if="readImgs.includes(index)"
@@ -46,6 +44,7 @@
                                     :class="[
                                         isImageLoaded(index) ? 'is-loaded' : '',
                                         isLandscapeRotated ? 'is-landscape-rotated' : '',
+                                        isDesktopMode && hasModeSwitched ? 'is-mode-switched' : '',
                                         isHeroEntering && index === initialHeroIndex ? 'is-hero-active' : '',
                                         isAvatarMode && isAvatarCardActive ? 'is-card-active' : '',
                                         isAvatarMode ? 'is-avatar-image' : ''
@@ -55,6 +54,7 @@
                                     @error="handleImageLoad(index)"
                                     :src="item.largePicurl || item.mediumPicurl"
                                     :mode="(isDesktopMode || isAvatarMode) ? 'aspectFit' : 'aspectFill'"
+                                    :style="modeTransformStyle"
                                 ></image>
                             </view>
                         </swiper-item>
@@ -63,24 +63,29 @@
                     <!-- 沉浸式场景预览模式 -->
                     <view
                         class="scene-overlay-wrap"
-                        :class="tempClockStyle ? 'is-previewing-clock' : (isAvatarMode ? 'is-avatar-scene' : sceneAnimClass)"
-                        v-if="isSceneMounted || tempClockStyle || isAvatarMode"
+                        :class="tempClockStyle ? 'is-previewing-clock' : sceneAnimClass"
+                        v-if="(isSceneMounted || tempClockStyle) && !isAvatarMode && !isDesktopMode"
                     >
-                        <avatar-preview-overlay
-                            v-if="isAvatarMode"
-                            :avatarUrl="currentInfo?.largePicurl || currentInfo?.mediumPicurl || ''"
-                            :show-controls="!maskState"
-                            :is-image-loaded="isImageLoaded(currentIndex)"
-                            @card-active-change="onAvatarCardActiveChange"
-                        ></avatar-preview-overlay>
-                        <desktop-preview-overlay
-                            v-else-if="isDesktopMode"
-                            :is-rotated="isLandscapeRotated"
-                            :show-controls="!maskState"
-                            @rotate-change="onDesktopRotateChange"
-                        ></desktop-preview-overlay>
-                        <lock-screen-overlay v-else :clockStyle="tempClockStyle || activeSessionClockStyle"></lock-screen-overlay>
+                        <lock-screen-overlay :clockStyle="tempClockStyle || activeSessionClockStyle"></lock-screen-overlay>
                     </view>
+
+                    <!-- 头像场景层：移出 pointer-events:none 的 scene-overlay-wrap，避免 App 端后代点击失效 -->
+                    <avatar-preview-overlay
+                        v-if="isAvatarMode"
+                        :avatarUrl="currentInfo?.largePicurl || currentInfo?.mediumPicurl || ''"
+                        :show-controls="!maskState"
+                        :is-image-loaded="isImageLoaded(currentIndex)"
+                        @card-active-change="onAvatarCardActiveChange"
+                        @mask-tap="maskChange"
+                    ></avatar-preview-overlay>
+
+                    <!-- 桌面壁纸控制条：移出 pointer-events:none 的 scene-overlay-wrap，避免 App 端后代点击失效 -->
+                    <desktop-preview-overlay
+                        v-if="isDesktopMode"
+                        :is-rotated="isLandscapeRotated"
+                        :show-controls="!maskState"
+                        @rotate-change="onDesktopRotateChange"
+                    ></desktop-preview-overlay>
 
                     <template v-if="isMaskMounted">
                         <view class="go-back" :class="maskAnimClass" :style="{ top: backButtonTop + 'px' }" @click.stop="goBack">
@@ -90,13 +95,13 @@
                             <view v-if="isAdmin" class="icon-btn" @click.stop="openAdminMenu">
                                 <mdi-icon path="/static/icons/menu-open.svg" size="22px" color="#fff"></mdi-icon>
                             </view>
-                            <view v-if="isDesktopMode" class="icon-btn" @click.stop="isLandscapeRotated = !isLandscapeRotated">
+                            <view v-if="isDesktopMode" class="icon-btn" @click.stop="onDesktopRotateChange(!isLandscapeRotated)">
                                 <mdi-icon :path="isLandscapeRotated ? '/static/icons/phone-rotate-portrait.svg' : '/static/icons/phone-rotate-landscape.svg'" size="22px" color="#fff"></mdi-icon>
                             </view>
                             <view v-if="!isAvatarMode && !isDesktopMode" class="icon-btn" @click.stop="openClockStyle">
                                 <mdi-icon path="/static/icons/clock.svg" size="28px" color="#fff"></mdi-icon>
                             </view>
-                            <view v-if="!isAvatarMode" class="icon-btn" @click.stop="openFrostedMaker">
+                            <view v-if="!isAvatarMode && !isDesktopMode" class="icon-btn" @click.stop="openFrostedMaker">
                                 <mdi-icon path="/static/icons/blur.svg" size="28px" color="#fff"></mdi-icon>
                             </view>
                             <!-- #ifndef MP-WEIXIN -->
@@ -277,7 +282,7 @@
         </view>
 
         <!-- 评分弹窗 -->
-        <view v-if="scorePopupMounted" class="overlay-root" @click="closeScore">
+        <view v-if="scorePopupMounted" class="overlay-root overlay-root--center" @click="closeScore">
             <view class="overlay-mask" :class="scorePopupClosing ? 'is-leaving' : 'is-entering'"></view>
             <view class="score-popup" :class="[settingsStore.isDark ? 'theme-dark' : 'theme-light', scorePopupClosing ? 'is-leaving' : 'is-entering']" @click.stop="noop">
                 <view class="pop-header">
@@ -437,9 +442,10 @@
                     </view>
                 </view>
                 <scroll-view direction="horizontal" class="style-list" :show-scrollbar="false">
-                    <view class="style-scroll-content">
+                    <view class="style-scroll-content" :style="{ width: clockStyles.length * 204 + 20 + 'rpx' }">
                         <view class="style-item" v-for="item in clockStyles" :key="item.value" :class="tempClockStyle === item.value ? 'active' : ''" @click="selectClockStyle(item)">
                             <view class="style-preview" :class="[item.value, tempClockStyle === item.value ? 'is-active' : '', settingsStore.isDark ? 'is-dark' : '']">
+                                <view v-if="tempClockStyle === item.value" class="style-preview__active-border"></view>
                                 <view v-if="item.isVip" class="vip-tag"><text>VIP</text></view>
                                 <view class="mini-clock-layout" :class="[settingsStore.isDark ? 'is-dark' : '', (item.value === 'none' || item.value === 'pixel-nine') ? 'is-center' : '']">
                                     <template v-if="item.value === 'default'">
@@ -509,7 +515,7 @@
         </view>
 
         <!-- 磨砂伴侣 -->
-        <popup-frosted-maker ref="frostedMakerPopup" :picurl="currentInfo?.picurl" :preview-url="currentInfo?.largePicurl || currentInfo?.mediumPicurl" :id="currentInfo?.id" @requireVip="onFrostedRequireVip"></popup-frosted-maker>
+        <popup-frosted-maker ref="frostedMakerPopup" :picurl="currentInfo?.picurl" :preview-url="currentInfo?.largePicurl || currentInfo?.mediumPicurl" :id="currentInfo?.id" :safe-bottom="sheetPaddingBottom" @requireVip="onFrostedRequireVip"></popup-frosted-maker>
 
         <!-- 分享弹窗 -->
         <share-sheet ref="shareSheetRef" :title="t('common.share')" :share-title="getLocalizedItem(currentInfo).description || t('common.appName')" :share-summary="t('about.introText')" :share-image="currentInfo?.mediumPicurl || currentInfo?.smallPicurl" :share-url="shareUrl"></share-sheet>
@@ -581,7 +587,7 @@ import { ref, computed, reactive, watch, onMounted, onUnmounted, isRef } from 'v
 import { useI18n } from 'vue-i18n';
 import { useTranslateParams } from '@/utils/i18n';
 import { onLoad, onUnload, onPageScroll, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app';
-import { getStatusBarHeight, getPageMinHeight, getSafeAreaBottom } from '@/utils/layout';
+import { getStatusBarHeight, getPageMinHeight, getPageMinHeightPx, getSafeAreaBottom } from '@/utils/layout';
 import { SERVICE_EMAIL, IS_INTERNATIONAL } from '@/constants';
 import { executeWithAuth } from '@/utils/auth-action';
 import {
@@ -640,6 +646,37 @@ const showNavDialog = (config: any) => {
     });
 };
 
+// token 会持久化，但 userinfo 只在部分页面异步拉取；操作前先恢复，避免误判为未登录
+let loginProfilePromise: Promise<boolean> | null = null;
+const ensureLoginUser = async (): Promise<boolean> => {
+    if (userStore.userinfo?.id) return true;
+    if (!userStore.accessToken) return false;
+    if (!loginProfilePromise) {
+        loginProfilePromise = userStore
+            .setUserInfo()
+            .then(() => Boolean(userStore.userinfo?.id))
+            .catch(() => false);
+        loginProfilePromise.then(() => {
+            loginProfilePromise = null;
+        });
+    }
+    return loginProfilePromise;
+};
+
+const requireLogin = async (): Promise<boolean> => {
+    if (await ensureLoginUser()) return true;
+    showNavDialog({
+        title: t('common.information'),
+        content: t('previewPage.loginPrompt'),
+        cancelText: t('previewPage.cancel'),
+        confirmText: t('previewPage.login'),
+        onConfirm: () => {
+            uni.navigateTo({ url: '/pages/auth/signin' });
+        },
+    });
+    return false;
+};
+
 // 弹窗可见性（对应旧版 uni-popup）
 const infoPopupVisible = ref(false);
 const scorePopupVisible = ref(false);
@@ -650,7 +687,7 @@ const adminMenuPopupVisible = ref(false);
 
 // 弹窗底部安全区：留出 Home Indicator 高度，避免内容贴底
 const safeAreaBottom = ref(getSafeAreaBottom() || 0);
-const sheetPaddingBottom = computed(() => `${safeAreaBottom.value + 16}px`);
+const sheetPaddingBottom = computed(() => `${safeAreaBottom.value + 10}px`);
 
 // 弹窗入场/退场：visible 关闭后延迟卸载，保证退场动画完整播放
 const useSheetTransition = (visible: any) => {
@@ -1060,6 +1097,36 @@ const showTapHint = computed(() => FORCE_SHOW_PREVIEW_HINTS || !statusStore.appS
 const showSwipeHint = computed(() => FORCE_SHOW_PREVIEW_HINTS || !statusStore.appStatus?.hasSeenSwipeHint);
 const showScrollHint = computed(() => FORCE_SHOW_PREVIEW_HINTS || !statusStore.appStatus?.hasSeenPreviewHint);
 
+// 轻触/左右滑动提示合并到同一节点：模式切换时只替换文字，不销毁重建，
+// 避免入场动画反复重播造成"原地跳动"；消失时先播完退场动画再卸载。
+const modeTipMounted = ref(false);
+const modeTipLeaving = ref(false);
+const modeTipText = ref('');
+const expectedModeTip = computed(() => {
+    if (!maskState.value && showTapHint.value) return t('previewPage.tapToToggleControls');
+    if (maskState.value && showSwipeHint.value && !disableSwipe.value && classList.value.length > 1) return t('previewPage.swipeToSwitch');
+    return '';
+});
+let modeTipTimer: ReturnType<typeof setTimeout> | null = null;
+watch(expectedModeTip, (next: string) => {
+    if (modeTipTimer) {
+        clearTimeout(modeTipTimer);
+        modeTipTimer = null;
+    }
+    if (next) {
+        modeTipText.value = next;
+        modeTipMounted.value = true;
+        modeTipLeaving.value = false;
+    } else if (modeTipMounted.value) {
+        modeTipLeaving.value = true;
+        modeTipTimer = setTimeout(() => {
+            modeTipMounted.value = false;
+            modeTipLeaving.value = false;
+            modeTipTimer = null;
+        }, 300);
+    }
+}, { immediate: true });
+
 const isSceneMounted = ref(true);
 const sceneAnimClass = ref('is-entering');
 const isMaskMounted = ref(false);
@@ -1083,7 +1150,7 @@ const maskChange = () => {
             if (maskState.value && !tempClockStyle.value && !isAvatarMode.value) {
                 isSceneMounted.value = false;
             }
-        }, 250);
+        }, 850);
 
         if (maskTimer) clearTimeout(maskTimer);
         isMaskMounted.value = true;
@@ -1096,7 +1163,7 @@ const maskChange = () => {
                 isMaskMounted.value = false;
                 maskAnimClass.value = '';
             }
-        }, 250);
+        }, 1050);
 
         if (sceneTimer) clearTimeout(sceneTimer);
         isSceneMounted.value = true;
@@ -1129,19 +1196,52 @@ const isDesktopMode = computed(() => {
     return type === 2;
 });
 
-const isLandscapeRotated = ref(false);
+// 桌面壁纸显示模式存全局设置并持久化（settings.options.desktopWallpaperMode）。
+// 只有桌面壁纸才读取它来决定是否横屏沉浸，手机壁纸/头像等类型不受影响。
+const isLandscapeRotated = computed(() => (
+    isDesktopMode.value && settingsStore.options.desktopWallpaperMode === 'immersive'
+));
+// 用户手动切换过模式后关掉入场动画，让 transform 从当前状态平滑过渡到目标状态，
+// 实现「旋转+放大到全屏 / 缩小旋转回标准画幅」的丝滑切换。
+const hasModeSwitched = ref(false);
 const onDesktopRotateChange = (val: boolean) => {
-    isLandscapeRotated.value = val;
+    hasModeSwitched.value = true;
+    settingsStore.options.desktopWallpaperMode = val ? 'immersive' : 'standard';
 };
 
 const windowInfo = uni.getWindowInfo?.() || uni.getSystemInfoSync?.() || {};
 const deviceScreenWidth = windowInfo.windowWidth || 375;
-const deviceScreenHeight = windowInfo.windowHeight || 667;
+// preview-hero 的实际高度是 windowHeight + safeAreaBottom（见 getPageMinHeightPx）。
+// 旋转后的图片高度 = 容器宽度 × scale，必须按这个实际高度算，
+// 否则会矮一个安全区高度，底部留黑边。
+const heroHeightPx = getPageMinHeightPx();
 const landscapeScaleRatio = computed(() => {
-    if (!deviceScreenWidth || !deviceScreenHeight) return 2.16;
-    return Number((deviceScreenHeight / deviceScreenWidth).toFixed(3));
+    if (!deviceScreenWidth || !heroHeightPx) return 2.16;
+    return Number((heroHeightPx / deviceScreenWidth).toFixed(3));
 });
+
+// 模式切换统一由 inline style 驱动：
+// 首次进入时 animation 负责 transform（保留原入场动画）；
+// 手动切换后 inline 的 animation-name:none 覆盖 animation，改用 transition 平滑过渡，
+// 两个方向（标准→横屏、横屏→标准）都能旋转+缩放，不再退回入场动画。
+const modeTransformStyle = computed(() => {
+    // 只对桌面壁纸生效，手机壁纸/头像预览保持原有入场动画，不受此设置影响
+    if (!isDesktopMode.value) return {};
+    // 只负责目标 transform 值；禁用入场动画与 transition 交给 .is-mode-switched，
+    // 用 class 而非内联可避免 uvue 重算 style 时动画覆盖被丢弃、又播回入场动画。
+    return {
+        transform: isLandscapeRotated.value
+            ? `rotate(90deg) scale(${landscapeScaleRatio.value})`
+            : 'scale(1)',
+    };
+});
+
 const pageMinHeight = computed(() => getPageMinHeight());
+// 页面根背景用 JS 传确定主题色，避开 vapor 下 var(--page-background) 作用域不生效的问题
+const previewPageStyle = computed(() => ({
+    minHeight: pageMinHeight.value,
+    backgroundColor: settingsStore.isDark ? '#181818' : '#eef1f4',
+}));
 const previewHeroBoxStyle = computed(() => ({
     height: pageMinHeight.value,
     '--landscape-scale': landscapeScaleRatio.value,
@@ -1168,19 +1268,8 @@ const recordCurrentHistory = () => {
 };
 
 const userScore = ref(0);
-const openScore = () => {
-    if (Object.keys(userStore.userinfo).length === 0) {
-        showNavDialog({
-            title: t('common.information'),
-            content: t('previewPage.loginPrompt'),
-            cancelText: t('previewPage.cancel'),
-            confirmText: t('previewPage.login'),
-            onConfirm: () => {
-                uni.navigateTo({ url: '/pages/auth/signin' });
-            },
-        });
-        return;
-    }
+const openScore = async () => {
+    if (!(await requireLogin())) return;
     userScore.value = currentInfo.value.userScore || 0;
     scorePopupVisible.value = true;
 };
@@ -1374,18 +1463,7 @@ const handleAdminAction = (actionFn: any) => {
 };
 
 const toggleCollect = async () => {
-    if (Object.keys(userStore.userinfo).length === 0) {
-        showNavDialog({
-            title: t('common.information'),
-            content: t('previewPage.loginPrompt'),
-            cancelText: t('previewPage.cancel'),
-            confirmText: t('previewPage.login'),
-            onConfirm: () => {
-                uni.navigateTo({ url: '/pages/auth/signin' });
-            },
-        });
-        return;
-    }
+    if (!(await requireLogin())) return;
 
     const nextCollect = !currentInfo.value.is_favorited;
     try {
@@ -1413,19 +1491,8 @@ const toggleCollect = async () => {
 };
 
 const popupBoardSelectRef = ref<any>(null);
-const openBoardSelect = () => {
-    if (Object.keys(userStore.userinfo).length === 0) {
-        showNavDialog({
-            title: t('common.information'),
-            content: t('previewPage.loginPrompt'),
-            cancelText: t('previewPage.cancel'),
-            confirmText: t('previewPage.login'),
-            onConfirm: () => {
-                uni.navigateTo({ url: '/pages/auth/signin' });
-            },
-        });
-        return;
-    }
+const openBoardSelect = async () => {
+    if (!(await requireLogin())) return;
     if (!currentInfo.value?.id) return;
     popupBoardSelectRef.value?.open(currentInfo.value.id);
 };
@@ -1702,6 +1769,10 @@ onUnload(() => {
     viewDebounceTimer = null;
     if (sceneTimer) clearTimeout(sceneTimer);
     if (maskTimer) clearTimeout(maskTimer);
+    if (modeTipTimer) {
+        clearTimeout(modeTipTimer);
+        modeTipTimer = null;
+    }
     destroyInterstitialAd();
 });
 
@@ -1709,6 +1780,9 @@ const swiperChange = (e: any) => {
     if (disableSwipe.value) return;
     currentIndex.value = e.detail.current;
     currentInfo.value = classList.value[currentIndex.value];
+
+    // 换到新壁纸时恢复入场动画，切换模式才走 transform 过渡
+    hasModeSwitched.value = false;
 
     if (statusStore.appStatus && !statusStore.appStatus.hasSeenSwipeHint) {
         statusStore.appStatus.hasSeenSwipeHint = true;
@@ -1773,6 +1847,7 @@ const handleCopyWatermarkId = () => {
     position: relative;
     background: var(--page-background);
     color: #fff;
+    overflow: visible;
 }
 
 .scroll-hint {
@@ -1817,19 +1892,21 @@ const handleCopyWatermarkId = () => {
 
 .preview-body {
     width: 100%;
+    overflow: visible;
 }
 
 .preview-layout {
     width: 100%;
     position: relative;
     background: var(--page-background);
+    overflow: visible;
 }
 
 .preview-hero {
     width: 100%;
     position: relative;
-    overflow: hidden;
-    background: #000000;
+    overflow: visible;
+    background: var(--page-background);
 }
 
 .preview-swiper {
@@ -1841,10 +1918,11 @@ const handleCopyWatermarkId = () => {
     width: 100%;
     height: 100%;
     position: relative;
-    background: #000000;
+    background: var(--page-background);
     display: flex;
     align-items: center;
     justify-content: center;
+    overflow: hidden;
 }
 
 .preview-slide__image {
@@ -1852,7 +1930,7 @@ const handleCopyWatermarkId = () => {
     height: 100%;
     opacity: 0;
     animation-name: heroWallpaperEntrance;
-    animation-duration: 0.52s;
+    animation-duration: 1.2s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
     animation-fill-mode: forwards;
 }
@@ -1868,16 +1946,28 @@ const handleCopyWatermarkId = () => {
     opacity: 1;
 }
 
+// 横屏沉浸改用专属入场动画：关键帧全程保持 rotate + scale 终态，
+// 避免通用 heroWallpaperEntrance 的 transform: scale(1) 终态把旋转覆盖掉。
 .preview-slide__image.is-landscape-rotated {
-    transform: rotate(90deg) scale(2.16);
+    animation-name: heroWallpaperEntranceLandscape;
+}
+
+// 手动切换过模式后：彻底禁用入场动画，改用 transform 过渡。
+// 用 class 保证动画覆盖稳定，两个方向都能旋转+缩放，不会退回入场动画。
+.preview-slide__image.is-mode-switched {
+    animation-name: none;
+    transition-property: transform;
+    transition-duration: 1.2s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .preview-slide__image.is-card-active {
     opacity: 0;
 }
 
+// 头像预览与原项目一致：不套用壁纸通用入场动画，圆角内图片正常显示
 .preview-slide__image.is-avatar-image {
-    opacity: 1;
+    animation-name: none;
 }
 
 .preview-loading {
@@ -1926,7 +2016,8 @@ const handleCopyWatermarkId = () => {
     position: absolute;
     bottom: 20%;
     left: 50%;
-    transform: translateX(-50%);
+    transform: translateX(-50%) translateY(10rpx);
+    opacity: 0;
     background-color: rgba(0, 0, 0, 0.8);
     color: #ffffff;
     font-size: 24rpx;
@@ -1939,9 +2030,19 @@ const handleCopyWatermarkId = () => {
     pointer-events: none;
     white-space: nowrap;
     text-align: center;
+}
+
+.mode-tip-toast.is-entering {
     animation-name: fadeInToast;
     animation-duration: 0.4s;
     animation-timing-function: ease-out;
+    animation-fill-mode: forwards;
+}
+
+.mode-tip-toast.is-leaving {
+    animation-name: fadeOutToast;
+    animation-duration: 0.3s;
+    animation-timing-function: ease-in;
     animation-fill-mode: forwards;
 }
 
@@ -1974,15 +2075,17 @@ const handleCopyWatermarkId = () => {
 }
 
 .scene-overlay-wrap.is-entering {
+    opacity: 0;
+    transform: translateY(-120rpx) scale(0.95);
     animation-name: sceneOverlayEntrance;
-    animation-duration: 0.24s;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-duration: 0.8s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
     animation-fill-mode: forwards;
 }
 
 .scene-overlay-wrap.is-leaving {
     animation-name: sceneOverlayExit;
-    animation-duration: 0.22s;
+    animation-duration: 0.8s;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
     pointer-events: none;
@@ -1998,51 +2101,70 @@ const handleCopyWatermarkId = () => {
 }
 
 .stream-bottom-shadow.is-entering {
+    opacity: 0;
     animation-name: shadowFadeIn;
-    animation-duration: 0.24s;
+    animation-duration: 0.8s;
     animation-timing-function: ease-out;
     animation-fill-mode: forwards;
 }
 
 .go-back.is-entering {
+    opacity: 0;
+    transform: translateY(-240rpx);
     animation-name: heroControlTopLeftIn;
-    animation-duration: 0.24s;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-duration: 0.8s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-delay: 0.04s;
     animation-fill-mode: forwards;
 }
 
 .top-actions.is-entering {
+    opacity: 0;
+    transform: translateY(-240rpx);
     animation-name: heroControlTopSlideIn;
-    animation-duration: 0.24s;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-duration: 0.8s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-delay: 0.06s;
     animation-fill-mode: forwards;
 }
 
 .count.is-entering {
+    opacity: 0;
+    transform: translateY(-280rpx);
     animation-name: heroControlCountSlideIn;
-    animation-duration: 0.24s;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-duration: 0.8s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-delay: 0.08s;
     animation-fill-mode: forwards;
 }
 
 .footer.is-entering {
+    opacity: 0;
+    transform: translateY(380rpx);
     animation-name: heroControlBottomSlideIn;
-    animation-duration: 0.24s;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-duration: 1s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-delay: 0.04s;
     animation-fill-mode: forwards;
 }
 
 .right-actions.is-entering {
+    opacity: 0;
+    transform: translateX(260rpx);
     animation-name: heroControlRightSlideIn;
-    animation-duration: 0.24s;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-duration: 1s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-delay: 0.04s;
     animation-fill-mode: forwards;
 }
 
 .left-meta.is-entering {
+    opacity: 0;
+    transform: translateX(-100%);
     animation-name: heroControlLeftMetaIn;
-    animation-duration: 0.24s;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-duration: 1s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-delay: 0.06s;
     animation-fill-mode: forwards;
 }
 
@@ -2061,49 +2183,49 @@ const handleCopyWatermarkId = () => {
 
 .stream-bottom-shadow.is-leaving {
     animation-name: shadowFadeOut;
-    animation-duration: 0.22s;
+    animation-duration: 0.8s;
     animation-timing-function: ease-out;
     animation-fill-mode: forwards;
 }
 
 .go-back.is-leaving {
     animation-name: heroControlTopLeftOut;
-    animation-duration: 0.22s;
+    animation-duration: 0.8s;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
 }
 
 .top-actions.is-leaving {
     animation-name: heroControlTopSlideOut;
-    animation-duration: 0.22s;
+    animation-duration: 0.8s;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
 }
 
 .count.is-leaving {
     animation-name: heroControlCountSlideOut;
-    animation-duration: 0.22s;
+    animation-duration: 0.8s;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
 }
 
 .footer.is-leaving {
     animation-name: heroControlBottomSlideOut;
-    animation-duration: 0.22s;
+    animation-duration: 0.8s;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
 }
 
 .right-actions.is-leaving {
     animation-name: heroControlRightSlideOut;
-    animation-duration: 0.22s;
+    animation-duration: 0.8s;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
 }
 
 .left-meta.is-leaving {
     animation-name: heroControlLeftMetaOut;
-    animation-duration: 0.22s;
+    animation-duration: 0.8s;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
 }
@@ -2155,6 +2277,7 @@ const handleCopyWatermarkId = () => {
     justify-content: center;
     pointer-events: none;
     z-index: 129;
+    overflow: visible;
 }
 
 .count {
@@ -2438,6 +2561,10 @@ const handleCopyWatermarkId = () => {
     justify-content: flex-end;
 }
 
+.overlay-root--center {
+    justify-content: center;
+}
+
 .overlay-mask {
     position: absolute;
     top: 0;
@@ -2525,16 +2652,18 @@ const handleCopyWatermarkId = () => {
 .info-popup {
     position: relative;
     width: 100%;
-    background-color: #ffffff;
-    padding: 30rpx;
+    background-color: var(--popup-background);
+    padding-top: 30rpx;
+    padding-left: 30rpx;
+    padding-right: 30rpx;
+    padding-bottom: 0;
     border-radius: 44rpx 44rpx 0 0;
     overflow: hidden;
     z-index: 100;
     box-sizing: border-box;
-}
-
-.info-popup.theme-dark {
-    background-color: #1c222b;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 -16rpx 48rpx var(--popup-shadow);
 }
 
 .pop-header {
@@ -2679,7 +2808,6 @@ const handleCopyWatermarkId = () => {
     border-radius: 44rpx;
     box-shadow: 0 20rpx 60rpx rgba(0, 0, 0, 0.15);
     overflow: hidden;
-    margin-bottom: 200rpx;
 }
 
 .score-popup.theme-dark {
@@ -2863,14 +2991,16 @@ const handleCopyWatermarkId = () => {
 .clock-style-popup {
     position: relative;
     width: 100%;
-    background-color: #ffffff;
+    background-color: var(--popup-background);
     border-radius: 44rpx 44rpx 0 0;
-    padding: 30rpx;
+    padding-top: 30rpx;
+    padding-left: 30rpx;
+    padding-right: 30rpx;
+    padding-bottom: 0;
     box-sizing: border-box;
-}
-
-.clock-style-popup.theme-dark {
-    background-color: #1a1a1a;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 -16rpx 48rpx var(--popup-shadow);
 }
 
 .clock-popup-header {
@@ -2895,6 +3025,7 @@ const handleCopyWatermarkId = () => {
 
 .style-list {
     width: 100%;
+    flex-direction: row;
 }
 
 .style-scroll-content {
@@ -2908,6 +3039,7 @@ const handleCopyWatermarkId = () => {
     flex-direction: column;
     align-items: center;
     width: 180rpx;
+    flex-shrink: 0;
     margin-right: 24rpx;
 }
 
@@ -2923,6 +3055,7 @@ const handleCopyWatermarkId = () => {
     justify-content: flex-end;
     position: relative;
     overflow: hidden;
+    box-sizing: border-box;
 }
 
 .style-preview.is-dark {
@@ -2931,23 +3064,39 @@ const handleCopyWatermarkId = () => {
 }
 
 .style-preview.is-active {
-    border-color: #007aff;
     background-color: rgba(0, 122, 255, 0.05);
     transform: scale(1.02);
     box-shadow: 0 8rpx 24rpx rgba(0, 122, 255, 0.15);
 }
 
+/* 选中蓝边框用独立覆盖层绘制，避免 shorthand border 在 vapo 下四边不均 */
+.style-preview__active-border {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-width: 4rpx;
+    border-style: solid;
+    border-color: #007aff;
+    border-radius: 24rpx;
+    box-sizing: border-box;
+    pointer-events: none;
+    z-index: 3;
+}
+
 .vip-tag {
     position: absolute;
-    top: 12rpx;
-    right: 12rpx;
+    top: 8rpx;
+    right: 8rpx;
     background-color: #fecfef;
     color: #e91e63;
-    font-size: 18rpx;
-    font-weight: 800;
-    padding: 2rpx 10rpx;
-    border-radius: 12rpx;
-    z-index: 2;
+    font-size: 14rpx;
+    font-weight: 700;
+    line-height: 20rpx;
+    padding: 1rpx 6rpx;
+    border-radius: 8rpx;
+    z-index: 4;
 }
 
 .mini-clock-layout {
@@ -3443,6 +3592,17 @@ const handleCopyWatermarkId = () => {
     }
 }
 
+@keyframes fadeOutToast {
+    0% {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+    }
+    100% {
+        opacity: 0;
+        transform: translateX(-50%) translateY(10rpx);
+    }
+}
+
 @keyframes preview-bounce {
     0% {
         transform: translate(-50%, 0);
@@ -3466,6 +3626,22 @@ const handleCopyWatermarkId = () => {
     100% {
         opacity: 1;
         transform: scale(1);
+    }
+}
+
+// 横屏沉浸专属入场：旋转与缩放贯穿始终，终态即为铺满状态，
+// 不再被通用入场的 transform: scale(1) 覆盖
+@keyframes heroWallpaperEntranceLandscape {
+    0% {
+        opacity: 0.2;
+        transform: rotate(90deg) scale(var(--landscape-scale, 2.16));
+    }
+    40% {
+        opacity: 0.95;
+    }
+    100% {
+        opacity: 1;
+        transform: rotate(90deg) scale(var(--landscape-scale, 2.16));
     }
 }
 
@@ -3550,7 +3726,7 @@ const handleCopyWatermarkId = () => {
 @keyframes heroControlCountSlideIn {
     0% {
         opacity: 0;
-        transform: translateY(-20rpx);
+        transform: translateY(-280rpx);
     }
     100% {
         opacity: 1;
@@ -3565,7 +3741,7 @@ const handleCopyWatermarkId = () => {
     }
     100% {
         opacity: 0;
-        transform: translateY(-20rpx);
+        transform: translateY(-280rpx);
     }
 }
 
