@@ -61,8 +61,8 @@
             <view v-if="chromeMounted && isAvatarMode" class="avatar-overlay" @click="toggleControls">
                 <view v-if="avatarTab === 'preview'" class="avatar-mask-stage">
                     <view class="avatar-mask-box">
-                        <view class="avatar-focus-box" :style="{ borderRadius: `${avatarRadius + 160}rpx` }">
-                            <view class="avatar-focus-ring" :style="{ borderRadius: `${avatarRadius}rpx` }"></view>
+                        <view class="avatar-focus-box" :style="{ borderRadius: `${Math.round(avatarRadius / 2) + 80}px` }">
+                            <view class="avatar-focus-ring" :style="{ borderRadius: `${Math.round(avatarRadius / 2)}px` }"></view>
                         </view>
                     </view>
                 </view>
@@ -74,7 +74,7 @@
                                 class="profile-avatar-img"
                                 :src="getLargeImageUrl(currentItem)"
                                 mode="aspectFill"
-                                :style="{ borderRadius: `${avatarRadius}rpx` }"
+                                :style="{ borderRadius: `${Math.round(avatarRadius / 2)}px` }"
                             ></image>
                             <view class="profile-header-info">
                                 <text class="profile-name">{{ (userStore.userinfo?.profile as any)?.nickname || '视觉探索者' }}</text>
@@ -103,7 +103,7 @@
                     <view class="radius-slider-bar">
                         <view class="slider-info">
                             <text class="slider-label">圆角调节</text>
-                            <text class="slider-val-tag">{{ avatarRadius >= 360 ? '圆形' : avatarRadius === 0 ? '直角' : `${avatarRadius}rpx` }}</text>
+                            <text class="slider-val-tag">{{ avatarRadius >= 360 ? '圆形' : avatarRadius === 0 ? '直角' : `${Math.round(avatarRadius / 2)}px` }}</text>
                         </view>
                         <view class="slider-track-wrap">
                             <view class="slider-preset-btn" @click="avatarRadius = 0">
@@ -671,12 +671,12 @@ const handleDownload = () => {
 @keyframes preview-stage-in {
     0% {
         transform: scale(0.36);
-        border-radius: 48rpx;
+        border-radius: 24px;
         opacity: 0.35;
     }
     100% {
         transform: scale(1);
-        border-radius: 0rpx;
+        border-radius: 0px;
         opacity: 1;
     }
 }
@@ -684,12 +684,12 @@ const handleDownload = () => {
 @keyframes preview-stage-out {
     0% {
         transform: scale(1);
-        border-radius: 0rpx;
+        border-radius: 0px;
         opacity: 1;
     }
     100% {
         transform: scale(0.4);
-        border-radius: 48rpx;
+        border-radius: 24px;
         opacity: 0;
     }
 }
@@ -752,7 +752,7 @@ const handleDownload = () => {
 
 .lock-clock-overlay {
     position: absolute;
-    top: 120rpx;
+    top: 60px;
     left: 0;
     right: 0;
     display: flex;
@@ -761,14 +761,14 @@ const handleDownload = () => {
 }
 
 .lock-date {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 600;
     color: rgba(255, 255, 255, 0.92);
-    margin-bottom: 8rpx;
+    margin-bottom: 4px;
 }
 
 .lock-time {
-    font-size: 136rpx;
+    font-size: 68px;
     font-weight: 800;
     color: #ffffff;
     line-height: 1.05;
@@ -804,8 +804,8 @@ const handleDownload = () => {
 
 .avatar-mask-box {
     position: relative;
-    width: 750rpx;
-    height: 750rpx;
+    width: 375px;
+    height: 375px;
     overflow: hidden;
     display: flex;
     flex-direction: row;
@@ -815,9 +815,9 @@ const handleDownload = () => {
 
 .avatar-focus-box {
     position: relative;
-    width: 1068rpx;
-    height: 1068rpx;
-    border: 160rpx solid rgba(0, 0, 0, 0.78);
+    width: 534px;
+    height: 534px;
+    border: 80px solid rgba(0, 0, 0, 0.78);
     box-sizing: border-box;
     flex-shrink: 0;
 }
@@ -828,7 +828,7 @@ const handleDownload = () => {
     left: 0;
     right: 0;
     bottom: 0;
-    border: 3rpx solid rgba(255, 255, 255, 0.9);
+    border: 2px solid rgba(255, 255, 255, 0.9);
     box-sizing: border-box;
 }
 
@@ -843,9 +843,9 @@ const handleDownload = () => {
 
 .avatar-controls-panel {
     position: absolute;
-    bottom: 88rpx;
-    left: 36rpx;
-    right: 36rpx;
+    bottom: 44px;
+    left: 18px;
+    right: 18px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -853,11 +853,11 @@ const handleDownload = () => {
 
 .radius-slider-bar {
     width: 100%;
-    padding: 20rpx 24rpx;
-    border-radius: 28rpx;
+    padding: 10px 12px;
+    border-radius: 14px;
     background: rgba(15, 23, 42, 0.86);
-    border: 1rpx solid rgba(255, 255, 255, 0.14);
-    margin-bottom: 20rpx;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    margin-bottom: 10px;
     box-sizing: border-box;
 }
 
@@ -866,17 +866,17 @@ const handleDownload = () => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 8rpx;
+    margin-bottom: 4px;
 }
 
 .slider-label {
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 700;
     color: #e2e8f0;
 }
 
 .slider-val-tag {
-    font-size: 22rpx;
+    font-size: 11px;
     font-weight: 700;
     color: #818cf8;
 }
@@ -888,9 +888,9 @@ const handleDownload = () => {
 }
 
 .slider-preset-btn {
-    width: 48rpx;
-    height: 48rpx;
-    border-radius: 999rpx;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
     background: rgba(255, 255, 255, 0.12);
     display: flex;
     flex-direction: row;
@@ -899,14 +899,14 @@ const handleDownload = () => {
 }
 
 .slider-preset-text {
-    font-size: 20rpx;
+    font-size: 10px;
     font-weight: 700;
     color: #ffffff;
 }
 
 .radius-slider {
     flex: 1;
-    margin: 0 14rpx;
+    margin: 0 7px;
 }
 
 .profile-card-mask {
@@ -920,14 +920,14 @@ const handleDownload = () => {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 40rpx;
+    padding: 20px;
 }
 
 .profile-card-box {
     width: 100%;
     background: #1e293b;
-    border-radius: 36rpx;
-    padding: 36rpx 30rpx;
+    border-radius: 18px;
+    padding: 18px 15px;
     box-sizing: border-box;
 }
 
@@ -935,40 +935,40 @@ const handleDownload = () => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin-bottom: 28rpx;
+    margin-bottom: 14px;
 }
 
 .profile-avatar-img {
-    width: 120rpx;
-    height: 120rpx;
+    width: 60px;
+    height: 60px;
     flex-shrink: 0;
 }
 
 .profile-header-info {
     flex: 1;
-    margin-left: 22rpx;
+    margin-left: 11px;
     display: flex;
     flex-direction: column;
 }
 
 .profile-name {
-    font-size: 32rpx;
+    font-size: 16px;
     font-weight: 800;
     color: #ffffff;
 }
 
 .profile-bio {
-    font-size: 22rpx;
+    font-size: 11px;
     color: #94a3b8;
-    margin-top: 8rpx;
+    margin-top: 4px;
 }
 
 .profile-stats {
     display: flex;
     flex-direction: row;
     justify-content: space-around;
-    padding: 20rpx 0;
-    border-top: 1rpx solid rgba(255, 255, 255, 0.1);
+    padding: 10px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .stat-item {
@@ -978,22 +978,22 @@ const handleDownload = () => {
 }
 
 .stat-num {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 800;
     color: #ffffff;
 }
 
 .stat-lbl {
-    font-size: 20rpx;
+    font-size: 10px;
     color: #94a3b8;
-    margin-top: 4rpx;
+    margin-top: 2px;
 }
 
 .card-dismiss-hint {
-    font-size: 22rpx;
+    font-size: 11px;
     color: #64748b;
     text-align: center;
-    margin-top: 16rpx;
+    margin-top: 8px;
 }
 
 .desktop-controls-panel {
@@ -1010,8 +1010,8 @@ const handleDownload = () => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 8rpx 10rpx;
-    border-radius: 999rpx;
+    padding: 4px 5px;
+    border-radius: 999px;
     background: rgba(15, 23, 42, 0.88);
 }
 
@@ -1019,8 +1019,8 @@ const handleDownload = () => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 12rpx 28rpx;
-    border-radius: 999rpx;
+    padding: 6px 14px;
+    border-radius: 999px;
 }
 
 .switcher-pill.is-active {
@@ -1028,16 +1028,16 @@ const handleDownload = () => {
 }
 
 .switcher-text {
-    font-size: 22rpx;
+    font-size: 11px;
     font-weight: 700;
     color: #ffffff;
-    margin-left: 8rpx;
+    margin-left: 4px;
 }
 
 .top-bar {
     position: absolute;
-    left: 28rpx;
-    right: 28rpx;
+    left: 14px;
+    right: 14px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -1058,9 +1058,9 @@ const handleDownload = () => {
 }
 
 .circle-btn {
-    width: 74rpx;
-    height: 74rpx;
-    border-radius: 999rpx;
+    width: 37px;
+    height: 37px;
+    border-radius: 999px;
     background: rgba(15, 23, 42, 0.62);
     display: flex;
     flex-direction: row;
@@ -1073,13 +1073,13 @@ const handleDownload = () => {
 }
 
 .count-pill {
-    padding: 10rpx 24rpx;
-    border-radius: 999rpx;
+    padding: 5px 12px;
+    border-radius: 999px;
     background: rgba(15, 23, 42, 0.62);
 }
 
 .count-text {
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 700;
     color: #ffffff;
 }
@@ -1093,8 +1093,8 @@ const handleDownload = () => {
 /* 底部相似推荐条 */
 .similar-strip {
     position: absolute;
-    left: 28rpx;
-    right: 28rpx;
+    left: 14px;
+    right: 14px;
     display: flex;
     flex-direction: column;
     opacity: 0;
@@ -1113,12 +1113,12 @@ const handleDownload = () => {
 }
 
 .similar-strip__header {
-    margin-bottom: 12rpx;
-    padding-left: 8rpx;
+    margin-bottom: 6px;
+    padding-left: 4px;
 }
 
 .similar-strip__title {
-    font-size: 22rpx;
+    font-size: 11px;
     font-weight: 600;
     color: rgba(255, 255, 255, 0.86);
 }
@@ -1134,11 +1134,11 @@ const handleDownload = () => {
 }
 
 .similar-card {
-    width: 104rpx;
-    height: 156rpx;
-    border-radius: 18rpx;
+    width: 52px;
+    height: 78px;
+    border-radius: 9px;
     overflow: hidden;
-    margin-right: 16rpx;
+    margin-right: 8px;
     flex-shrink: 0;
     background: rgba(255, 255, 255, 0.12);
 }
@@ -1154,10 +1154,10 @@ const handleDownload = () => {
 
 .footer-dock {
     position: absolute;
-    left: 40rpx;
-    right: 40rpx;
-    height: 108rpx;
-    border-radius: 999rpx;
+    left: 20px;
+    right: 20px;
+    height: 54px;
+    border-radius: 999px;
     background: rgba(15, 23, 42, 0.84);
     display: flex;
     flex-direction: row;
@@ -1214,13 +1214,13 @@ const handleDownload = () => {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 8rpx 20rpx;
+    padding: 4px 10px;
 }
 
 .footer-btn__text {
-    font-size: 20rpx;
+    font-size: 10px;
     color: #e2e8f0;
-    margin-top: 6rpx;
+    margin-top: 3px;
 }
 
 .info-mask {
@@ -1238,9 +1238,9 @@ const handleDownload = () => {
 
 .info-sheet {
     background: #1e293b;
-    border-top-left-radius: 36rpx;
-    border-top-right-radius: 36rpx;
-    padding: 32rpx 28rpx 56rpx;
+    border-top-left-radius: 18px;
+    border-top-right-radius: 18px;
+    padding: 16px 14px 28px;
 }
 
 .info-sheet__head {
@@ -1248,19 +1248,19 @@ const handleDownload = () => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 20rpx;
+    margin-bottom: 10px;
 }
 
 .info-sheet__title {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 800;
     color: #ffffff;
 }
 
 .info-sheet__close {
-    width: 52rpx;
-    height: 52rpx;
-    border-radius: 999rpx;
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
     background: rgba(255, 255, 255, 0.1);
     display: flex;
     flex-direction: row;
@@ -1272,8 +1272,8 @@ const handleDownload = () => {
     display: flex;
     flex-direction: row;
     justify-content: space-between;
-    padding: 16rpx 0;
-    border-bottom: 1rpx solid rgba(255, 255, 255, 0.08);
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .info-row--last {
@@ -1281,12 +1281,12 @@ const handleDownload = () => {
 }
 
 .info-label {
-    font-size: 24rpx;
+    font-size: 12px;
     color: #94a3b8;
 }
 
 .info-val {
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 600;
     color: #f8fafc;
 }
@@ -1294,6 +1294,6 @@ const handleDownload = () => {
 .info-val--desc {
     flex: 1;
     text-align: right;
-    margin-left: 24rpx;
+    margin-left: 12px;
 }
 </style>

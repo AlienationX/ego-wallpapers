@@ -177,7 +177,7 @@
 
             <!-- 首页推荐流横版原生广告卡片 -->
             <view class="home-ad-wrap">
-                <custom-ad border-radius="28rpx" />
+                <custom-ad border-radius="14px" />
             </view>
 
             <!-- 桌面壁纸专区 -->
@@ -332,14 +332,14 @@
             <view v-show="activeFeedTab === 'recommend'" class="feed-recommend-container">
                 <view v-if="recommendLoading && !recommendWallpapers.length" class="feed-skeleton">
                     <view class="sk-col">
-                        <view class="sk-card" style="height: 520rpx"></view>
-                        <view class="sk-card" style="height: 420rpx"></view>
-                        <view class="sk-card" style="height: 480rpx"></view>
+                        <view class="sk-card" style="height: 260px"></view>
+                        <view class="sk-card" style="height: 210px"></view>
+                        <view class="sk-card" style="height: 240px"></view>
                     </view>
                     <view class="sk-col">
-                        <view class="sk-card" style="height: 440rpx"></view>
-                        <view class="sk-card" style="height: 520rpx"></view>
-                        <view class="sk-card" style="height: 400rpx"></view>
+                        <view class="sk-card" style="height: 220px"></view>
+                        <view class="sk-card" style="height: 260px"></view>
+                        <view class="sk-card" style="height: 200px"></view>
                     </view>
                 </view>
 
@@ -354,7 +354,7 @@
                                 'is-loading': !item.loaded && !item.loadError,
                                 'is-error': item.loadError
                             }"
-                            :style="{ height: item.displayHeight + 'rpx' }"
+                            :style="{ height: item.displayHeight + 'px' }"
                             @click="goPreview(item.id, recommendWallpapers, `#home-rec-${item.id}`)"
                         >
                             <image
@@ -398,7 +398,7 @@
                                 'is-loading': !item.loaded && !item.loadError,
                                 'is-error': item.loadError
                             }"
-                            :style="{ height: item.displayHeight + 'rpx' }"
+                            :style="{ height: item.displayHeight + 'px' }"
                             @click="goPreview(item.id, recommendWallpapers, `#home-rec-${item.id}`)"
                         >
                             <image
@@ -694,7 +694,7 @@ const getRecommendWallpapers = async (isAppend = false) => {
                 return {
                     ...normalized,
                     aspectRatio: `${w} / ${h}`,
-                    displayHeight: Math.round((h / w) * 345),
+                    displayHeight: Math.round((h / w) * 172),
                     loaded: false,
                     loadError: false,
                 } as WallItem;
@@ -1255,8 +1255,8 @@ onShareTimeline(() => ({
 
 <style lang="scss">
 .home-ad-wrap {
-    padding: 0 20rpx;
-    margin: 0 0 24rpx;
+    padding: 0 10px;
+    margin: 0 0 12px;
 }
 
 .home-page {
@@ -1268,7 +1268,7 @@ onShareTimeline(() => ({
 }
 
 .home-page.theme-light {
-    background: linear-gradient(to bottom, #edf0e6 0%, var(--page-background) 360rpx, var(--page-background) 100%);
+    background: linear-gradient(to bottom, #edf0e6 0%, var(--page-background) 180px, var(--page-background) 100%);
 }
 
 .home-content {
@@ -1279,7 +1279,7 @@ onShareTimeline(() => ({
 
 .banner {
     width: 100%;
-    padding: 0 0 4rpx;
+    padding: 0 0 2px;
     box-sizing: border-box;
     overflow: hidden;
 }
@@ -1292,42 +1292,42 @@ onShareTimeline(() => ({
 
 .banner-swiper {
     width: 100%;
-    height: 410rpx;
-    margin: 0 0 12rpx;
+    height: 205px;
+    margin: 0 0 6px;
     box-sizing: border-box;
 }
 
 .banner-swiper-item {
-    padding: 0 20rpx;
+    padding: 0 10px;
     box-sizing: border-box;
 }
 
 .banner-indicators {
     position: absolute;
-    bottom: 30rpx;
-    right: 44rpx;
+    bottom: 15px;
+    right: 22px;
     z-index: 10;
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 6rpx 14rpx;
-    border-radius: 999rpx;
+    padding: 3px 7px;
+    border-radius: 999px;
     background: rgba(0, 0, 0, 0.4);
-    border: 1rpx solid rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.16);
     pointer-events: none;
 }
 
 .banner-dot {
-    width: 8rpx;
-    height: 8rpx;
-    border-radius: 999rpx;
+    width: 4px;
+    height: 4px;
+    border-radius: 999px;
     background: rgba(255, 255, 255, 0.45);
-    margin-right: 8rpx;
+    margin-right: 4px;
 }
 
 .banner-dot--active {
-    width: 28rpx;
-    border-radius: 999rpx;
+    width: 14px;
+    border-radius: 999px;
     background: #ffffff;
 }
 
@@ -1338,9 +1338,9 @@ onShareTimeline(() => ({
     flex-direction: column;
     position: relative;
     overflow: hidden;
-    border-radius: 32rpx;
+    border-radius: 16px;
     box-sizing: border-box;
-    box-shadow: 0 12rpx 32rpx rgba(15, 23, 42, 0.16);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
 }
 
 .banner-card__image {
@@ -1359,9 +1359,9 @@ onShareTimeline(() => ({
 
 .banner-card__content {
     position: absolute;
-    left: 28rpx;
-    right: 28rpx;
-    bottom: 26rpx;
+    left: 14px;
+    right: 14px;
+    bottom: 13px;
     z-index: 1;
     display: flex;
     flex-direction: column;
@@ -1374,7 +1374,7 @@ onShareTimeline(() => ({
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 14rpx;
+    margin-bottom: 7px;
 }
 
 .banner-card__tag,
@@ -1383,27 +1383,27 @@ onShareTimeline(() => ({
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    min-height: 40rpx;
-    padding: 4rpx 16rpx;
-    border-radius: 999rpx;
-    font-size: 20rpx;
+    min-height: 20px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10px;
     font-weight: 700;
 }
 
 .banner-card__tag {
     color: #7dd3fc;
     background: rgba(43, 140, 238, 0.18);
-    border: 1rpx solid rgba(125, 211, 252, 0.22);
+    border: 1px solid rgba(125, 211, 252, 0.22);
 }
 
 .banner-card__target {
     color: rgba(241, 245, 249, 0.92);
     background: rgba(15, 23, 42, 0.28);
-    border: 1rpx solid rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .banner-card__title {
-    font-size: 34rpx;
+    font-size: 17px;
     line-height: 1.25;
     font-weight: 700;
     color: #f8fafc;
@@ -1411,8 +1411,8 @@ onShareTimeline(() => ({
 }
 
 .banner-card__desc {
-    margin-top: 8rpx;
-    font-size: 22rpx;
+    margin-top: 4px;
+    font-size: 11px;
     line-height: 1.45;
     color: rgba(226, 232, 240, 0.84);
     overflow: hidden;
@@ -1420,7 +1420,7 @@ onShareTimeline(() => ({
 }
 
 .banner-card__meta {
-    margin-top: 18rpx;
+    margin-top: 9px;
     width: 100%;
     display: flex;
     flex-direction: row;
@@ -1432,13 +1432,13 @@ onShareTimeline(() => ({
     display: flex;
     flex-direction: row;
     align-items: center;
-    min-height: 42rpx;
-    padding: 4rpx 16rpx;
-    border-radius: 999rpx;
-    font-size: 22rpx;
+    min-height: 21px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
     color: #dbe7f5;
     background: rgba(15, 23, 42, 0.26);
-    border: 1rpx solid rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .banner-card__tag.is-collection {
@@ -1460,15 +1460,15 @@ onShareTimeline(() => ({
 }
 
 .signal-callout-new {
-    margin: 16rpx 20rpx 32rpx;
-    padding: 28rpx;
-    border-radius: 36rpx;
+    margin: 8px 10px 16px;
+    padding: 14px;
+    border-radius: 18px;
     background: linear-gradient(to bottom, rgba(40, 179, 137, 0.04) 0%, rgba(97, 154, 239, 0.04) 100%);
-    border: 1rpx solid rgba(40, 179, 137, 0.12);
+    border: 1px solid rgba(40, 179, 137, 0.12);
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    box-shadow: 0 10rpx 30rpx var(--shadow-color);
+    box-shadow: 0 5px 15px var(--shadow-color);
 }
 
 .signal-callout-new.is-expanded {
@@ -1490,17 +1490,17 @@ onShareTimeline(() => ({
 }
 
 .signal-pulse-dot {
-    width: 12rpx;
-    height: 12rpx;
+    width: 6px;
+    height: 6px;
     background: #28b389;
-    border-radius: 999rpx;
-    margin-right: 12rpx;
+    border-radius: 999px;
+    margin-right: 6px;
 }
 
 .signal-callout-new__eyebrow {
-    font-size: 20rpx;
+    font-size: 10px;
     font-weight: 900;
-    letter-spacing: 2rpx;
+    letter-spacing: 1px;
     color: #28b389;
     line-height: 1;
 }
@@ -1517,21 +1517,21 @@ onShareTimeline(() => ({
 }
 
 .signal-callout-new__title {
-    font-size: 32rpx;
+    font-size: 16px;
     font-weight: 700;
     color: var(--text-primary);
     line-height: 1.2;
 }
 
 .signal-callout-new__desc {
-    font-size: 24rpx;
+    font-size: 12px;
     line-height: 1.5;
     color: var(--text-secondary);
 }
 
 .signal-callout-new__panel {
-    padding-top: 24rpx;
-    border-top: 1rpx solid var(--panel-border);
+    padding-top: 12px;
+    border-top: 1px solid var(--panel-border);
     display: flex;
     flex-direction: column;
 }
@@ -1539,15 +1539,15 @@ onShareTimeline(() => ({
 .signal-group-new {
     display: flex;
     flex-direction: column;
-    margin-bottom: 20rpx;
+    margin-bottom: 10px;
 }
 
 .signal-group-new__title {
-    font-size: 18rpx;
+    font-size: 9px;
     font-weight: 900;
-    letter-spacing: 1rpx;
+    letter-spacing: 1px;
     color: var(--text-tertiary);
-    margin-bottom: 12rpx;
+    margin-bottom: 6px;
 }
 
 .signal-group-new__chips {
@@ -1560,12 +1560,12 @@ onShareTimeline(() => ({
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 8rpx 20rpx;
+    padding: 4px 10px;
     background: var(--page-background-secondary);
-    border: 1rpx solid var(--panel-border);
-    border-radius: 100rpx;
-    margin-right: 12rpx;
-    margin-bottom: 12rpx;
+    border: 1px solid var(--panel-border);
+    border-radius: 50px;
+    margin-right: 6px;
+    margin-bottom: 6px;
 }
 
 .signal-chip-new--tag {
@@ -1575,28 +1575,28 @@ onShareTimeline(() => ({
 
 .chip-text {
     color: var(--text-primary);
-    font-size: 22rpx;
+    font-size: 11px;
     font-weight: 700;
     line-height: 1;
-    margin-left: 8rpx;
+    margin-left: 4px;
 }
 
 .signal-manage-new {
-    min-height: 72rpx;
-    border-radius: 20rpx;
+    min-height: 36px;
+    border-radius: 10px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
     background: var(--panel-background-strong);
-    border: 1rpx solid var(--panel-border);
+    border: 1px solid var(--panel-border);
 }
 
 .signal-manage-new__text {
     color: var(--text-primary);
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 800;
-    margin-right: 6rpx;
+    margin-right: 3px;
 }
 
 .select {
@@ -1608,13 +1608,13 @@ onShareTimeline(() => ({
 
 .select-watermark {
     position: absolute;
-    top: -32rpx;
+    top: -16px;
     right: 0;
-    font-size: 144rpx;
+    font-size: 72px;
     font-weight: 900;
     color: var(--text-primary);
     opacity: 0.05;
-    letter-spacing: -2rpx;
+    letter-spacing: -1px;
     pointer-events: none;
     z-index: 0;
     white-space: nowrap;
@@ -1628,22 +1628,22 @@ onShareTimeline(() => ({
 }
 
 .date__text {
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 600;
     color: var(--text-primary);
-    margin: 0 14rpx;
+    margin: 0 7px;
 }
 
 .refresh-btn {
-    padding: 0 20rpx;
-    height: 48rpx;
-    border-radius: 999rpx;
+    padding: 0 10px;
+    height: 24px;
+    border-radius: 999px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
     background-color: var(--panel-background-strong);
-    box-shadow: 0 4rpx 14rpx rgba(15, 23, 42, 0.08);
+    box-shadow: 0 2px 7px rgba(15, 23, 42, 0.08);
 }
 
 .refresh-icon {
@@ -1651,38 +1651,38 @@ onShareTimeline(() => ({
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-right: 8rpx;
+    margin-right: 4px;
 }
 
 .refresh-text {
-    font-size: 21rpx;
+    font-size: 10px;
     font-weight: 600;
     color: var(--text-secondary);
 }
 
 .benefit-text-tip {
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 600;
     color: var(--text-secondary);
-    padding-right: 4rpx;
+    padding-right: 2px;
 }
 
 .more-btn {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 6rpx 0 6rpx 16rpx;
+    padding: 3px 0 3px 8px;
 }
 
 .more-btn__text {
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 600;
     color: var(--text-secondary);
-    margin-right: 2rpx;
+    margin-right: 1px;
 }
 
 .select-content {
-    height: 580rpx;
+    height: 290px;
     position: relative;
     z-index: 1;
 }
@@ -1701,34 +1701,34 @@ onShareTimeline(() => ({
     flex-direction: row;
     align-items: flex-start;
     flex-shrink: 0;
-    padding-left: 20rpx;
-    padding-right: 20rpx;
+    padding-left: 10px;
+    padding-right: 10px;
 }
 
 .box {
-    width: 280rpx;
-    height: 514rpx;
+    width: 140px;
+    height: 257px;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: flex-start;
-    margin: 20rpx 20rpx 46rpx 0;
+    margin: 10px 10px 23px 0;
     position: relative;
     overflow: hidden;
-    border-radius: 28rpx;
+    border-radius: 14px;
     box-sizing: border-box;
     flex-shrink: 0;
 }
 
 .box.is-hero {
-    width: 460rpx;
-    box-shadow: 0 10rpx 28rpx rgba(15, 23, 42, 0.12);
+    width: 230px;
+    box-shadow: 0 5px 14px rgba(15, 23, 42, 0.12);
 }
 
 .box-image {
     width: 100%;
     height: 100%;
-    border-radius: 28rpx;
+    border-radius: 14px;
     position: absolute;
     top: 0;
     left: 0;
@@ -1736,21 +1736,21 @@ onShareTimeline(() => ({
 
 .box-badge {
     position: absolute;
-    top: 14rpx;
-    left: 14rpx;
+    top: 7px;
+    left: 7px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    padding: 6rpx 14rpx;
+    padding: 3px 7px;
     background: rgba(0, 0, 0, 0.6);
-    border-radius: 999rpx;
+    border-radius: 999px;
     z-index: 2;
 }
 
 .box-badge__text {
     color: rgba(255, 255, 255, 0.9);
-    font-size: 18rpx;
+    font-size: 9px;
     font-weight: 500;
     line-height: 1;
 }
@@ -1761,7 +1761,7 @@ onShareTimeline(() => ({
     left: 0;
     right: 0;
     bottom: 0;
-    border-radius: 28rpx;
+    border-radius: 14px;
     background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.65) 100%);
     pointer-events: none;
     z-index: 2;
@@ -1774,9 +1774,9 @@ onShareTimeline(() => ({
 
 .box-hero-content {
     position: absolute;
-    left: 24rpx;
-    bottom: 30rpx;
-    right: 24rpx;
+    left: 12px;
+    bottom: 15px;
+    right: 12px;
     z-index: 3;
     opacity: 0;
 }
@@ -1786,22 +1786,22 @@ onShareTimeline(() => ({
 }
 
 .day-tag {
-    font-size: 64rpx;
+    font-size: 32px;
     font-weight: 900;
     color: rgba(255, 255, 255, 0.98);
     line-height: 1;
-    margin-bottom: 8rpx;
+    margin-bottom: 4px;
 }
 
 .pick-text {
-    font-size: 20rpx;
+    font-size: 10px;
     font-weight: 700;
     color: #fde68a;
-    letter-spacing: 4rpx;
+    letter-spacing: 2px;
 }
 
 .tags-section {
-    margin: 0 0 20rpx;
+    margin: 0 0 10px;
     position: relative;
 }
 
@@ -1809,14 +1809,14 @@ onShareTimeline(() => ({
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin: 0 20rpx 10rpx;
+    margin: 0 10px 5px;
 }
 
 .tags-title {
-    font-size: 26rpx;
+    font-size: 13px;
     font-weight: 700;
     color: var(--text-secondary);
-    margin-left: 8rpx;
+    margin-left: 4px;
 }
 
 .tags-scroll-wrapper {
@@ -1829,7 +1829,7 @@ onShareTimeline(() => ({
     position: absolute;
     top: 0;
     bottom: 0;
-    width: 64rpx;
+    width: 32px;
     z-index: 5;
     pointer-events: none;
 }
@@ -1868,45 +1868,45 @@ onShareTimeline(() => ({
     flex-direction: row;
     align-items: center;
     flex-shrink: 0;
-    padding: 10rpx 20rpx;
+    padding: 5px 10px;
     box-sizing: border-box;
 }
 
 .tag-chip {
-    height: 56rpx;
+    height: 28px;
     box-sizing: border-box;
-    padding: 0 24rpx;
-    border-radius: 100rpx;
+    padding: 0 12px;
+    border-radius: 50px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
     background: var(--panel-background);
-    border: 1rpx solid var(--panel-border);
-    box-shadow: 0 4rpx 10rpx var(--shadow-color);
+    border: 1px solid var(--panel-border);
+    box-shadow: 0 2px 5px var(--shadow-color);
     flex-shrink: 0;
-    margin-right: 16rpx;
+    margin-right: 8px;
 }
 
 .tag-chip--more {
     background: var(--panel-background-strong);
-    border: 1rpx dashed var(--panel-border);
+    border: 1px dashed var(--panel-border);
 }
 
 .tag-label {
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 600;
     line-height: 1;
     color: var(--text-primary);
 }
 
 .tag-label--more {
-    font-size: 22rpx;
+    font-size: 11px;
     color: var(--text-tertiary);
 }
 
 .feed-switcher-section {
-    padding: 16rpx 32rpx 28rpx;
+    padding: 8px 16px 14px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -1917,10 +1917,10 @@ onShareTimeline(() => ({
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 8rpx;
-    border-radius: 999rpx;
+    padding: 4px;
+    border-radius: 999px;
     background: var(--panel-background-strong);
-    border: 1rpx solid var(--panel-border);
+    border: 1px solid var(--panel-border);
 }
 
 .feed-tab {
@@ -1928,20 +1928,20 @@ onShareTimeline(() => ({
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    height: 60rpx;
-    padding: 0 36rpx;
-    border-radius: 999rpx;
+    height: 30px;
+    padding: 0 18px;
+    border-radius: 999px;
 }
 
 .feed-tab__icon {
-    font-size: 20rpx;
+    font-size: 10px;
     line-height: 1;
     color: #ffffff;
-    margin-right: 8rpx;
+    margin-right: 4px;
 }
 
 .feed-tab__text {
-    font-size: 26rpx;
+    font-size: 13px;
     font-weight: 600;
     line-height: 1;
     color: var(--text-secondary);
@@ -1958,21 +1958,22 @@ onShareTimeline(() => ({
 
 .feed-recommend-container {
     width: 100%;
-    padding: 0 20rpx;
+    padding: 0 7px;
     box-sizing: border-box;
 }
 
 .feed-waterfall {
     display: flex;
     flex-direction: row;
-    justify-content: space-between;
     align-items: flex-start;
     width: 100%;
     box-sizing: border-box;
 }
 
 .waterfall-col {
-    width: 345rpx;
+    flex: 1;
+    min-width: 0;
+    padding: 0 5px;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -1981,11 +1982,11 @@ onShareTimeline(() => ({
 .waterfall-card {
     position: relative;
     width: 100%;
-    border-radius: 28rpx;
+    border-radius: 14px;
     overflow: hidden;
     background: var(--panel-background);
-    box-shadow: 0 6rpx 20rpx var(--shadow-color);
-    margin-bottom: 20rpx;
+    box-shadow: 0 3px 10px var(--shadow-color);
+    margin-bottom: 10px;
 }
 
 .waterfall-card__img {
@@ -2017,23 +2018,23 @@ onShareTimeline(() => ({
     left: 0;
     right: 0;
     bottom: 0;
-    height: 180rpx;
+    height: 90px;
     background: linear-gradient(to top, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.22) 60%, rgba(0, 0, 0, 0) 100%);
     pointer-events: none;
 }
 
 .waterfall-card__meta {
     position: absolute;
-    left: 16rpx;
-    right: 16rpx;
-    bottom: 16rpx;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
     z-index: 2;
     display: flex;
     flex-direction: column;
 }
 
 .meta-title {
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 700;
     color: #ffffff;
     line-height: 1.34;
@@ -2046,16 +2047,16 @@ onShareTimeline(() => ({
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-top: 8rpx;
+    margin-top: 4px;
 }
 
 .meta-tag {
-    font-size: 18rpx;
+    font-size: 9px;
     font-weight: 600;
     color: rgba(255, 255, 255, 0.85);
     background: rgba(0, 0, 0, 0.35);
-    padding: 2rpx 10rpx;
-    border-radius: 999rpx;
+    padding: 1px 5px;
+    border-radius: 999px;
 }
 
 .meta-score {
@@ -2065,21 +2066,21 @@ onShareTimeline(() => ({
 }
 
 .score-num {
-    font-size: 20rpx;
+    font-size: 10px;
     color: rgba(203, 213, 225, 0.76);
-    margin-left: 6rpx;
+    margin-left: 3px;
 }
 
 .waterfall-card__lock {
     position: absolute;
-    top: 14rpx;
-    right: 14rpx;
+    top: 7px;
+    right: 7px;
     z-index: 3;
-    width: 44rpx;
-    height: 44rpx;
-    border-radius: 999rpx;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
     background: rgba(0, 0, 0, 0.5);
-    border: 1rpx solid rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.2);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -2094,13 +2095,16 @@ onShareTimeline(() => ({
 }
 
 .sk-col {
-    width: 345rpx;
+    flex: 1;
+    min-width: 0;
+    padding: 0 5px;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
 }
 
 .feed-load-state {
-    padding: 40rpx 0 20rpx;
+    padding: 20px 0 10px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -2111,21 +2115,21 @@ onShareTimeline(() => ({
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 8rpx 24rpx;
-    border-radius: 999rpx;
+    padding: 4px 12px;
+    border-radius: 999px;
     background: var(--panel-background-strong);
 }
 
 .loading-text {
-    font-size: 22rpx;
+    font-size: 11px;
     color: var(--text-tertiary);
-    margin-left: 12rpx;
+    margin-left: 6px;
 }
 
 .no-more-text {
-    font-size: 22rpx;
+    font-size: 11px;
     color: var(--text-tertiary);
-    letter-spacing: 1rpx;
+    letter-spacing: 1px;
     opacity: 0.7;
 }
 
@@ -2134,60 +2138,60 @@ onShareTimeline(() => ({
 }
 
 .desktop-content {
-    height: 380rpx;
+    height: 190px;
 }
 
 .desktop-box {
-    width: 560rpx;
-    height: 315rpx;
+    width: 280px;
+    height: 158px;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: flex-start;
-    margin: 20rpx 20rpx 45rpx 0;
+    margin: 10px 10px 22px 0;
     position: relative;
     overflow: hidden;
-    border-radius: 28rpx;
+    border-radius: 14px;
     box-sizing: border-box;
-    box-shadow: 0 10rpx 28rpx rgba(15, 23, 42, 0.12);
+    box-shadow: 0 5px 14px rgba(15, 23, 42, 0.12);
     flex-shrink: 0;
 }
 
 .desktop-image {
     width: 100%;
     height: 100%;
-    border-radius: 28rpx;
+    border-radius: 14px;
 }
 
 .desktop-badge {
     position: absolute;
-    top: 16rpx;
-    left: 16rpx;
+    top: 8px;
+    left: 8px;
     z-index: 2;
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 6rpx 14rpx;
-    border-radius: 999rpx;
+    padding: 3px 7px;
+    border-radius: 999px;
     background: rgba(15, 23, 42, 0.55);
-    border: 1rpx solid rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     pointer-events: none;
 }
 
 .desktop-badge__icon {
-    font-size: 18rpx;
+    font-size: 9px;
     font-weight: 900;
     color: #38bdf8;
     line-height: 1;
 }
 
 .desktop-badge__text {
-    font-size: 16rpx;
+    font-size: 8px;
     font-weight: 800;
     color: #f8fafc;
-    letter-spacing: 1.5rpx;
+    letter-spacing: 1px;
     line-height: 1;
-    margin-left: 6rpx;
+    margin-left: 3px;
 }
 
 .desktop-overlay {
@@ -2196,26 +2200,26 @@ onShareTimeline(() => ({
     left: 0;
     right: 0;
     bottom: 0;
-    border-radius: 28rpx;
+    border-radius: 14px;
     background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 65%, rgba(0, 0, 0, 0.45) 100%);
     pointer-events: none;
     z-index: 1;
 }
 
 .avatar-content {
-    height: 240rpx;
+    height: 120px;
 }
 
 .avatar-box {
-    width: 180rpx;
-    height: 180rpx;
+    width: 90px;
+    height: 90px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin: 20rpx 24rpx 40rpx 0;
-    border-radius: 999rpx;
-    border: 4rpx solid var(--panel-border);
+    margin: 10px 12px 20px 0;
+    border-radius: 999px;
+    border: 2px solid var(--panel-border);
     position: relative;
     box-sizing: border-box;
     flex-shrink: 0;
@@ -2224,14 +2228,14 @@ onShareTimeline(() => ({
 .avatar-image {
     width: 100%;
     height: 100%;
-    border-radius: 999rpx;
+    border-radius: 999px;
 }
 
 /* 骨架屏 */
 .sk-banner {
-    margin: 0 20rpx;
+    margin: 0 10px;
     height: 100%;
-    border-radius: 28rpx;
+    border-radius: 14px;
     overflow: hidden;
     position: relative;
     background: linear-gradient(to right, rgba(148, 163, 184, 0.12) 25%, rgba(148, 163, 184, 0.22) 50%, rgba(148, 163, 184, 0.12) 75%);
@@ -2247,9 +2251,9 @@ onShareTimeline(() => ({
 
 .sk-banner__content {
     position: absolute;
-    left: 28rpx;
-    right: 28rpx;
-    bottom: 26rpx;
+    left: 14px;
+    right: 14px;
+    bottom: 13px;
     z-index: 1;
     display: flex;
     flex-direction: column;
@@ -2258,30 +2262,30 @@ onShareTimeline(() => ({
 .sk-banner__tag-row {
     display: flex;
     flex-direction: row;
-    margin-bottom: 14rpx;
+    margin-bottom: 7px;
 }
 
 .sk-bar {
     background: linear-gradient(to right, rgba(148, 163, 184, 0.12) 25%, rgba(148, 163, 184, 0.22) 50%, rgba(148, 163, 184, 0.12) 75%);
-    border-radius: 8rpx;
+    border-radius: 4px;
     opacity: 0.5;
 }
 
 .sk-bar--tag {
-    height: 40rpx;
-    width: 120rpx;
-    border-radius: 999rpx;
-    margin-right: 16rpx;
+    height: 20px;
+    width: 60px;
+    border-radius: 999px;
+    margin-right: 8px;
 }
 
 .sk-bar--short {
-    width: 80rpx;
+    width: 40px;
 }
 
 .sk-bar--title {
-    height: 32rpx;
+    height: 16px;
     width: 90%;
-    margin-bottom: 14rpx;
+    margin-bottom: 7px;
 }
 
 .sk-bar--medium {
@@ -2289,7 +2293,7 @@ onShareTimeline(() => ({
 }
 
 .sk-bar--desc {
-    height: 24rpx;
+    height: 12px;
     width: 75%;
 }
 
@@ -2297,42 +2301,42 @@ onShareTimeline(() => ({
     display: flex;
     flex-direction: row;
     align-items: flex-start;
-    height: 554rpx;
-    padding: 20rpx;
+    height: 277px;
+    padding: 10px;
     width: 100%;
     box-sizing: border-box;
     overflow: hidden;
 }
 
 .sk-scroll-row--desktop {
-    height: 355rpx;
+    height: 178px;
 }
 
 .sk-scroll-row--avatar {
-    height: 220rpx;
+    height: 110px;
 }
 
 .sk-card {
-    width: 280rpx;
-    height: 514rpx;
+    width: 140px;
+    height: 257px;
     flex-shrink: 0;
-    border-radius: 28rpx;
+    border-radius: 14px;
     background: linear-gradient(to right, rgba(148, 163, 184, 0.12) 25%, rgba(148, 163, 184, 0.22) 50%, rgba(148, 163, 184, 0.12) 75%);
-    margin-right: 24rpx;
+    margin-right: 12px;
 }
 
 .sk-card--hero {
-    width: 440rpx;
+    width: 220px;
 }
 
 .sk-card--avatar {
-    width: 180rpx;
-    height: 180rpx;
+    width: 90px;
+    height: 90px;
     border-radius: 50%;
 }
 
 .sk-card--desktop {
-    width: 560rpx;
-    height: 315rpx;
+    width: 280px;
+    height: 158px;
 }
 </style>

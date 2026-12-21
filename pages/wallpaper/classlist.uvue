@@ -19,7 +19,7 @@
             </view>
         </view>
 
-        <view class="hero" :style="{ height: `${heroHeight}rpx` }">
+        <view class="hero" :style="{ height: `${heroHeight}px` }">
             <image v-if="heroImage" class="hero__image" :src="heroImage" mode="aspectFill" :style="heroImageStyle"></image>
             <view class="hero__overlay"></view>
             <view class="hero__content" :style="heroContentStyle">
@@ -64,7 +64,7 @@
                         :key="`left-${item.id}`"
                         :id="`class-card-${item.id}`"
                         class="wall-card wall-card--wf"
-                        :style="{ height: getCardHeight(item) + 'rpx' }"
+                        :style="{ height: Math.round(getCardHeight(item) / 2) + 'px' }"
                         @click="openPreview(item)"
                     >
                         <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
@@ -89,7 +89,7 @@
                         :key="`right-${item.id}`"
                         :id="`class-card-${item.id}`"
                         class="wall-card wall-card--wf"
-                        :style="{ height: getCardHeight(item) + 'rpx' }"
+                        :style="{ height: Math.round(getCardHeight(item) / 2) + 'px' }"
                         @click="openPreview(item)"
                     >
                         <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
@@ -178,7 +178,7 @@ const isEn = computed(() => locale.value === 'en');
 const statusBarHeight = ref(getStatusBarHeight() || 0);
 const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
 const pageMinHeight = computed(() => getPageMinHeight());
-const heroHeight = ref(560);
+const heroHeight = ref(280);
 
 const isScrolled = ref(false);
 const showScrollTop = ref(false);
@@ -190,15 +190,7 @@ const dockBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 12)}px`)
 
 // ── 顶部栏滚动折叠动画：透明 -> 实色，标题由 hero 收缩进顶栏 ──
 const headerScrollTop = ref(0);
-const rpx2px = (rpx: number) => {
-    try {
-        const w = Number(uni.getWindowInfo().windowWidth || 375);
-        return (rpx * w) / 750;
-    } catch (e) {
-        return rpx / 2;
-    }
-};
-const heroHeightPx = computed(() => rpx2px(heroHeight.value));
+const heroHeightPx = computed(() => heroHeight.value);
 const navBarHeight = computed(() => statusBarHeight.value + 10 + titleBarHeight.value);
 // hero 顶部滑出视口所需的滚动距离
 const collapseDistance = computed(() => Math.max(1, heroHeightPx.value - navBarHeight.value));
@@ -206,7 +198,7 @@ const collapseDistance = computed(() => Math.max(1, heroHeightPx.value - navBarH
 // 顶栏背景显隐进度（0 -> 1）
 const topbarProgress = computed(() => {
     const scroll = headerScrollTop.value;
-    const fadeDistance = rpx2px(140);
+    const fadeDistance = 70;
     const start = Math.max(0, collapseDistance.value - fadeDistance);
     const end = collapseDistance.value;
     if (scroll <= start) return 0;
@@ -525,16 +517,16 @@ onPageScroll((e: any) => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 0 24rpx;
+    padding: 0 12px;
     box-sizing: border-box;
     position: relative;
     z-index: 1;
 }
 
 .back-btn {
-    width: 64rpx;
-    height: 64rpx;
-    border-radius: 999rpx;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
     background: var(--panel-background);
     display: flex;
     flex-direction: row;
@@ -545,11 +537,11 @@ onPageScroll((e: any) => {
 
 // 顶栏分类名：紧跟返回按钮左侧，随滚动进度淡入
 .topbar__title {
-    margin-left: 20rpx;
-    font-size: 30rpx;
+    margin-left: 10px;
+    font-size: 15px;
     font-weight: 800;
     color: var(--text-primary);
-    max-width: 360rpx;
+    max-width: 180px;
 }
 
 .topbar__spacer {
@@ -557,7 +549,7 @@ onPageScroll((e: any) => {
 }
 
 .topbar__actions {
-    width: 64rpx;
+    width: 32px;
     display: flex;
     flex-direction: row;
     justify-content: flex-end;
@@ -565,9 +557,9 @@ onPageScroll((e: any) => {
 }
 
 .topbar__action {
-    width: 64rpx;
-    height: 64rpx;
-    border-radius: 999rpx;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
     background: var(--panel-background);
     display: flex;
     flex-direction: row;
@@ -606,37 +598,37 @@ onPageScroll((e: any) => {
 
 .hero__content {
     position: absolute;
-    left: 40rpx;
-    right: 40rpx;
-    bottom: 44rpx;
+    left: 20px;
+    right: 20px;
+    bottom: 22px;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
 }
 
 .hero__badge {
-    font-size: 22rpx;
+    font-size: 11px;
     font-weight: 800;
-    letter-spacing: 4rpx;
+    letter-spacing: 2px;
     color: #c7dbff;
-    margin-bottom: 12rpx;
+    margin-bottom: 6px;
 }
 
 .hero__title {
-    font-size: 56rpx;
+    font-size: 28px;
     font-weight: 900;
     color: #ffffff;
-    margin-bottom: 12rpx;
+    margin-bottom: 6px;
 }
 
 .hero__desc {
-    font-size: 25rpx;
+    font-size: 12px;
     color: rgba(226, 232, 240, 0.86);
 }
 
 .content {
     width: 100%;
-    padding: 32rpx 24rpx 220rpx;
+    padding: 14px 7px 110px;
     box-sizing: border-box;
 }
 
@@ -644,16 +636,17 @@ onPageScroll((e: any) => {
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
+    padding: 0 5px;
     justify-content: space-between;
 }
 
 .wall-card {
-    width: 341rpx;
-    height: 580rpx;
-    border-radius: 28rpx;
+    width: 48.5%;
+    height: 290px;
+    border-radius: 14px;
     overflow: hidden;
     background: var(--panel-background);
-    margin-bottom: 20rpx;
+    margin-bottom: 10px;
     position: relative;
 }
 
@@ -672,23 +665,23 @@ onPageScroll((e: any) => {
     left: 0;
     right: 0;
     bottom: 0;
-    height: 180rpx;
+    height: 90px;
     background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.72) 100%);
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    padding: 20rpx;
+    padding: 10px;
     box-sizing: border-box;
 }
 
 .wall-card__title {
     /* 临时隐藏卡片文案，代码保留，恢复时去掉 display: none 即可 */
     display: none;
-    font-size: 24rpx;
-    line-height: 33rpx;
+    font-size: 12px;
+    line-height: 16px;
     font-weight: 600;
     color: #ffffff;
-    max-height: 66rpx;
+    max-height: 33px;
     overflow: hidden;
 }
 
@@ -697,12 +690,12 @@ onPageScroll((e: any) => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-top: 8rpx;
+    margin-top: 4px;
 }
 
 .wall-card__tag {
     flex: 1;
-    font-size: 20rpx;
+    font-size: 10px;
     color: rgba(255, 255, 255, 0.82);
 }
 
@@ -713,18 +706,18 @@ onPageScroll((e: any) => {
 }
 
 .wall-card__score-text {
-    font-size: 20rpx;
+    font-size: 10px;
     color: #ffd28a;
-    margin-left: 4rpx;
+    margin-left: 2px;
 }
 
 .wall-card__lock {
     position: absolute;
-    top: 16rpx;
-    right: 16rpx;
-    width: 48rpx;
-    height: 48rpx;
-    border-radius: 999rpx;
+    top: 8px;
+    right: 8px;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
     background: rgba(0, 0, 0, 0.35);
     display: flex;
     flex-direction: row;
@@ -735,19 +728,23 @@ onPageScroll((e: any) => {
 .waterfall-layout {
     display: flex;
     flex-direction: row;
-    justify-content: space-between;
     align-items: flex-start;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 .waterfall-col {
-    width: 341rpx;
+    flex: 1;
+    min-width: 0;
+    padding: 0 5px;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
 }
 
 .empty-state {
     width: 100%;
-    min-height: 360rpx;
+    min-height: 180px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -755,13 +752,13 @@ onPageScroll((e: any) => {
 }
 
 .empty-state__title {
-    font-size: 28rpx;
+    font-size: 14px;
     color: var(--text-secondary);
 }
 
 .load-more {
     width: 100%;
-    padding: 32rpx 0;
+    padding: 16px 0;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -769,7 +766,7 @@ onPageScroll((e: any) => {
 }
 
 .load-more__text {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-tertiary);
 }
 </style>

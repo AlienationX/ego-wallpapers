@@ -153,27 +153,27 @@ const clearDay = (date: string) => {
 <style lang="scss">
 .history-page { width: 100%; background: var(--page-background); box-sizing: border-box; }
 .header { width: 100%; box-sizing: border-box; background: var(--page-background); }
-.header__inner { display: flex; flex-direction: row; align-items: center; padding: 0 24rpx; box-sizing: border-box; }
-.back-btn, .header__action { width: 64rpx; height: 64rpx; flex-shrink: 0; }
-.back-btn, .header__action { border-radius: 999rpx; background: var(--panel-background); display: flex; flex-direction: row; align-items: center; justify-content: center; }
-.header__title { flex: 1; text-align: center; font-size: 28rpx; font-weight: 700; color: var(--text-primary); }
-.content { width: 100%; padding: 28rpx 24rpx 60rpx; box-sizing: border-box; }
-.intro { display: flex; flex-direction: row; align-items: center; margin-bottom: 28rpx; }
-.intro__subtitle { font-size: 25rpx; color: var(--text-secondary); }
-.intro__clear { font-size: 24rpx; color: #2b8cee; margin-left: auto; }
-.day-group { margin-bottom: 36rpx; }
-.day-group__head { display: flex; flex-direction: row; align-items: center; margin-bottom: 18rpx; }
-.day-group__date { font-size: 27rpx; font-weight: 800; color: var(--text-primary); }
-.day-group__clear { font-size: 22rpx; color: var(--text-tertiary); margin-left: auto; }
-.history-card { width: 100%; display: flex; flex-direction: row; align-items: center; padding: 18rpx; border-radius: 24rpx; background: var(--panel-background); margin-bottom: 16rpx; }
-.history-card__image { width: 108rpx; height: 144rpx; border-radius: 16rpx; }
-.history-card__body { flex: 1; display: flex; flex-direction: column; margin-left: 20rpx; }
-.history-card__title { font-size: 27rpx; font-weight: 600; color: var(--text-primary); }
-.history-card__meta { font-size: 22rpx; color: var(--text-tertiary); margin-top: 12rpx; }
-.history-card__save { width: 64rpx; height: 64rpx; border-radius: 999rpx; background: var(--page-background-secondary); display: flex; flex-direction: row; align-items: center; justify-content: center; }
-.retention { margin-top: 40rpx; }
-.retention__text { font-size: 22rpx; color: var(--text-tertiary); }
-.empty-state { min-height: 400rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.empty-state__title { font-size: 29rpx; font-weight: 700; color: var(--text-secondary); }
-.empty-state__desc { font-size: 24rpx; color: var(--text-tertiary); margin-top: 12rpx; }
+.header__inner { display: flex; flex-direction: row; align-items: center; padding: 0 12px; box-sizing: border-box; }
+.back-btn, .header__action { width: 32px; height: 32px; flex-shrink: 0; }
+.back-btn, .header__action { border-radius: 999px; background: var(--panel-background); display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.header__title { flex: 1; text-align: center; font-size: 14px; font-weight: 700; color: var(--text-primary); }
+.content { width: 100%; padding: 14px 12px 30px; box-sizing: border-box; }
+.intro { display: flex; flex-direction: row; align-items: center; margin-bottom: 14px; }
+.intro__subtitle { font-size: 12px; color: var(--text-secondary); }
+.intro__clear { font-size: 12px; color: #2b8cee; margin-left: auto; }
+.day-group { margin-bottom: 18px; }
+.day-group__head { display: flex; flex-direction: row; align-items: center; margin-bottom: 9px; }
+.day-group__date { font-size: 14px; font-weight: 800; color: var(--text-primary); }
+.day-group__clear { font-size: 11px; color: var(--text-tertiary); margin-left: auto; }
+.history-card { width: 100%; display: flex; flex-direction: row; align-items: center; padding: 9px; border-radius: 12px; background: var(--panel-background); margin-bottom: 8px; }
+.history-card__image { width: 54px; height: 72px; border-radius: 8px; }
+.history-card__body { flex: 1; display: flex; flex-direction: column; margin-left: 10px; }
+.history-card__title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.history-card__meta { font-size: 11px; color: var(--text-tertiary); margin-top: 6px; }
+.history-card__save { width: 32px; height: 32px; border-radius: 999px; background: var(--page-background-secondary); display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.retention { margin-top: 20px; }
+.retention__text { font-size: 11px; color: var(--text-tertiary); }
+.empty-state { min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.empty-state__title { font-size: 14px; font-weight: 700; color: var(--text-secondary); }
+.empty-state__desc { font-size: 12px; color: var(--text-tertiary); margin-top: 6px; }
 </style>

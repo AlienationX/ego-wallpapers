@@ -7,14 +7,14 @@
     <!-- 双列瀑布流骨架（对应 waterfall 模式），高低错落参考原项目 -->
     <view v-else class="sk-waterfall">
         <view class="sk-col">
-            <view class="sk-card sk-card--wf" :style="{ height: '606rpx' }"></view>
-            <view class="sk-card sk-card--wf" :style="{ height: '480rpx' }"></view>
-            <view class="sk-card sk-card--wf" :style="{ height: '540rpx' }"></view>
+            <view class="sk-card sk-card--wf" :style="{ height: '303px' }"></view>
+            <view class="sk-card sk-card--wf" :style="{ height: '240px' }"></view>
+            <view class="sk-card sk-card--wf" :style="{ height: '270px' }"></view>
         </view>
         <view class="sk-col sk-col--right">
-            <view class="sk-card sk-card--wf" :style="{ height: '540rpx' }"></view>
-            <view class="sk-card sk-card--wf" :style="{ height: '606rpx' }"></view>
-            <view class="sk-card sk-card--wf" :style="{ height: '480rpx' }"></view>
+            <view class="sk-card sk-card--wf" :style="{ height: '270px' }"></view>
+            <view class="sk-card sk-card--wf" :style="{ height: '303px' }"></view>
+            <view class="sk-card sk-card--wf" :style="{ height: '240px' }"></view>
         </view>
     </view>
 </template>
@@ -50,7 +50,7 @@ const items = computed(() => {
 }
 
 .sk-card {
-    border-radius: 36rpx;
+    border-radius: 18px;
     background: linear-gradient(
         to right,
         rgba(200, 200, 200, 0.08) 25%,
@@ -64,9 +64,9 @@ const items = computed(() => {
 }
 
 .sk-card--grid {
-    width: 341rpx;
-    height: 580rpx;
-    margin-bottom: 20rpx;
+    width: 170px;
+    height: 290px;
+    margin-bottom: 10px;
 }
 
 .sk-waterfall {
@@ -76,14 +76,14 @@ const items = computed(() => {
 }
 
 .sk-col {
-    width: 341rpx;
+    width: 170px;
     display: flex;
     flex-direction: column;
 }
 
 .sk-card--wf {
     width: 100%;
-    margin-bottom: 20rpx;
+    margin-bottom: 10px;
 }
 
 @keyframes skPulse {

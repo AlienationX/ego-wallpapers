@@ -261,8 +261,8 @@ const goTimeline = () => {
 
 <style lang="scss">
 .hero-header {
-    padding-left: 20rpx;
-    padding-right: 20rpx;
+    padding-left: 10px;
+    padding-right: 10px;
     padding-bottom: 0;
     box-sizing: border-box;
     display: flex;
@@ -276,7 +276,7 @@ const goTimeline = () => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding-top: 6rpx;
+    padding-top: 3px;
 }
 
 .user-block {
@@ -285,13 +285,13 @@ const goTimeline = () => {
     align-items: center;
     flex: 1;
     min-width: 0;
-    margin-right: 16rpx;
+    margin-right: 8px;
 }
 
 .avatar-wrap {
     position: relative;
-    width: 92rpx;
-    height: 92rpx;
+    width: 46px;
+    height: 46px;
     border-radius: 50%;
     background: var(--panel-background-solid);
     display: flex;
@@ -299,8 +299,8 @@ const goTimeline = () => {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    box-shadow: 0 6rpx 20rpx rgba(15, 23, 42, 0.08);
-    margin-right: 22rpx;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+    margin-right: 11px;
 }
 
 .avatar-img {
@@ -311,15 +311,15 @@ const goTimeline = () => {
 
 .vip-crown {
     position: absolute;
-    bottom: -4rpx;
-    right: -4rpx;
+    bottom: -2px;
+    right: -2px;
     background: #ffffff;
     border-radius: 50%;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.12);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
 }
 
 .greeting-info {
@@ -329,7 +329,7 @@ const goTimeline = () => {
 }
 
 .greeting-name {
-    font-size: 34rpx;
+    font-size: 17px;
     line-height: 1.25;
     font-weight: 800;
     color: var(--text-primary);
@@ -339,10 +339,10 @@ const goTimeline = () => {
 }
 
 .greeting-sub {
-    font-size: 24rpx;
+    font-size: 12px;
     line-height: 1.4;
     color: var(--text-tertiary);
-    margin-top: 6rpx;
+    margin-top: 3px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -359,29 +359,29 @@ const goTimeline = () => {
 }
 
 .dynamic-drawer {
-    height: 78rpx;
+    height: 39px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    padding: 0 22rpx;
-    border-radius: 999rpx;
+    padding: 0 11px;
+    border-radius: 999px;
     white-space: nowrap;
     box-sizing: border-box;
     background: var(--panel-background-solid);
-    border: 1rpx solid var(--panel-border);
-    box-shadow: 0 4rpx 16rpx rgba(15, 23, 42, 0.06);
-    margin-right: 14rpx;
+    border: 1px solid var(--panel-border);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    margin-right: 7px;
 }
 
 .drawer-spark {
-    font-size: 24rpx;
+    font-size: 12px;
     line-height: 1;
-    margin-right: 8rpx;
+    margin-right: 4px;
 }
 
 .drawer-text {
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 650;
     line-height: 1;
     white-space: nowrap;
@@ -389,20 +389,20 @@ const goTimeline = () => {
 }
 
 .drawer-arrow {
-    font-size: 24rpx;
+    font-size: 12px;
     opacity: 0.5;
     line-height: 1;
-    margin-left: 2rpx;
+    margin-left: 1px;
     color: var(--text-primary);
 }
 
 .bell-btn {
-    width: 78rpx;
-    height: 78rpx;
+    width: 39px;
+    height: 39px;
     border-radius: 50%;
     background: var(--panel-background-solid);
-    border: 1rpx solid var(--panel-border);
-    box-shadow: 0 4rpx 16rpx rgba(15, 23, 42, 0.06);
+    border: 1px solid var(--panel-border);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -415,17 +415,17 @@ const goTimeline = () => {
 }
 
 /* 徽章按内容撑开（min-width + padding），多位数不会被固定宽挤压；
-   铃铛是圆形按钮，徽章中心需落在圆周 45° 处（距包围盒角约 11rpx），才能"一半压在圆角上、一半悬在外" */
+   铃铛是圆形按钮，徽章中心需落在圆周 45° 处（距包围盒角约 6px），才能"一半压在圆角上、一半悬在外" */
 .bell-badge {
     position: absolute;
-    top: 12rpx;
-    right: 12rpx;
+    top: 6px;
+    right: 6px;
     transform: translate(50%, -50%);
     background: #ef4444;
-    height: 34rpx;
-    width: 34rpx;
-    padding: 0 10rpx;
-    border-radius: 999rpx;
+    height: 17px;
+    width: 17px;
+    padding: 0 5px;
+    border-radius: 999px;
     box-sizing: border-box;
     display: flex;
     flex-direction: row;
@@ -436,14 +436,14 @@ const goTimeline = () => {
 }
 
 .bell-badge.is-single {
-    width: 34rpx;
-    height: 34rpx;
+    width: 17px;
+    height: 17px;
     padding: 0;
-    border-radius: 999rpx;
+    border-radius: 999px;
 }
 
 .badge-num {
-    font-size: 20rpx;
+    font-size: 10px;
     font-weight: 700;
     color: #ffffff;
     line-height: 1;
@@ -451,20 +451,20 @@ const goTimeline = () => {
 }
 
 .hero-header__search-row {
-    margin-top: 24rpx;
+    margin-top: 12px;
 }
 
 .search-bar {
-    height: 94rpx;
+    height: 47px;
     background: var(--panel-background-solid);
-    border-radius: 30rpx;
-    border: 1rpx solid var(--panel-border);
-    box-shadow: 0 6rpx 24rpx rgba(15, 23, 42, 0.04);
+    border-radius: 15px;
+    border: 1px solid var(--panel-border);
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 0 24rpx 0 30rpx;
+    padding: 0 12px 0 15px;
 }
 
 .search-bar__left {
@@ -476,12 +476,12 @@ const goTimeline = () => {
 }
 
 .search-bar__placeholder {
-    font-size: 26rpx;
+    font-size: 13px;
     color: var(--text-tertiary);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    margin-left: 18rpx;
+    margin-left: 9px;
 }
 
 .search-bar__action {
@@ -489,8 +489,8 @@ const goTimeline = () => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    width: 54rpx;
-    height: 54rpx;
+    width: 27px;
+    height: 27px;
     border-radius: 50%;
     background: rgba(15, 23, 42, 0.04);
     flex-shrink: 0;

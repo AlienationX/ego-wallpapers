@@ -202,8 +202,8 @@ defineExpose({
 .share-sheet {
     position: relative;
     background: var(--panel-background-solid);
-    border-radius: 44rpx 44rpx 0 0;
-    padding: 36rpx 32rpx 50rpx 32rpx;
+    border-radius: 22px 22px 0 0;
+    padding: 18px 16px 25px 16px;
     box-sizing: border-box;
     transform: translateY(100%);
 }
@@ -263,19 +263,19 @@ defineExpose({
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    min-height: 88rpx;
-    margin-bottom: 40rpx;
+    min-height: 44px;
+    margin-bottom: 20px;
 }
 
 .sheet-title {
-    font-size: 34rpx;
+    font-size: 17px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .sheet-close {
-    width: 64rpx;
-    height: 64rpx;
+    width: 32px;
+    height: 32px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -288,7 +288,7 @@ defineExpose({
     display: flex;
     flex-direction: row;
     justify-content: space-between;
-    margin-bottom: 20rpx;
+    margin-bottom: 10px;
 }
 
 .share-item {
@@ -300,15 +300,15 @@ defineExpose({
 }
 
 .share-icon {
-    width: 108rpx;
-    height: 108rpx;
+    width: 54px;
+    height: 54px;
     border-radius: 50%;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-bottom: 16rpx;
-    box-shadow: 0 8rpx 20rpx rgba(0, 0, 0, 0.08);
+    margin-bottom: 8px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
 }
 
 .share-icon--weixin {
@@ -332,7 +332,7 @@ defineExpose({
 }
 
 .share-label {
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 500;
     text-align: center;
     color: var(--text-secondary);

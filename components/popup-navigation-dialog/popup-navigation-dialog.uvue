@@ -129,7 +129,7 @@ defineExpose({
 @keyframes navigationDialogPop {
     0% {
         opacity: 0;
-        transform: scale(0.86) translateY(30rpx);
+        transform: scale(0.86) translateY(15px);
     }
     100% {
         opacity: 1;
@@ -164,9 +164,9 @@ defineExpose({
 }
 
 .navigation-dialog {
-    width: 560rpx;
-    padding: 52rpx 44rpx 30rpx;
-    border-radius: 44rpx;
+    width: 280px;
+    padding: 26px 22px 15px;
+    border-radius: 22px;
     opacity: 0;
     animation-name: navigationDialogPop;
     animation-duration: 0.28s;
@@ -176,12 +176,12 @@ defineExpose({
 
 .navigation-dialog.theme-dark {
     background: #1e1e22;
-    box-shadow: 0 24rpx 60rpx rgba(0, 0, 0, 0.45);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
 }
 
 .navigation-dialog.theme-light {
     background: #ffffff;
-    box-shadow: 0 24rpx 60rpx rgba(15, 23, 42, 0.18);
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
 }
 
 .navigation-dialog__content {
@@ -190,15 +190,15 @@ defineExpose({
 }
 
 .navigation-dialog__title {
-    font-size: 32rpx;
+    font-size: 16px;
     font-weight: 700;
-    margin-bottom: 24rpx;
+    margin-bottom: 12px;
 }
 
 .navigation-dialog__desc {
-    font-size: 26rpx;
+    font-size: 13px;
     line-height: 1.5;
-    margin-bottom: 20rpx;
+    margin-bottom: 10px;
 }
 
 .navigation-dialog__title.theme-dark,
@@ -219,15 +219,15 @@ defineExpose({
     flex-direction: row;
     align-items: center;
     justify-content: flex-end;
-    margin-top: 32rpx;
+    margin-top: 16px;
 }
 
 .navigation-dialog__button {
-    padding: 20rpx 10rpx;
+    padding: 10px 5px;
 }
 
 .navigation-dialog__button--cancel {
-    margin-right: 48rpx;
+    margin-right: 24px;
 }
 
 .navigation-dialog__button--active {
@@ -235,7 +235,7 @@ defineExpose({
 }
 
 .navigation-dialog__button-text {
-    font-size: 28rpx;
+    font-size: 14px;
     font-weight: 600;
 }
 

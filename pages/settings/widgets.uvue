@@ -111,23 +111,23 @@ const addWidget = (size: string) => {
 <style lang="scss">
 .widgets-page { width: 100%; background: var(--page-background); box-sizing: border-box; }
 .header { width: 100%; box-sizing: border-box; background: var(--page-background); }
-.header__inner { display: flex; flex-direction: row; align-items: center; padding: 0 24rpx; box-sizing: border-box; }
-.back-btn, .header__placeholder { width: 64rpx; height: 64rpx; flex-shrink: 0; }
-.back-btn { border-radius: 999rpx; background: var(--panel-background); display: flex; flex-direction: row; align-items: center; justify-content: center; }
-.header__title { flex: 1; text-align: center; font-size: 28rpx; font-weight: 700; color: var(--text-primary); }
-.content { width: 100%; padding: 28rpx 24rpx 60rpx; box-sizing: border-box; }
-.hero { margin-bottom: 32rpx; }
-.hero__title { font-size: 48rpx; font-weight: 900; color: var(--text-primary); }
-.hero__desc { font-size: 25rpx; color: var(--text-secondary); margin-top: 12rpx; line-height: 1.6; }
-.widget-card { width: 100%; display: flex; flex-direction: row; align-items: center; padding: 24rpx; border-radius: 28rpx; background: var(--panel-background); margin-bottom: 20rpx; }
-.widget-card__icon { width: 88rpx; height: 88rpx; border-radius: 24rpx; background: var(--page-background-secondary); display: flex; flex-direction: row; align-items: center; justify-content: center; margin-right: 20rpx; }
+.header__inner { display: flex; flex-direction: row; align-items: center; padding: 0 12px; box-sizing: border-box; }
+.back-btn, .header__placeholder { width: 32px; height: 32px; flex-shrink: 0; }
+.back-btn { border-radius: 999px; background: var(--panel-background); display: flex; flex-direction: row; align-items: center; justify-content: center; }
+.header__title { flex: 1; text-align: center; font-size: 14px; font-weight: 700; color: var(--text-primary); }
+.content { width: 100%; padding: 14px 12px 30px; box-sizing: border-box; }
+.hero { margin-bottom: 16px; }
+.hero__title { font-size: 24px; font-weight: 900; color: var(--text-primary); }
+.hero__desc { font-size: 12px; color: var(--text-secondary); margin-top: 6px; line-height: 1.6; }
+.widget-card { width: 100%; display: flex; flex-direction: row; align-items: center; padding: 12px; border-radius: 14px; background: var(--panel-background); margin-bottom: 10px; }
+.widget-card__icon { width: 44px; height: 44px; border-radius: 12px; background: var(--page-background-secondary); display: flex; flex-direction: row; align-items: center; justify-content: center; margin-right: 10px; }
 .widget-card__body { flex: 1; display: flex; flex-direction: column; }
-.widget-card__title { font-size: 28rpx; font-weight: 700; color: var(--text-primary); }
-.widget-card__desc { font-size: 23rpx; color: var(--text-secondary); margin-top: 8rpx; }
-.widget-card__size { font-size: 21rpx; color: var(--text-tertiary); margin-top: 8rpx; }
-.faq { margin-top: 48rpx; }
-.faq__title { font-size: 30rpx; font-weight: 800; color: var(--text-primary); margin-bottom: 20rpx; }
-.faq__item { padding: 24rpx; border-radius: 24rpx; background: var(--panel-background); margin-bottom: 16rpx; display: flex; flex-direction: column; }
-.faq__q { font-size: 26rpx; font-weight: 700; color: var(--text-primary); }
-.faq__a { font-size: 23rpx; color: var(--text-secondary); margin-top: 10rpx; line-height: 1.55; }
+.widget-card__title { font-size: 14px; font-weight: 700; color: var(--text-primary); }
+.widget-card__desc { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+.widget-card__size { font-size: 10px; color: var(--text-tertiary); margin-top: 4px; }
+.faq { margin-top: 24px; }
+.faq__title { font-size: 15px; font-weight: 800; color: var(--text-primary); margin-bottom: 10px; }
+.faq__item { padding: 12px; border-radius: 12px; background: var(--panel-background); margin-bottom: 8px; display: flex; flex-direction: column; }
+.faq__q { font-size: 13px; font-weight: 700; color: var(--text-primary); }
+.faq__a { font-size: 12px; color: var(--text-secondary); margin-top: 5px; line-height: 1.55; }
 </style>

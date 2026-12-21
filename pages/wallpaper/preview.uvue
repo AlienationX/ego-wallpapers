@@ -442,7 +442,7 @@
                     </view>
                 </view>
                 <scroll-view direction="horizontal" class="style-list" :show-scrollbar="false">
-                    <view class="style-scroll-content" :style="{ width: clockStyles.length * 204 + 20 + 'rpx' }">
+                    <view class="style-scroll-content" :style="{ width: clockStyles.length * 102 + 10 + 'px' }">
                         <view class="style-item" v-for="item in clockStyles" :key="item.value" :class="tempClockStyle === item.value ? 'active' : ''" @click="selectClockStyle(item)">
                             <view class="style-preview" :class="[item.value, tempClockStyle === item.value ? 'is-active' : '', settingsStore.isDark ? 'is-dark' : '']">
                                 <view v-if="tempClockStyle === item.value" class="style-preview__active-border"></view>
@@ -1855,7 +1855,7 @@ const handleCopyWatermarkId = () => {
     left: 50%;
     transform: translateX(-50%);
     z-index: 999;
-    bottom: 50rpx;
+    bottom: 25px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1870,24 +1870,24 @@ const handleCopyWatermarkId = () => {
 
 .hint-icon {
     opacity: 0.9;
-    width: 48rpx;
-    height: 48rpx;
-    line-height: 48rpx;
+    width: 24px;
+    height: 24px;
+    line-height: 24px;
     text-align: center;
 }
 
 .hint-icon--second {
-    margin-top: -16rpx;
+    margin-top: -8px;
     opacity: 0.55;
 }
 
 .hint-text {
-    font-size: 22rpx;
+    font-size: 11px;
     color: #ffffff;
     font-weight: 500;
-    letter-spacing: 2rpx;
-    text-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.8), 0 0 4rpx rgba(0, 0, 0, 0.8);
-    margin-top: 4rpx;
+    letter-spacing: 1px;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8), 0 0 2px rgba(0, 0, 0, 0.8);
+    margin-top: 2px;
 }
 
 .preview-body {
@@ -1986,12 +1986,12 @@ const handleCopyWatermarkId = () => {
 
 .preview-loading__glow {
     position: absolute;
-    width: 220rpx;
-    height: 220rpx;
-    border-radius: 999rpx;
+    width: 110px;
+    height: 110px;
+    border-radius: 999px;
     /* 原项目为径向渐变柔光；uvue 不支持 radial-gradient，用无实心 + 大范围模糊投影还原软晕效果 */
     background-color: transparent;
-    box-shadow: 0 0 160rpx 60rpx rgba(110, 168, 255, 0.08);
+    box-shadow: 0 0 80px 30px rgba(110, 168, 255, 0.08);
     opacity: 0.85;
     animation-name: preview-loading-glow-breathe;
     animation-duration: 2.4s;
@@ -2002,10 +2002,10 @@ const handleCopyWatermarkId = () => {
 .preview-loading__text {
     position: relative;
     z-index: 1;
-    margin-top: 18rpx;
-    font-size: 24rpx;
+    margin-top: 9px;
+    font-size: 12px;
     color: var(--text-secondary);
-    letter-spacing: 1rpx;
+    letter-spacing: 1px;
 }
 
 .preview-loading__text.is-dark {
@@ -2016,16 +2016,16 @@ const handleCopyWatermarkId = () => {
     position: absolute;
     bottom: 20%;
     left: 50%;
-    transform: translateX(-50%) translateY(10rpx);
+    transform: translateX(-50%) translateY(5px);
     opacity: 0;
     background-color: rgba(0, 0, 0, 0.8);
     color: #ffffff;
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 500;
-    padding: 14rpx 36rpx;
-    border-radius: 100rpx;
-    border: 1rpx solid rgba(255, 255, 255, 0.2);
-    box-shadow: 0 8rpx 32rpx rgba(0, 0, 0, 0.4);
+    padding: 7px 18px;
+    border-radius: 50px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
     z-index: 999;
     pointer-events: none;
     white-space: nowrap;
@@ -2048,7 +2048,7 @@ const handleCopyWatermarkId = () => {
 
 .mode-tip-toast__text {
     color: #ffffff;
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 500;
 }
 
@@ -2076,7 +2076,7 @@ const handleCopyWatermarkId = () => {
 
 .scene-overlay-wrap.is-entering {
     opacity: 0;
-    transform: translateY(-120rpx) scale(0.95);
+    transform: translateY(-60px) scale(0.95);
     animation-name: sceneOverlayEntrance;
     animation-duration: 0.8s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
@@ -2110,7 +2110,7 @@ const handleCopyWatermarkId = () => {
 
 .go-back.is-entering {
     opacity: 0;
-    transform: translateY(-240rpx);
+    transform: translateY(-120px);
     animation-name: heroControlTopLeftIn;
     animation-duration: 0.8s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
@@ -2120,7 +2120,7 @@ const handleCopyWatermarkId = () => {
 
 .top-actions.is-entering {
     opacity: 0;
-    transform: translateY(-240rpx);
+    transform: translateY(-120px);
     animation-name: heroControlTopSlideIn;
     animation-duration: 0.8s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
@@ -2130,7 +2130,7 @@ const handleCopyWatermarkId = () => {
 
 .count.is-entering {
     opacity: 0;
-    transform: translateY(-280rpx);
+    transform: translateY(-140px);
     animation-name: heroControlCountSlideIn;
     animation-duration: 0.8s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
@@ -2140,7 +2140,7 @@ const handleCopyWatermarkId = () => {
 
 .footer.is-entering {
     opacity: 0;
-    transform: translateY(380rpx);
+    transform: translateY(190px);
     animation-name: heroControlBottomSlideIn;
     animation-duration: 1s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
@@ -2150,7 +2150,7 @@ const handleCopyWatermarkId = () => {
 
 .right-actions.is-entering {
     opacity: 0;
-    transform: translateX(260rpx);
+    transform: translateX(130px);
     animation-name: heroControlRightSlideIn;
     animation-duration: 1s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
@@ -2232,11 +2232,11 @@ const handleCopyWatermarkId = () => {
 
 .go-back {
     position: absolute;
-    width: 76rpx;
-    height: 76rpx;
+    width: 38px;
+    height: 38px;
     background-color: rgba(0, 0, 0, 0.5);
-    left: 30rpx;
-    border-radius: 100rpx;
+    left: 15px;
+    border-radius: 50px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -2247,7 +2247,7 @@ const handleCopyWatermarkId = () => {
 
 .top-actions {
     position: absolute;
-    right: 30rpx;
+    right: 15px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -2256,15 +2256,15 @@ const handleCopyWatermarkId = () => {
 }
 
 .icon-btn {
-    width: 76rpx;
-    height: 76rpx;
-    border-radius: 100rpx;
+    width: 38px;
+    height: 38px;
+    border-radius: 50px;
     background-color: rgba(0, 0, 0, 0.55);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-left: 16rpx;
+    margin-left: 8px;
 }
 
 /* 页码胶囊：外层负责居中定位，内层按文字自适应宽度 */
@@ -2282,12 +2282,12 @@ const handleCopyWatermarkId = () => {
 
 .count {
     background-color: rgba(0, 0, 0, 0.25);
-    border-radius: 40rpx;
-    padding: 8rpx 28rpx;
+    border-radius: 20px;
+    padding: 4px 14px;
 }
 
 .count__text {
-    font-size: 26rpx;
+    font-size: 13px;
     font-weight: 500;
     color: rgba(255, 255, 255, 0.78);
     text-align: center;
@@ -2298,19 +2298,19 @@ const handleCopyWatermarkId = () => {
     left: 0;
     right: 0;
     margin: auto;
-    width: 615rpx;
+    width: 308px;
     background-color: rgba(255, 255, 255, 0.9);
-    bottom: 134rpx;
-    height: 112rpx;
+    bottom: 67px;
+    height: 56px;
     z-index: 130;
     pointer-events: auto;
-    border-radius: 112rpx;
+    border-radius: 56px;
     color: #1a1a1a;
     display: flex;
     flex-direction: row;
     align-items: center;
-    box-shadow: 0 4rpx 24rpx rgba(0, 0, 0, 0.15);
-    padding: 0 12rpx;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+    padding: 0 6px;
     box-sizing: border-box;
     pointer-events: auto;
 }
@@ -2322,12 +2322,12 @@ const handleCopyWatermarkId = () => {
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    padding: 0 4rpx;
+    padding: 0 2px;
     min-width: 0;
 }
 
 .box__text {
-    font-size: 22rpx;
+    font-size: 11px;
     font-weight: 600;
     color: #1a1a1a;
     text-align: center;
@@ -2335,17 +2335,17 @@ const handleCopyWatermarkId = () => {
     overflow: hidden;
     text-overflow: ellipsis;
     line-height: 1.2;
-    margin-top: 4rpx;
+    margin-top: 2px;
 }
 
 .right-actions {
     position: absolute;
-    right: 8rpx;
-    bottom: 56rpx;
+    right: 4px;
+    bottom: 28px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    min-width: 128rpx;
+    min-width: 64px;
     color: #fff;
     z-index: 130;
     pointer-events: auto;
@@ -2360,17 +2360,17 @@ const handleCopyWatermarkId = () => {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    margin-bottom: 24rpx;
+    margin-bottom: 12px;
     width: 100%;
 }
 
 .action-text {
-    font-size: 22rpx;
+    font-size: 11px;
     font-weight: 500;
     text-align: center;
     white-space: nowrap;
     color: rgba(255, 255, 255, 0.95);
-    margin-top: 8rpx;
+    margin-top: 4px;
 }
 
 .stream-bottom-shadow {
@@ -2379,7 +2379,7 @@ const handleCopyWatermarkId = () => {
     right: 0;
     bottom: 0;
     width: 100%;
-    height: 440rpx;
+    height: 220px;
     margin: 0;
     background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.44) 42%, rgba(0, 0, 0, 0.08) 82%, transparent 100%);
     pointer-events: none;
@@ -2388,14 +2388,14 @@ const handleCopyWatermarkId = () => {
 
 .left-meta {
     position: absolute;
-    left: 44rpx;
+    left: 22px;
     bottom: 0;
-    right: 170rpx;
+    right: 85px;
     width: auto;
     min-width: 0;
     color: #fff;
     z-index: 2;
-    padding: 20rpx 20rpx 96rpx;
+    padding: 10px 10px 48px;
     margin: 0;
     pointer-events: auto;
 }
@@ -2404,27 +2404,27 @@ const handleCopyWatermarkId = () => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin-bottom: 12rpx;
+    margin-bottom: 6px;
 }
 
 .meta-avatar {
-    width: 44rpx;
-    height: 44rpx;
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
     background-color: rgba(255, 255, 255, 0.95);
-    border: 1rpx solid rgba(255, 255, 255, 0.7);
-    margin-right: 12rpx;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    margin-right: 6px;
 }
 
 .meta-user-name {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 600;
     line-height: 1.35;
 }
 
 .meta-desc {
-    font-size: 26rpx;
-    line-height: 44rpx;
+    font-size: 13px;
+    line-height: 22px;
     font-weight: 400;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2434,12 +2434,12 @@ const handleCopyWatermarkId = () => {
 
 .wallpaper-watermark {
     position: absolute;
-    right: 24rpx;
-    bottom: 30rpx;
+    right: 12px;
+    bottom: 15px;
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 8rpx 14rpx;
+    padding: 4px 7px;
     z-index: 50;
     pointer-events: auto;
     opacity: 0.85;
@@ -2451,27 +2451,27 @@ const handleCopyWatermarkId = () => {
 }
 
 .watermark-app {
-    font-size: 22rpx;
+    font-size: 11px;
     font-weight: 500;
     color: #ffffff;
-    letter-spacing: 1.5rpx;
+    letter-spacing: 1px;
 }
 
 .watermark-sep {
-    font-size: 18rpx;
+    font-size: 9px;
     color: rgba(255, 255, 255, 0.75);
-    margin: 0 6rpx;
+    margin: 0 3px;
 }
 
 .watermark-id {
-    font-size: 22rpx;
+    font-size: 11px;
     font-weight: 600;
     color: #ffffff;
-    letter-spacing: 1rpx;
+    letter-spacing: 1px;
 }
 
 .preview-extra-panel {
-    padding: 24rpx 36rpx 30rpx 36rpx;
+    padding: 12px 18px 15px 18px;
     background: transparent;
 }
 
@@ -2479,9 +2479,9 @@ const handleCopyWatermarkId = () => {
     display: flex;
     flex-direction: row;
     align-items: flex-start;
-    padding-bottom: 24rpx;
-    margin-bottom: 24rpx;
-    border-bottom: 1rpx dashed rgba(255, 255, 255, 0.1);
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
 }
 
 .extra-disclaimer.is-light {
@@ -2489,7 +2489,7 @@ const handleCopyWatermarkId = () => {
 }
 
 .disclaimer-text {
-    font-size: 22rpx;
+    font-size: 11px;
     color: #94a3b8;
     line-height: 1.5;
 }
@@ -2509,13 +2509,13 @@ const handleCopyWatermarkId = () => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 8rpx 0;
+    padding: 4px 0;
 }
 
 .cell-label {
-    font-size: 24rpx;
+    font-size: 12px;
     color: #94a3b8;
-    margin-left: 12rpx;
+    margin-left: 6px;
 }
 
 .cell-label.is-light {
@@ -2523,7 +2523,7 @@ const handleCopyWatermarkId = () => {
 }
 
 .cell-value {
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 600;
     color: #f1f5f9;
     margin-left: auto;
@@ -2535,13 +2535,13 @@ const handleCopyWatermarkId = () => {
 
 .preview-meta-ad-wrap {
     width: 100%;
-    padding: 0 24rpx;
-    margin: 10rpx 0 16rpx;
+    padding: 0 12px;
+    margin: 5px 0 8px;
     box-sizing: border-box;
 }
 
 .preview-meta-ad-wrap.is-international {
-    padding: 0 24rpx;
+    padding: 0 12px;
 }
 
 .preview-meta-ad-wrap.is-error {
@@ -2653,17 +2653,17 @@ const handleCopyWatermarkId = () => {
     position: relative;
     width: 100%;
     background-color: var(--popup-background);
-    padding-top: 30rpx;
-    padding-left: 30rpx;
-    padding-right: 30rpx;
+    padding-top: 15px;
+    padding-left: 15px;
+    padding-right: 15px;
     padding-bottom: 0;
-    border-radius: 44rpx 44rpx 0 0;
+    border-radius: 22px 22px 0 0;
     overflow: hidden;
     z-index: 100;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 -16rpx 48rpx var(--popup-shadow);
+    box-shadow: 0 -8px 24px var(--popup-shadow);
 }
 
 .pop-header {
@@ -2672,11 +2672,11 @@ const handleCopyWatermarkId = () => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    min-height: 88rpx;
+    min-height: 44px;
 }
 
 .pop-header__title {
-    font-size: 32rpx;
+    font-size: 16px;
     font-weight: 600;
     color: #18181b;
 }
@@ -2688,10 +2688,10 @@ const handleCopyWatermarkId = () => {
 /* 关闭按钮：外层扩大点击热区，避免图标超出父容器导致触摸失效 */
 .pop-header__close {
     position: absolute;
-    top: 12rpx;
+    top: 6px;
     right: 0;
-    width: 64rpx;
-    height: 64rpx;
+    width: 32px;
+    height: 32px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -2700,7 +2700,7 @@ const handleCopyWatermarkId = () => {
 }
 
 .info-scroll-view {
-    max-height: 800rpx;
+    max-height: 400px;
 }
 
 .info-content {
@@ -2712,22 +2712,22 @@ const handleCopyWatermarkId = () => {
     display: flex;
     flex-direction: row;
     align-items: flex-start;
-    padding: 10rpx 0;
+    padding: 5px 0;
 }
 
 .info-label {
-    font-size: 28rpx;
+    font-size: 14px;
     font-weight: 500;
     color: #94a3b8;
-    margin-right: 20rpx;
+    margin-right: 10px;
     flex-shrink: 0;
-    min-width: 140rpx;
+    min-width: 70px;
     text-align: right;
 }
 
 .info-value {
     flex: 1;
-    font-size: 28rpx;
+    font-size: 14px;
     line-height: 1.8em;
     color: #18181b;
     text-align: left;
@@ -2755,10 +2755,10 @@ const handleCopyWatermarkId = () => {
 }
 
 .rate-box__score {
-    font-size: 28rpx;
+    font-size: 14px;
     font-weight: 500;
     color: #64748b;
-    margin-left: 8rpx;
+    margin-left: 4px;
 }
 
 .rate-box__score.is-dark {
@@ -2772,24 +2772,24 @@ const handleCopyWatermarkId = () => {
 }
 
 .tag {
-    padding: 6rpx 20rpx;
-    border: 1rpx solid #28b389;
-    border-radius: 24rpx;
-    margin: 0 12rpx 12rpx 0;
+    padding: 3px 10px;
+    border: 1px solid #28b389;
+    border-radius: 12px;
+    margin: 0 6px 6px 0;
     background-color: rgba(40, 179, 137, 0.05);
 }
 
 .tag__text {
-    font-size: 22rpx;
+    font-size: 11px;
     color: #28b389;
 }
 
 .copyright {
     display: flex;
-    font-size: 24rpx;
-    padding: 20rpx;
-    border-radius: 10rpx;
-    margin: 20rpx 0;
+    font-size: 12px;
+    padding: 10px;
+    border-radius: 5px;
+    margin: 10px 0;
     line-height: 1.6em;
     background-color: #f6f6f6;
     color: #666666;
@@ -2802,11 +2802,11 @@ const handleCopyWatermarkId = () => {
 
 .score-popup {
     position: relative;
-    width: 600rpx;
+    width: 300px;
     background-color: #ffffff;
-    padding: 30rpx;
-    border-radius: 44rpx;
-    box-shadow: 0 20rpx 60rpx rgba(0, 0, 0, 0.15);
+    padding: 15px;
+    border-radius: 22px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
     overflow: hidden;
 }
 
@@ -2815,7 +2815,7 @@ const handleCopyWatermarkId = () => {
 }
 
 .score-content {
-    padding: 40rpx 20rpx;
+    padding: 20px 10px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -2823,19 +2823,19 @@ const handleCopyWatermarkId = () => {
 }
 
 .star-row--large {
-    margin-bottom: 20rpx;
+    margin-bottom: 10px;
 }
 
 .score-value {
     color: #ffca3e;
     line-height: 1.2em;
     text-align: center;
-    font-size: 32rpx;
+    font-size: 16px;
     font-weight: 700;
 }
 
 .score-footer {
-    padding: 20rpx 0 10rpx 0;
+    padding: 10px 0 5px 0;
     display: flex;
     flex-direction: row;
     justify-content: center;
@@ -2843,9 +2843,9 @@ const handleCopyWatermarkId = () => {
 }
 
 .confirm-btn {
-    height: 76rpx;
-    padding: 0 48rpx;
-    border-radius: 999rpx;
+    height: 38px;
+    padding: 0 24px;
+    border-radius: 999px;
     background-color: #15171c;
     display: flex;
     flex-direction: row;
@@ -2858,7 +2858,7 @@ const handleCopyWatermarkId = () => {
 }
 
 .confirm-btn__text {
-    font-size: 28rpx;
+    font-size: 14px;
     font-weight: 700;
     color: #ffffff;
 }
@@ -2867,8 +2867,8 @@ const handleCopyWatermarkId = () => {
     position: relative;
     width: 100%;
     background-color: #ffffff;
-    padding: 30rpx;
-    border-radius: 44rpx 44rpx 0 0;
+    padding: 15px;
+    border-radius: 22px 22px 0 0;
     overflow: hidden;
     z-index: 100;
     box-sizing: border-box;
@@ -2886,7 +2886,7 @@ const handleCopyWatermarkId = () => {
 .edit-row {
     display: flex;
     flex-direction: column;
-    padding: 12rpx 0;
+    padding: 6px 0;
 }
 
 .edit-row--field {
@@ -2905,11 +2905,11 @@ const handleCopyWatermarkId = () => {
     flex-direction: row;
     align-items: center;
     background-color: #f7f7f9;
-    border-radius: 16rpx;
-    padding: 16rpx 20rpx;
+    border-radius: 8px;
+    padding: 8px 10px;
     box-sizing: border-box;
-    min-height: 88rpx;
-    margin-right: 12rpx;
+    min-height: 44px;
+    margin-right: 6px;
 }
 
 .inline-item.is-dark {
@@ -2917,7 +2917,7 @@ const handleCopyWatermarkId = () => {
 }
 
 .picker-short-text {
-    font-size: 26rpx;
+    font-size: 13px;
     color: #3b82f6;
     font-weight: 600;
 }
@@ -2926,12 +2926,12 @@ const handleCopyWatermarkId = () => {
 .input-textarea {
     width: 100%;
     background-color: #f7f7f9;
-    border-radius: 16rpx;
-    padding: 16rpx 20rpx;
-    font-size: 28rpx;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 14px;
     color: #333333;
     box-sizing: border-box;
-    min-height: 80rpx;
+    min-height: 40px;
     line-height: 1.5;
 }
 
@@ -2944,8 +2944,8 @@ const handleCopyWatermarkId = () => {
 .stat-input {
     flex: 1;
     width: auto;
-    height: 40rpx;
-    min-height: 40rpx;
+    height: 20px;
+    min-height: 20px;
     padding: 0;
     background-color: transparent;
     text-align: right;
@@ -2955,35 +2955,35 @@ const handleCopyWatermarkId = () => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    min-height: 80rpx;
+    min-height: 40px;
     flex: 1;
 }
 
 .rate-input__text {
-    font-size: 28rpx;
+    font-size: 14px;
     color: #18181b;
-    margin-left: 16rpx;
+    margin-left: 8px;
 }
 
 .pop-footer {
-    margin: 20rpx 0;
+    margin: 10px 0;
 }
 
 .save-level-btn {
     width: 100%;
-    height: 92rpx;
-    border-radius: 28rpx;
+    height: 46px;
+    border-radius: 14px;
     background-color: #3b82f6;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    box-shadow: 0 8rpx 20rpx rgba(37, 99, 235, 0.25);
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
 }
 
 .save-level-btn__text {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 600;
     color: #ffffff;
 }
@@ -2992,15 +2992,15 @@ const handleCopyWatermarkId = () => {
     position: relative;
     width: 100%;
     background-color: var(--popup-background);
-    border-radius: 44rpx 44rpx 0 0;
-    padding-top: 30rpx;
-    padding-left: 30rpx;
-    padding-right: 30rpx;
+    border-radius: 22px 22px 0 0;
+    padding-top: 15px;
+    padding-left: 15px;
+    padding-right: 15px;
     padding-bottom: 0;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 -16rpx 48rpx var(--popup-shadow);
+    box-shadow: 0 -8px 24px var(--popup-shadow);
 }
 
 .clock-popup-header {
@@ -3009,12 +3009,12 @@ const handleCopyWatermarkId = () => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    min-height: 88rpx;
-    margin-bottom: 10rpx;
+    min-height: 44px;
+    margin-bottom: 5px;
 }
 
 .clock-popup-header__title {
-    font-size: 36rpx;
+    font-size: 18px;
     font-weight: 600;
     color: #1a1a1a;
 }
@@ -3031,24 +3031,24 @@ const handleCopyWatermarkId = () => {
 .style-scroll-content {
     display: flex;
     flex-direction: row;
-    padding: 10rpx;
+    padding: 5px;
 }
 
 .style-item {
     display: flex;
     flex-direction: column;
     align-items: center;
-    width: 180rpx;
+    width: 90px;
     flex-shrink: 0;
-    margin-right: 24rpx;
+    margin-right: 12px;
 }
 
 .style-preview {
     width: 100%;
-    height: 320rpx;
+    height: 160px;
     background-color: #f0f2f5;
-    border: 4rpx solid transparent;
-    border-radius: 24rpx;
+    border: 2px solid transparent;
+    border-radius: 12px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -3066,7 +3066,7 @@ const handleCopyWatermarkId = () => {
 .style-preview.is-active {
     background-color: rgba(0, 122, 255, 0.05);
     transform: scale(1.02);
-    box-shadow: 0 8rpx 24rpx rgba(0, 122, 255, 0.15);
+    box-shadow: 0 4px 12px rgba(0, 122, 255, 0.15);
 }
 
 /* 选中蓝边框用独立覆盖层绘制，避免 shorthand border 在 vapo 下四边不均 */
@@ -3076,10 +3076,10 @@ const handleCopyWatermarkId = () => {
     left: 0;
     right: 0;
     bottom: 0;
-    border-width: 4rpx;
+    border-width: 2px;
     border-style: solid;
     border-color: #007aff;
-    border-radius: 24rpx;
+    border-radius: 12px;
     box-sizing: border-box;
     pointer-events: none;
     z-index: 3;
@@ -3087,21 +3087,21 @@ const handleCopyWatermarkId = () => {
 
 .vip-tag {
     position: absolute;
-    top: 8rpx;
-    right: 8rpx;
+    top: 4px;
+    right: 4px;
     background-color: #fecfef;
     color: #e91e63;
-    font-size: 14rpx;
+    font-size: 7px;
     font-weight: 700;
-    line-height: 20rpx;
-    padding: 1rpx 6rpx;
-    border-radius: 8rpx;
+    line-height: 10px;
+    padding: 1px 3px;
+    border-radius: 4px;
     z-index: 4;
 }
 
 .mini-clock-layout {
     position: absolute;
-    top: 40rpx;
+    top: 20px;
     width: 100%;
     display: flex;
     flex-direction: column;
@@ -3119,11 +3119,11 @@ const handleCopyWatermarkId = () => {
 }
 
 .mc-date {
-    font-size: 18rpx;
+    font-size: 9px;
 }
 
 .mc-time {
-    font-size: 48rpx;
+    font-size: 24px;
     font-weight: 700;
     line-height: 1;
 }
@@ -3133,81 +3133,81 @@ const handleCopyWatermarkId = () => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    width: 72rpx;
-    height: 72rpx;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     background-color: rgba(120, 120, 128, 0.08);
 }
 
 .default-time {
     font-weight: 400;
-    font-size: 56rpx;
-    letter-spacing: 2rpx;
-    margin-top: 6rpx;
+    font-size: 28px;
+    letter-spacing: 1px;
+    margin-top: 3px;
 }
 
 .default-date {
     font-weight: 500;
-    font-size: 16rpx;
-    letter-spacing: 1rpx;
-    margin-top: 10rpx;
+    font-size: 8px;
+    letter-spacing: 1px;
+    margin-top: 5px;
     opacity: 0.9;
 }
 
 .ios-time {
     font-weight: 800;
-    font-size: 52rpx;
-    margin-top: 4rpx;
+    font-size: 26px;
+    margin-top: 2px;
 }
 
 .ios-poster-date {
-    font-size: 14rpx;
+    font-size: 7px;
     font-weight: 600;
-    margin-bottom: 6rpx;
+    margin-bottom: 3px;
 }
 
 .ios-poster-time {
     font-weight: 700;
-    font-size: 66rpx;
-    letter-spacing: -2rpx;
+    font-size: 33px;
+    letter-spacing: -1px;
     line-height: 0.8;
     transform: scaleY(1.58) scaleX(0.86);
-    margin-top: 6rpx;
+    margin-top: 3px;
 }
 
 .android-time {
     font-weight: 300;
-    font-size: 46rpx;
+    font-size: 23px;
 }
 
 .android-date {
     opacity: 0.9;
-    margin-top: 4rpx;
-    font-size: 16rpx;
+    margin-top: 2px;
+    font-size: 8px;
 }
 
 .pixel-nine-time {
     display: flex;
     flex-direction: column;
     font-weight: 800;
-    font-size: 56rpx;
+    font-size: 28px;
     line-height: 0.82;
     color: #e09f7a;
-    letter-spacing: -1rpx;
+    letter-spacing: -1px;
 }
 
 .pixel-nine-date {
-    font-size: 14rpx;
+    font-size: 7px;
     font-weight: 500;
-    margin-top: 8rpx;
+    margin-top: 4px;
     opacity: 0.9;
 }
 
 .hyper-date {
     font-weight: 800;
-    letter-spacing: 2rpx;
-    font-size: 16rpx;
-    margin-bottom: -4rpx;
+    letter-spacing: 1px;
+    font-size: 8px;
+    margin-bottom: -2px;
 }
 
 .hyper-time {
@@ -3215,20 +3215,20 @@ const handleCopyWatermarkId = () => {
     flex-direction: row;
     font-weight: 900;
     line-height: 0.85;
-    font-size: 54rpx;
-    margin-left: 20rpx;
+    font-size: 27px;
+    margin-left: 10px;
 }
 
 .hyper-time__muted {
     color: rgba(255, 255, 255, 0.6);
-    margin-left: 20rpx;
+    margin-left: 10px;
 }
 
 .harmony-date {
     background-color: rgba(0, 0, 0, 0.05);
-    padding: 2rpx 12rpx;
-    border-radius: 20rpx;
-    margin-top: 8rpx;
+    padding: 1px 6px;
+    border-radius: 10px;
+    margin-top: 4px;
 }
 
 .harmony-date.is-dark {
@@ -3237,68 +3237,68 @@ const handleCopyWatermarkId = () => {
 
 .harmony-time {
     font-weight: 500;
-    font-size: 50rpx;
+    font-size: 25px;
 }
 
 .modern-time {
     display: flex;
     flex-direction: column;
     font-weight: 600;
-    font-size: 48rpx;
+    font-size: 24px;
     line-height: 0.85;
     align-items: flex-start;
-    left: 24rpx;
+    left: 12px;
     position: absolute;
-    margin-top: 10rpx;
+    margin-top: 5px;
 }
 
 .modern-date {
-    font-size: 14rpx;
+    font-size: 7px;
     font-weight: 600;
-    letter-spacing: 2rpx;
+    letter-spacing: 1px;
     position: absolute;
-    left: 78rpx;
-    top: 12rpx;
+    left: 39px;
+    top: 6px;
 }
 
 .elegant-time {
     font-family: serif;
     font-weight: 500;
-    font-size: 52rpx;
-    margin-top: 10rpx;
+    font-size: 26px;
+    margin-top: 5px;
 }
 
 .elegant-date {
     font-family: serif;
     font-style: italic;
-    font-size: 16rpx;
-    margin-top: 4rpx;
+    font-size: 8px;
+    margin-top: 2px;
 }
 
 .tech-time {
     font-family: monospace;
     font-weight: 300;
-    font-size: 46rpx;
-    letter-spacing: -2rpx;
-    margin-top: 10rpx;
+    font-size: 23px;
+    letter-spacing: -1px;
+    margin-top: 5px;
 }
 
 .tech-date {
     font-family: monospace;
-    font-size: 14rpx;
-    letter-spacing: 2rpx;
-    margin-top: 6rpx;
+    font-size: 7px;
+    letter-spacing: 1px;
+    margin-top: 3px;
     background-color: rgba(128, 128, 128, 0.1);
-    padding: 2rpx 6rpx;
-    border: 1rpx solid rgba(128, 128, 128, 0.2);
+    padding: 1px 3px;
+    border: 1px solid rgba(128, 128, 128, 0.2);
 }
 
 .style-name {
-    font-size: 22rpx;
+    font-size: 11px;
     color: #666666;
     font-weight: 500;
     text-align: center;
-    padding: 12rpx 10rpx;
+    padding: 6px 5px;
     width: 100%;
 }
 
@@ -3307,9 +3307,9 @@ const handleCopyWatermarkId = () => {
 }
 
 .clock-action-bar {
-    margin: 20rpx;
-    padding-top: 20rpx;
-    border-top: 1rpx solid #eeeeee;
+    margin: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #eeeeee;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -3320,16 +3320,16 @@ const handleCopyWatermarkId = () => {
 }
 
 .clock-hint {
-    font-size: 20rpx;
+    font-size: 10px;
     color: #999999;
     text-align: center;
-    margin-bottom: 16rpx;
+    margin-bottom: 8px;
 }
 
 .apply-btn {
     width: 100%;
-    height: 80rpx;
-    border-radius: 40rpx;
+    height: 40px;
+    border-radius: 20px;
     background-color: #007aff;
     display: flex;
     flex-direction: row;
@@ -3342,7 +3342,7 @@ const handleCopyWatermarkId = () => {
 }
 
 .apply-btn__text {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 600;
     color: #ffffff;
 }
@@ -3355,8 +3355,8 @@ const handleCopyWatermarkId = () => {
     position: relative;
     width: 100%;
     background-color: #ffffff;
-    border-radius: 44rpx 44rpx 0 0;
-    padding: 30rpx;
+    border-radius: 22px 22px 0 0;
+    padding: 15px;
     box-sizing: border-box;
 }
 
@@ -3370,13 +3370,13 @@ const handleCopyWatermarkId = () => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    min-height: 88rpx;
-    margin-bottom: 36rpx;
-    padding-left: 20rpx;
+    min-height: 44px;
+    margin-bottom: 18px;
+    padding-left: 10px;
 }
 
 .admin-sheet-header__title {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 600;
     color: #18181b;
 }
@@ -3389,7 +3389,7 @@ const handleCopyWatermarkId = () => {
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
-    margin-bottom: 20rpx;
+    margin-bottom: 10px;
 }
 
 .admin-item {
@@ -3401,14 +3401,14 @@ const handleCopyWatermarkId = () => {
 }
 
 .icon-circle {
-    width: 104rpx;
-    height: 104rpx;
-    border-radius: 30rpx;
+    width: 52px;
+    height: 52px;
+    border-radius: 15px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-bottom: 14rpx;
+    margin-bottom: 7px;
     background-color: #f4f4f5;
 }
 
@@ -3425,7 +3425,7 @@ const handleCopyWatermarkId = () => {
 }
 
 .item-label {
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 500;
     text-align: center;
     color: #52525b;
@@ -3438,8 +3438,8 @@ const handleCopyWatermarkId = () => {
 .access-level-pop {
     position: relative;
     width: 100%;
-    padding: 30rpx;
-    border-radius: 44rpx 44rpx 0 0;
+    padding: 15px;
+    border-radius: 22px 22px 0 0;
     box-sizing: border-box;
     background-color: #ffffff;
 }
@@ -3449,10 +3449,10 @@ const handleCopyWatermarkId = () => {
 }
 
 .pop-sub {
-    font-size: 24rpx;
+    font-size: 12px;
     opacity: 0.6;
-    margin-top: 10rpx;
-    margin-bottom: 32rpx;
+    margin-top: 5px;
+    margin-bottom: 16px;
 }
 
 .level-options {
@@ -3464,10 +3464,10 @@ const handleCopyWatermarkId = () => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 26rpx 28rpx;
-    border-radius: 28rpx;
-    border: 3rpx solid transparent;
-    margin-bottom: 22rpx;
+    padding: 13px 14px;
+    border-radius: 14px;
+    border: 2px solid transparent;
+    margin-bottom: 11px;
     overflow: hidden;
     box-sizing: border-box;
     background-color: #f8fafc;
@@ -3491,7 +3491,7 @@ const handleCopyWatermarkId = () => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-right: 24rpx;
+    margin-right: 12px;
     flex-shrink: 0;
 }
 
@@ -3502,7 +3502,7 @@ const handleCopyWatermarkId = () => {
 }
 
 .level-name {
-    font-size: 28rpx;
+    font-size: 14px;
     font-weight: 600;
     color: #1f2937;
 }
@@ -3516,29 +3516,29 @@ const handleCopyWatermarkId = () => {
 }
 
 .level-desc {
-    font-size: 22rpx;
+    font-size: 11px;
     opacity: 0.65;
-    margin-top: 6rpx;
+    margin-top: 3px;
 }
 
 .level-check {
-    margin-left: 16rpx;
+    margin-left: 8px;
 }
 
 .floating-nav-capsule {
     position: fixed;
-    right: 32rpx;
-    bottom: 62rpx;
-    width: 84rpx;
-    border-radius: 42rpx;
+    right: 16px;
+    bottom: 31px;
+    width: 42px;
+    border-radius: 21px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     z-index: 998;
     background-color: rgba(255, 255, 255, 0.9);
-    border: 2rpx solid rgba(0, 0, 0, 0.08);
-    box-shadow: 0 12rpx 36rpx rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
     pointer-events: auto;
     animation-name: fabCapsulePop;
     animation-duration: 0.28s;
@@ -3549,13 +3549,13 @@ const handleCopyWatermarkId = () => {
 .floating-nav-capsule.theme-dark {
     background-color: rgba(28, 28, 34, 0.9);
     border-color: rgba(255, 255, 255, 0.12);
-    box-shadow: 0 12rpx 36rpx rgba(0, 0, 0, 0.45);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
 .fab-nav-btn {
-    width: 84rpx;
-    height: 84rpx;
-    border-radius: 42rpx;
+    width: 42px;
+    height: 42px;
+    border-radius: 21px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -3571,8 +3571,8 @@ const handleCopyWatermarkId = () => {
 }
 
 .fab-nav-divider {
-    width: 48rpx;
-    height: 1rpx;
+    width: 24px;
+    height: 1px;
     margin: 0 auto;
     background-color: rgba(0, 0, 0, 0.06);
 }
@@ -3584,7 +3584,7 @@ const handleCopyWatermarkId = () => {
 @keyframes fadeInToast {
     0% {
         opacity: 0;
-        transform: translateX(-50%) translateY(10rpx);
+        transform: translateX(-50%) translateY(5px);
     }
     100% {
         opacity: 1;
@@ -3599,7 +3599,7 @@ const handleCopyWatermarkId = () => {
     }
     100% {
         opacity: 0;
-        transform: translateX(-50%) translateY(10rpx);
+        transform: translateX(-50%) translateY(5px);
     }
 }
 
@@ -3608,7 +3608,7 @@ const handleCopyWatermarkId = () => {
         transform: translate(-50%, 0);
     }
     50% {
-        transform: translate(-50%, 12rpx);
+        transform: translate(-50%, 6px);
     }
     100% {
         transform: translate(-50%, 0);
@@ -3660,7 +3660,7 @@ const handleCopyWatermarkId = () => {
 @keyframes sceneOverlayEntrance {
     0% {
         opacity: 0;
-        transform: translateY(-120rpx) scale(0.95);
+        transform: translateY(-60px) scale(0.95);
     }
     100% {
         opacity: 1;
@@ -3675,14 +3675,14 @@ const handleCopyWatermarkId = () => {
     }
     100% {
         opacity: 0;
-        transform: translateY(-140rpx) scale(0.95);
+        transform: translateY(-70px) scale(0.95);
     }
 }
 
 @keyframes heroControlTopLeftIn {
     0% {
         opacity: 0;
-        transform: translateY(-240rpx);
+        transform: translateY(-120px);
     }
     100% {
         opacity: 1;
@@ -3697,14 +3697,14 @@ const handleCopyWatermarkId = () => {
     }
     100% {
         opacity: 0;
-        transform: translateY(-240rpx);
+        transform: translateY(-120px);
     }
 }
 
 @keyframes heroControlTopSlideIn {
     0% {
         opacity: 0;
-        transform: translateY(-240rpx);
+        transform: translateY(-120px);
     }
     100% {
         opacity: 1;
@@ -3719,14 +3719,14 @@ const handleCopyWatermarkId = () => {
     }
     100% {
         opacity: 0;
-        transform: translateY(-240rpx);
+        transform: translateY(-120px);
     }
 }
 
 @keyframes heroControlCountSlideIn {
     0% {
         opacity: 0;
-        transform: translateY(-280rpx);
+        transform: translateY(-140px);
     }
     100% {
         opacity: 1;
@@ -3741,14 +3741,14 @@ const handleCopyWatermarkId = () => {
     }
     100% {
         opacity: 0;
-        transform: translateY(-280rpx);
+        transform: translateY(-140px);
     }
 }
 
 @keyframes heroControlBottomSlideIn {
     0% {
         opacity: 0;
-        transform: translateY(380rpx);
+        transform: translateY(190px);
     }
     100% {
         opacity: 1;
@@ -3763,14 +3763,14 @@ const handleCopyWatermarkId = () => {
     }
     100% {
         opacity: 0;
-        transform: translateY(380rpx);
+        transform: translateY(190px);
     }
 }
 
 @keyframes heroControlRightSlideIn {
     0% {
         opacity: 0;
-        transform: translateX(260rpx);
+        transform: translateX(130px);
     }
     100% {
         opacity: 1;
@@ -3785,7 +3785,7 @@ const handleCopyWatermarkId = () => {
     }
     100% {
         opacity: 0;
-        transform: translateX(260rpx);
+        transform: translateX(130px);
     }
 }
 
@@ -3832,7 +3832,7 @@ const handleCopyWatermarkId = () => {
 @keyframes fabCapsulePop {
     0% {
         opacity: 0;
-        transform: scale(0.7) translateY(30rpx);
+        transform: scale(0.7) translateY(15px);
     }
     100% {
         opacity: 1;

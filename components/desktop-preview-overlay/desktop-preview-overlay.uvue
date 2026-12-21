@@ -104,7 +104,7 @@ const panelStyle = computed(() => {
 // uvue 只支持 forwards，首帧/延迟期间不会套用 0% 帧，先把入场初始态写在类上，避免先显示再动画
 .desktop-controls-panel.is-entering {
     opacity: 0;
-    transform: translateY(100rpx);
+    transform: translateY(50px);
     animation-name: desktop-panel-slide-in;
     animation-duration: 1.2s;
     animation-timing-function: ease-in-out;
@@ -124,35 +124,35 @@ const panelStyle = computed(() => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 8rpx 10rpx;
-    border-radius: 40rpx;
+    padding: 4px 5px;
+    border-radius: 20px;
     background-color: #0f172a;
-    border: 1rpx solid rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 .switcher-pill {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 12rpx 28rpx;
-    border-radius: 30rpx;
+    padding: 6px 14px;
+    border-radius: 15px;
 }
 
 .switcher-pill--right {
-    margin-left: 8rpx;
+    margin-left: 4px;
 }
 
 .switcher-pill.is-active {
     background: #4f46e5;
-    box-shadow: 0 4rpx 14rpx rgba(79, 70, 229, 0.4);
+    box-shadow: 0 2px 7px rgba(79, 70, 229, 0.4);
 }
 
 .pill-text {
-    font-size: 22rpx;
+    font-size: 11px;
     font-weight: 700;
     color: #94a3b8;
-    letter-spacing: 0.5rpx;
-    margin-left: 8rpx;
+    letter-spacing: 1px;
+    margin-left: 4px;
 }
 
 .pill-text--active {
@@ -167,7 +167,7 @@ const panelStyle = computed(() => {
 @keyframes desktop-panel-slide-in {
     0% {
         opacity: 0;
-        transform: translateY(100rpx);
+        transform: translateY(50px);
     }
     100% {
         opacity: 1;
@@ -182,7 +182,7 @@ const panelStyle = computed(() => {
     }
     100% {
         opacity: 0;
-        transform: translateY(120rpx);
+        transform: translateY(60px);
     }
 }
 </style>

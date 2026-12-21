@@ -388,9 +388,9 @@ const goFavorites = () => {
     bottom: 0;
     left: 0;
     right: 0;
-    border-top-left-radius: 44rpx;
-    border-top-right-radius: 44rpx;
-    padding: 20rpx 36rpx 48rpx;
+    border-top-left-radius: 22px;
+    border-top-right-radius: 22px;
+    padding: 10px 18px 24px;
     box-sizing: border-box;
     background: var(--popup-background);
     transform: translateY(100%);
@@ -447,11 +447,11 @@ const goFavorites = () => {
 }
 
 .sheet-drag-handle {
-    width: 64rpx;
-    height: 8rpx;
-    border-radius: 100rpx;
+    width: 32px;
+    height: 4px;
+    border-radius: 50px;
     background: rgba(120, 120, 128, 0.3);
-    margin: 8rpx auto 24rpx;
+    margin: 4px auto 12px;
 }
 
 .sheet-header {
@@ -459,8 +459,8 @@ const goFavorites = () => {
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
-    min-height: 88rpx;
-    margin-bottom: 24rpx;
+    min-height: 44px;
+    margin-bottom: 12px;
 }
 
 .sheet-title-group {
@@ -470,20 +470,20 @@ const goFavorites = () => {
 }
 
 .sheet-title {
-    font-size: 32rpx;
+    font-size: 16px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .sheet-counter {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-tertiary);
-    margin-left: 16rpx;
+    margin-left: 8px;
 }
 
 .close-btn {
-    width: 64rpx;
-    height: 64rpx;
+    width: 32px;
+    height: 32px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -495,19 +495,19 @@ const goFavorites = () => {
     display: flex;
     flex-direction: row;
     background: rgba(120, 120, 128, 0.12);
-    border-radius: 999rpx;
-    padding: 6rpx;
-    margin-bottom: 24rpx;
+    border-radius: 999px;
+    padding: 3px;
+    margin-bottom: 12px;
 }
 
 .source-tab {
     flex: 1;
-    height: 68rpx;
+    height: 34px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    border-radius: 999rpx;
+    border-radius: 999px;
 }
 
 .source-tab.is-active {
@@ -515,9 +515,9 @@ const goFavorites = () => {
 }
 
 .source-tab__text {
-    font-size: 26rpx;
+    font-size: 13px;
     color: var(--text-secondary);
-    margin-left: 8rpx;
+    margin-left: 4px;
 }
 
 .source-tab__text.is-active {
@@ -526,7 +526,7 @@ const goFavorites = () => {
 }
 
 .picker-body {
-    height: 520rpx;
+    height: 260px;
 }
 
 .favorites-wrap {
@@ -535,34 +535,34 @@ const goFavorites = () => {
 }
 
 .empty-box {
-    padding: 60rpx 0;
+    padding: 30px 0;
     display: flex;
     flex-direction: column;
     align-items: center;
 }
 
 .empty-text {
-    font-size: 26rpx;
+    font-size: 13px;
     color: var(--text-tertiary);
-    margin-top: 20rpx;
+    margin-top: 10px;
     text-align: center;
 }
 
 .empty-btn {
-    margin-top: 24rpx;
-    padding: 14rpx 36rpx;
-    border-radius: 999rpx;
+    margin-top: 12px;
+    padding: 7px 18px;
+    border-radius: 999px;
     background: #6366f1;
 }
 
 .empty-btn__text {
-    font-size: 26rpx;
+    font-size: 13px;
     color: #ffffff;
     font-weight: 600;
 }
 
 .loading-box {
-    padding: 80rpx 0;
+    padding: 40px 0;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -577,15 +577,15 @@ const goFavorites = () => {
 
 .fav-card {
     position: relative;
-    border-radius: 20rpx;
+    border-radius: 10px;
     overflow: hidden;
-    margin-right: 16rpx;
-    margin-bottom: 16rpx;
+    margin-right: 8px;
+    margin-bottom: 8px;
     background: rgba(120, 120, 128, 0.12);
 }
 
 .fav-card.is-selected {
-    border: 4rpx solid #6366f1;
+    border: 2px solid #6366f1;
 }
 
 .fav-img {
@@ -595,12 +595,12 @@ const goFavorites = () => {
 
 .select-badge {
     position: absolute;
-    top: 8rpx;
-    right: 8rpx;
-    width: 36rpx;
-    height: 36rpx;
-    border-radius: 999rpx;
-    border: 2rpx solid #ffffff;
+    top: 4px;
+    right: 4px;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    border: 1px solid #ffffff;
     background: rgba(0, 0, 0, 0.28);
     display: flex;
     flex-direction: row;
@@ -613,7 +613,7 @@ const goFavorites = () => {
 }
 
 .badge-text {
-    font-size: 20rpx;
+    font-size: 10px;
     color: #ffffff;
     font-weight: 700;
 }
@@ -624,9 +624,9 @@ const goFavorites = () => {
 }
 
 .album-trigger {
-    padding: 56rpx 0;
-    border-radius: 28rpx;
-    border: 2rpx dashed rgba(99, 102, 241, 0.5);
+    padding: 28px 0;
+    border-radius: 14px;
+    border: 1px dashed rgba(99, 102, 241, 0.5);
     background: rgba(99, 102, 241, 0.08);
     display: flex;
     flex-direction: column;
@@ -634,9 +634,9 @@ const goFavorites = () => {
 }
 
 .album-trigger__icon {
-    width: 96rpx;
-    height: 96rpx;
-    border-radius: 999rpx;
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
     background: linear-gradient(to bottom right, #6366f1 0%, #8b5cf6 100%);
     display: flex;
     flex-direction: row;
@@ -645,29 +645,29 @@ const goFavorites = () => {
 }
 
 .album-trigger__title {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 700;
     color: var(--text-primary);
-    margin-top: 20rpx;
+    margin-top: 10px;
 }
 
 .album-trigger__hint {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-tertiary);
-    margin-top: 8rpx;
+    margin-top: 4px;
 }
 
 .album-chosen {
-    margin-top: 28rpx;
+    margin-top: 14px;
     display: flex;
     flex-direction: column;
 }
 
 .album-chosen__title {
-    font-size: 26rpx;
+    font-size: 13px;
     font-weight: 600;
     color: var(--text-secondary);
-    margin-bottom: 16rpx;
+    margin-bottom: 8px;
 }
 
 .album-chosen-grid {
@@ -678,10 +678,10 @@ const goFavorites = () => {
 
 .chosen-item {
     position: relative;
-    border-radius: 20rpx;
+    border-radius: 10px;
     overflow: hidden;
-    margin-right: 16rpx;
-    margin-bottom: 16rpx;
+    margin-right: 8px;
+    margin-bottom: 8px;
 }
 
 .chosen-item__img {
@@ -691,11 +691,11 @@ const goFavorites = () => {
 
 .chosen-item__remove {
     position: absolute;
-    top: 6rpx;
-    right: 6rpx;
-    width: 40rpx;
-    height: 40rpx;
-    border-radius: 999rpx;
+    top: 3px;
+    right: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
     background: rgba(0, 0, 0, 0.55);
     display: flex;
     flex-direction: row;
@@ -708,18 +708,18 @@ const goFavorites = () => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-top: 28rpx;
+    margin-top: 14px;
 }
 
 .counter-info__text {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-tertiary);
 }
 
 .confirm-btn {
-    height: 84rpx;
-    padding: 0 56rpx;
-    border-radius: 999rpx;
+    height: 42px;
+    padding: 0 28px;
+    border-radius: 999px;
     background: linear-gradient(to bottom right, #6366f1 0%, #8b5cf6 100%);
     display: flex;
     flex-direction: row;
@@ -732,7 +732,7 @@ const goFavorites = () => {
 }
 
 .confirm-btn__text {
-    font-size: 28rpx;
+    font-size: 14px;
     font-weight: 700;
     color: #ffffff;
 }

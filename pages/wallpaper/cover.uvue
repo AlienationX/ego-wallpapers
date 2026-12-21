@@ -322,37 +322,37 @@ onLoad(() => {
 }
 
 .content {
-    padding: 24rpx 30rpx 60rpx;
+    padding: 12px 15px 30px;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
 }
 
 .intro {
-    padding: 10rpx 4rpx 28rpx;
-    margin-bottom: 18rpx;
-    border-bottom: 1rpx solid var(--panel-border);
+    padding: 5px 2px 14px;
+    margin-bottom: 9px;
+    border-bottom: 1px solid var(--panel-border);
     display: flex;
     flex-direction: column;
 }
 
 .intro__title {
-    font-size: 34rpx;
+    font-size: 17px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .intro__desc {
-    margin-top: 12rpx;
-    font-size: 24rpx;
+    margin-top: 6px;
+    font-size: 12px;
     line-height: 1.8;
     color: var(--text-secondary);
 }
 
 .panel {
-    padding: 24rpx 0;
-    margin-bottom: 18rpx;
-    border-bottom: 1rpx solid var(--panel-border);
+    padding: 12px 0;
+    margin-bottom: 9px;
+    border-bottom: 1px solid var(--panel-border);
     display: flex;
     flex-direction: column;
 }
@@ -370,14 +370,14 @@ onLoad(() => {
 }
 
 .panel-title {
-    font-size: 28rpx;
+    font-size: 14px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .panel-subtitle {
-    margin-top: 6rpx;
-    font-size: 22rpx;
+    margin-top: 3px;
+    font-size: 11px;
     color: var(--text-tertiary);
 }
 
@@ -387,15 +387,15 @@ onLoad(() => {
 }
 
 .filter-toggle__label {
-    font-size: 22rpx;
+    font-size: 11px;
     color: var(--text-secondary);
-    margin-right: 12rpx;
+    margin-right: 6px;
 }
 
 .switch {
-    width: 88rpx;
-    height: 52rpx;
-    border-radius: 999rpx;
+    width: 44px;
+    height: 26px;
+    border-radius: 999px;
     background: var(--panel-border);
     position: relative;
 }
@@ -406,23 +406,23 @@ onLoad(() => {
 
 .switch-dot {
     position: absolute;
-    top: 6rpx;
-    left: 6rpx;
-    width: 40rpx;
-    height: 40rpx;
-    border-radius: 999rpx;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
     background: var(--page-background-secondary);
 }
 
 .switch-dot--on {
-    left: 42rpx;
+    left: 21px;
 }
 
 .mini-btn {
-    height: 60rpx;
-    padding: 0 24rpx;
-    border-radius: 999rpx;
-    border: 1rpx solid var(--panel-border);
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--panel-border);
     background: var(--page-background-secondary);
     display: flex;
     flex-direction: row;
@@ -431,14 +431,14 @@ onLoad(() => {
 }
 
 .mini-btn__text {
-    font-size: 22rpx;
+    font-size: 11px;
     font-weight: 600;
     color: var(--text-primary);
 }
 
 .chip-scroll {
     width: 100%;
-    margin-top: 18rpx;
+    margin-top: 9px;
     flex-direction: row;
     flex-wrap: nowrap;
 }
@@ -451,16 +451,16 @@ onLoad(() => {
 
 .chip {
     flex-shrink: 0;
-    height: 64rpx;
-    padding: 0 24rpx;
-    border-radius: 999rpx;
-    margin-right: 14rpx;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    margin-right: 7px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
     background: var(--page-background-secondary);
-    border: 1rpx solid var(--panel-border);
+    border: 1px solid var(--panel-border);
 }
 
 .chip--active {
@@ -469,7 +469,7 @@ onLoad(() => {
 }
 
 .chip__text {
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 600;
     color: var(--text-primary);
 }
@@ -479,7 +479,7 @@ onLoad(() => {
 }
 
 .state-box {
-    min-height: 360rpx;
+    min-height: 180px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -487,13 +487,13 @@ onLoad(() => {
 }
 
 .state-text {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-secondary);
 }
 
 .image-scroll {
     width: 100%;
-    margin-top: 20rpx;
+    margin-top: 10px;
     flex-direction: row;
     flex-wrap: nowrap;
 }
@@ -505,12 +505,12 @@ onLoad(() => {
 }
 
 .image-card {
-    width: 280rpx;
+    width: 140px;
     flex-shrink: 0;
-    margin-right: 14rpx;
-    border-radius: 20rpx;
+    margin-right: 7px;
+    border-radius: 10px;
     background: var(--page-background-secondary);
-    border: 2rpx solid var(--panel-border);
+    border: 1px solid var(--panel-border);
     overflow: hidden;
 }
 
@@ -529,40 +529,40 @@ onLoad(() => {
 
 .image-card__thumb {
     width: 100%;
-    height: 480rpx;
+    height: 240px;
 }
 
 .image-card__meta {
-    padding: 12rpx 12rpx 14rpx;
+    padding: 6px 6px 7px;
     display: flex;
     flex-direction: column;
 }
 
 .image-card__id {
-    font-size: 22rpx;
+    font-size: 11px;
     color: var(--text-primary);
     font-weight: 700;
 }
 
 .image-card__score {
-    margin-top: 4rpx;
-    font-size: 20rpx;
+    margin-top: 2px;
+    font-size: 10px;
     color: var(--text-secondary);
 }
 
 .preview-switch {
-    margin-top: 18rpx;
+    margin-top: 9px;
     flex-direction: row;
-    padding: 6rpx;
-    border-radius: 999rpx;
+    padding: 3px;
+    border-radius: 999px;
     background: var(--page-background-secondary);
-    border: 1rpx solid var(--panel-border);
+    border: 1px solid var(--panel-border);
 }
 
 .preview-switch__item {
     flex: 1;
-    height: 64rpx;
-    border-radius: 999rpx;
+    height: 32px;
+    border-radius: 999px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -574,7 +574,7 @@ onLoad(() => {
 }
 
 .preview-switch__text {
-    font-size: 23rpx;
+    font-size: 12px;
     font-weight: 600;
     color: var(--text-secondary);
 }
@@ -584,7 +584,7 @@ onLoad(() => {
 }
 
 .preview-grid {
-    margin-top: 22rpx;
+    margin-top: 11px;
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: space-between;
@@ -592,11 +592,11 @@ onLoad(() => {
 
 .preview-grid__item {
     width: 48%;
-    height: 220rpx;
-    border-radius: 18rpx;
+    height: 110px;
+    border-radius: 9px;
     overflow: hidden;
     position: relative;
-    margin-bottom: 16rpx;
+    margin-bottom: 8px;
 }
 
 .preview-grid__image {
@@ -609,59 +609,59 @@ onLoad(() => {
     left: 0;
     right: 0;
     bottom: 0;
-    padding: 18rpx;
+    padding: 9px;
     background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.72) 100%);
 }
 
 .preview-grid__name {
     color: #ffffff;
-    font-size: 26rpx;
+    font-size: 13px;
     font-weight: 700;
 }
 
 .preview-time {
-    margin-top: 22rpx;
+    margin-top: 11px;
     display: flex;
     flex-direction: column;
 }
 
 .preview-time__item {
-    padding: 14rpx;
-    border-radius: 18rpx;
+    padding: 7px;
+    border-radius: 9px;
     background: var(--page-background-secondary);
-    border: 1rpx solid var(--panel-border);
+    border: 1px solid var(--panel-border);
     flex-direction: row;
     align-items: center;
-    margin-bottom: 14rpx;
+    margin-bottom: 7px;
 }
 
 .preview-time__thumb {
-    width: 140rpx;
-    height: 94rpx;
-    border-radius: 16rpx;
+    width: 70px;
+    height: 47px;
+    border-radius: 8px;
     flex-shrink: 0;
 }
 
 .preview-time__body {
     flex: 1;
     flex-direction: column;
-    margin-left: 16rpx;
+    margin-left: 8px;
 }
 
 .preview-time__name {
-    font-size: 26rpx;
+    font-size: 13px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .preview-time__desc {
-    margin-top: 8rpx;
-    font-size: 22rpx;
+    margin-top: 4px;
+    font-size: 11px;
     color: var(--text-secondary);
 }
 
 .save-bar {
-    margin-top: 18rpx;
+    margin-top: 9px;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
@@ -670,26 +670,26 @@ onLoad(() => {
 .save-bar__info {
     flex: 1;
     flex-direction: column;
-    padding-right: 16rpx;
+    padding-right: 8px;
 }
 
 .save-bar__label {
-    font-size: 22rpx;
+    font-size: 11px;
     color: var(--text-secondary);
 }
 
 .save-bar__value {
-    margin-top: 6rpx;
-    font-size: 24rpx;
+    margin-top: 3px;
+    font-size: 12px;
     color: var(--text-primary);
     font-weight: 600;
 }
 
 .save-btn {
-    min-width: 220rpx;
-    height: 76rpx;
-    padding: 0 32rpx;
-    border-radius: 999rpx;
+    min-width: 110px;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 999px;
     background: var(--text-primary);
     display: flex;
     flex-direction: row;
@@ -702,7 +702,7 @@ onLoad(() => {
 }
 
 .save-btn__text {
-    font-size: 26rpx;
+    font-size: 13px;
     font-weight: 700;
     color: var(--page-background);
 }

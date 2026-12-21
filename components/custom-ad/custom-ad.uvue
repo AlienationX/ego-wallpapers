@@ -62,7 +62,7 @@ const props = defineProps({
         default: 'horizontal',
         validator: (val: string) => ['horizontal', 'vertical'].includes(val),
     },
-    // 自定义广告高度（选填，竖屏默认 620rpx，可自定义如 '540rpx' 或 '300px'）
+    // 自定义广告高度（选填，竖屏默认 310px，可自定义如 '270px' 或 '300px'）
     height: {
         type: String,
         default: '',
@@ -80,7 +80,7 @@ const props = defineProps({
     // 卡片圆角
     borderRadius: {
         type: String,
-        default: '28rpx',
+        default: '14px',
     },
     // 卡片背景色（选填）
     background: {
@@ -142,14 +142,14 @@ const canShowAd = computed(() => {
 });
 
 // 计算容器与占位高度：
-// - 竖屏默认 620rpx
-// - 横屏：微信小程序端与国内 App 端大卡片标准为 380rpx；
-//   国际版（Google AdMob 自适应横版模板）精准匹配 212rpx
+// - 竖屏默认 310px
+// - 横屏：微信小程序端与国内 App 端大卡片标准为 190px；
+//   国际版（Google AdMob 自适应横版模板）精准匹配 106px
 const containerHeight = computed(() => {
     if (props.height) return props.height;
-    if (props.direction === 'vertical') return '620rpx';
-    if (IS_INTERNATIONAL) return '212rpx';
-    return '380rpx';
+    if (props.direction === 'vertical') return '310px';
+    if (IS_INTERNATIONAL) return '106px';
+    return '190px';
 });
 
 const containerStyle = computed(() => {
@@ -180,7 +180,7 @@ const containerStyle = computed(() => {
 const skeletonStyle = computed(() => ({
     width: '100%',
     height: containerHeight.value,
-    borderRadius: props.borderRadius || '28rpx',
+    borderRadius: props.borderRadius || '14px',
 }));
 
 const cardStyle = computed(() => {
@@ -188,7 +188,7 @@ const cardStyle = computed(() => {
         return { display: 'none', height: '0px' };
     }
     const style: Record<string, string> = {
-        borderRadius: props.borderRadius || '28rpx',
+        borderRadius: props.borderRadius || '14px',
     };
     // #ifndef APP
     if (props.background) {
@@ -206,16 +206,16 @@ const cardStyle = computed(() => {
             style.marginLeft = '0';
             style.marginRight = '0';
         } else {
-            // 国内原生广告模板自带内边距（不同创意 14~40rpx 不等）：卡片直接通栏铺满屏幕（0~750rpx），
-            // 让模板内边距成为广告内容唯一的左右留白，最大限度贴近页面 20rpx 栅格
+            // 国内原生广告模板自带内边距（不同创意 14~20px 不等）：卡片直接通栏铺满屏幕（0~375px），
+            // 让模板内边距成为广告内容唯一的左右留白，最大限度贴近页面 10px 栅格
             try {
                 const w = Number(uni.getWindowInfo().windowWidth || 375);
                 style.width = `${w}px`;
             } catch (e) {
                 style.width = '100%';
             }
-            style.marginLeft = '-20rpx';
-            style.marginRight = '-20rpx';
+            style.marginLeft = '-10px';
+            style.marginRight = '-10px';
         }
     }
     // #endif
@@ -335,22 +335,22 @@ defineExpose({
     box-sizing: border-box;
     line-height: 1;
     position: relative;
-    max-height: 1200rpx;
-    /* 国内模板广告卡片需向左右各外扩 14rpx，容器不能裁切 */
+    max-height: 600px;
+    /* 国内模板广告卡片需向左右各外扩 7px，容器不能裁切 */
     overflow: visible;
 }
 
 .custom-ad-container--vertical {
     width: 100%;
-    height: 620rpx;
-    min-height: 620rpx;
+    height: 310px;
+    min-height: 310px;
 }
 
 .custom-ad-skeleton {
     width: 100%;
-    height: 380rpx;
-    min-height: 380rpx;
-    border-radius: 28rpx;
+    height: 190px;
+    min-height: 190px;
+    border-radius: 14px;
     box-sizing: border-box;
     display: flex;
     flex-direction: row;
@@ -378,9 +378,9 @@ defineExpose({
 }
 
 .custom-ad-watermark {
-    font-size: 26rpx;
+    font-size: 13px;
     font-weight: 600;
-    letter-spacing: 6rpx;
+    letter-spacing: 3px;
     color: var(--text-tertiary);
     opacity: 0.65;
     pointer-events: none;
@@ -392,7 +392,7 @@ defineExpose({
     line-height: 1;
     position: relative;
     z-index: 2;
-    border-radius: 28rpx;
+    border-radius: 14px;
     box-sizing: border-box;
     overflow: hidden;
 }
@@ -408,7 +408,7 @@ defineExpose({
 /* #ifndef APP */
 .custom-ad-card--horizontal {
     background: var(--panel-background-solid);
-    box-shadow: 0 10rpx 24rpx var(--shadow-color);
+    box-shadow: 0 5px 12px var(--shadow-color);
 }
 /* #endif */
 

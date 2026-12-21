@@ -427,7 +427,7 @@ const handleLogin = async () => {
 .signin-container {
     background-color: var(--page-background);
     position: relative;
-    padding: 0 48rpx;
+    padding: 0 24px;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
@@ -435,10 +435,10 @@ const handleLogin = async () => {
 
 .back-btn {
     position: fixed;
-    left: 28rpx;
-    width: 72rpx;
-    height: 72rpx;
-    border-radius: 36rpx;
+    left: 14px;
+    width: 36px;
+    height: 36px;
+    border-radius: 18px;
     background-color: var(--panel-background);
     display: flex;
     align-items: center;
@@ -450,35 +450,35 @@ const handleLogin = async () => {
     flex: 1;
     display: flex;
     flex-direction: column;
-    padding-top: 220rpx;
-    padding-bottom: 60rpx;
+    padding-top: 110px;
+    padding-bottom: 30px;
 }
 
 .title-section {
-    margin-bottom: 64rpx;
+    margin-bottom: 32px;
 }
 
 .main-title {
-    font-size: 56rpx;
+    font-size: 28px;
     font-weight: 700;
     color: var(--text-primary);
-    margin-bottom: 16rpx;
+    margin-bottom: 8px;
 }
 
 .sub-title {
-    font-size: 28rpx;
+    font-size: 14px;
     color: var(--text-tertiary);
-    line-height: 40rpx;
+    line-height: 20px;
 }
 
 .quick-section {
-    margin-bottom: 40rpx;
+    margin-bottom: 20px;
 }
 
 .quick-btn {
     width: 100%;
-    height: 98rpx;
-    border-radius: 24rpx;
+    height: 49px;
+    border-radius: 12px;
     background-color: var(--panel-background-strong);
     border: 1px solid var(--panel-border);
     display: flex;
@@ -488,21 +488,21 @@ const handleLogin = async () => {
 }
 
 .quick-btn__text {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 600;
     color: var(--text-primary);
-    margin-left: 16rpx;
+    margin-left: 8px;
 }
 
 .quick-hint {
-    margin-top: 20rpx;
-    font-size: 24rpx;
+    margin-top: 10px;
+    font-size: 12px;
     color: var(--text-tertiary);
     text-align: center;
 }
 
 .toggle-other-methods {
-    margin-top: 40rpx;
+    margin-top: 20px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -510,24 +510,24 @@ const handleLogin = async () => {
 }
 
 .toggle-other-methods__text {
-    font-size: 26rpx;
+    font-size: 13px;
     color: #3461fd;
-    margin-right: 8rpx;
+    margin-right: 4px;
 }
 
 .form-section {
-    margin-bottom: 32rpx;
+    margin-bottom: 16px;
 }
 
 .form-item {
     background-color: var(--panel-background);
-    border-radius: 24rpx;
-    padding: 0 32rpx;
-    height: 104rpx;
+    border-radius: 12px;
+    padding: 0 16px;
+    height: 52px;
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin-bottom: 24rpx;
+    margin-bottom: 12px;
 }
 
 .form-item--focused {
@@ -536,21 +536,21 @@ const handleLogin = async () => {
 
 .form-input {
     flex: 1;
-    height: 104rpx;
-    font-size: 30rpx;
+    height: 52px;
+    font-size: 15px;
     color: var(--text-primary);
 }
 
 .password-toggle {
-    width: 64rpx;
-    height: 64rpx;
+    width: 32px;
+    height: 32px;
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
 .agreement-section {
-    margin-bottom: 28rpx;
+    margin-bottom: 14px;
 }
 
 .agreement-content {
@@ -560,16 +560,16 @@ const handleLogin = async () => {
 }
 
 .checkbox {
-    width: 36rpx;
-    height: 36rpx;
-    border-radius: 10rpx;
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
     border: 1px solid var(--panel-border);
     background-color: var(--panel-background);
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-right: 16rpx;
-    margin-top: 4rpx;
+    margin-right: 8px;
+    margin-top: 2px;
     flex-shrink: 0;
 }
 
@@ -587,16 +587,16 @@ const handleLogin = async () => {
 }
 
 .normal-text {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-tertiary);
-    line-height: 36rpx;
+    line-height: 18px;
 }
 
 .link-text {
-    font-size: 24rpx;
+    font-size: 12px;
     color: #3461fd;
     font-weight: 500;
-    line-height: 36rpx;
+    line-height: 18px;
 }
 
 .form-options {
@@ -604,7 +604,7 @@ const handleLogin = async () => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 44rpx;
+    margin-bottom: 22px;
 }
 
 .remember-option {
@@ -614,15 +614,15 @@ const handleLogin = async () => {
 }
 
 .remember-checkbox {
-    width: 34rpx;
-    height: 34rpx;
-    border-radius: 8rpx;
+    width: 17px;
+    height: 17px;
+    border-radius: 4px;
     border: 1px solid var(--panel-border);
     background-color: var(--panel-background);
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-right: 12rpx;
+    margin-right: 6px;
 }
 
 .remember-checkbox--checked {
@@ -631,23 +631,23 @@ const handleLogin = async () => {
 }
 
 .remember-text {
-    font-size: 26rpx;
+    font-size: 13px;
     color: var(--text-secondary);
 }
 
 .forgot-password__text {
-    font-size: 26rpx;
+    font-size: 13px;
     color: #3461fd;
 }
 
 .submit-section {
-    margin-bottom: 40rpx;
+    margin-bottom: 20px;
 }
 
 .submit-btn {
     width: 100%;
-    height: 100rpx;
-    border-radius: 24rpx;
+    height: 50px;
+    border-radius: 12px;
     background-color: #3461fd;
     display: flex;
     flex-direction: row;
@@ -661,18 +661,18 @@ const handleLogin = async () => {
 }
 
 .submit-btn__text {
-    font-size: 32rpx;
+    font-size: 16px;
     font-weight: 600;
     color: #ffffff;
 }
 
 .btn-spinner {
-    width: 30rpx;
-    height: 30rpx;
-    border-radius: 999rpx;
+    width: 15px;
+    height: 15px;
+    border-radius: 999px;
     border: 2px solid rgba(255, 255, 255, 0.4);
     border-top-color: #ffffff;
-    margin-right: 14rpx;
+    margin-right: 7px;
 }
 
 .btn-spinner--dark {
@@ -681,7 +681,7 @@ const handleLogin = async () => {
 }
 
 .signup-link {
-    margin-top: 32rpx;
+    margin-top: 16px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -692,7 +692,7 @@ const handleLogin = async () => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin: 24rpx 0 32rpx 0;
+    margin: 12px 0 16px 0;
 }
 
 .divider-line {
@@ -702,8 +702,8 @@ const handleLogin = async () => {
 }
 
 .divider-text {
-    margin: 0 24rpx;
-    font-size: 24rpx;
+    margin: 0 12px;
+    font-size: 12px;
     color: var(--text-tertiary);
 }
 
@@ -718,21 +718,21 @@ const handleLogin = async () => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 16rpx 28rpx;
-    border-radius: 20rpx;
+    padding: 8px 14px;
+    border-radius: 10px;
     background-color: var(--panel-background);
     border: 1px solid var(--panel-border);
-    margin: 8rpx;
+    margin: 4px;
 }
 
 .social-icon {
-    width: 36rpx;
-    height: 36rpx;
-    margin-right: 12rpx;
+    width: 18px;
+    height: 18px;
+    margin-right: 6px;
 }
 
 .social-text {
-    font-size: 26rpx;
+    font-size: 13px;
     color: var(--text-primary);
 }
 </style>

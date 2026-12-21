@@ -626,14 +626,14 @@ const goBack = () => {
     background-color: var(--page-background);
     display: flex;
     flex-direction: column;
-    padding-bottom: 300rpx;
+    padding-bottom: 150px;
     box-sizing: border-box;
 }
 
 /* ── Hero ───────────────────────────────────────────── */
 .hero {
     width: 100%;
-    padding: 0 32rpx 40rpx;
+    padding: 0 16px 20px;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -652,11 +652,11 @@ const goBack = () => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding-bottom: 16rpx;
+    padding-bottom: 8px;
 }
 
 .nav-side {
-    width: 180rpx;
+    width: 90px;
     flex-direction: row;
     align-items: center;
 }
@@ -666,11 +666,11 @@ const goBack = () => {
 }
 
 .back-btn {
-    width: 64rpx;
-    height: 64rpx;
-    border-radius: 999rpx;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
     background: rgba(255, 255, 255, 0.18);
-    border: 1rpx solid rgba(255, 255, 255, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.25);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -680,27 +680,27 @@ const goBack = () => {
 .nav-title {
     flex: 1;
     text-align: center;
-    font-size: 32rpx;
+    font-size: 16px;
     font-weight: 700;
     color: #ffffff;
 }
 
 .redeem-pill {
-    height: 56rpx;
-    padding: 0 22rpx;
-    border-radius: 999rpx;
+    height: 28px;
+    padding: 0 11px;
+    border-radius: 999px;
     background: rgba(255, 255, 255, 0.18);
-    border: 1rpx solid rgba(255, 255, 255, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.25);
     flex-direction: row;
     align-items: center;
     justify-content: center;
 }
 
 .redeem-pill__text {
-    font-size: 22rpx;
+    font-size: 11px;
     font-weight: 600;
     color: #ffffff;
-    margin-left: 8rpx;
+    margin-left: 4px;
 }
 
 .hero-banner {
@@ -708,51 +708,51 @@ const goBack = () => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-top: 24rpx;
+    margin-top: 12px;
 }
 
 .hero-left {
     flex: 1;
     flex-direction: column;
-    padding-right: 20rpx;
+    padding-right: 10px;
 }
 
 .vip-pill {
     align-self: flex-start;
-    padding: 4rpx 16rpx;
-    border-radius: 999rpx;
+    padding: 2px 8px;
+    border-radius: 999px;
     background: rgba(255, 255, 255, 0.2);
-    border: 1rpx solid rgba(255, 255, 255, 0.3);
-    margin-bottom: 12rpx;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    margin-bottom: 6px;
 }
 
 .vip-pill__text {
-    font-size: 20rpx;
+    font-size: 10px;
     font-weight: 800;
     color: #fbbf24;
-    letter-spacing: 1.5rpx;
+    letter-spacing: 1px;
 }
 
 .hero-title {
-    font-size: 44rpx;
+    font-size: 22px;
     font-weight: 800;
     line-height: 1.25;
     color: #ffffff;
 }
 
 .hero-subtitle {
-    font-size: 24rpx;
+    font-size: 12px;
     color: rgba(255, 255, 255, 0.85);
     line-height: 1.4;
-    margin-top: 10rpx;
+    margin-top: 5px;
 }
 
 .crown-badge {
-    width: 110rpx;
-    height: 110rpx;
-    border-radius: 999rpx;
+    width: 55px;
+    height: 55px;
+    border-radius: 999px;
     background: rgba(255, 255, 255, 0.18);
-    border: 2rpx solid rgba(255, 255, 255, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.4);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -764,20 +764,20 @@ const goBack = () => {
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: space-between;
-    margin-top: 28rpx;
+    margin-top: 14px;
 }
 
 .benefit-item {
     width: 48%;
     flex-direction: row;
     align-items: center;
-    margin-bottom: 14rpx;
+    margin-bottom: 7px;
 }
 
 .benefit-dot {
-    width: 26rpx;
-    height: 26rpx;
-    border-radius: 999rpx;
+    width: 13px;
+    height: 13px;
+    border-radius: 999px;
     background: rgba(255, 255, 255, 0.25);
     display: flex;
     flex-direction: row;
@@ -788,15 +788,15 @@ const goBack = () => {
 
 .benefit-text {
     flex: 1;
-    font-size: 22rpx;
+    font-size: 11px;
     color: rgba(255, 255, 255, 0.92);
-    margin-left: 10rpx;
+    margin-left: 5px;
 }
 
 /* ── 主内容 ─────────────────────────────────────────── */
 .main {
     width: 100%;
-    padding: 8rpx 32rpx 0;
+    padding: 4px 16px 0;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -810,11 +810,11 @@ const goBack = () => {
 
 .plan-skeleton {
     width: 100%;
-    height: 148rpx;
-    border-radius: 24rpx;
+    height: 74px;
+    border-radius: 12px;
     background: var(--panel-background);
-    margin-bottom: 20rpx;
-    padding: 28rpx;
+    margin-bottom: 10px;
+    padding: 14px;
     box-sizing: border-box;
     display: flex;
     flex-direction: row;
@@ -823,27 +823,27 @@ const goBack = () => {
 }
 
 .skeleton-line {
-    height: 26rpx;
-    border-radius: 999rpx;
+    height: 13px;
+    border-radius: 999px;
     background: rgba(148, 163, 184, 0.18);
 }
 
 .skeleton-line--title {
-    width: 220rpx;
+    width: 110px;
 }
 
 .skeleton-line--sub {
-    width: 140rpx;
+    width: 70px;
 }
 
 .plan-card {
     width: 100%;
-    border-radius: 24rpx;
+    border-radius: 12px;
     background: var(--panel-background);
-    border: 2rpx solid var(--panel-border);
-    padding: 28rpx 24rpx;
+    border: 1px solid var(--panel-border);
+    padding: 14px 12px;
     box-sizing: border-box;
-    margin-bottom: 20rpx;
+    margin-bottom: 10px;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
@@ -857,16 +857,16 @@ const goBack = () => {
 
 .plan-badge {
     position: absolute;
-    top: -2rpx;
-    right: 24rpx;
-    padding: 4rpx 14rpx;
-    border-bottom-left-radius: 12rpx;
-    border-bottom-right-radius: 12rpx;
+    top: -1px;
+    right: 12px;
+    padding: 2px 7px;
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
     background: #fbbf24;
 }
 
 .plan-badge__text {
-    font-size: 18rpx;
+    font-size: 9px;
     font-weight: 800;
     color: #3b2a00;
 }
@@ -874,19 +874,19 @@ const goBack = () => {
 .plan-info {
     flex: 1;
     flex-direction: column;
-    padding-right: 20rpx;
+    padding-right: 10px;
 }
 
 .plan-title {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .plan-desc {
-    font-size: 22rpx;
+    font-size: 11px;
     color: var(--text-tertiary);
-    margin-top: 8rpx;
+    margin-top: 4px;
 }
 
 .plan-price-box {
@@ -895,45 +895,45 @@ const goBack = () => {
 }
 
 .plan-original {
-    font-size: 20rpx;
+    font-size: 10px;
     color: var(--text-tertiary);
     text-decoration-line: line-through;
 }
 
 .plan-price {
-    font-size: 36rpx;
+    font-size: 18px;
     font-weight: 800;
     color: var(--text-primary);
 }
 
 .plan-avg {
-    font-size: 20rpx;
+    font-size: 10px;
     color: var(--text-tertiary);
-    margin-top: 4rpx;
+    margin-top: 2px;
 }
 
 .methods {
     width: 100%;
     display: flex;
     flex-direction: column;
-    margin-top: 12rpx;
+    margin-top: 6px;
 }
 
 .methods-title {
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 700;
     color: var(--text-secondary);
-    margin-bottom: 16rpx;
+    margin-bottom: 8px;
 }
 
 .method-row {
     width: 100%;
-    border-radius: 24rpx;
+    border-radius: 12px;
     background: var(--panel-background);
-    border: 2rpx solid var(--panel-border);
-    padding: 22rpx 24rpx;
+    border: 1px solid var(--panel-border);
+    padding: 11px 12px;
     box-sizing: border-box;
-    margin-bottom: 16rpx;
+    margin-bottom: 8px;
     flex-direction: row;
     align-items: center;
 }
@@ -943,9 +943,9 @@ const goBack = () => {
 }
 
 .method-icon-box {
-    width: 52rpx;
-    height: 52rpx;
-    border-radius: 12rpx;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
     background: var(--panel-background-strong);
     display: flex;
     flex-direction: row;
@@ -954,22 +954,22 @@ const goBack = () => {
 }
 
 .method-icon {
-    width: 36rpx;
-    height: 36rpx;
+    width: 18px;
+    height: 18px;
 }
 
 .method-name {
     flex: 1;
-    font-size: 28rpx;
+    font-size: 14px;
     color: var(--text-primary);
-    margin-left: 18rpx;
+    margin-left: 9px;
 }
 
 .method-radio {
-    width: 36rpx;
-    height: 36rpx;
-    border-radius: 999rpx;
-    border: 2rpx solid var(--panel-border);
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    border: 1px solid var(--panel-border);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -988,18 +988,18 @@ const goBack = () => {
     right: 0;
     bottom: 0;
     z-index: 900;
-    padding: 20rpx 32rpx 0;
+    padding: 10px 16px 0;
     box-sizing: border-box;
     background: var(--page-background);
-    border-top: 1rpx solid var(--panel-border);
+    border-top: 1px solid var(--panel-border);
     display: flex;
     flex-direction: column;
 }
 
 .cta-btn {
     width: 100%;
-    height: 92rpx;
-    border-radius: 999rpx;
+    height: 46px;
+    border-radius: 999px;
     background: linear-gradient(to right, #4f46e5 0%, #9333ea 100%);
     display: flex;
     flex-direction: row;
@@ -1012,7 +1012,7 @@ const goBack = () => {
 }
 
 .cta-btn__text {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 800;
     color: #ffffff;
 }
@@ -1023,16 +1023,16 @@ const goBack = () => {
     flex-wrap: wrap;
     justify-content: center;
     align-items: center;
-    padding: 14rpx 0;
+    padding: 7px 0;
 }
 
 .terms-text {
-    font-size: 20rpx;
+    font-size: 10px;
     color: var(--text-tertiary);
 }
 
 .terms-link {
-    font-size: 20rpx;
+    font-size: 10px;
     color: #7c5cf0;
 }
 
@@ -1131,21 +1131,21 @@ const goBack = () => {
     left: 0;
     right: 0;
     bottom: 0;
-    border-top-left-radius: 44rpx;
-    border-top-right-radius: 44rpx;
+    border-top-left-radius: 22px;
+    border-top-right-radius: 22px;
     background: var(--popup-background);
-    padding: 20rpx 36rpx 0;
+    padding: 10px 18px 0;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
 }
 
 .sheet-handle {
-    width: 64rpx;
-    height: 8rpx;
-    border-radius: 100rpx;
+    width: 32px;
+    height: 4px;
+    border-radius: 50px;
     background: rgba(120, 120, 128, 0.3);
-    margin: 8rpx auto 24rpx;
+    margin: 4px auto 12px;
 }
 
 .sheet-head {
@@ -1153,19 +1153,19 @@ const goBack = () => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 28rpx;
+    margin-bottom: 14px;
 }
 
 .sheet-title {
-    font-size: 34rpx;
+    font-size: 17px;
     font-weight: 800;
     color: var(--text-primary);
 }
 
 .sheet-close {
-    width: 64rpx;
-    height: 64rpx;
-    border-radius: 999rpx;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
     background: var(--panel-background-strong);
     display: flex;
     flex-direction: row;
@@ -1176,10 +1176,10 @@ const goBack = () => {
 
 .checkout-product {
     width: 100%;
-    border-radius: 24rpx;
+    border-radius: 12px;
     background: var(--page-background-secondary);
-    border: 1rpx solid var(--panel-border);
-    padding: 24rpx;
+    border: 1px solid var(--panel-border);
+    padding: 12px;
     box-sizing: border-box;
     flex-direction: row;
     align-items: center;
@@ -1195,35 +1195,35 @@ const goBack = () => {
 .checkout-product-info {
     flex: 1;
     flex-direction: column;
-    margin-left: 16rpx;
+    margin-left: 8px;
 }
 
 .checkout-product-title {
-    font-size: 28rpx;
+    font-size: 14px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .checkout-product-desc {
-    font-size: 22rpx;
+    font-size: 11px;
     color: var(--text-tertiary);
-    margin-top: 6rpx;
+    margin-top: 3px;
 }
 
 .checkout-product-price {
-    font-size: 34rpx;
+    font-size: 17px;
     font-weight: 800;
     color: var(--text-primary);
 }
 
 .checkout-detail {
     width: 100%;
-    border-radius: 24rpx;
+    border-radius: 12px;
     background: var(--page-background-secondary);
-    border: 1rpx solid var(--panel-border);
-    padding: 8rpx 24rpx;
+    border: 1px solid var(--panel-border);
+    padding: 4px 12px;
     box-sizing: border-box;
-    margin-top: 20rpx;
+    margin-top: 10px;
     display: flex;
     flex-direction: column;
 }
@@ -1233,28 +1233,28 @@ const goBack = () => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 20rpx 0;
+    padding: 10px 0;
 }
 
 .detail-label {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-secondary);
 }
 
 .detail-value {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-primary);
 }
 
 .detail-total {
-    font-size: 32rpx;
+    font-size: 16px;
     font-weight: 800;
     color: #7c5cf0;
 }
 
 .detail-divider {
     width: 100%;
-    height: 1rpx;
+    height: 1px;
     background: var(--panel-border);
 }
 
@@ -1263,29 +1263,29 @@ const goBack = () => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin: 24rpx 0;
+    margin: 12px 0;
 }
 
 .security-text {
-    font-size: 20rpx;
+    font-size: 10px;
     color: var(--text-tertiary);
-    margin-left: 8rpx;
+    margin-left: 4px;
 }
 
 .pay-btn {
     width: 100%;
-    height: 92rpx;
-    border-radius: 999rpx;
+    height: 46px;
+    border-radius: 999px;
     background: linear-gradient(to right, #4f46e5 0%, #9333ea 100%);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-bottom: 20rpx;
+    margin-bottom: 10px;
 }
 
 .pay-btn__text {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 800;
     color: #ffffff;
 }
@@ -1293,10 +1293,10 @@ const goBack = () => {
 .dialog {
     position: relative;
     z-index: 1;
-    width: 560rpx;
-    border-radius: 32rpx;
+    width: 280px;
+    border-radius: 16px;
     background: var(--popup-background);
-    padding: 40rpx 32rpx 28rpx;
+    padding: 20px 16px 14px;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -1304,30 +1304,30 @@ const goBack = () => {
 }
 
 .dialog-icon {
-    width: 88rpx;
-    height: 88rpx;
-    border-radius: 999rpx;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
     background: rgba(16, 185, 129, 0.12);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-bottom: 20rpx;
+    margin-bottom: 10px;
 }
 
 .dialog-title {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 800;
     color: var(--text-primary);
-    margin-bottom: 14rpx;
+    margin-bottom: 7px;
 }
 
 .dialog-desc {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-secondary);
     text-align: center;
     line-height: 1.5;
-    margin-bottom: 28rpx;
+    margin-bottom: 14px;
 }
 
 .dialog-actions {
@@ -1338,8 +1338,8 @@ const goBack = () => {
 
 .dialog-btn {
     flex: 1;
-    height: 80rpx;
-    border-radius: 999rpx;
+    height: 40px;
+    border-radius: 999px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -1348,7 +1348,7 @@ const goBack = () => {
 
 .dialog-btn--cancel {
     background: var(--panel-background-strong);
-    margin-right: 16rpx;
+    margin-right: 8px;
 }
 
 .dialog-btn--confirm {
@@ -1356,7 +1356,7 @@ const goBack = () => {
 }
 
 .dialog-btn__text {
-    font-size: 26rpx;
+    font-size: 13px;
     font-weight: 700;
     color: var(--text-primary);
 }

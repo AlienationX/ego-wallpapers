@@ -42,7 +42,7 @@
 ## 三、CSS 与模板限制（App 端）
 
 - **只支持 class 选择器**（简单/分组）；禁止 tag、`#id`、`[attr]`、关系选择器、伪元素、伪类。
-- 布局仅 **flex + 绝对定位**；单位仅 **px / rpx / %**（line-height 可 em）。
+- 布局仅 **flex + 绝对定位**；**单位统一使用 `px`（配合 `flex: 1` / `%` 弹性适配，不再使用 `rpx`）**（line-height 可 em）。详见 [uni-app x 长度单位文档](https://doc.dcloud.net.cn/uni-app-x/css/common/length.html) 与 `uni.scss` 中的 px Token。
 - **默认 `flex-direction: column`**：与 Web/小程序相反，所有横向排列容器（含按钮行、标签栏、瀑布流外层、轮播指示器等）**必须显式声明 `flex-direction: row`**。
 - **文本必须写在 `<text>` 内**：`<view>` 或 `<slot>` 内直接放文本在 App 端可能不渲染；样式**不继承**，`inherit`/`unset` 不支持，文字样式（`color`/`font-size`/`font-weight`）必须直接写在 `<text>` 的 class 上。
 - **横滑 `<scroll-view direction="horizontal">`** 内部应包裹一层 `display: flex; flex-direction: row` 的容器（子项加 `flex-shrink: 0`）。

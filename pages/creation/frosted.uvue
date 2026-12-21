@@ -461,18 +461,18 @@ onUnmounted(() => {
 }
 
 .nav-content {
-    height: 88rpx;
+    height: 44px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 0 24rpx;
+    padding: 0 12px;
     box-sizing: border-box;
 }
 
 .nav-back-btn {
-    width: 72rpx;
-    height: 72rpx;
+    width: 36px;
+    height: 36px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -486,26 +486,26 @@ onUnmounted(() => {
 }
 
 .nav-title {
-    font-size: 32rpx;
+    font-size: 16px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .nav-subtitle {
-    font-size: 20rpx;
+    font-size: 10px;
     color: var(--text-tertiary);
-    margin-top: 2rpx;
+    margin-top: 1px;
 }
 
 .nav-placeholder {
-    width: 72rpx;
-    height: 72rpx;
+    width: 36px;
+    height: 36px;
 }
 
 .frosted-body {
     display: flex;
     flex-direction: column;
-    padding: 8rpx 24rpx 0;
+    padding: 4px 12px 0;
 }
 
 .preview-stage {
@@ -513,16 +513,16 @@ onUnmounted(() => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    padding: 16rpx 0 24rpx;
+    padding: 8px 0 12px;
 }
 
 .phone-frame {
     position: relative;
-    width: 360rpx;
-    height: 780rpx;
-    border-radius: 48rpx;
+    width: 180px;
+    height: 390px;
+    border-radius: 24px;
     overflow: hidden;
-    border: 8rpx solid #0f172a;
+    border: 4px solid #0f172a;
     background-color: #0f172a;
 }
 
@@ -552,7 +552,7 @@ onUnmounted(() => {
     height: 100%;
     display: flex;
     flex-direction: column;
-    padding: 28rpx 24rpx;
+    padding: 14px 12px;
     box-sizing: border-box;
 }
 
@@ -560,26 +560,26 @@ onUnmounted(() => {
     display: flex;
     flex-direction: column;
     align-items: center;
-    margin-top: 24rpx;
+    margin-top: 12px;
 }
 
 .mock-widget__time {
-    font-size: 72rpx;
+    font-size: 36px;
     font-weight: 300;
     color: #ffffff;
 }
 
 .mock-widget__date {
-    font-size: 22rpx;
+    font-size: 11px;
     color: rgba(255, 255, 255, 0.85);
-    margin-top: 4rpx;
+    margin-top: 2px;
 }
 
 .mock-grid {
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
-    margin-top: 48rpx;
+    margin-top: 24px;
 }
 
 .mock-app-item {
@@ -587,13 +587,13 @@ onUnmounted(() => {
     display: flex;
     flex-direction: column;
     align-items: center;
-    margin-bottom: 24rpx;
+    margin-bottom: 12px;
 }
 
 .mock-app-icon {
-    width: 68rpx;
-    height: 68rpx;
-    border-radius: 18rpx;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -601,24 +601,24 @@ onUnmounted(() => {
 }
 
 .mock-app-icon__text {
-    font-size: 30rpx;
+    font-size: 15px;
     color: #ffffff;
     font-weight: 600;
 }
 
 .mock-app-name {
-    font-size: 18rpx;
+    font-size: 9px;
     color: rgba(255, 255, 255, 0.9);
-    margin-top: 8rpx;
+    margin-top: 4px;
 }
 
 .mock-dock {
     position: absolute;
-    left: 24rpx;
-    right: 24rpx;
-    bottom: 24rpx;
-    height: 108rpx;
-    border-radius: 32rpx;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    height: 54px;
+    border-radius: 16px;
     background: rgba(255, 255, 255, 0.22);
     display: flex;
     flex-direction: row;
@@ -627,18 +627,18 @@ onUnmounted(() => {
 }
 
 .mock-dock__icon {
-    width: 64rpx;
-    height: 64rpx;
-    border-radius: 18rpx;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
 }
 
 .toggle-mock-pill {
     position: absolute;
-    right: 16rpx;
-    bottom: 148rpx;
-    height: 44rpx;
-    padding: 0 16rpx;
-    border-radius: 999rpx;
+    right: 8px;
+    bottom: 74px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 999px;
     background: rgba(15, 23, 42, 0.55);
     display: flex;
     flex-direction: row;
@@ -650,9 +650,9 @@ onUnmounted(() => {
 }
 
 .toggle-text {
-    font-size: 18rpx;
+    font-size: 9px;
     color: #ffffff;
-    margin-left: 6rpx;
+    margin-left: 3px;
 }
 
 .preview-loading {
@@ -673,10 +673,10 @@ onUnmounted(() => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 20rpx 24rpx;
-    border-radius: 28rpx;
+    padding: 10px 12px;
+    border-radius: 14px;
     background-color: var(--panel-background);
-    border: 1rpx solid var(--panel-border);
+    border: 1px solid var(--panel-border);
 }
 
 .change-strip__left {
@@ -686,9 +686,9 @@ onUnmounted(() => {
 }
 
 .change-strip__icon {
-    width: 72rpx;
-    height: 72rpx;
-    border-radius: 20rpx;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
     background: linear-gradient(to bottom right, #6366f1 0%, #8b5cf6 100%);
     display: flex;
     flex-direction: row;
@@ -699,25 +699,25 @@ onUnmounted(() => {
 .change-strip__text {
     display: flex;
     flex-direction: column;
-    margin-left: 20rpx;
+    margin-left: 10px;
 }
 
 .change-strip__title {
-    font-size: 28rpx;
+    font-size: 14px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .change-strip__desc {
-    font-size: 22rpx;
+    font-size: 11px;
     color: var(--text-tertiary);
-    margin-top: 4rpx;
+    margin-top: 2px;
 }
 
 .change-strip__badge {
-    width: 56rpx;
-    height: 56rpx;
-    border-radius: 999rpx;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
     background: rgba(99, 102, 241, 0.1);
     display: flex;
     flex-direction: row;
@@ -726,11 +726,11 @@ onUnmounted(() => {
 }
 
 .controls-panel {
-    margin-top: 28rpx;
-    padding: 28rpx 24rpx;
-    border-radius: 32rpx;
+    margin-top: 14px;
+    padding: 14px 12px;
+    border-radius: 16px;
     background-color: var(--panel-background);
-    border: 1rpx solid var(--panel-border);
+    border: 1px solid var(--panel-border);
     display: flex;
     flex-direction: column;
 }
@@ -739,11 +739,11 @@ onUnmounted(() => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin-bottom: 20rpx;
+    margin-bottom: 10px;
 }
 
 .section-title {
-    font-size: 28rpx;
+    font-size: 14px;
     font-weight: 700;
     color: var(--text-primary);
 }
@@ -757,11 +757,11 @@ onUnmounted(() => {
 
 .preset-card {
     width: 48%;
-    padding: 20rpx 0;
-    margin-bottom: 16rpx;
-    border-radius: 20rpx;
+    padding: 10px 0;
+    margin-bottom: 8px;
+    border-radius: 10px;
     background-color: var(--panel-background-strong);
-    border: 2rpx solid transparent;
+    border: 1px solid transparent;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -773,7 +773,7 @@ onUnmounted(() => {
 }
 
 .preset-name {
-    font-size: 26rpx;
+    font-size: 13px;
     font-weight: 600;
     color: var(--text-secondary);
 }
@@ -783,13 +783,13 @@ onUnmounted(() => {
 }
 
 .preset-value {
-    font-size: 20rpx;
+    font-size: 10px;
     color: var(--text-tertiary);
-    margin-top: 4rpx;
+    margin-top: 2px;
 }
 
 .slider-block {
-    margin-top: 20rpx;
+    margin-top: 10px;
     display: flex;
     flex-direction: column;
 }
@@ -799,16 +799,16 @@ onUnmounted(() => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 8rpx;
+    margin-bottom: 4px;
 }
 
 .meta-label {
-    font-size: 26rpx;
+    font-size: 13px;
     color: var(--text-secondary);
 }
 
 .meta-num {
-    font-size: 26rpx;
+    font-size: 13px;
     font-weight: 700;
     color: #6366f1;
 }
@@ -818,15 +818,15 @@ onUnmounted(() => {
     left: 0;
     right: 0;
     bottom: 0;
-    padding: 20rpx 24rpx;
+    padding: 10px 12px;
     box-sizing: border-box;
     background-color: var(--page-background);
-    border-top: 1rpx solid var(--panel-border);
+    border-top: 1px solid var(--panel-border);
 }
 
 .save-btn {
-    height: 96rpx;
-    border-radius: 999rpx;
+    height: 48px;
+    border-radius: 999px;
     background: linear-gradient(to bottom right, #6366f1 0%, #8b5cf6 100%);
     display: flex;
     flex-direction: row;
@@ -839,10 +839,10 @@ onUnmounted(() => {
 }
 
 .save-btn__text {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 700;
     color: #ffffff;
-    margin-left: 12rpx;
+    margin-left: 6px;
 }
 
 .hidden-canvas {

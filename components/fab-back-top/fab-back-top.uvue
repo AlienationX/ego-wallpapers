@@ -56,16 +56,16 @@ const handleClick = (e: TouchEvent) => {
 <style lang="scss">
 .fab-back-top {
     position: fixed;
-    right: 32rpx;
-    width: 88rpx;
-    height: 88rpx;
-    border-radius: 999rpx;
+    right: 16px;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
     background: #2b8cee;
-    box-shadow: 0 12rpx 32rpx rgba(43, 140, 238, 0.4);
+    box-shadow: 0 6px 16px rgba(43, 140, 238, 0.4);
     z-index: 1000;
     pointer-events: auto;
 }

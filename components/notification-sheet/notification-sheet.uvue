@@ -270,13 +270,13 @@ defineExpose({
     left: 0;
     right: 0;
     background: var(--popup-background);
-    border-bottom-left-radius: 44rpx;
-    border-bottom-right-radius: 44rpx;
-    padding: 20rpx 36rpx 24rpx;
-    max-height: 1200rpx;
+    border-bottom-left-radius: 22px;
+    border-bottom-right-radius: 22px;
+    padding: 10px 18px 12px;
+    max-height: 600px;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 20rpx 50rpx var(--popup-shadow);
+    box-shadow: 0 10px 25px var(--popup-shadow);
     transform: translateY(-100%);
 }
 
@@ -335,8 +335,8 @@ defineExpose({
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    min-height: 88rpx;
-    margin-bottom: 24rpx;
+    min-height: 44px;
+    margin-bottom: 12px;
 }
 
 .sheet-header__left {
@@ -347,24 +347,24 @@ defineExpose({
 }
 
 .sheet-header__title {
-    font-size: 36rpx;
+    font-size: 18px;
     font-weight: 700;
     color: var(--text-primary);
-    letter-spacing: 0.5rpx;
-    margin-left: 14rpx;
+    letter-spacing: 1px;
+    margin-left: 7px;
 }
 
 .sheet-header__unread {
-    width: 12rpx;
-    height: 12rpx;
+    width: 6px;
+    height: 6px;
     background: #ef4444;
     border-radius: 50%;
-    margin-left: 12rpx;
+    margin-left: 6px;
 }
 
 .sheet-header__close {
-    width: 64rpx;
-    height: 64rpx;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     background: rgba(120, 120, 128, 0.1);
     display: flex;
@@ -378,19 +378,19 @@ defineExpose({
     display: flex;
     flex-direction: row;
     background: var(--panel-background-strong);
-    border-radius: 20rpx;
-    padding: 6rpx;
-    margin-bottom: 28rpx;
+    border-radius: 10px;
+    padding: 3px;
+    margin-bottom: 14px;
 }
 
 .tab-segment__item {
     flex: 1;
     text-align: center;
-    padding: 14rpx 0;
-    font-size: 26rpx;
+    padding: 7px 0;
+    font-size: 13px;
     font-weight: 600;
     color: var(--text-secondary);
-    border-radius: 16rpx;
+    border-radius: 8px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -400,38 +400,38 @@ defineExpose({
 .tab-segment__item--active {
     background: var(--popup-background);
     color: var(--text-primary);
-    box-shadow: 0 4rpx 14rpx var(--shadow-color);
+    box-shadow: 0 2px 7px var(--shadow-color);
 }
 
 .tab-segment__count {
-    padding: 2rpx 10rpx;
+    padding: 1px 5px;
     background: #ef4444;
     color: #ffffff;
-    font-size: 20rpx;
+    font-size: 10px;
     font-weight: 700;
-    border-radius: 20rpx;
-    margin-left: 8rpx;
+    border-radius: 10px;
+    margin-left: 4px;
 }
 
 .sheet-body {
-    max-height: 900rpx;
+    max-height: 450px;
 }
 
 .notify-card {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 24rpx;
+    padding: 12px;
     background: var(--panel-background);
-    border-radius: 24rpx;
-    margin-bottom: 20rpx;
-    border: 1rpx solid var(--panel-border);
+    border-radius: 12px;
+    margin-bottom: 10px;
+    border: 1px solid var(--panel-border);
 }
 
 .notify-card__icon {
-    width: 80rpx;
-    height: 80rpx;
-    border-radius: 20rpx;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
     background: rgba(59, 130, 246, 0.12);
     display: flex;
     flex-direction: row;
@@ -447,7 +447,7 @@ defineExpose({
 .notify-card__content {
     flex: 1;
     overflow: hidden;
-    margin-left: 20rpx;
+    margin-left: 10px;
 }
 
 .notify-card__row {
@@ -455,11 +455,11 @@ defineExpose({
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 8rpx;
+    margin-bottom: 4px;
 }
 
 .notify-card__title {
-    font-size: 28rpx;
+    font-size: 14px;
     font-weight: 600;
     color: var(--text-primary);
     overflow: hidden;
@@ -468,21 +468,21 @@ defineExpose({
 }
 
 .notify-card__badge {
-    font-size: 20rpx;
+    font-size: 10px;
     font-weight: 700;
     color: #3b82f6;
     background: rgba(59, 130, 246, 0.12);
-    padding: 2rpx 12rpx;
-    border-radius: 12rpx;
+    padding: 1px 6px;
+    border-radius: 6px;
 }
 
 .notify-card__time {
-    font-size: 22rpx;
+    font-size: 11px;
     color: var(--text-tertiary);
 }
 
 .notify-card__desc {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-secondary);
     line-height: 1.4;
     overflow: hidden;
@@ -494,7 +494,7 @@ defineExpose({
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin-left: 12rpx;
+    margin-left: 6px;
 }
 
 .notification-empty {
@@ -502,22 +502,22 @@ defineExpose({
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 80rpx 0;
+    padding: 40px 0;
 }
 
 .notification-empty__text {
-    font-size: 26rpx;
+    font-size: 13px;
     color: var(--text-tertiary);
-    margin-top: 20rpx;
+    margin-top: 10px;
 }
 
 .sheet-drag-bar {
-    width: 72rpx;
-    height: 8rpx;
+    width: 36px;
+    height: 4px;
     background: rgba(120, 120, 128, 0.3);
-    border-radius: 4rpx;
+    border-radius: 2px;
     align-self: center;
-    margin-top: 20rpx;
-    margin-bottom: 8rpx;
+    margin-top: 10px;
+    margin-bottom: 4px;
 }
 </style>

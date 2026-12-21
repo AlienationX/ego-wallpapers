@@ -126,7 +126,7 @@
 
             <!-- 我的页面横版原生广告卡片 -->
             <view class="user-flow-ad-wrap">
-                <custom-ad border-radius="28rpx" />
+                <custom-ad border-radius="14px" />
             </view>
 
             <view class="menu-section">
@@ -503,7 +503,7 @@ onShow(() => {
 }
 
 .userInfo {
-    padding: 0 30rpx 30rpx;
+    padding: 0 15px 15px;
     box-sizing: border-box;
 }
 
@@ -511,29 +511,29 @@ onShow(() => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 16rpx 0 24rpx;
+    padding: 8px 0 12px;
 }
 
 .user-content--guest {
-    padding: 8rpx 0;
-    margin-bottom: 16rpx;
+    padding: 4px 0;
+    margin-bottom: 8px;
 }
 
 .avatar {
-    width: 140rpx;
-    height: 140rpx;
-    border-radius: 999rpx;
+    width: 70px;
+    height: 70px;
+    border-radius: 999px;
     overflow: hidden;
     flex-shrink: 0;
     position: relative;
     background: #000041;
-    border: 3rpx solid var(--page-background-secondary);
+    border: 2px solid var(--page-background-secondary);
 }
 
 .avatar__img {
     width: 100%;
     height: 100%;
-    border-radius: 999rpx;
+    border-radius: 999px;
 }
 
 .avatar__img--guest {
@@ -542,7 +542,7 @@ onShow(() => {
 
 .user-details {
     flex: 1;
-    margin-left: 24rpx;
+    margin-left: 12px;
     overflow: hidden;
 }
 
@@ -559,7 +559,7 @@ onShow(() => {
 }
 
 .name {
-    font-size: 36rpx;
+    font-size: 18px;
     font-weight: 800;
     color: var(--text-primary);
 }
@@ -569,23 +569,23 @@ onShow(() => {
 }
 
 .vip-badge {
-    margin-left: 12rpx;
-    padding: 2rpx 12rpx;
-    border-radius: 999rpx;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
     background: linear-gradient(to bottom right, #2a251b 0%, #17140e 100%);
-    border: 1rpx solid rgba(251, 191, 36, 0.45);
+    border: 1px solid rgba(251, 191, 36, 0.45);
 }
 
 .vip-text {
-    font-size: 18rpx;
+    font-size: 9px;
     font-weight: 900;
     color: #fbbf24;
 }
 
 .user-description {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-secondary);
-    margin-top: 8rpx;
+    margin-top: 4px;
     overflow: hidden;
 }
 
@@ -594,7 +594,7 @@ onShow(() => {
 }
 
 .user-info-row {
-    margin-top: 10rpx;
+    margin-top: 5px;
 }
 
 .info-item {
@@ -604,9 +604,9 @@ onShow(() => {
 }
 
 .info-item__text {
-    font-size: 22rpx;
+    font-size: 11px;
     color: var(--text-tertiary);
-    margin-left: 6rpx;
+    margin-left: 3px;
 }
 
 .guest-arrow {
@@ -620,9 +620,9 @@ onShow(() => {
     align-items: center;
     justify-content: space-between;
     background: var(--page-background-secondary);
-    border-radius: 28rpx;
-    padding: 16rpx 20rpx;
-    margin-bottom: 24rpx;
+    border-radius: 14px;
+    padding: 8px 10px;
+    margin-bottom: 12px;
 }
 
 .energy-info {
@@ -634,11 +634,11 @@ onShow(() => {
 .energy-hint {
     display: flex;
     align-items: center;
-    margin-right: 8rpx;
+    margin-right: 4px;
 }
 
 .energy-text {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-secondary);
 }
 
@@ -646,8 +646,8 @@ onShow(() => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 10rpx 20rpx;
-    border-radius: 999rpx;
+    padding: 5px 10px;
+    border-radius: 999px;
     background: rgba(40, 179, 137, 0.12);
 }
 
@@ -656,10 +656,10 @@ onShow(() => {
 }
 
 .checkin-btn__text {
-    font-size: 22rpx;
+    font-size: 11px;
     font-weight: 700;
     color: #28b389;
-    margin-left: 6rpx;
+    margin-left: 3px;
 }
 
 .checkin-btn__text.is-checked {
@@ -671,9 +671,9 @@ onShow(() => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-top: 12rpx;
-    padding: 24rpx 30rpx;
-    border-radius: 24rpx;
+    margin-top: 6px;
+    padding: 12px 15px;
+    border-radius: 12px;
     background: linear-gradient(to bottom right, #1e1b4b 0%, #312e81 50%, #4c1d95 100%);
 }
 
@@ -687,7 +687,7 @@ onShow(() => {
 
 .vip-banner-content {
     flex: 1;
-    margin-right: 20rpx;
+    margin-right: 10px;
     overflow: hidden;
 }
 
@@ -698,48 +698,48 @@ onShow(() => {
 }
 
 .vip-banner-title {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 800;
     color: #FBBF24;
-    margin-left: 10rpx;
+    margin-left: 5px;
 }
 
 .vip-banner-desc {
-    font-size: 22rpx;
+    font-size: 11px;
     color: rgba(255, 255, 255, 0.88);
-    margin-top: 8rpx;
+    margin-top: 4px;
 }
 
 .vip-action-pill {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 10rpx 20rpx;
-    border-radius: 30rpx;
+    padding: 5px 10px;
+    border-radius: 15px;
     background: rgba(251, 191, 36, 0.18);
     flex-shrink: 0;
 }
 
 .action-text {
-    font-size: 22rpx;
+    font-size: 11px;
     font-weight: 700;
     color: #FDE68A;
-    margin-right: 4rpx;
+    margin-right: 2px;
 }
 
 .stats-section {
     display: flex;
     flex-direction: row;
-    padding: 0 10rpx 0 30rpx;
-    margin-bottom: 28rpx;
+    padding: 0 5px 0 15px;
+    margin-bottom: 14px;
 }
 
 .stats-card {
     flex: 1;
-    padding: 24rpx 20rpx 22rpx;
-    border-radius: 28rpx;
+    padding: 12px 10px 11px;
+    border-radius: 14px;
     background: var(--page-background-secondary);
-    margin-right: 20rpx;
+    margin-right: 10px;
 }
 
 .stats-row {
@@ -750,8 +750,8 @@ onShow(() => {
 }
 
 .stats-icon {
-    width: 52rpx;
-    height: 52rpx;
+    width: 26px;
+    height: 26px;
     background: transparent;
     display: flex;
     flex-direction: row;
@@ -760,32 +760,32 @@ onShow(() => {
 }
 
 .stats-number {
-    font-size: 38rpx;
+    font-size: 19px;
     font-weight: 800;
     color: var(--text-primary);
 }
 
 .stats-label {
-    font-size: 22rpx;
+    font-size: 11px;
     color: var(--text-secondary);
-    margin-top: 14rpx;
+    margin-top: 7px;
     text-align: left;
 }
 
 .user-flow-ad-wrap {
-    padding: 0 28rpx;
-    margin-bottom: 24rpx;
+    padding: 0 14px;
+    margin-bottom: 12px;
 }
 
 .menu-section {
-    padding: 0 30rpx;
+    padding: 0 15px;
 }
 
 .menu-card {
     background: var(--page-background-secondary);
-    border-radius: 28rpx;
+    border-radius: 14px;
     overflow: hidden;
-    margin-bottom: 24rpx;
+    margin-bottom: 12px;
 }
 
 .menu-row {
@@ -793,9 +793,9 @@ onShow(() => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    min-height: 100rpx;
-    padding: 0 24rpx;
-    border-bottom: 1rpx solid var(--panel-border);
+    min-height: 50px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--panel-border);
 }
 
 .menu-row.is-last {
@@ -809,8 +809,8 @@ onShow(() => {
 }
 
 .menu-icon-wrap {
-    width: 52rpx;
-    height: 52rpx;
+    width: 26px;
+    height: 26px;
     background: transparent;
     display: flex;
     flex-direction: row;
@@ -819,10 +819,10 @@ onShow(() => {
 }
 
 .menu-title {
-    font-size: 28rpx;
+    font-size: 14px;
     font-weight: 500;
     color: var(--text-primary);
-    margin-left: 18rpx;
+    margin-left: 9px;
 }
 
 .menu-row__right {
@@ -832,23 +832,23 @@ onShow(() => {
 }
 
 .vip-badge-pill {
-    padding: 2rpx 12rpx;
-    border-radius: 999rpx;
+    padding: 1px 6px;
+    border-radius: 999px;
     background: rgba(245, 158, 11, 0.12);
-    border: 1rpx solid rgba(245, 158, 11, 0.25);
-    margin-right: 10rpx;
+    border: 1px solid rgba(245, 158, 11, 0.25);
+    margin-right: 5px;
 }
 
 .badge-text {
-    font-size: 18rpx;
+    font-size: 9px;
     font-weight: 700;
     color: #f59e0b;
 }
 
 .menu-extra {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-tertiary);
-    margin-right: 10rpx;
+    margin-right: 5px;
 }
 
 /* ── 暗色模式覆盖（与原页面 user.vue 的 .theme-dark 覆盖块保持一致） ── */

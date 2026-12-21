@@ -123,19 +123,19 @@ onLoad(() => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 0 24rpx;
+    padding: 0 12px;
     box-sizing: border-box;
 }
 
 .back-btn,
 .header__placeholder {
-    width: 64rpx;
-    height: 64rpx;
+    width: 32px;
+    height: 32px;
     flex-shrink: 0;
 }
 
 .back-btn {
-    border-radius: 999rpx;
+    border-radius: 999px;
     background: var(--panel-background);
     display: flex;
     flex-direction: row;
@@ -146,14 +146,14 @@ onLoad(() => {
 .header__title {
     flex: 1;
     text-align: center;
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .content {
     width: 100%;
-    padding: 32rpx 24rpx 60rpx;
+    padding: 16px 12px 30px;
     box-sizing: border-box;
 }
 
@@ -164,11 +164,11 @@ onLoad(() => {
 
 .notice-card {
     width: 100%;
-    padding: 30rpx;
-    border-radius: 28rpx;
+    padding: 15px;
+    border-radius: 14px;
     background: var(--panel-background);
-    border: 1rpx solid var(--panel-border);
-    margin-bottom: 20rpx;
+    border: 1px solid var(--panel-border);
+    margin-bottom: 10px;
     display: flex;
     flex-direction: column;
 }
@@ -177,40 +177,40 @@ onLoad(() => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin-bottom: 14rpx;
+    margin-bottom: 7px;
 }
 
 .notice-card__title {
     flex: 1;
-    font-size: 29rpx;
+    font-size: 14px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .notice-card__badge {
-    padding: 6rpx 14rpx;
-    border-radius: 999rpx;
+    padding: 3px 7px;
+    border-radius: 999px;
     background: rgba(43, 140, 238, 0.14);
-    margin-left: 16rpx;
+    margin-left: 8px;
 }
 
 .notice-card__badge-text {
-    font-size: 20rpx;
+    font-size: 10px;
     color: #2b8cee;
 }
 
 .notice-card__summary {
-    font-size: 25rpx;
+    font-size: 12px;
     color: var(--text-secondary);
     line-height: 1.5;
-    max-height: 76rpx;
+    max-height: 38px;
     overflow: hidden;
 }
 
 .notice-card__date {
-    font-size: 22rpx;
+    font-size: 11px;
     color: var(--text-tertiary);
-    margin-top: 16rpx;
+    margin-top: 8px;
 }
 
 .skeleton-list {
@@ -219,29 +219,29 @@ onLoad(() => {
 }
 
 .skeleton-card {
-    padding: 30rpx;
-    border-radius: 28rpx;
+    padding: 15px;
+    border-radius: 14px;
     background: var(--panel-background);
-    margin-bottom: 20rpx;
+    margin-bottom: 10px;
 }
 
 .skeleton-card__title {
     width: 60%;
-    height: 32rpx;
-    border-radius: 8rpx;
+    height: 16px;
+    border-radius: 4px;
     background: var(--panel-background-strong);
-    margin-bottom: 18rpx;
+    margin-bottom: 9px;
 }
 
 .skeleton-card__desc {
     width: 100%;
-    height: 24rpx;
-    border-radius: 8rpx;
+    height: 12px;
+    border-radius: 4px;
     background: var(--panel-background-strong);
 }
 
 .empty-state {
-    min-height: 360rpx;
+    min-height: 180px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -249,7 +249,7 @@ onLoad(() => {
 }
 
 .empty-state__text {
-    font-size: 27rpx;
+    font-size: 14px;
     color: var(--text-tertiary);
 }
 </style>

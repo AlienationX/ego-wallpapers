@@ -24,11 +24,12 @@ const props = defineProps({
 
 const spinnerStyle = computed(() => {
     const c = props.color || '#28B389';
-    const borderW = Math.max(6, Math.round(props.size * 0.08));
+    const pxSize = Math.max(16, Math.round(props.size / 2));
+    const borderW = Math.max(3, Math.round(pxSize * 0.08));
     return {
-        width: `${props.size}rpx`,
-        height: `${props.size}rpx`,
-        borderWidth: `${borderW}rpx`,
+        width: `${pxSize}px`,
+        height: `${pxSize}px`,
+        borderWidth: `${borderW}px`,
         borderStyle: 'solid',
         borderColor: c,
         borderTopColor: 'transparent',
@@ -43,8 +44,8 @@ const spinnerStyle = computed(() => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    min-width: 60rpx;
-    min-height: 60rpx;
+    min-width: 30px;
+    min-height: 30px;
 }
 
 .rotate-loading__spinner {

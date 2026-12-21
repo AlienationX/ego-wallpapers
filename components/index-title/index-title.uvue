@@ -25,19 +25,19 @@ defineProps({
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
-    padding: 0 20rpx;
-    margin-bottom: 24rpx;
+    padding: 0 10px;
+    margin-bottom: 12px;
 }
 
 .common-title__name {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding-left: 10rpx;
+    padding-left: 5px;
 }
 
 .common-title__text {
-    font-size: 32rpx;
+    font-size: 16px;
     font-weight: 700;
     color: var(--text-primary);
 }

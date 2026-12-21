@@ -299,16 +299,16 @@ const onBack = () => {
 }
 
 .header {
-    height: 112rpx;
+    height: 56px;
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 0 30rpx;
+    padding: 0 15px;
 }
 
 .back-btn {
-    width: 60rpx;
-    height: 60rpx;
+    width: 30px;
+    height: 30px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -317,18 +317,18 @@ const onBack = () => {
 .header-title {
     flex: 1;
     text-align: center;
-    font-size: 36rpx;
+    font-size: 18px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .header-placeholder {
-    width: 60rpx;
-    height: 60rpx;
+    width: 30px;
+    height: 30px;
 }
 
 .content {
-    padding: 20rpx 32rpx 64rpx 32rpx;
+    padding: 10px 16px 32px 16px;
 }
 
 .panel {
@@ -340,56 +340,56 @@ const onBack = () => {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 24rpx 16rpx 40rpx 16rpx;
+    padding: 12px 8px 20px 8px;
 }
 
 .hero-icon {
-    width: 136rpx;
-    height: 136rpx;
-    border-radius: 999rpx;
+    width: 68px;
+    height: 68px;
+    border-radius: 999px;
     background-color: rgba(229, 50, 45, 0.1);
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 24rpx;
+    margin-bottom: 12px;
 }
 
 .hero-title {
-    font-size: 38rpx;
+    font-size: 19px;
     font-weight: 700;
     color: var(--text-primary);
     text-align: center;
-    margin-bottom: 12rpx;
+    margin-bottom: 6px;
 }
 
 .hero-desc {
-    font-size: 26rpx;
+    font-size: 13px;
     color: var(--text-tertiary);
     text-align: center;
-    line-height: 40rpx;
+    line-height: 20px;
 }
 
 .section-title {
-    font-size: 26rpx;
+    font-size: 13px;
     font-weight: 600;
     color: var(--text-secondary);
-    margin-bottom: 16rpx;
-    margin-top: 8rpx;
+    margin-bottom: 8px;
+    margin-top: 4px;
 }
 
 .list-card {
     background-color: var(--panel-background);
     border: 1px solid var(--panel-border);
-    border-radius: 26rpx;
-    padding: 8rpx 24rpx;
-    margin-bottom: 28rpx;
+    border-radius: 13px;
+    padding: 4px 12px;
+    margin-bottom: 14px;
 }
 
 .list-row {
     display: flex;
     flex-direction: row;
     align-items: flex-start;
-    padding: 24rpx 0;
+    padding: 12px 0;
     border-bottom: 1px solid var(--panel-border);
 }
 
@@ -403,8 +403,8 @@ const onBack = () => {
 }
 
 .list-icon {
-    margin-right: 20rpx;
-    margin-top: 4rpx;
+    margin-right: 10px;
+    margin-top: 2px;
 }
 
 .list-text {
@@ -414,21 +414,21 @@ const onBack = () => {
 }
 
 .list-title {
-    font-size: 28rpx;
+    font-size: 14px;
     font-weight: 600;
     color: var(--text-primary);
-    margin-bottom: 6rpx;
+    margin-bottom: 3px;
 }
 
 .list-desc {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-tertiary);
-    line-height: 36rpx;
+    line-height: 18px;
 }
 
 .reason-text {
     flex: 1;
-    font-size: 28rpx;
+    font-size: 14px;
     color: var(--text-secondary);
 }
 
@@ -438,9 +438,9 @@ const onBack = () => {
 }
 
 .radio {
-    width: 36rpx;
-    height: 36rpx;
-    border-radius: 999rpx;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
     border: 2px solid var(--panel-border);
     display: flex;
     align-items: center;
@@ -452,9 +452,9 @@ const onBack = () => {
 }
 
 .radio-dot {
-    width: 18rpx;
-    height: 18rpx;
-    border-radius: 999rpx;
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
     background-color: #e5322d;
 }
 
@@ -462,16 +462,16 @@ const onBack = () => {
     display: flex;
     flex-direction: row;
     align-items: flex-start;
-    padding: 24rpx;
-    border-radius: 24rpx;
+    padding: 12px;
+    border-radius: 12px;
     background-color: rgba(220, 38, 38, 0.08);
     border: 1px solid rgba(220, 38, 38, 0.2);
-    margin-bottom: 28rpx;
+    margin-bottom: 14px;
 }
 
 .warning-icon {
-    margin-right: 16rpx;
-    margin-top: 4rpx;
+    margin-right: 8px;
+    margin-top: 2px;
 }
 
 .warning-text {
@@ -481,24 +481,24 @@ const onBack = () => {
 }
 
 .warning-title {
-    font-size: 28rpx;
+    font-size: 14px;
     font-weight: 700;
     color: #dc2626;
-    margin-bottom: 6rpx;
+    margin-bottom: 3px;
 }
 
 .warning-desc {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-secondary);
-    line-height: 36rpx;
+    line-height: 18px;
 }
 
 .confirm-card {
     background-color: var(--panel-background);
     border: 1px solid var(--panel-border);
-    border-radius: 26rpx;
-    padding: 24rpx;
-    margin-bottom: 36rpx;
+    border-radius: 13px;
+    padding: 12px;
+    margin-bottom: 18px;
 }
 
 .confirm-card--confirmed {
@@ -506,15 +506,15 @@ const onBack = () => {
 }
 
 .input-box {
-    height: 92rpx;
+    height: 46px;
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 0 20rpx;
-    border-radius: 18rpx;
+    padding: 0 10px;
+    border-radius: 9px;
     background-color: var(--page-background);
     border: 1px solid var(--panel-border);
-    margin-bottom: 24rpx;
+    margin-bottom: 12px;
 }
 
 .input-box--focused {
@@ -523,30 +523,30 @@ const onBack = () => {
 
 .field-input {
     flex: 1;
-    height: 88rpx;
-    font-size: 28rpx;
+    height: 44px;
+    font-size: 14px;
     color: var(--text-primary);
-    margin-left: 16rpx;
+    margin-left: 8px;
 }
 
 .eye-btn {
-    width: 60rpx;
-    height: 60rpx;
+    width: 30px;
+    height: 30px;
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
 .confirm-input {
-    height: 92rpx;
-    padding: 0 24rpx;
-    border-radius: 18rpx;
+    height: 46px;
+    padding: 0 12px;
+    border-radius: 9px;
     background-color: var(--page-background);
     border: 1px solid var(--panel-border);
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 700;
     color: var(--text-primary);
-    margin-bottom: 24rpx;
+    margin-bottom: 12px;
 }
 
 .check-line {
@@ -556,14 +556,14 @@ const onBack = () => {
 }
 
 .check-box {
-    width: 36rpx;
-    height: 36rpx;
-    border-radius: 10rpx;
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
     border: 1px solid var(--panel-border);
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-right: 16rpx;
+    margin-right: 8px;
     flex-shrink: 0;
 }
 
@@ -574,9 +574,9 @@ const onBack = () => {
 
 .check-text {
     flex: 1;
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-secondary);
-    line-height: 36rpx;
+    line-height: 18px;
 }
 
 .btn-group {
@@ -586,15 +586,15 @@ const onBack = () => {
 
 .primary-btn {
     width: 100%;
-    height: 96rpx;
-    border-radius: 24rpx;
+    height: 48px;
+    border-radius: 12px;
     background-color: #e5322d;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
     border: none;
-    margin-bottom: 20rpx;
+    margin-bottom: 10px;
 }
 
 .primary-btn--loading {
@@ -606,16 +606,16 @@ const onBack = () => {
 }
 
 .primary-btn__text {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 600;
     color: #ffffff;
-    margin-left: 12rpx;
+    margin-left: 6px;
 }
 
 .secondary-btn {
     width: 100%;
-    height: 96rpx;
-    border-radius: 24rpx;
+    height: 48px;
+    border-radius: 12px;
     background-color: var(--panel-background);
     border: 1px solid var(--panel-border);
     display: flex;
@@ -624,15 +624,15 @@ const onBack = () => {
 }
 
 .secondary-btn__text {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 600;
     color: var(--text-primary);
 }
 
 .btn-spinner {
-    width: 30rpx;
-    height: 30rpx;
-    border-radius: 999rpx;
+    width: 15px;
+    height: 15px;
+    border-radius: 999px;
     border: 2px solid rgba(255, 255, 255, 0.4);
     border-top-color: #ffffff;
 }
@@ -641,78 +641,78 @@ const onBack = () => {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 40rpx 16rpx 40rpx 16rpx;
+    padding: 20px 8px 20px 8px;
 }
 
 .done-icon {
-    width: 112rpx;
-    height: 112rpx;
-    border-radius: 999rpx;
+    width: 56px;
+    height: 56px;
+    border-radius: 999px;
     background-color: rgba(229, 50, 45, 0.1);
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 24rpx;
+    margin-bottom: 12px;
 }
 
 .done-title {
-    font-size: 38rpx;
+    font-size: 19px;
     font-weight: 700;
     color: var(--text-primary);
-    margin-bottom: 12rpx;
+    margin-bottom: 6px;
     text-align: center;
 }
 
 .done-desc {
-    font-size: 26rpx;
+    font-size: 13px;
     color: var(--text-tertiary);
     text-align: center;
-    line-height: 40rpx;
+    line-height: 20px;
 }
 
 .done-card {
     background-color: var(--panel-background);
     border: 1px solid var(--panel-border);
-    border-radius: 26rpx;
-    padding: 28rpx;
-    margin-bottom: 40rpx;
+    border-radius: 13px;
+    padding: 14px;
+    margin-bottom: 20px;
 }
 
 .done-card-title {
-    font-size: 28rpx;
+    font-size: 14px;
     font-weight: 600;
     color: var(--text-primary);
-    margin-bottom: 20rpx;
+    margin-bottom: 10px;
 }
 
 .done-item {
     display: flex;
     flex-direction: row;
     align-items: flex-start;
-    margin-bottom: 14rpx;
+    margin-bottom: 7px;
 }
 
 .dot {
-    width: 12rpx;
-    height: 12rpx;
-    border-radius: 6rpx;
+    width: 6px;
+    height: 6px;
+    border-radius: 3px;
     background-color: #e5322d;
-    margin-top: 12rpx;
-    margin-right: 16rpx;
+    margin-top: 6px;
+    margin-right: 8px;
     flex-shrink: 0;
 }
 
 .done-item-text {
     flex: 1;
-    font-size: 25rpx;
+    font-size: 12px;
     color: var(--text-secondary);
-    line-height: 36rpx;
+    line-height: 18px;
 }
 
 .dark-btn {
     width: 100%;
-    height: 96rpx;
-    border-radius: 24rpx;
+    height: 48px;
+    border-radius: 12px;
     background-color: #18202a;
     display: flex;
     align-items: center;
@@ -721,7 +721,7 @@ const onBack = () => {
 }
 
 .dark-btn__text {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 600;
     color: #ffffff;
 }

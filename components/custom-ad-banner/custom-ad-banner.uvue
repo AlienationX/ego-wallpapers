@@ -255,7 +255,7 @@ watch(showAd, (visibleVal) => {
 }
 
 .ad-wrapper--loaded {
-    min-height: 140rpx;
+    min-height: 70px;
     opacity: 1;
     pointer-events: auto;
 }

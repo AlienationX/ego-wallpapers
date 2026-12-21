@@ -109,7 +109,7 @@
             </view>
 
             <!-- 专题详细描述区 -->
-            <view class="detail-section" :style="{ paddingBottom: adBottomSpace > 0 ? `${adBottomSpace + 24}px` : '48rpx' }">
+            <view class="detail-section" :style="{ paddingBottom: adBottomSpace > 0 ? `${adBottomSpace + 24}px` : '24px' }">
                 <view class="desc-container" v-if="heroDesc">
                     <text class="desc-text">{{ heroDesc }}</text>
                 </view>
@@ -341,8 +341,8 @@ onLoad((options: any) => {
 .top-nav {
     position: relative;
     z-index: 10;
-    padding-left: 24rpx;
-    padding-right: 24rpx;
+    padding-left: 12px;
+    padding-right: 12px;
 }
 
 .nav-bar {
@@ -353,11 +353,11 @@ onLoad((options: any) => {
 }
 
 .nav-btn {
-    width: 72rpx;
-    height: 72rpx;
-    border-radius: 999rpx;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
     background: var(--panel-background);
-    border: 1rpx solid var(--panel-border);
+    border: 1px solid var(--panel-border);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -366,7 +366,7 @@ onLoad((options: any) => {
 
 .nav-center {
     flex: 1;
-    margin: 0 20rpx;
+    margin: 0 10px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -374,7 +374,7 @@ onLoad((options: any) => {
 }
 
 .subject-title {
-    font-size: 32rpx;
+    font-size: 16px;
     font-weight: 800;
     color: var(--text-primary);
     overflow: hidden;
@@ -382,7 +382,7 @@ onLoad((options: any) => {
 }
 
 .nav-placeholder {
-    width: 72rpx;
+    width: 36px;
 }
 
 .loading-state {
@@ -392,7 +392,7 @@ onLoad((options: any) => {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding-top: 32rpx;
+    padding-top: 16px;
 }
 
 .skeleton-stage {
@@ -401,35 +401,35 @@ onLoad((options: any) => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    padding: 8rpx 12rpx 16rpx;
+    padding: 4px 6px 8px;
     box-sizing: border-box;
 }
 
 .skeleton-card {
-    border-radius: 36rpx;
+    border-radius: 18px;
     background: var(--panel-background);
 }
 
 .skeleton-pager {
-    width: 96rpx;
-    height: 32rpx;
-    border-radius: 8rpx;
+    width: 48px;
+    height: 16px;
+    border-radius: 4px;
     background: var(--panel-background);
-    margin-top: 24rpx;
+    margin-top: 12px;
 }
 
 .skeleton-desc {
     width: 100%;
-    padding: 24rpx 44rpx 0;
+    padding: 12px 22px 0;
     box-sizing: border-box;
 }
 
 .skeleton-line {
     width: 90%;
-    height: 28rpx;
-    border-radius: 8rpx;
+    height: 14px;
+    border-radius: 4px;
     background: var(--panel-background);
-    margin-bottom: 14rpx;
+    margin-bottom: 7px;
 }
 
 .skeleton-line--short {
@@ -439,28 +439,28 @@ onLoad((options: any) => {
 .empty-state {
     position: relative;
     z-index: 5;
-    padding: 180rpx 40rpx;
+    padding: 90px 20px;
     display: flex;
     flex-direction: column;
     align-items: center;
 }
 
 .empty-text {
-    font-size: 28rpx;
+    font-size: 14px;
     color: var(--text-tertiary);
-    margin-top: 20rpx;
+    margin-top: 10px;
 }
 
 .empty-btn {
-    margin-top: 32rpx;
-    padding: 16rpx 40rpx;
-    border-radius: 999rpx;
+    margin-top: 16px;
+    padding: 8px 20px;
+    border-radius: 999px;
     background: var(--panel-background-strong);
-    border: 1rpx solid var(--panel-border);
+    border: 1px solid var(--panel-border);
 }
 
 .empty-btn__text {
-    font-size: 26rpx;
+    font-size: 13px;
     font-weight: 700;
     color: var(--text-primary);
 }
@@ -472,7 +472,7 @@ onLoad((options: any) => {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding-top: 32rpx;
+    padding-top: 16px;
 }
 
 .gallery-swiper {
@@ -484,13 +484,13 @@ onLoad((options: any) => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    padding: 8rpx 12rpx 16rpx;
+    padding: 4px 6px 8px;
     box-sizing: border-box;
 }
 
 .gallery-card {
     position: relative;
-    border-radius: 36rpx;
+    border-radius: 18px;
     overflow: hidden;
     background: var(--panel-background);
     transform: scale(0.9);
@@ -509,10 +509,10 @@ onLoad((options: any) => {
 
 .card-badge {
     position: absolute;
-    top: 20rpx;
-    right: 20rpx;
-    padding: 6rpx 16rpx;
-    border-radius: 999rpx;
+    top: 10px;
+    right: 10px;
+    padding: 3px 8px;
+    border-radius: 999px;
     background: rgba(0, 0, 0, 0.55);
     display: flex;
     flex-direction: row;
@@ -520,10 +520,10 @@ onLoad((options: any) => {
 }
 
 .badge-label {
-    font-size: 20rpx;
+    font-size: 10px;
     font-weight: 800;
     color: #fbbf24;
-    margin-left: 6rpx;
+    margin-left: 3px;
 }
 
 .pager-indicator {
@@ -531,40 +531,40 @@ onLoad((options: any) => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-top: 24rpx;
+    margin-top: 12px;
 }
 
 .current-num {
-    font-size: 36rpx;
+    font-size: 18px;
     font-weight: 900;
     color: var(--text-primary);
 }
 
 .divider {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-tertiary);
-    margin: 0 8rpx;
+    margin: 0 4px;
 }
 
 .total-num {
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 700;
     color: var(--text-tertiary);
 }
 
 .detail-section {
-    padding: 24rpx 44rpx 48rpx;
+    padding: 12px 22px 24px;
     display: flex;
     flex-direction: column;
     align-items: center;
 }
 
 .desc-container {
-    margin-bottom: 20rpx;
+    margin-bottom: 10px;
 }
 
 .desc-text {
-    font-size: 26rpx;
+    font-size: 13px;
     color: var(--text-secondary);
     line-height: 1.55;
     text-align: center;
@@ -578,15 +578,15 @@ onLoad((options: any) => {
 }
 
 .tag-chip {
-    padding: 8rpx 20rpx;
-    border-radius: 999rpx;
+    padding: 4px 10px;
+    border-radius: 999px;
     background: var(--panel-background);
-    border: 1rpx solid var(--panel-border);
-    margin: 6rpx;
+    border: 1px solid var(--panel-border);
+    margin: 3px;
 }
 
 .tag-text {
-    font-size: 22rpx;
+    font-size: 11px;
     color: var(--text-secondary);
 }
 </style>

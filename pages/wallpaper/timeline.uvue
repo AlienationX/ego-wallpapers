@@ -90,7 +90,7 @@
                             <template v-for="(item, idx) in day.items" :key="item.id">
                                 <!-- 时间线卡片广告 -->
                                 <view v-if="idx > 0 && idx % 6 === 0" class="timeline-ad-wrap">
-                                    <custom-ad border-radius="24rpx" />
+                                    <custom-ad border-radius="12px" />
                                 </view>
                                 <view
                                     :id="`timeline-card-${item.id}`"
@@ -452,28 +452,28 @@ onShow(() => {
 }
 
 .timeline-wrap {
-    max-width: 860rpx;
+    max-width: 430px;
     margin-left: auto;
     margin-right: auto;
-    padding-left: 24rpx;
-    padding-right: 24rpx;
+    padding-left: 12px;
+    padding-right: 12px;
     box-sizing: border-box;
 }
 
 .topbar {
-    height: 88rpx;
+    height: 44px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 28rpx;
+    margin-bottom: 14px;
 }
 
 .topbar__back,
 .topbar__placeholder {
-    width: 74rpx;
-    height: 74rpx;
-    border-radius: 999rpx;
+    width: 37px;
+    height: 37px;
+    border-radius: 999px;
     flex-shrink: 0;
 }
 
@@ -490,14 +490,14 @@ onShow(() => {
 
 .topbar__back.theme-light {
     background: #ffffff;
-    box-shadow: 0 4rpx 14rpx rgba(15, 23, 42, 0.06);
+    box-shadow: 0 2px 7px rgba(15, 23, 42, 0.06);
 }
 
 .topbar__brand {
-    font-size: 28rpx;
+    font-size: 14px;
     font-weight: 800;
-    letter-spacing: 8rpx;
-    padding-left: 8rpx;
+    letter-spacing: 4px;
+    padding-left: 4px;
 }
 
 .topbar__brand.theme-dark {
@@ -511,7 +511,7 @@ onShow(() => {
 @keyframes heroTextReveal {
     0% {
         opacity: 0;
-        transform: translateY(36rpx);
+        transform: translateY(18px);
     }
     60% {
         opacity: 0.92;
@@ -525,8 +525,8 @@ onShow(() => {
 .hero {
     display: flex;
     flex-direction: column;
-    margin-bottom: 52rpx;
-    padding: 10rpx 8rpx 0;
+    margin-bottom: 26px;
+    padding: 5px 4px 0;
     opacity: 0;
     animation-name: heroTextReveal;
     animation-duration: 1.06s;
@@ -535,10 +535,10 @@ onShow(() => {
 }
 
 .hero__headline {
-    font-size: 82rpx;
+    font-size: 41px;
     line-height: 1.08;
     font-weight: 900;
-    letter-spacing: -1.5rpx;
+    letter-spacing: -1px;
 }
 
 .hero__headline.theme-dark {
@@ -551,9 +551,9 @@ onShow(() => {
 
 .hero__desc {
     width: 100%;
-    margin-top: 18rpx;
-    padding: 0 8rpx;
-    font-size: 28rpx;
+    margin-top: 9px;
+    padding: 0 4px;
+    font-size: 14px;
     line-height: 1.9;
 }
 
@@ -566,26 +566,26 @@ onShow(() => {
 }
 
 .empty {
-    min-height: 360rpx;
+    min-height: 180px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    border-radius: 32rpx;
+    border-radius: 16px;
 }
 
 .empty.theme-dark {
     background: rgba(18, 28, 41, 0.72);
-    border: 1rpx solid rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .empty.theme-light {
     background: rgba(241, 245, 249, 0.8);
-    border: 1rpx solid rgba(0, 0, 0, 0.06);
+    border: 1px solid rgba(0, 0, 0, 0.06);
 }
 
 .empty__title {
-    font-size: 26rpx;
+    font-size: 13px;
 }
 
 .empty__title.theme-dark {
@@ -597,13 +597,13 @@ onShow(() => {
 }
 
 .month-section {
-    margin-bottom: 60rpx;
+    margin-bottom: 30px;
 }
 
 @keyframes monthHeadReveal {
     0% {
         opacity: 0;
-        transform: translateX(-24rpx);
+        transform: translateX(-12px);
     }
     100% {
         opacity: 1;
@@ -612,7 +612,7 @@ onShow(() => {
 }
 
 .month-section__head {
-    margin-bottom: 28rpx;
+    margin-bottom: 14px;
     opacity: 0;
     animation-name: monthHeadReveal;
     animation-duration: 0.96s;
@@ -621,10 +621,10 @@ onShow(() => {
 }
 
 .month-section__ghost {
-    font-size: 86rpx;
+    font-size: 43px;
     line-height: 1;
     font-weight: 900;
-    letter-spacing: -2rpx;
+    letter-spacing: -1px;
 }
 
 .month-section__ghost.theme-dark {
@@ -636,14 +636,14 @@ onShow(() => {
 }
 
 .month-section__meta {
-    margin-top: -22rpx;
+    margin-top: -11px;
     display: flex;
     flex-direction: row;
     align-items: center;
 }
 
 .month-section__year {
-    font-size: 38rpx;
+    font-size: 19px;
     font-weight: 800;
 }
 
@@ -657,9 +657,9 @@ onShow(() => {
 
 .month-section__line {
     flex: 1;
-    height: 1rpx;
-    margin-left: 16rpx;
-    margin-right: 16rpx;
+    height: 1px;
+    margin-left: 8px;
+    margin-right: 8px;
 }
 
 .month-section__line.theme-dark {
@@ -671,20 +671,20 @@ onShow(() => {
 }
 
 .month-section__tag {
-    font-size: 20rpx;
+    font-size: 10px;
     font-weight: 800;
-    letter-spacing: 3rpx;
+    letter-spacing: 2px;
     color: #619aef;
 }
 
 .day-section {
-    margin-bottom: 40rpx;
+    margin-bottom: 20px;
 }
 
 @keyframes dateMarkerReveal {
     0% {
         opacity: 0;
-        transform: translateX(-36rpx);
+        transform: translateX(-18px);
     }
     100% {
         opacity: 1;
@@ -696,7 +696,7 @@ onShow(() => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin-bottom: 20rpx;
+    margin-bottom: 10px;
     opacity: 0;
     animation-name: dateMarkerReveal;
     animation-duration: 0.92s;
@@ -705,8 +705,8 @@ onShow(() => {
 }
 
 .day-section__number {
-    margin-right: 16rpx;
-    font-size: 54rpx;
+    margin-right: 8px;
+    font-size: 27px;
     line-height: 1;
     font-weight: 900;
 }
@@ -734,10 +734,10 @@ onShow(() => {
 }
 
 .day-section__divider {
-    width: 4rpx;
-    height: 52rpx;
-    margin-right: 16rpx;
-    border-radius: 999rpx;
+    width: 2px;
+    height: 26px;
+    margin-right: 8px;
+    border-radius: 999px;
     background: linear-gradient(to bottom, #79a8ff, rgba(121, 168, 255, 0.2));
     transform-origin: top center;
     opacity: 0;
@@ -748,10 +748,10 @@ onShow(() => {
 }
 
 .day-section__label {
-    font-size: 20rpx;
+    font-size: 10px;
     line-height: 1.5;
     font-weight: 700;
-    letter-spacing: 2rpx;
+    letter-spacing: 1px;
 }
 
 .day-section__label.theme-dark {
@@ -772,7 +772,7 @@ onShow(() => {
 @keyframes timelineWideReveal {
     0% {
         opacity: 0;
-        transform: translateY(180rpx) scale(0.94);
+        transform: translateY(90px) scale(0.94);
     }
     55% {
         opacity: 0.85;
@@ -786,7 +786,7 @@ onShow(() => {
 @keyframes timelineLeftReveal {
     0% {
         opacity: 0;
-        transform: translate(-24rpx, 160rpx) scale(0.92);
+        transform: translate(-12px, 80px) scale(0.92);
     }
     100% {
         opacity: 1;
@@ -797,7 +797,7 @@ onShow(() => {
 @keyframes timelineRightReveal {
     0% {
         opacity: 0;
-        transform: translate(24rpx, 160rpx) scale(0.92);
+        transform: translate(12px, 80px) scale(0.92);
     }
     100% {
         opacity: 1;
@@ -808,7 +808,7 @@ onShow(() => {
 @keyframes cardContentReveal {
     0% {
         opacity: 0;
-        transform: translate(24rpx, 12rpx);
+        transform: translate(12px, 6px);
     }
     100% {
         opacity: 1;
@@ -818,27 +818,27 @@ onShow(() => {
 
 .timeline-ad-wrap {
     width: 100%;
-    margin: 16rpx 0 24rpx;
+    margin: 8px 0 12px;
 }
 
 .timeline-card {
     position: relative;
     overflow: hidden;
-    border-radius: 28rpx;
+    border-radius: 14px;
     opacity: 0;
     background: #18222f;
-    box-shadow: 0 18rpx 40rpx rgba(0, 0, 0, 0.24);
-    margin-bottom: 20rpx;
+    box-shadow: 0 9px 20px rgba(0, 0, 0, 0.24);
+    margin-bottom: 10px;
 }
 
 .timeline-card.theme-light {
     background: #ffffff;
-    box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.08);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .timeline-card--wide {
     width: 100%;
-    height: 439rpx;
+    height: 220px;
     animation-name: timelineWideReveal;
     animation-duration: 1.08s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
@@ -846,8 +846,8 @@ onShow(() => {
 }
 
 .timeline-card--odd {
-    width: 341rpx;
-    height: 620rpx;
+    width: 170px;
+    height: 310px;
     animation-name: timelineLeftReveal;
     animation-duration: 1.02s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
@@ -855,8 +855,8 @@ onShow(() => {
 }
 
 .timeline-card--even {
-    width: 341rpx;
-    height: 620rpx;
+    width: 170px;
+    height: 310px;
     animation-name: timelineRightReveal;
     animation-duration: 1.02s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
@@ -873,12 +873,12 @@ onShow(() => {
 
 .timeline-card__lock {
     position: absolute;
-    top: 20rpx;
-    right: 20rpx;
+    top: 10px;
+    right: 10px;
     z-index: 5;
-    width: 52rpx;
-    height: 52rpx;
-    border-radius: 999rpx;
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
     background: rgba(0, 0, 0, 0.3);
     display: flex;
     flex-direction: row;
@@ -904,9 +904,9 @@ onShow(() => {
 
 .timeline-card__content {
     position: absolute;
-    left: 20rpx;
-    right: 20rpx;
-    bottom: 20rpx;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
     z-index: 2;
     display: flex;
     flex-direction: column;
@@ -922,26 +922,26 @@ onShow(() => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    min-height: 32rpx;
-    padding: 0 12rpx;
-    border-radius: 999rpx;
+    min-height: 16px;
+    padding: 0 6px;
+    border-radius: 999px;
     background: rgba(97, 154, 239, 0.16);
-    border: 1rpx solid rgba(97, 154, 239, 0.2);
-    margin-bottom: 8rpx;
+    border: 1px solid rgba(97, 154, 239, 0.2);
+    margin-bottom: 4px;
 }
 
 .timeline-card__classify-text {
-    font-size: 17rpx;
+    font-size: 8px;
     font-weight: 700;
     color: #c7dbff;
 }
 
 .timeline-card__title {
-    font-size: 25rpx;
+    font-size: 12px;
     font-weight: 600;
     color: rgba(248, 250, 252, 0.92);
     line-height: 1.34;
-    max-height: 68rpx;
+    max-height: 34px;
     overflow: hidden;
 }
 
@@ -951,7 +951,7 @@ onShow(() => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-top: 10rpx;
+    margin-top: 5px;
 }
 
 .timeline-card__footer-left {
@@ -962,7 +962,7 @@ onShow(() => {
 }
 
 .timeline-card__time {
-    font-size: 20rpx;
+    font-size: 10px;
     color: rgba(203, 213, 225, 0.76);
 }
 
@@ -973,9 +973,9 @@ onShow(() => {
 }
 
 .timeline-card__score-text {
-    font-size: 20rpx;
+    font-size: 10px;
     color: rgba(203, 213, 225, 0.76);
-    margin-left: 6rpx;
+    margin-left: 3px;
 }
 
 .last-viewed-divider {
@@ -984,13 +984,13 @@ onShow(() => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-top: 40rpx;
-    margin-bottom: 40rpx;
+    margin-top: 20px;
+    margin-bottom: 20px;
 }
 
 .last-viewed-divider__line {
     flex: 1;
-    height: 1rpx;
+    height: 1px;
 }
 
 .last-viewed-divider__line.theme-dark {
@@ -1002,11 +1002,11 @@ onShow(() => {
 }
 
 .last-viewed-divider__text {
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 500;
-    letter-spacing: 2rpx;
-    margin-left: 16rpx;
-    margin-right: 16rpx;
+    letter-spacing: 1px;
+    margin-left: 8px;
+    margin-right: 8px;
 }
 
 .last-viewed-divider__text.theme-dark {
@@ -1018,7 +1018,7 @@ onShow(() => {
 }
 
 .load-more-box {
-    padding: 32rpx 0 24rpx;
+    padding: 16px 0 12px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -1032,9 +1032,9 @@ onShow(() => {
 }
 
 .load-more-text {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-tertiary);
-    margin-left: 10rpx;
+    margin-left: 5px;
 }
 
 /* 骨架屏 */
@@ -1071,72 +1071,72 @@ onShow(() => {
 .skeleton-month-head {
     display: flex;
     flex-direction: column;
-    margin-bottom: 28rpx;
+    margin-bottom: 14px;
 }
 
 .skeleton-month-ghost {
     width: 40%;
-    height: 86rpx;
-    border-radius: 12rpx;
+    height: 43px;
+    border-radius: 6px;
 }
 
 .skeleton-month-meta {
-    margin-top: -22rpx;
+    margin-top: -11px;
     display: flex;
     flex-direction: row;
     align-items: center;
 }
 
 .skeleton-month-year {
-    width: 100rpx;
-    height: 38rpx;
-    margin-right: 16rpx;
-    border-radius: 10rpx;
+    width: 50px;
+    height: 19px;
+    margin-right: 8px;
+    border-radius: 5px;
 }
 
 .skeleton-month-line {
     flex: 1;
-    height: 1rpx;
+    height: 1px;
     background: rgba(115, 130, 154, 0.2);
 }
 
 .skeleton-month-tag {
-    width: 120rpx;
-    height: 20rpx;
-    margin-left: 16rpx;
-    border-radius: 6rpx;
+    width: 60px;
+    height: 10px;
+    margin-left: 8px;
+    border-radius: 3px;
 }
 
 .skeleton-day-marker {
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin-bottom: 20rpx;
+    margin-bottom: 10px;
 }
 
 .skeleton-day-marker--second {
-    margin-top: 48rpx;
+    margin-top: 24px;
 }
 
 .skeleton-day-number {
-    width: 72rpx;
-    height: 54rpx;
-    margin-right: 16rpx;
-    border-radius: 12rpx;
+    width: 36px;
+    height: 27px;
+    margin-right: 8px;
+    border-radius: 6px;
 }
 
 .skeleton-day-divider {
-    width: 4rpx;
-    height: 52rpx;
-    margin-right: 16rpx;
-    border-radius: 999rpx;
+    width: 2px;
+    height: 26px;
+    margin-right: 8px;
+    border-radius: 999px;
     background: rgba(121, 168, 255, 0.15);
 }
 
 .skeleton-day-label {
-    width: 100rpx;
-    height: 20rpx;
-    border-radius: 6rpx;
+    width: 50px;
+    height: 10px;
+    border-radius: 3px;
 }
 
 .skeleton-grid {
@@ -1148,28 +1148,28 @@ onShow(() => {
     display: flex;
     flex-direction: row;
     justify-content: space-between;
-    margin-top: 20rpx;
+    margin-top: 10px;
 }
 
 .skeleton-card {
-    border-radius: 28rpx;
+    border-radius: 14px;
 }
 
 .skeleton-card--wide {
     width: 100%;
-    height: 439rpx;
+    height: 220px;
 }
 
 .skeleton-card--small {
-    width: 341rpx;
-    height: 620rpx;
+    width: 170px;
+    height: 310px;
 }
 
 /* 悬浮回顶/返回胶囊 */
 @keyframes fabCapsulePop {
     0% {
         opacity: 0;
-        transform: scale(0.7) translateY(30rpx);
+        transform: scale(0.7) translateY(15px);
     }
     100% {
         opacity: 1;
@@ -1179,9 +1179,9 @@ onShow(() => {
 
 .floating-nav-capsule {
     position: fixed;
-    right: 32rpx;
-    width: 84rpx;
-    border-radius: 42rpx;
+    right: 16px;
+    width: 42px;
+    border-radius: 21px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1196,20 +1196,20 @@ onShow(() => {
 
 .floating-nav-capsule.theme-dark {
     background: rgba(28, 28, 34, 0.92);
-    border: 2rpx solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 12rpx 36rpx rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
 .floating-nav-capsule.theme-light {
     background: rgba(255, 255, 255, 0.92);
-    border: 2rpx solid rgba(0, 0, 0, 0.08);
-    box-shadow: 0 12rpx 36rpx rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
 }
 
 .fab-nav-btn {
-    width: 84rpx;
-    height: 84rpx;
-    border-radius: 42rpx;
+    width: 42px;
+    height: 42px;
+    border-radius: 21px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -1221,8 +1221,8 @@ onShow(() => {
 }
 
 .fab-nav-divider {
-    width: 48rpx;
-    height: 1rpx;
+    width: 24px;
+    height: 1px;
     background: rgba(148, 163, 184, 0.3);
 }
 </style>

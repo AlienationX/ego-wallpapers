@@ -134,7 +134,7 @@
 
                 <!-- 专题列表横版原生广告 -->
                 <view v-if="subjectsList.length > 0" class="subjects-ad-wrap">
-                    <custom-ad border-radius="24rpx" />
+                    <custom-ad border-radius="12px" />
                 </view>
 
                 <view class="loading-more">
@@ -316,13 +316,13 @@ onShow(() => {
 }
 
 .subjects-container {
-    padding-left: 24rpx;
-    padding-right: 24rpx;
+    padding-left: 12px;
+    padding-right: 12px;
     box-sizing: border-box;
 }
 
 .page-topbar {
-    height: 84rpx;
+    height: 42px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -330,9 +330,9 @@ onShow(() => {
 }
 
 .back-btn {
-    width: 72rpx;
-    height: 72rpx;
-    border-radius: 999rpx;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
     background: var(--panel-background);
     display: flex;
     flex-direction: row;
@@ -341,13 +341,13 @@ onShow(() => {
 }
 
 .topbar-title {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .topbar-placeholder {
-    width: 72rpx;
+    width: 36px;
 }
 
 @keyframes starSparkle {
@@ -365,7 +365,7 @@ onShow(() => {
 @keyframes editorialHeaderReveal {
     0% {
         opacity: 0;
-        transform: translateY(28rpx);
+        transform: translateY(14px);
     }
     100% {
         opacity: 1;
@@ -377,7 +377,7 @@ onShow(() => {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    padding: 12rpx 0 28rpx;
+    padding: 6px 0 14px;
     opacity: 0;
     animation-name: editorialHeaderReveal;
     animation-duration: 1.06s;
@@ -389,16 +389,16 @@ onShow(() => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 6rpx 18rpx;
-    border-radius: 999rpx;
+    padding: 3px 9px;
+    border-radius: 999px;
     background: rgba(139, 92, 246, 0.14);
-    margin-bottom: 14rpx;
+    margin-bottom: 7px;
 }
 
 .hero-header__badge-dot {
-    font-size: 20rpx;
+    font-size: 10px;
     color: #a78bfa;
-    margin-right: 8rpx;
+    margin-right: 4px;
     animation-name: starSparkle;
     animation-duration: 3.6s;
     animation-timing-function: ease-in-out;
@@ -406,22 +406,22 @@ onShow(() => {
 }
 
 .hero-header__badge-text {
-    font-size: 20rpx;
+    font-size: 10px;
     font-weight: 800;
     color: #a78bfa;
 }
 
 .hero-header__title {
-    font-size: 50rpx;
+    font-size: 25px;
     font-weight: 900;
     color: var(--text-primary);
     line-height: 1.2;
 }
 
 .hero-header__subtitle {
-    font-size: 26rpx;
+    font-size: 13px;
     color: var(--text-secondary);
-    margin-top: 8rpx;
+    margin-top: 4px;
     line-height: 1.45;
 }
 
@@ -429,7 +429,7 @@ onShow(() => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin-top: 24rpx;
+    margin-top: 12px;
 }
 
 .filter-pill {
@@ -437,11 +437,11 @@ onShow(() => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    padding: 10rpx 24rpx;
-    border-radius: 999rpx;
+    padding: 5px 12px;
+    border-radius: 999px;
     background: var(--panel-background);
-    border: 1rpx solid var(--panel-border);
-    margin-right: 16rpx;
+    border: 1px solid var(--panel-border);
+    margin-right: 8px;
 }
 
 .filter-pill.is-active {
@@ -450,9 +450,9 @@ onShow(() => {
 }
 
 .filter-pill__icon {
-    font-size: 20rpx;
+    font-size: 10px;
     color: var(--text-secondary);
-    margin-right: 6rpx;
+    margin-right: 3px;
 }
 
 .filter-pill__icon.is-active {
@@ -460,7 +460,7 @@ onShow(() => {
 }
 
 .filter-pill__text {
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 700;
     color: var(--text-secondary);
 }
@@ -477,7 +477,7 @@ onShow(() => {
 @keyframes subjectCardPerspectiveReveal {
     0% {
         opacity: 0;
-        transform: translateY(48rpx) scale(0.94);
+        transform: translateY(24px) scale(0.94);
     }
     60% {
         opacity: 0.95;
@@ -490,9 +490,9 @@ onShow(() => {
 
 .subject-card {
     background: var(--panel-background);
-    border-radius: 32rpx;
-    padding: 26rpx;
-    margin-bottom: 24rpx;
+    border-radius: 16px;
+    padding: 13px;
+    margin-bottom: 12px;
     display: flex;
     flex-direction: column;
     opacity: 0;
@@ -505,7 +505,7 @@ onShow(() => {
 .subject-card__header {
     display: flex;
     flex-direction: column;
-    margin-bottom: 20rpx;
+    margin-bottom: 10px;
 }
 
 .subject-card__badge-row {
@@ -513,7 +513,7 @@ onShow(() => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 14rpx;
+    margin-bottom: 7px;
 }
 
 .subject-card__badges-group {
@@ -526,9 +526,9 @@ onShow(() => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 4rpx 14rpx;
-    border-radius: 999rpx;
-    margin-right: 10rpx;
+    padding: 2px 7px;
+    border-radius: 999px;
+    margin-right: 5px;
 }
 
 .subject-card__badge--featured {
@@ -544,20 +544,20 @@ onShow(() => {
 }
 
 .badge-icon {
-    font-size: 18rpx;
+    font-size: 9px;
     color: #a78bfa;
-    margin-right: 6rpx;
+    margin-right: 3px;
 }
 
 .badge-text {
-    font-size: 18rpx;
+    font-size: 9px;
     font-weight: 800;
     color: #a78bfa;
 }
 
 .badge-text--vip {
     color: #fbbf24;
-    margin-left: 4rpx;
+    margin-left: 2px;
 }
 
 .badge-text--neutral {
@@ -571,29 +571,29 @@ onShow(() => {
 }
 
 .meta-item {
-    font-size: 20rpx;
+    font-size: 10px;
     color: var(--text-tertiary);
 }
 
 .meta-separator {
-    font-size: 20rpx;
+    font-size: 10px;
     color: var(--text-tertiary);
-    margin: 0 8rpx;
+    margin: 0 4px;
 }
 
 .subject-card__title {
-    font-size: 34rpx;
+    font-size: 17px;
     font-weight: 800;
     color: var(--text-primary);
     line-height: 1.3;
 }
 
 .subject-card__desc {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-secondary);
     line-height: 1.45;
-    margin-top: 8rpx;
-    max-height: 70rpx;
+    margin-top: 4px;
+    max-height: 35px;
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -607,7 +607,7 @@ onShow(() => {
 @keyframes previewTrioReveal {
     0% {
         opacity: 0;
-        transform: translateY(24rpx) scale(0.92);
+        transform: translateY(12px) scale(0.92);
     }
     100% {
         opacity: 1;
@@ -616,9 +616,9 @@ onShow(() => {
 }
 
 .preview-item {
-    width: 204rpx;
-    height: 280rpx;
-    border-radius: 20rpx;
+    width: 102px;
+    height: 140px;
+    border-radius: 10px;
     overflow: hidden;
     background: var(--page-background-secondary);
     opacity: 0;
@@ -634,8 +634,8 @@ onShow(() => {
 }
 
 .subject-card__previews-placeholder {
-    height: 180rpx;
-    border-radius: 20rpx;
+    height: 90px;
+    border-radius: 10px;
     background: var(--page-background-secondary);
 }
 
@@ -645,52 +645,52 @@ onShow(() => {
 }
 
 .empty-state {
-    padding: 120rpx 40rpx;
+    padding: 60px 20px;
     display: flex;
     flex-direction: column;
     align-items: center;
 }
 
 .empty-title {
-    font-size: 32rpx;
+    font-size: 16px;
     font-weight: 700;
     color: var(--text-primary);
-    margin-top: 20rpx;
+    margin-top: 10px;
 }
 
 .empty-desc {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-tertiary);
-    margin-top: 10rpx;
+    margin-top: 5px;
     text-align: center;
 }
 
 .empty-reset-btn {
-    margin-top: 28rpx;
-    padding: 14rpx 36rpx;
-    border-radius: 999rpx;
+    margin-top: 14px;
+    padding: 7px 18px;
+    border-radius: 999px;
     background: #8b5cf6;
 }
 
 .empty-reset-btn__text {
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 700;
     color: #ffffff;
 }
 
 .subjects-ad-wrap {
-    margin-bottom: 24rpx;
+    margin-bottom: 12px;
 }
 
 .loading-more {
-    padding: 30rpx 0;
+    padding: 15px 0;
     display: flex;
     flex-direction: row;
     justify-content: center;
 }
 
 .loading-more__text {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-tertiary);
 }
 
@@ -727,9 +727,9 @@ onShow(() => {
 
 .skeleton-card {
     background: var(--panel-background);
-    border-radius: 32rpx;
-    padding: 26rpx;
-    margin-bottom: 24rpx;
+    border-radius: 16px;
+    padding: 13px;
+    margin-bottom: 12px;
     display: flex;
     flex-direction: column;
 }
@@ -738,37 +738,37 @@ onShow(() => {
     display: flex;
     flex-direction: row;
     justify-content: space-between;
-    margin-bottom: 16rpx;
+    margin-bottom: 8px;
 }
 
 .skeleton-badge {
-    width: 120rpx;
-    height: 30rpx;
-    border-radius: 999rpx;
+    width: 60px;
+    height: 15px;
+    border-radius: 999px;
     background: var(--panel-background-strong);
 }
 
 .skeleton-meta {
-    width: 140rpx;
-    height: 24rpx;
-    border-radius: 8rpx;
+    width: 70px;
+    height: 12px;
+    border-radius: 4px;
     background: var(--panel-background-strong);
 }
 
 .skeleton-title {
     width: 60%;
-    height: 36rpx;
-    border-radius: 8rpx;
+    height: 18px;
+    border-radius: 4px;
     background: var(--panel-background-strong);
-    margin-bottom: 12rpx;
+    margin-bottom: 6px;
 }
 
 .skeleton-desc {
     width: 88%;
-    height: 26rpx;
-    border-radius: 8rpx;
+    height: 13px;
+    border-radius: 4px;
     background: var(--panel-background-strong);
-    margin-bottom: 22rpx;
+    margin-bottom: 11px;
 }
 
 .skeleton-previews {
@@ -778,9 +778,9 @@ onShow(() => {
 }
 
 .skeleton-preview {
-    width: 204rpx;
-    height: 280rpx;
-    border-radius: 20rpx;
+    width: 102px;
+    height: 140px;
+    border-radius: 10px;
     background: var(--panel-background-strong);
 }
 
@@ -788,7 +788,7 @@ onShow(() => {
 @keyframes fabCapsulePop {
     0% {
         opacity: 0;
-        transform: scale(0.7) translateY(30rpx);
+        transform: scale(0.7) translateY(15px);
     }
     100% {
         opacity: 1;
@@ -798,15 +798,15 @@ onShow(() => {
 
 .floating-nav-capsule {
     position: fixed;
-    right: 28rpx;
+    right: 14px;
     z-index: 95;
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 6rpx;
-    border-radius: 999rpx;
+    padding: 3px;
+    border-radius: 999px;
     background: var(--chrome-background);
-    box-shadow: 0 10rpx 28rpx var(--shadow-color);
+    box-shadow: 0 5px 14px var(--shadow-color);
     opacity: 0;
     animation-name: fabCapsulePop;
     animation-duration: 0.28s;
@@ -815,9 +815,9 @@ onShow(() => {
 }
 
 .fab-nav-btn {
-    width: 72rpx;
-    height: 72rpx;
-    border-radius: 999rpx;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -825,8 +825,8 @@ onShow(() => {
 }
 
 .fab-nav-divider {
-    width: 1rpx;
-    height: 32rpx;
+    width: 1px;
+    height: 16px;
     background: var(--panel-border);
 }
 </style>

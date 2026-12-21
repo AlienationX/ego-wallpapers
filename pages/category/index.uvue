@@ -12,7 +12,7 @@
                 <view class="hero-header">
                     <view class="title-group">
                         <view class="title-row">
-                            <mdi-icon path="/static/icons/view-dashboard.svg" size="44px" color="var(--text-primary)"></mdi-icon>
+                            <mdi-icon path="/static/icons/view-dashboard.svg" size="22px" :color="settingsStore.isDark ? '#c4b5fd' : '#5b21b6'"></mdi-icon>
                             <text class="hero-title">{{ t('category.title') }}</text>
                         </view>
                         <text class="hero-desc">{{ t('category.desc') }}</text>
@@ -41,7 +41,7 @@
 
             <!-- 分类页横版原生广告卡片 -->
             <view class="classify-ad-wrap">
-                <custom-ad border-radius="24rpx" />
+                <custom-ad border-radius="12px" />
             </view>
 
             <!-- 加载骨架屏：按 classify-grid 的真实 Bento 布局占位 -->
@@ -219,7 +219,7 @@ onShow(() => {
 
 .hero-section {
     position: relative;
-    padding: 0 20rpx;
+    padding: 0 10px;
     z-index: 10;
     overflow: hidden;
 }
@@ -241,23 +241,23 @@ onShow(() => {
 }
 
 .hero-title {
-    font-size: 46rpx;
+    font-size: 23px;
     font-weight: 800;
     color: var(--text-primary);
     line-height: 1.2;
-    margin-left: 12rpx;
+    margin-left: 6px;
 }
 
 .hero-desc {
-    font-size: 26rpx;
+    font-size: 13px;
     font-weight: 400;
     color: var(--text-secondary);
     line-height: 1.4;
-    margin-top: 8rpx;
+    margin-top: 4px;
 }
 
 .search-container {
-    margin: 20rpx 0 0;
+    margin: 10px 0 0;
 }
 
 .channel-filter-bar {
@@ -265,8 +265,8 @@ onShow(() => {
     flex-direction: row;
     align-items: center;
     flex-wrap: wrap;
-    margin-top: 24rpx;
-    margin-bottom: 10rpx;
+    margin-top: 12px;
+    margin-bottom: 5px;
 }
 
 .channel-pill {
@@ -274,24 +274,24 @@ onShow(() => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    padding: 10rpx 26rpx;
-    border-radius: 30rpx;
+    padding: 5px 13px;
+    border-radius: 15px;
     background: var(--panel-background-strong);
-    border: 1rpx solid var(--panel-border);
-    margin-right: 16rpx;
-    margin-bottom: 10rpx;
+    border: 1px solid var(--panel-border);
+    margin-right: 8px;
+    margin-bottom: 5px;
     flex-shrink: 0;
 }
 
 .channel-pill__text {
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 600;
     color: var(--text-secondary);
 }
 
 .channel-pill.is-active {
     background: #4f46e5;
-    border: 1rpx solid #4f46e5;
+    border: 1px solid #4f46e5;
 }
 
 .channel-pill__text.is-active {
@@ -303,31 +303,31 @@ onShow(() => {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 120rpx 60rpx;
+    padding: 60px 30px;
 }
 
 .empty-title {
-    font-size: 34rpx;
+    font-size: 17px;
     font-weight: 700;
     color: var(--text-primary);
-    margin-bottom: 16rpx;
+    margin-bottom: 8px;
 }
 
 .empty-desc {
-    font-size: 26rpx;
+    font-size: 13px;
     line-height: 1.7;
     color: var(--text-tertiary);
-    max-width: 520rpx;
+    max-width: 260px;
     text-align: center;
 }
 
 .classify-ad-wrap {
-    padding: 0 28rpx;
-    margin-bottom: 20rpx;
+    padding: 0 14px;
+    margin-bottom: 10px;
 }
 
 .classify-grid-padding {
-    padding: 10rpx 20rpx;
+    padding: 5px 10px;
 }
 
 .sk-bento {
@@ -343,43 +343,50 @@ onShow(() => {
 .sk-bento__row {
     display: flex;
     flex-direction: row;
-    justify-content: space-between;
+    margin-left: -5px;
+    margin-right: -5px;
 }
 
 .sk-bento__mid {
     display: flex;
     flex-direction: row;
-    justify-content: space-between;
     align-items: flex-start;
+    margin-left: -5px;
+    margin-right: -5px;
 }
 
 .sk-bento__col {
-    width: 345rpx;
+    flex: 1;
+    min-width: 0;
+    padding: 0 5px;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
 }
 
 .sk-card {
     position: relative;
-    border-radius: 24rpx;
+    border-radius: 12px;
     overflow: hidden;
-    margin-bottom: 20rpx;
+    margin-bottom: 10px;
     background: linear-gradient(to right, var(--panel-background) 25%, rgba(200, 200, 200, 0.12) 50%, var(--panel-background) 75%);
 }
 
 .sk-card--short {
-    width: 345rpx;
-    height: 210rpx;
+    flex: 1;
+    margin-left: 5px;
+    margin-right: 5px;
+    height: 105px;
 }
 
 .sk-card--tall {
-    width: 345rpx;
-    height: 440rpx;
+    width: 100%;
+    height: 220px;
 }
 
 .sk-card--wide {
     width: 100%;
-    height: 210rpx;
+    height: 105px;
 }
 
 .sk-card__mask {
@@ -387,15 +394,15 @@ onShow(() => {
     left: 0;
     right: 0;
     bottom: 0;
-    height: 80rpx;
-    padding: 24rpx 18rpx 16rpx;
+    height: 40px;
+    padding: 12px 9px 8px;
     box-sizing: border-box;
 }
 
 .sk-card__line {
-    width: 140rpx;
-    height: 24rpx;
-    border-radius: 8rpx;
+    width: 70px;
+    height: 12px;
+    border-radius: 4px;
     background: rgba(200, 200, 200, 0.12);
 }
 </style>

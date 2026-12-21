@@ -234,7 +234,7 @@ defineExpose({ open, close });
 
 .wallpaper-sheet {
     position: relative;
-    border-radius: 44rpx 44rpx 0 0;
+    border-radius: 22px 22px 0 0;
     background: var(--panel-background-solid);
     transform: translateY(100%);
 }
@@ -293,13 +293,13 @@ defineExpose({ open, close });
     display: flex;
     flex-direction: row;
     justify-content: center;
-    padding: 16rpx 0 8rpx;
+    padding: 8px 0 4px;
 }
 
 .wallpaper-sheet__handle {
-    width: 72rpx;
-    height: 8rpx;
-    border-radius: 100rpx;
+    width: 36px;
+    height: 4px;
+    border-radius: 50px;
     background: var(--panel-border);
 }
 
@@ -308,8 +308,8 @@ defineExpose({ open, close });
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    min-height: 88rpx;
-    padding: 20rpx 36rpx 28rpx 44rpx;
+    min-height: 44px;
+    padding: 10px 18px 14px 22px;
 }
 
 .wallpaper-sheet__header-content {
@@ -318,8 +318,8 @@ defineExpose({ open, close });
 }
 
 .wallpaper-sheet__close-btn {
-    width: 64rpx;
-    height: 64rpx;
+    width: 32px;
+    height: 32px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -329,20 +329,20 @@ defineExpose({ open, close });
 }
 
 .wallpaper-sheet__title {
-    font-size: 36rpx;
+    font-size: 18px;
     font-weight: 700;
     color: var(--text-primary);
-    margin-bottom: 6rpx;
+    margin-bottom: 3px;
 }
 
 .wallpaper-sheet__subtitle {
-    font-size: 26rpx;
+    font-size: 13px;
     color: var(--text-secondary);
 }
 
 .wallpaper-sheet__options {
-    margin: 0 24rpx;
-    border-radius: 20rpx;
+    margin: 0 12px;
+    border-radius: 10px;
     overflow: hidden;
 }
 
@@ -350,19 +350,19 @@ defineExpose({ open, close });
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 28rpx 24rpx;
+    padding: 14px 12px;
 }
 
 .wallpaper-sheet__option-icon {
-    width: 80rpx;
-    height: 80rpx;
-    border-radius: 20rpx;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    margin-right: 24rpx;
+    margin-right: 12px;
 }
 
 .wallpaper-sheet__option-icon--home {
@@ -388,46 +388,46 @@ defineExpose({ open, close });
 }
 
 .wallpaper-sheet__option-title {
-    font-size: 32rpx;
+    font-size: 16px;
     font-weight: 600;
     color: var(--text-primary);
 }
 
 .wallpaper-sheet__option-desc {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-tertiary);
-    margin-top: 6rpx;
+    margin-top: 3px;
 }
 
 .wallpaper-sheet__divider {
-    height: 1rpx;
-    margin: 0 24rpx;
+    height: 1px;
+    margin: 0 12px;
     background: var(--panel-border);
 }
 
 .wallpaper-sheet__vip-badge {
     background: linear-gradient(to bottom right, #f59e0b 0%, #d97706 100%);
-    border-radius: 10rpx;
-    padding: 6rpx 14rpx;
+    border-radius: 5px;
+    padding: 3px 7px;
     flex-shrink: 0;
 }
 
 .wallpaper-sheet__vip-text {
-    font-size: 20rpx;
+    font-size: 10px;
     font-weight: 800;
     color: #ffffff;
-    letter-spacing: 1rpx;
+    letter-spacing: 1px;
 }
 
 .wallpaper-sheet__free-badge {
     background: linear-gradient(to bottom right, #10b981 0%, #059669 100%);
-    border-radius: 10rpx;
-    padding: 6rpx 14rpx;
+    border-radius: 5px;
+    padding: 3px 7px;
     flex-shrink: 0;
 }
 
 .wallpaper-sheet__free-text {
-    font-size: 20rpx;
+    font-size: 10px;
     font-weight: 700;
     color: #ffffff;
 }

@@ -7,7 +7,7 @@
         <view class="creation-header" :style="{ paddingTop: `${headerPaddingTop}px` }">
             <view class="header-main">
                 <view class="title-row">
-                    <mdi-icon path="/static/icons/creation.svg" size="44px" color="var(--text-primary)"></mdi-icon>
+                    <mdi-icon path="/static/icons/creation.svg" size="22px" :color="settingsStore.isDark ? '#c4b5fd' : '#5b21b6'"></mdi-icon>
                     <text class="title-text">{{ t('creation.title') }}</text>
                 </view>
                 <text class="subtitle-text">{{ t('creation.subtitle') }}</text>
@@ -16,8 +16,8 @@
 
         <!-- 工具卡片列表 -->
         <view class="card-container" :style="{ paddingBottom: pagePaddingBottom }">
-            <!-- 1. 创作工作台 -->
-            <view class="tool-card tool-card--workbench" :class="settingsStore.isDark ? 'is-dark' : 'is-light'" @click="goToWorkbench">
+            <!-- 1. 创作工作台（暂隐藏，待 bug 修复后开放） -->
+            <view v-if="false" class="tool-card tool-card--workbench" :class="settingsStore.isDark ? 'is-dark' : 'is-light'" @click="goToWorkbench">
                 <view class="card-text-block">
                     <text class="card-title">{{ t('creation.workbenchTitle') }}</text>
                     <text class="card-desc">{{ t('creation.workbenchDesc') }}</text>
@@ -60,7 +60,7 @@
 
             <!-- 创作页横版原生广告卡片 -->
             <view class="creation-flow-ad-wrap">
-                <custom-ad border-radius="40rpx" />
+                <custom-ad border-radius="20px" />
             </view>
 
             <!-- 5. 灵感美学探索 -->
@@ -163,7 +163,7 @@ const goToDiscover = () => {
 }
 
 .creation-header {
-    padding: 0 20rpx 20rpx;
+    padding: 0 10px 10px;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -181,23 +181,23 @@ const goToDiscover = () => {
 }
 
 .title-text {
-    font-size: 46rpx;
+    font-size: 23px;
     font-weight: 800;
     line-height: 1.2;
     color: var(--text-primary);
-    margin-left: 12rpx;
+    margin-left: 6px;
 }
 
 .subtitle-text {
-    font-size: 26rpx;
+    font-size: 13px;
     font-weight: 400;
     line-height: 1.4;
     color: var(--text-secondary);
-    margin-top: 8rpx;
+    margin-top: 4px;
 }
 
 .card-container {
-    padding: 12rpx 20rpx;
+    padding: 6px 10px;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -206,40 +206,40 @@ const goToDiscover = () => {
 .tool-card {
     position: relative;
     width: 100%;
-    border-radius: 40rpx;
+    border-radius: 20px;
     box-sizing: border-box;
     overflow: hidden;
-    margin-bottom: 32rpx;
+    margin-bottom: 16px;
 }
 
 .card-text-block {
     display: flex;
     flex-direction: column;
     flex: 1;
-    margin-right: 20rpx;
+    margin-right: 10px;
     z-index: 2;
 }
 
 .card-title {
-    font-size: 38rpx;
+    font-size: 19px;
     font-weight: 800;
     line-height: 1.25;
     color: var(--text-primary);
 }
 
 .card-desc {
-    font-size: 25rpx;
+    font-size: 12px;
     font-weight: 400;
     line-height: 1.4;
     opacity: 0.72;
     color: var(--text-secondary);
-    margin-top: 8rpx;
+    margin-top: 4px;
 }
 
 /* 创作工作台卡片 */
 .tool-card--workbench {
-    padding: 32rpx 36rpx;
-    height: 220rpx;
+    padding: 16px 18px;
+    height: 110px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -248,18 +248,18 @@ const goToDiscover = () => {
 
 .tool-card--workbench.is-light {
     background: linear-gradient(to bottom right, #eff6ff 0%, #e0f2fe 100%);
-    box-shadow: 0 18rpx 42rpx rgba(37, 99, 235, 0.2);
+    box-shadow: 0 9px 21px rgba(37, 99, 235, 0.2);
 }
 
 .tool-card--workbench.is-dark {
     background: linear-gradient(to bottom right, #0f2a4a 0%, #0b1c33 100%);
-    box-shadow: 0 18rpx 44rpx rgba(0, 0, 0, 0.7);
+    box-shadow: 0 9px 22px rgba(0, 0, 0, 0.7);
 }
 
 .workbench-visual {
     position: relative;
-    width: 160rpx;
-    height: 160rpx;
+    width: 80px;
+    height: 80px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -268,9 +268,9 @@ const goToDiscover = () => {
 }
 
 .workbench-icon-box {
-    width: 120rpx;
-    height: 120rpx;
-    border-radius: 32rpx;
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
     background: linear-gradient(to bottom right, #3b82f6 0%, #06b6d4 100%);
     display: flex;
     flex-direction: row;
@@ -280,8 +280,8 @@ const goToDiscover = () => {
 
 /* 艺术拼图卡片 */
 .tool-card--puzzle {
-    padding: 32rpx 36rpx;
-    height: 220rpx;
+    padding: 16px 18px;
+    height: 110px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -290,42 +290,42 @@ const goToDiscover = () => {
 
 .tool-card--puzzle.is-light {
     background: linear-gradient(to bottom right, #fdfbf7 0%, #f6f1e8 100%);
-    box-shadow: 0 18rpx 42rpx rgba(180, 150, 110, 0.22);
+    box-shadow: 0 9px 21px rgba(180, 150, 110, 0.22);
 }
 
 .tool-card--puzzle.is-dark {
     background: linear-gradient(to bottom right, #262422 0%, #1e1d1b 100%);
-    box-shadow: 0 18rpx 44rpx rgba(0, 0, 0, 0.7);
+    box-shadow: 0 9px 22px rgba(0, 0, 0, 0.7);
 }
 
 .puzzle-visual {
     position: relative;
-    width: 220rpx;
-    height: 160rpx;
+    width: 110px;
+    height: 80px;
     flex-shrink: 0;
 }
 
 .polaroid-stack {
     position: absolute;
-    border-radius: 20rpx;
+    border-radius: 10px;
     overflow: hidden;
-    box-shadow: 0 12rpx 28rpx rgba(0, 0, 0, 0.22);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
 }
 
 .polaroid-stack--1 {
-    width: 110rpx;
-    height: 110rpx;
-    left: 10rpx;
-    bottom: 8rpx;
+    width: 55px;
+    height: 55px;
+    left: 5px;
+    bottom: 4px;
     transform: rotate(-8deg);
     z-index: 1;
 }
 
 .polaroid-stack--2 {
-    width: 130rpx;
-    height: 130rpx;
-    right: 12rpx;
-    top: 4rpx;
+    width: 65px;
+    height: 65px;
+    right: 6px;
+    top: 2px;
     transform: rotate(6deg);
     z-index: 2;
 }
@@ -337,12 +337,12 @@ const goToDiscover = () => {
 
 /* 磨砂伴侣卡片 */
 .creation-flow-ad-wrap {
-    margin-bottom: 24rpx;
+    margin-bottom: 12px;
 }
 
 .tool-card--blur {
-    padding: 32rpx 36rpx;
-    height: 220rpx;
+    padding: 16px 18px;
+    height: 110px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -351,18 +351,18 @@ const goToDiscover = () => {
 
 .tool-card--blur.is-light {
     background: linear-gradient(to bottom right, #f0fdf4 0%, #e6f9f0 100%);
-    box-shadow: 0 18rpx 42rpx rgba(34, 197, 94, 0.2);
+    box-shadow: 0 9px 21px rgba(34, 197, 94, 0.2);
 }
 
 .tool-card--blur.is-dark {
     background: linear-gradient(to bottom right, #063c2f 0%, #03211a 100%);
-    box-shadow: 0 18rpx 44rpx rgba(0, 0, 0, 0.7);
+    box-shadow: 0 9px 22px rgba(0, 0, 0, 0.7);
 }
 
 .blur-visual {
     position: relative;
-    width: 220rpx;
-    height: 160rpx;
+    width: 110px;
+    height: 80px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -372,11 +372,11 @@ const goToDiscover = () => {
 
 .blur-img-wrapper {
     position: relative;
-    width: 170rpx;
-    height: 130rpx;
-    border-radius: 24rpx;
+    width: 85px;
+    height: 65px;
+    border-radius: 12px;
     overflow: hidden;
-    box-shadow: 0 12rpx 28rpx rgba(0, 0, 0, 0.2);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2);
 }
 
 .blur-demo-img {
@@ -386,8 +386,8 @@ const goToDiscover = () => {
 
 /* 灵感美学探索卡片 */
 .tool-card--explore {
-    padding: 32rpx 36rpx;
-    height: 220rpx;
+    padding: 16px 18px;
+    height: 110px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -396,34 +396,34 @@ const goToDiscover = () => {
 
 .tool-card--explore.is-light {
     background: linear-gradient(to bottom right, #faf5ff 0%, #f3e8ff 100%);
-    box-shadow: 0 18rpx 42rpx rgba(168, 85, 247, 0.22);
+    box-shadow: 0 9px 21px rgba(168, 85, 247, 0.22);
 }
 
 .tool-card--explore.is-dark {
     background: linear-gradient(to bottom right, #2e1065 0%, #1e1438 100%);
-    box-shadow: 0 18rpx 44rpx rgba(0, 0, 0, 0.75);
+    box-shadow: 0 9px 22px rgba(0, 0, 0, 0.75);
 }
 
 .explore-tag-row {
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin-bottom: 6rpx;
+    margin-bottom: 3px;
 }
 
 .explore-badge {
-    font-size: 18rpx;
+    font-size: 9px;
     font-weight: 800;
-    padding: 4rpx 14rpx;
-    border-radius: 999rpx;
+    padding: 2px 7px;
+    border-radius: 999px;
     background: #8b5cf6;
     color: #ffffff;
 }
 
 .explore-visual {
     position: relative;
-    width: 160rpx;
-    height: 160rpx;
+    width: 80px;
+    height: 80px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -433,11 +433,11 @@ const goToDiscover = () => {
 
 .explore-orb {
     position: relative;
-    width: 130rpx;
-    height: 130rpx;
-    border-radius: 999rpx;
+    width: 65px;
+    height: 65px;
+    border-radius: 999px;
     overflow: hidden;
-    box-shadow: 0 10rpx 32rpx rgba(168, 85, 247, 0.45);
+    box-shadow: 0 5px 16px rgba(168, 85, 247, 0.45);
 }
 
 .orb-cover {
@@ -447,9 +447,9 @@ const goToDiscover = () => {
 
 .sparkle-chip {
     position: absolute;
-    top: 8rpx;
-    right: 8rpx;
+    top: 4px;
+    right: 4px;
     color: #ffd38f;
-    font-size: 26rpx;
+    font-size: 13px;
 }
 </style>

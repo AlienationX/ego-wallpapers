@@ -36,7 +36,7 @@
 
                 <!-- 推荐列表流横版原生广告卡片 -->
                 <view v-if="(idx + 1) % 6 === 0" class="recommend-ad-wrap">
-                    <custom-ad border-radius="20rpx" />
+                    <custom-ad border-radius="10px" />
                 </view>
             </template>
         </view>
@@ -166,7 +166,7 @@ watch(
 
 <style lang="scss">
 .recommend-panel {
-    padding: 32rpx 24rpx 40rpx;
+    padding: 16px 12px 20px;
     background: var(--page-background);
 }
 
@@ -175,7 +175,7 @@ watch(
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 30rpx;
+    margin-bottom: 15px;
 }
 
 .recommend-panel__head-left {
@@ -184,20 +184,20 @@ watch(
 }
 
 .recommend-panel__title {
-    font-size: 34rpx;
+    font-size: 17px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .recommend-panel__desc {
-    margin-top: 6rpx;
-    font-size: 24rpx;
+    margin-top: 3px;
+    font-size: 12px;
     color: var(--text-secondary);
 }
 
 .recommend-panel__loading,
 .recommend-panel__empty {
-    min-height: 240rpx;
+    min-height: 120px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -205,7 +205,7 @@ watch(
 }
 
 .recommend-panel__empty-text {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-tertiary);
 }
 
@@ -215,32 +215,32 @@ watch(
 }
 
 .recommend-ad-wrap {
-    margin-bottom: 18rpx;
+    margin-bottom: 9px;
 }
 
 .recommend-card {
-    height: 280rpx;
-    min-height: 280rpx;
-    border-radius: 28rpx;
+    height: 140px;
+    min-height: 140px;
+    border-radius: 14px;
     background: var(--panel-background-solid);
     display: flex;
     flex-direction: row;
     align-items: stretch;
     overflow: hidden;
-    box-shadow: 0 10rpx 24rpx rgba(0, 0, 0, 0.2);
-    margin-bottom: 30rpx;
+    box-shadow: 0 5px 12px rgba(0, 0, 0, 0.2);
+    margin-bottom: 15px;
 }
 
 .recommend-card__image {
-    width: 214rpx;
-    height: 280rpx;
+    width: 107px;
+    height: 140px;
     flex-shrink: 0;
 }
 
 .recommend-card__body {
     flex: 1;
     min-width: 0;
-    padding: 22rpx 18rpx;
+    padding: 11px 9px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -248,7 +248,7 @@ watch(
 
 .recommend-card__title {
     color: var(--text-primary);
-    font-size: 28rpx;
+    font-size: 14px;
     font-weight: 600;
     line-height: 1.38;
     text-overflow: ellipsis;
@@ -263,7 +263,7 @@ watch(
 }
 
 .recommend-card__meta {
-    margin-top: 8rpx;
+    margin-top: 4px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -274,7 +274,7 @@ watch(
 .recommend-card__meta-text {
     min-width: 0;
     flex: 1;
-    font-size: 22rpx;
+    font-size: 11px;
     color: var(--text-secondary);
 }
 
@@ -286,23 +286,23 @@ watch(
 }
 
 .recommend-card__score-text {
-    margin-left: 8rpx;
-    font-size: 24rpx;
+    margin-left: 4px;
+    font-size: 12px;
     font-weight: 600;
     color: #f4b400;
     line-height: 1;
 }
 
 .recommend-card__arrow {
-    width: 48rpx;
-    height: 48rpx;
-    border-radius: 999rpx;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
     background: var(--panel-border);
     align-self: center;
-    margin-right: 10rpx;
+    margin-right: 5px;
 }
 </style>

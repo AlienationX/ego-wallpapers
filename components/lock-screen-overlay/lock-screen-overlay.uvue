@@ -156,78 +156,78 @@ const dateStr = computed(() => {
 
 /* 0. default */
 .lock-screen-wrapper.default {
-    top: 195rpx;
+    top: 98px;
 }
 
 .lock-time-default {
-    font-size: 168rpx;
+    font-size: 84px;
     font-weight: 400;
-    letter-spacing: 2rpx;
+    letter-spacing: 1px;
     color: rgba(255, 255, 255, 0.95);
     line-height: 1em;
 }
 
 .lock-date-default {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 500;
-    letter-spacing: 1rpx;
+    letter-spacing: 1px;
     color: rgba(255, 255, 255, 0.9);
-    margin-top: 32rpx;
+    margin-top: 16px;
 }
 
 /* 1. ios-classic */
 .lock-screen-wrapper.ios-classic {
-    top: 195rpx;
+    top: 98px;
 }
 
 .lock-date-ios-classic {
-    font-size: 36rpx;
+    font-size: 18px;
     font-weight: 500;
-    margin-bottom: 8rpx;
-    letter-spacing: 1rpx;
+    margin-bottom: 4px;
+    letter-spacing: 1px;
     color: rgba(255, 255, 255, 0.95);
 }
 
 .lock-time-ios-classic {
-    font-size: 180rpx;
+    font-size: 90px;
     font-weight: 800;
     line-height: 1;
-    letter-spacing: -2rpx;
+    letter-spacing: -1px;
     color: rgba(255, 255, 255, 0.95);
 }
 
 /* 2. android-stock */
 .lock-screen-wrapper.android-stock {
-    top: 195rpx;
+    top: 98px;
 }
 
 .lock-time-android {
-    font-size: 160rpx;
+    font-size: 80px;
     font-weight: 300;
     line-height: 1.1;
     color: rgba(255, 255, 255, 0.95);
 }
 
 .lock-date-android {
-    font-size: 32rpx;
+    font-size: 16px;
     font-weight: 400;
     opacity: 0.9;
-    margin-top: 10rpx;
+    margin-top: 5px;
     color: rgba(255, 255, 255, 0.95);
 }
 
 /* 3. hyperos-magazine */
 .lock-screen-wrapper.hyperos-magazine {
-    top: 195rpx;
+    top: 98px;
     align-items: center;
     padding-left: 0;
 }
 
 .lock-date-hyperos {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 800;
-    letter-spacing: 4rpx;
-    margin-bottom: 8rpx;
+    letter-spacing: 2px;
+    margin-bottom: 4px;
     z-index: 2;
     text-align: center;
     color: rgba(255, 255, 255, 0.95);
@@ -237,47 +237,47 @@ const dateStr = computed(() => {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    margin-left: -33rpx;
+    margin-left: -16px;
 }
 
 .lock-time-hyperos-h {
-    font-size: 180rpx;
+    font-size: 90px;
     font-weight: 900;
     line-height: 0.85;
     color: rgba(255, 255, 255, 0.95);
 }
 
 .lock-time-hyperos-m {
-    font-size: 180rpx;
+    font-size: 90px;
     font-weight: 900;
     line-height: 0.85;
     color: rgba(255, 255, 255, 0.5);
-    margin-left: 66rpx;
+    margin-left: 33px;
 }
 
 /* 4. harmonyos */
 .lock-screen-wrapper.harmonyos {
-    top: 195rpx;
+    top: 98px;
 }
 
 .lock-date-harmonyos {
-    margin-top: 16rpx;
+    margin-top: 8px;
     background: rgba(0, 0, 0, 0.2);
-    padding: 6rpx 24rpx;
-    border-radius: 30rpx;
+    padding: 3px 12px;
+    border-radius: 15px;
 }
 
 .lock-date-harmonyos-text {
-    font-size: 32rpx;
+    font-size: 16px;
     font-weight: 400;
     color: rgba(255, 255, 255, 0.95);
 }
 
 .lock-time-harmonyos {
-    font-size: 170rpx;
+    font-size: 85px;
     font-weight: 500;
     line-height: 1;
-    letter-spacing: 2rpx;
+    letter-spacing: 1px;
     color: rgba(255, 255, 255, 0.95);
 }
 
@@ -290,7 +290,7 @@ const dateStr = computed(() => {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 120rpx 36rpx 100rpx;
+    padding: 60px 18px 50px;
     box-sizing: border-box;
 }
 
@@ -311,18 +311,18 @@ const dateStr = computed(() => {
 
 .lock-pixel-h,
 .lock-pixel-m {
-    font-size: 260rpx;
+    font-size: 130px;
     font-weight: 700;
     color: #ffd8be;
-    letter-spacing: -2rpx;
+    letter-spacing: -1px;
 }
 
 .lock-pixel-date {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 500;
     color: rgba(255, 255, 255, 0.94);
-    margin-top: 28rpx;
-    letter-spacing: 0.5rpx;
+    margin-top: 14px;
+    letter-spacing: 1px;
 }
 
 .lock-pixel-unlock {
@@ -330,7 +330,7 @@ const dateStr = computed(() => {
     display: flex;
     flex-direction: row;
     justify-content: center;
-    padding-bottom: 24rpx;
+    padding-bottom: 12px;
 }
 
 .lock-pixel-unlock-box {
@@ -349,7 +349,7 @@ const dateStr = computed(() => {
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    padding: 140rpx 24rpx 0;
+    padding: 70px 12px 0;
     box-sizing: border-box;
 }
 
@@ -361,11 +361,11 @@ const dateStr = computed(() => {
 }
 
 .lock-ios-date {
-    font-size: 32rpx;
+    font-size: 16px;
     font-weight: 600;
     color: rgba(255, 255, 255, 0.95);
-    letter-spacing: 0.5rpx;
-    margin-bottom: 16rpx;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
     z-index: 2;
 }
 
@@ -374,13 +374,13 @@ const dateStr = computed(() => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-top: 20rpx;
+    margin-top: 10px;
 }
 
 .lock-ios-digit {
-    font-size: 360rpx;
+    font-size: 180px;
     font-weight: 600;
-    letter-spacing: -2rpx;
+    letter-spacing: -1px;
     line-height: 0.8;
     color: rgba(255, 255, 255, 0.95);
     transform: scaleY(1.58) scaleX(0.88);
@@ -393,28 +393,28 @@ const dateStr = computed(() => {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    margin: 0 14rpx;
+    margin: 0 7px;
     transform: scaleY(1.58);
     transform-origin: center top;
 }
 
 .lock-ios-colon-dot {
-    width: 22rpx;
-    height: 22rpx;
+    width: 11px;
+    height: 11px;
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.95);
-    box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.4);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
 
 .lock-ios-colon-dot--first {
-    margin-bottom: 46rpx;
+    margin-bottom: 23px;
 }
 
 /* 7. modern-left */
 .lock-screen-wrapper.modern-left {
-    top: 195rpx;
+    top: 98px;
     margin: 0;
-    left: 40rpx;
+    left: 20px;
     right: auto;
     width: auto;
     align-items: flex-start;
@@ -428,7 +428,7 @@ const dateStr = computed(() => {
 
 .lock-modern-h,
 .lock-modern-m {
-    font-size: 180rpx;
+    font-size: 90px;
     font-weight: 600;
     line-height: 0.85;
     color: rgba(255, 255, 255, 0.95);
@@ -436,10 +436,10 @@ const dateStr = computed(() => {
 
 .lock-modern-date {
     position: absolute;
-    left: 210rpx;
-    top: 20rpx;
-    width: 40rpx;
-    height: 180rpx;
+    left: 105px;
+    top: 10px;
+    width: 20px;
+    height: 90px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -447,9 +447,9 @@ const dateStr = computed(() => {
 }
 
 .lock-modern-date__text {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 600;
-    letter-spacing: 6rpx;
+    letter-spacing: 3px;
     white-space: nowrap;
     color: rgba(255, 255, 255, 0.95);
     transform: rotate(90deg);
@@ -457,12 +457,12 @@ const dateStr = computed(() => {
 
 /* 8. elegant-serif */
 .lock-screen-wrapper.elegant-serif {
-    top: 255rpx;
+    top: 128px;
 }
 
 .lock-time-serif {
     font-family: serif;
-    font-size: 190rpx;
+    font-size: 95px;
     font-weight: 500;
     line-height: 1;
     color: rgba(255, 255, 255, 0.95);
@@ -470,49 +470,49 @@ const dateStr = computed(() => {
 
 .lock-date-serif {
     font-family: serif;
-    font-size: 36rpx;
+    font-size: 18px;
     font-style: italic;
-    margin-top: 12rpx;
+    margin-top: 6px;
     font-weight: 400;
     color: rgba(255, 255, 255, 0.95);
 }
 
 /* 9. tech-digital */
 .lock-screen-wrapper.tech-digital {
-    top: 255rpx;
+    top: 128px;
 }
 
 .lock-time-tech {
     font-family: monospace;
-    font-size: 170rpx;
+    font-size: 85px;
     font-weight: 300;
-    letter-spacing: -8rpx;
+    letter-spacing: -4px;
     line-height: 1;
     color: rgba(255, 255, 255, 0.95);
 }
 
 .lock-date-tech {
-    margin-top: 20rpx;
+    margin-top: 10px;
     background: rgba(255, 255, 255, 0.15);
-    padding: 4rpx 16rpx;
+    padding: 2px 8px;
     border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
 .lock-date-tech-text {
     font-family: monospace;
-    font-size: 28rpx;
-    letter-spacing: 6rpx;
+    font-size: 14px;
+    letter-spacing: 3px;
     color: rgba(255, 255, 255, 0.95);
 }
 
 /* fallback（未知样式兜底） */
 .lock-date-fallback {
-    font-size: 32rpx;
+    font-size: 16px;
     color: rgba(255, 255, 255, 0.9);
 }
 
 .lock-time-fallback {
-    font-size: 160rpx;
+    font-size: 80px;
     color: rgba(255, 255, 255, 0.95);
 }
 </style>

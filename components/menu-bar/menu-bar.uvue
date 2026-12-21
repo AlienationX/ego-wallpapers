@@ -110,7 +110,7 @@ const toggleMenu = () => {
     justify-content: space-between;
     align-items: center;
     width: 100%;
-    padding: 0 30rpx;
+    padding: 0 15px;
 }
 
 .navbar-left {
@@ -122,8 +122,8 @@ const toggleMenu = () => {
 }
 
 .navbar-back {
-    width: 64rpx;
-    height: 64rpx;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     display: flex;
     flex-direction: row;
@@ -133,8 +133,8 @@ const toggleMenu = () => {
 }
 
 .navbar-title {
-    padding-left: 24rpx;
-    font-size: 36rpx;
+    padding-left: 12px;
+    font-size: 18px;
     font-weight: 600;
     color: var(--text-primary);
     overflow: hidden;
@@ -149,8 +149,8 @@ const toggleMenu = () => {
 }
 
 .navbar-menu {
-    width: 64rpx;
-    height: 64rpx;
+    width: 32px;
+    height: 32px;
     background: transparent;
     border-radius: 50%;
     display: flex;

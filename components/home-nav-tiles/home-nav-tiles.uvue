@@ -86,7 +86,7 @@ const goRotate = () => uni.navigateTo({ url: '/pages/settings/rotate' });
     align-items: center;
     justify-content: flex-start;
     flex-shrink: 0;
-    padding: 24rpx 20rpx 26rpx;
+    padding: 12px 10px 13px;
     box-sizing: border-box;
 }
 
@@ -102,18 +102,18 @@ const goRotate = () => uni.navigateTo({ url: '/pages/settings/rotate' });
 
 .pill-item {
     flex-shrink: 0;
-    height: 64rpx;
-    border-radius: 999rpx;
+    height: 32px;
+    border-radius: 999px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    padding: 0 22rpx;
+    padding: 0 11px;
     box-sizing: border-box;
     position: relative;
     background: var(--pill-bg);
-    box-shadow: 0 3rpx 10rpx var(--pill-shadow);
-    margin-right: 16rpx;
+    box-shadow: 0 2px 5px var(--pill-shadow);
+    margin-right: 8px;
 }
 
 .pill-item__icon {
@@ -122,11 +122,11 @@ const goRotate = () => uni.navigateTo({ url: '/pages/settings/rotate' });
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    margin-right: 10rpx;
+    margin-right: 5px;
 }
 
 .pill-item__label {
-    font-size: 23rpx;
+    font-size: 12px;
     font-weight: 600;
     line-height: 1;
     color: #ffffff;
@@ -137,32 +137,32 @@ const goRotate = () => uni.navigateTo({ url: '/pages/settings/rotate' });
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-left: 6rpx;
+    margin-left: 3px;
     flex-shrink: 0;
 }
 
 .pill-item__badge {
-    width: 34rpx;
-    height: 34rpx;
-    border-radius: 999rpx;
+    width: 17px;
+    height: 17px;
+    border-radius: 999px;
     background: #ef4444;
     box-sizing: border-box;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-left: 10rpx;
+    margin-left: 5px;
     flex-shrink: 0;
 }
 
 .pill-item__badge.is-single {
-    width: 32rpx;
-    height: 32rpx;
-    border-radius: 999rpx;
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
 }
 
 .pill-item__badge-text {
-    font-size: 18rpx;
+    font-size: 9px;
     font-weight: 800;
     color: #ffffff;
     line-height: 1;

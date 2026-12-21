@@ -144,41 +144,41 @@ const handleSwitch = (item: TabItem) => {
     right: 0;
     margin-left: auto;
     margin-right: auto;
-    width: calc(100% - 88rpx);
-    max-width: 750rpx;
-    height: 120rpx;
+    width: calc(100% - 44px);
+    max-width: 375px;
+    height: 60px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 10rpx;
+    padding: 5px;
     box-sizing: border-box;
-    border-radius: 9999rpx;
+    border-radius: 9999px;
 }
 
 .custom-tab-bar.mode-floating.theme-light {
     background: rgba(255, 255, 255, 0.92);
-    border: 1rpx solid rgba(255, 255, 255, 0.9);
-    box-shadow: 0 16rpx 36rpx rgba(15, 23, 42, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
     --tab-text-color: #64748b;
     --tab-text-active: #0f172a;
     --tab-active-bg: rgba(15, 23, 42, 0.09);
     --tab-icon-opacity: 0.65;
     /* #ifdef H5 || MP */
-    backdrop-filter: blur(28rpx) saturate(190%);
+    backdrop-filter: blur(14px) saturate(190%);
     /* #endif */
 }
 
 .custom-tab-bar.mode-floating.theme-dark {
     background: rgba(18, 18, 20, 0.92);
-    border: 1rpx solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 20rpx 44rpx rgba(0, 0, 0, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.6);
     --tab-text-color: rgba(255, 255, 255, 0.7);
     --tab-text-active: #ffffff;
     --tab-active-bg: rgba(255, 255, 255, 0.18);
     --tab-icon-opacity: 0.75;
     /* #ifdef H5 || MP */
-    backdrop-filter: blur(28rpx) saturate(190%);
+    backdrop-filter: blur(14px) saturate(190%);
     /* #endif */
 }
 
@@ -192,12 +192,12 @@ const handleSwitch = (item: TabItem) => {
     flex-direction: row;
     align-items: center;
     justify-content: space-around;
-    padding-top: 12rpx;
+    padding-top: 6px;
 }
 
 .custom-tab-bar.mode-classic.theme-light {
     background-color: var(--tabbar-background, #f8fafc);
-    box-shadow: 0 -4rpx 16rpx rgba(0, 0, 0, 0.05);
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.05);
     --tab-text-color: #94a3b8;
     --tab-text-active: #28b389;
     --tab-active-bg: transparent;
@@ -206,7 +206,7 @@ const handleSwitch = (item: TabItem) => {
 
 .custom-tab-bar.mode-classic.theme-dark {
     background-color: var(--tabbar-background, #222226);
-    box-shadow: 0 -4rpx 24rpx rgba(0, 0, 0, 0.45);
+    box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.45);
     --tab-text-color: #71717a;
     --tab-text-active: #28b389;
     --tab-active-bg: transparent;
@@ -220,9 +220,9 @@ const handleSwitch = (item: TabItem) => {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    border-radius: 9999rpx;
+    border-radius: 9999px;
     box-sizing: border-box;
-    padding: 4rpx 8rpx;
+    padding: 2px 4px;
 }
 
 .tab-item--active {
@@ -230,8 +230,8 @@ const handleSwitch = (item: TabItem) => {
 }
 
 .tab-icon {
-    width: 44rpx;
-    height: 44rpx;
+    width: 22px;
+    height: 22px;
     flex-shrink: 0;
     opacity: var(--tab-icon-opacity);
 }
@@ -247,9 +247,9 @@ const handleSwitch = (item: TabItem) => {
 }
 
 .tab-text {
-    font-size: 22rpx;
+    font-size: 11px;
     line-height: 1;
-    margin-top: 8rpx;
+    margin-top: 4px;
     text-align: center;
     color: var(--tab-text-color);
 }

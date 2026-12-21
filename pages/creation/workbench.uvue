@@ -84,7 +84,7 @@
                     @touchmove.stop="onLayerDragMove"
                     @touchend.stop="onLayerDragEnd"
                 >
-                    <text class="text-layer__content" :style="{ color: layer.color, fontSize: layer.fontSize * 2 + 'rpx' }">{{ layer.text }}</text>
+                    <text class="text-layer__content" :style="{ color: layer.color, fontSize: layer.fontSize + 'px' }">{{ layer.text }}</text>
                     <view v-if="activeLayerId === layer.id" class="layer-remove" @click.stop="removeTextLayer(layer.id)">
                         <mdi-icon path="/static/icons/close.svg" size="12px" color="#ffffff"></mdi-icon>
                     </view>
@@ -511,8 +511,8 @@ const frameSize = computed(() => {
 });
 
 const phoneFrameStyle = computed(() => ({
-    width: `${frameSize.value.wRpx}rpx`,
-    height: `${frameSize.value.hRpx}rpx`,
+    width: `${Math.round(frameSize.value.wPx)}px`,
+    height: `${Math.round(frameSize.value.hPx)}px`,
 }));
 
 const wallpaperTransform = computed(() => {
@@ -1032,22 +1032,22 @@ onUnmounted(() => {
 .workbench-nav {
     display: flex;
     flex-direction: column;
-    padding-bottom: 8rpx;
+    padding-bottom: 4px;
 }
 
 .nav-header {
-    height: 88rpx;
+    height: 44px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 0 24rpx;
+    padding: 0 12px;
     box-sizing: border-box;
 }
 
 .nav-back-btn {
-    width: 72rpx;
-    height: 72rpx;
+    width: 36px;
+    height: 36px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -1055,14 +1055,14 @@ onUnmounted(() => {
 }
 
 .nav-title {
-    font-size: 32rpx;
+    font-size: 16px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .nav-placeholder {
-    width: 72rpx;
-    height: 72rpx;
+    width: 36px;
+    height: 36px;
 }
 
 .quick-toolbar {
@@ -1070,22 +1070,22 @@ onUnmounted(() => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 8rpx 24rpx;
+    padding: 4px 12px;
 }
 
 .history-capsule {
     display: flex;
     flex-direction: row;
     align-items: center;
-    height: 64rpx;
-    border-radius: 999rpx;
-    padding: 0 8rpx;
+    height: 32px;
+    border-radius: 999px;
+    padding: 0 4px;
     background-color: var(--panel-background-strong);
 }
 
 .history-btn {
-    width: 56rpx;
-    height: 56rpx;
+    width: 28px;
+    height: 28px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -1101,8 +1101,8 @@ onUnmounted(() => {
 }
 
 .history-divider {
-    width: 1rpx;
-    height: 28rpx;
+    width: 1px;
+    height: 14px;
     background-color: var(--panel-border);
 }
 
@@ -1116,13 +1116,13 @@ onUnmounted(() => {
     display: flex;
     flex-direction: column;
     align-items: center;
-    margin-left: 20rpx;
+    margin-left: 10px;
 }
 
 .quick-action__label {
-    font-size: 18rpx;
+    font-size: 9px;
     color: var(--text-secondary);
-    margin-top: 2rpx;
+    margin-top: 1px;
 }
 
 .quick-action__label.is-active {
@@ -1130,21 +1130,21 @@ onUnmounted(() => {
 }
 
 .save-capsule {
-    height: 64rpx;
-    padding: 0 24rpx;
-    border-radius: 999rpx;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
     background: linear-gradient(to bottom right, #6366f1 0%, #8b5cf6 100%);
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin-left: 24rpx;
+    margin-left: 12px;
 }
 
 .save-capsule__text {
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 700;
     color: #ffffff;
-    margin-left: 6rpx;
+    margin-left: 3px;
 }
 
 .stage-wrap {
@@ -1152,14 +1152,14 @@ onUnmounted(() => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    padding: 24rpx 0 176rpx;
+    padding: 12px 0 88px;
 }
 
 .phone-frame {
     position: relative;
-    border-radius: 52rpx;
+    border-radius: 26px;
     overflow: hidden;
-    border: 8rpx solid #0f172a;
+    border: 4px solid #0f172a;
     background-color: #0f172a;
 }
 
@@ -1190,7 +1190,7 @@ onUnmounted(() => {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 40rpx 24rpx;
+    padding: 20px 12px;
     box-sizing: border-box;
 }
 
@@ -1201,16 +1201,16 @@ onUnmounted(() => {
 }
 
 .lock-time {
-    font-size: 96rpx;
+    font-size: 48px;
     font-weight: 300;
     color: #ffffff;
-    margin-top: 12rpx;
+    margin-top: 6px;
 }
 
 .lock-date {
-    font-size: 24rpx;
+    font-size: 12px;
     color: rgba(255, 255, 255, 0.9);
-    margin-top: 6rpx;
+    margin-top: 3px;
 }
 
 .lockscreen-bottom {
@@ -1220,29 +1220,29 @@ onUnmounted(() => {
 }
 
 .lock-tool-btn {
-    width: 72rpx;
-    height: 72rpx;
-    border-radius: 999rpx;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
     background: rgba(0, 0, 0, 0.35);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-bottom: 20rpx;
+    margin-bottom: 10px;
 }
 
 .home-indicator {
-    width: 240rpx;
-    height: 8rpx;
-    border-radius: 999rpx;
+    width: 120px;
+    height: 4px;
+    border-radius: 999px;
     background: rgba(255, 255, 255, 0.9);
 }
 
 .text-layer {
     position: absolute;
     transform: translate(-50%, -50%);
-    padding: 6rpx 18rpx;
-    border-radius: 12rpx;
+    padding: 3px 9px;
+    border-radius: 6px;
 }
 
 .text-layer--styleCapsule {
@@ -1254,11 +1254,11 @@ onUnmounted(() => {
 }
 
 .text-layer--styleBorder {
-    border: 2rpx solid #ffffff;
+    border: 1px solid #ffffff;
 }
 
 .text-layer.is-active {
-    border: 2rpx solid #6366f1;
+    border: 1px solid #6366f1;
 }
 
 .text-layer__content {
@@ -1271,21 +1271,21 @@ onUnmounted(() => {
 }
 
 .sticker-layer.is-active {
-    border: 2rpx dashed #6366f1;
+    border: 1px dashed #6366f1;
 }
 
 .sticker-symbol {
-    font-size: 40rpx;
+    font-size: 20px;
     color: #ffffff;
 }
 
 .layer-remove {
     position: absolute;
-    top: -18rpx;
-    right: -18rpx;
-    width: 36rpx;
-    height: 36rpx;
-    border-radius: 999rpx;
+    top: -9px;
+    right: -9px;
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
     background: #ef4444;
     display: flex;
     flex-direction: row;
@@ -1336,13 +1336,13 @@ onUnmounted(() => {
 
 .dynamic-island {
     position: absolute;
-    top: 14rpx;
+    top: 7px;
     left: 50%;
-    width: 100rpx;
-    height: 28rpx;
-    border-radius: 999rpx;
+    width: 50px;
+    height: 14px;
+    border-radius: 999px;
     background: #000000;
-    margin-left: -50rpx;
+    margin-left: -25px;
 }
 
 .main-tabbar {
@@ -1350,13 +1350,13 @@ onUnmounted(() => {
     left: 0;
     right: 0;
     bottom: 0;
-    height: 128rpx;
+    height: 64px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-around;
     background-color: var(--page-background);
-    border-top: 1rpx solid var(--panel-border);
+    border-top: 1px solid var(--panel-border);
 }
 
 .tool-item {
@@ -1366,9 +1366,9 @@ onUnmounted(() => {
 }
 
 .tool-icon {
-    width: 72rpx;
-    height: 72rpx;
-    border-radius: 999rpx;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
     background-color: var(--panel-background-strong);
     display: flex;
     flex-direction: row;
@@ -1377,9 +1377,9 @@ onUnmounted(() => {
 }
 
 .tool-name {
-    font-size: 20rpx;
+    font-size: 10px;
     color: var(--text-secondary);
-    margin-top: 4rpx;
+    margin-top: 2px;
 }
 
 .sub-drawer {
@@ -1387,26 +1387,26 @@ onUnmounted(() => {
     left: 0;
     right: 0;
     bottom: 0;
-    border-top-left-radius: 40rpx;
-    border-top-right-radius: 40rpx;
+    border-top-left-radius: 20px;
+    border-top-right-radius: 20px;
     background-color: var(--popup-background);
-    padding-bottom: 40rpx;
+    padding-bottom: 20px;
     display: flex;
     flex-direction: column;
 }
 
 .drawer-header {
-    height: 92rpx;
+    height: 46px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 0 24rpx;
+    padding: 0 12px;
 }
 
 .drawer-btn {
-    width: 72rpx;
-    height: 72rpx;
+    width: 36px;
+    height: 36px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -1414,13 +1414,13 @@ onUnmounted(() => {
 }
 
 .drawer-title {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .drawer-body {
-    padding: 0 24rpx;
+    padding: 0 12px;
     display: flex;
     flex-direction: column;
 }
@@ -1437,11 +1437,11 @@ onUnmounted(() => {
 }
 
 .chip {
-    padding: 14rpx 24rpx;
-    border-radius: 999rpx;
+    padding: 7px 12px;
+    border-radius: 999px;
     background-color: var(--panel-background-strong);
-    margin-right: 12rpx;
-    margin-bottom: 12rpx;
+    margin-right: 6px;
+    margin-bottom: 6px;
 }
 
 .chip.is-active {
@@ -1449,7 +1449,7 @@ onUnmounted(() => {
 }
 
 .chip__text {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-secondary);
 }
 
@@ -1462,19 +1462,19 @@ onUnmounted(() => {
     display: flex;
     flex-direction: row;
     justify-content: space-between;
-    margin-top: 8rpx;
+    margin-top: 4px;
 }
 
 .transform-btn {
     flex: 1;
-    height: 104rpx;
-    border-radius: 20rpx;
+    height: 52px;
+    border-radius: 10px;
     background-color: var(--panel-background-strong);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    margin-right: 12rpx;
+    margin-right: 6px;
 }
 
 .transform-btn--reverse {
@@ -1482,9 +1482,9 @@ onUnmounted(() => {
 }
 
 .transform-btn__text {
-    font-size: 20rpx;
+    font-size: 10px;
     color: var(--text-secondary);
-    margin-top: 6rpx;
+    margin-top: 3px;
 }
 
 .slider-meta-row {
@@ -1492,28 +1492,28 @@ onUnmounted(() => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 8rpx;
+    margin-bottom: 4px;
 }
 
 .param-title {
-    font-size: 26rpx;
+    font-size: 13px;
     color: var(--text-secondary);
 }
 
 .param-value {
-    font-size: 26rpx;
+    font-size: 13px;
     font-weight: 700;
     color: #6366f1;
 }
 
 .slider-block {
-    margin-top: 20rpx;
+    margin-top: 10px;
     display: flex;
     flex-direction: column;
 }
 
 .tabs-scroll {
-    margin-top: 12rpx;
+    margin-top: 6px;
     flex-direction: row;
 }
 
@@ -1530,18 +1530,18 @@ onUnmounted(() => {
 }
 
 .filter-card {
-    width: 120rpx;
+    width: 60px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    margin-right: 16rpx;
+    margin-right: 8px;
 }
 
 .filter-avatar {
-    width: 92rpx;
-    height: 92rpx;
-    border-radius: 24rpx;
-    border: 4rpx solid transparent;
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    border: 2px solid transparent;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -1553,14 +1553,14 @@ onUnmounted(() => {
 }
 
 .filter-avatar__text {
-    font-size: 18rpx;
+    font-size: 9px;
     color: #ffffff;
 }
 
 .filter-name {
-    font-size: 20rpx;
+    font-size: 10px;
     color: var(--text-secondary);
-    margin-top: 6rpx;
+    margin-top: 3px;
 }
 
 .filter-name.is-active {
@@ -1569,20 +1569,20 @@ onUnmounted(() => {
 }
 
 .input-box {
-    height: 84rpx;
-    border-radius: 20rpx;
+    height: 42px;
+    border-radius: 10px;
     background-color: var(--panel-background-strong);
-    padding: 0 20rpx;
+    padding: 0 10px;
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin-bottom: 8rpx;
+    margin-bottom: 4px;
 }
 
 .text-input {
     flex: 1;
-    height: 84rpx;
-    font-size: 26rpx;
+    height: 42px;
+    font-size: 13px;
     color: var(--text-primary);
 }
 
@@ -1590,13 +1590,13 @@ onUnmounted(() => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin-top: 16rpx;
+    margin-top: 8px;
 }
 
 .config-label {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-secondary);
-    width: 140rpx;
+    width: 70px;
 }
 
 .palette-row {
@@ -1606,11 +1606,11 @@ onUnmounted(() => {
 }
 
 .color-dot {
-    width: 52rpx;
-    height: 52rpx;
-    border-radius: 999rpx;
-    border: 4rpx solid transparent;
-    margin-right: 12rpx;
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    margin-right: 6px;
 }
 
 .color-dot.is-active {
@@ -1624,9 +1624,9 @@ onUnmounted(() => {
 }
 
 .sticker-hint {
-    font-size: 24rpx;
+    font-size: 12px;
     color: var(--text-tertiary);
-    margin-bottom: 12rpx;
+    margin-bottom: 6px;
 }
 
 .sticker-grid {
@@ -1636,20 +1636,20 @@ onUnmounted(() => {
 }
 
 .sticker-grid__item {
-    width: 88rpx;
-    height: 88rpx;
-    border-radius: 20rpx;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
     background-color: var(--panel-background-strong);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-right: 16rpx;
-    margin-bottom: 16rpx;
+    margin-right: 8px;
+    margin-bottom: 8px;
 }
 
 .stk-symbol {
-    font-size: 40rpx;
+    font-size: 20px;
     color: var(--text-primary);
 }
 

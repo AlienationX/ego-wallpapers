@@ -103,7 +103,7 @@ const onScrollTop = () => emit('scrollTop');
 @keyframes dockPop {
     0% {
         opacity: 0;
-        transform: scale(0.86) translateY(24rpx);
+        transform: scale(0.86) translateY(12px);
     }
     100% {
         opacity: 1;
@@ -114,7 +114,7 @@ const onScrollTop = () => emit('scrollTop');
 @keyframes dockExpand {
     0% {
         opacity: 0;
-        transform: scale(0.82) translateY(8rpx);
+        transform: scale(0.82) translateY(4px);
     }
     100% {
         opacity: 1;
@@ -131,20 +131,20 @@ const onScrollTop = () => emit('scrollTop');
     display: flex;
     flex-direction: row;
     justify-content: flex-end;
-    padding-left: 24rpx;
-    padding-right: 24rpx;
+    padding-left: 12px;
+    padding-right: 12px;
     box-sizing: border-box;
 }
 
 .bottom-dock {
     position: relative;
-    height: 84rpx;
-    padding: 6rpx;
+    height: 42px;
+    padding: 3px;
     box-sizing: border-box;
-    border-radius: 999rpx;
+    border-radius: 999px;
     background: var(--chrome-background);
-    border: 1rpx solid var(--panel-border);
-    box-shadow: 0 12rpx 32rpx var(--shadow-color);
+    border: 1px solid var(--panel-border);
+    box-shadow: 0 6px 16px var(--shadow-color);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -157,7 +157,7 @@ const onScrollTop = () => emit('scrollTop');
 
 /* 收起态：高度、内边距、右侧位置全部保持与展开态一致，宽度收缩到按钮 + 左右内边距，避免按钮跳动 */
 .bottom-dock.is-collapsed {
-    width: 80rpx;
+    width: 40px;
 }
 
 .dock-group {
@@ -169,9 +169,9 @@ const onScrollTop = () => emit('scrollTop');
 /* 按文字宽度自适应，不拉伸均分 */
 .capsule-item {
     flex: none;
-    height: 72rpx;
-    padding: 0 22rpx;
-    border-radius: 999rpx;
+    height: 36px;
+    padding: 0 11px;
+    border-radius: 999px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -188,20 +188,20 @@ const onScrollTop = () => emit('scrollTop');
 
 .capsule-item--icon {
     flex: none;
-    width: 68rpx;
-    height: 68rpx;
+    width: 34px;
+    height: 34px;
     padding: 0;
-    border-radius: 999rpx;
+    border-radius: 999px;
     background: rgba(148, 163, 184, 0.14);
 }
 
 .capsule-item--top.is-solo {
-    width: 68rpx;
-    height: 68rpx;
+    width: 34px;
+    height: 34px;
 }
 
 .capsule-label {
-    font-size: 24rpx;
+    font-size: 12px;
     font-weight: 700;
     color: var(--text-secondary);
 }
@@ -211,16 +211,16 @@ const onScrollTop = () => emit('scrollTop');
 }
 
 .capsule-label__icon {
-    margin-left: 6rpx;
+    margin-left: 3px;
     display: flex;
     flex-direction: row;
     align-items: center;
 }
 
 .capsule-divider {
-    width: 1rpx;
-    height: 36rpx;
+    width: 1px;
+    height: 18px;
     background: var(--panel-border);
-    margin: 0 6rpx;
+    margin: 0 3px;
 }
 </style>

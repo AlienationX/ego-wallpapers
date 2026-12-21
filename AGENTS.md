@@ -25,7 +25,7 @@
    - **仅支持 class 选择器**（简单/分组），禁止 tag、ID、属性、后代/子代关系选择器及伪类/伪元素。
    - **默认 `flex-direction: column`**：所有横向布局必须显式声明 `flex-direction: row`。
    - **文本必须包裹在 `<text>` 内**：`<view>` 或 `<button>` 内不要直接写散落文本或嵌套 `<text>`；`<button>` 内不允许包含子元素，复杂按钮请使用 `<view>` + `<text>`。
-   - **高度与单位**：禁止使用 `100vh`/`vw`、`calc()`、`display: grid`、`align-items: baseline`、`linear-gradient(135deg, ...)`；页面铺满首屏请使用 `getPageMinHeight()` 动态绑定 `:style="{ minHeight: pageMinHeight }"`；CSS 单位优先使用 `rpx`（图标 `mdi-icon` 的 `size` 使用 `px`）。
+   - **高度与单位（统一使用 `px`）**：依据 [uni-app x 官方长度单位文档](https://doc.dcloud.net.cn/uni-app-x/css/common/length.html)，本项目已全面迁移为 **`px` 逻辑像素 + `flex: 1` / `%` 弹性布局**，不再使用 `rpx`（设计 Token 见 `uni.scss`）。禁止使用 `100vh`/`vw`、`calc()`、`display: grid`、`align-items: baseline`、`linear-gradient(135deg, ...)`；页面铺满首屏请使用 `getPageMinHeight()` 动态绑定 `:style="{ minHeight: pageMinHeight }"`。
    - **滚动与表单**：`<scroll-view>` 使用 `direction="vertical"` 或 `direction="horizontal"`，禁止使用 `scroll-y` / `scroll-x`。
 
 4. **隐私合规与安全**

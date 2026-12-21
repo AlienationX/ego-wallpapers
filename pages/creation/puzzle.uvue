@@ -1,5 +1,5 @@
 <template>
-    <view class="puzzle-page" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
+    <view class="puzzle-page" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ height: pageHeight, minHeight: pageHeight }">
         <popup-navigation-dialog></popup-navigation-dialog>
 
         <!-- 顶部导航 -->
@@ -38,26 +38,30 @@
         <!-- 阶段二：调整照片 -->
         <view v-else class="editor-step">
             <!-- 图层控制条 -->
-            <scroll-view class="layer-bar-scroll" direction="horizontal" :show-scrollbar="false">
+            <view class="layer-bar-wrap">
                 <view class="layer-bar">
                     <view class="layer-btn" :class="{ 'is-disabled': activeIndex === -1 }" @click="bringToFront">
                         <text class="layer-btn__text">{{ t('puzzle.bringToFront') }}</text>
                     </view>
+                    <view class="layer-divider"></view>
                     <view class="layer-btn" :class="{ 'is-disabled': activeIndex === -1 }" @click="moveUp">
                         <text class="layer-btn__text">{{ t('puzzle.moveUp') }}</text>
                     </view>
+                    <view class="layer-divider"></view>
                     <view class="layer-btn" :class="{ 'is-disabled': activeIndex === -1 }" @click="moveDown">
                         <text class="layer-btn__text">{{ t('puzzle.moveDown') }}</text>
                     </view>
+                    <view class="layer-divider"></view>
                     <view class="layer-btn" :class="{ 'is-disabled': activeIndex === -1 }" @click="sendToBack">
                         <text class="layer-btn__text">{{ t('puzzle.sendToBack') }}</text>
                     </view>
+                    <view class="layer-divider"></view>
                     <view class="layer-btn layer-btn--random" @click="randomShuffle">
                         <mdi-icon path="/static/icons/reload.svg" size="13px" color="#ffffff"></mdi-icon>
                         <text class="layer-btn__text layer-btn__text--light">{{ t('puzzle.randomShuffle') }}</text>
                     </view>
                 </view>
-            </scroll-view>
+            </view>
 
             <!-- 舞台 -->
             <view class="stage-wrap">
@@ -79,6 +83,7 @@
                         @touchstart.stop="onLayerTouchStart(idx, $event)"
                     >
                         <image class="photo-card__img" :src="layer.url" mode="aspectFill"></image>
+                        <view v-if="activeIndex === idx" class="photo-card__dash"></view>
                         <view v-if="activeIndex === idx" class="card-actions">
                             <view class="card-action card-action--replace" @click.stop="openReplace(idx)">
                                 <mdi-icon path="/static/icons/image.svg" size="14px" color="#ffffff"></mdi-icon>
@@ -98,45 +103,54 @@
             </view>
 
             <!-- 底部面板 -->
-            <view class="bottom-panel" :style="{ paddingBottom: safeBottom }">
+            <view class="bottom-panel" :class="settingsStore.isDark ? 'is-dark' : 'is-light'" :style="{ paddingBottom: safeBottom }">
                 <view class="panel-label-row">
                     <text class="panel-label">{{ t('puzzle.canvasRatio') }}</text>
-                </view>
-                <scroll-view class="chip-scroll" direction="horizontal" :show-scrollbar="false">
-                    <view class="chip-row">
+                    <view class="ratio-tabs">
                         <view
-                            v-for="ratio in ratioList"
+                            v-for="(ratio, ratioIdx) in ratioList"
                             :key="ratio.id"
-                            class="chip"
-                            :class="{ 'is-active': selectedRatio === ratio.id }"
+                            class="ratio-pill"
+                            :class="{ 'is-active': selectedRatio === ratio.id, 'is-last': ratioIdx === ratioList.length - 1 }"
                             @click="changeRatio(ratio.id)"
                         >
-                            <text class="chip__text" :class="{ 'is-active': selectedRatio === ratio.id }">{{ t(ratio.nameKey) }}</text>
+                            <text class="ratio-tag" :class="{ 'is-active': selectedRatio === ratio.id }">{{ ratio.label }}</text>
+                            <text class="ratio-name" :class="{ 'is-active': selectedRatio === ratio.id }">{{ t(ratio.nameKey) }}</text>
                         </view>
                     </view>
-                </scroll-view>
-
-                <view class="panel-label-row">
-                    <text class="panel-label">{{ t('puzzle.canvasBg') }}</text>
                 </view>
-                <view class="bg-row">
-                    <view
-                        v-for="color in bgColors"
-                        :key="color"
-                        class="bg-dot"
-                        :class="{ 'is-active': currentBgColor === color }"
-                        :style="{ backgroundColor: color }"
-                        @click="currentBgColor = color"
-                    ></view>
+
+                <view class="panel-label-row palette-row">
+                    <text class="panel-label">{{ t('puzzle.canvasBg') }}</text>
+                    <scroll-view class="palette-scroll" direction="horizontal" :show-scrollbar="false">
+                        <view class="palette-list">
+                            <view
+                                v-for="(color, colorIdx) in bgColors"
+                                :key="color"
+                                class="color-dot"
+                                :class="{ 'is-selected': currentBgColor === color, 'is-last': colorIdx === bgColors.length - 1 }"
+                                :style="{ backgroundColor: color }"
+                                @click="currentBgColor = color"
+                            >
+                                <view v-if="currentBgColor === color" class="color-dot-inner"></view>
+                            </view>
+                        </view>
+                    </scroll-view>
                 </view>
 
                 <view class="action-row">
-                    <view class="action-btn action-btn--ghost" @click="openManagePicker">
-                        <text class="action-btn__text">{{ t('puzzle.photosAndLayers') }}</text>
+                    <view class="manage-btn" :class="settingsStore.isDark ? 'is-dark' : 'is-light'" @click="openManagePicker">
+                        <mdi-icon path="/static/icons/view-grid.svg" size="16px" :color="settingsStore.isDark ? '#f8fafc' : '#1e293b'"></mdi-icon>
+                        <text class="manage-text">{{ t('puzzle.photosAndLayers') }} ({{ photoLayers.length }}/9)</text>
                     </view>
-                    <view class="action-btn action-btn--primary" @click="generateAndPreview">
-                        <text class="action-btn__text action-btn__text--light">{{ isExporting ? t('puzzle.generating') : t('puzzle.saveAndPreview') }}</text>
+                    <view class="save-btn" :class="{ 'is-loading': isExporting }" @click="generateAndPreview">
+                        <mdi-icon v-if="!isExporting" path="/static/icons/eye.svg" size="18px" color="#ffffff"></mdi-icon>
+                        <text class="save-text">{{ isExporting ? t('puzzle.generating') : t('puzzle.saveAndPreview') }}</text>
                     </view>
+                </view>
+
+                <view class="editor-tip-text">
+                    <text class="editor-tip-text__text">{{ t('puzzle.tip') }}</text>
                 </view>
             </view>
         </view>
@@ -236,7 +250,6 @@ const settingsStore = useSettingsStore();
 const userStore = useUserStore();
 const instance = getCurrentInstance();
 
-const pageMinHeight = computed(() => getPageMinHeight());
 const statusBarTop = computed(() => `${getStatusBarHeight() || 24}px`);
 const safeBottom = computed(() => `${getSafeAreaBottom()}px`);
 
@@ -261,8 +274,14 @@ const exportCanvasH = ref(1920);
 const windowInfo = uni.getWindowInfo ? uni.getWindowInfo() : ({} as any);
 const winW = Number(windowInfo?.windowWidth) || 375;
 const winH = Number(windowInfo?.windowHeight) || 700;
+const pageHeight = computed(() => getPageMinHeight());
+const statusBarHeightPx = Number(getStatusBarHeight()) || 24;
+const safeBottomPx = Number(getSafeAreaBottom()) || 0;
 const availW = Math.max(280, winW - 28);
-const availH = Math.max(280, winH - 320);
+const topBarTotal = statusBarHeightPx + 44 + 42;
+const bottomPanelTotal = 204 + safeBottomPx;
+const stagePadding = 16;
+const availH = Math.max(300, winH - topBarTotal - bottomPanelTotal - stagePadding);
 
 const computeSize = (rw: number, rh: number) => {
     const targetAspect = rw / rh;
@@ -283,10 +302,10 @@ const sizes = {
 };
 
 const ratioConfigs: Record<string, any> = {
-    '9:16': { id: '9:16', nameKey: 'puzzle.ratioPhone', exportW: 1080, exportH: 1920, stageW: sizes['9:16'].w, stageH: sizes['9:16'].h },
-    '3:4': { id: '3:4', nameKey: 'puzzle.ratioPortrait', exportW: 1080, exportH: 1440, stageW: sizes['3:4'].w, stageH: sizes['3:4'].h },
-    '1:1': { id: '1:1', nameKey: 'puzzle.ratioSquare', exportW: 1080, exportH: 1080, stageW: sizes['1:1'].w, stageH: sizes['1:1'].h },
-    '16:9': { id: '16:9', nameKey: 'puzzle.ratioLandscape', exportW: 1920, exportH: 1080, stageW: sizes['16:9'].w, stageH: sizes['16:9'].h },
+    '9:16': { id: '9:16', label: '9:16', nameKey: 'puzzle.ratioPhone', exportW: 1080, exportH: 1920, stageW: sizes['9:16'].w, stageH: sizes['9:16'].h },
+    '3:4': { id: '3:4', label: '3:4', nameKey: 'puzzle.ratioPortrait', exportW: 1080, exportH: 1440, stageW: sizes['3:4'].w, stageH: sizes['3:4'].h },
+    '1:1': { id: '1:1', label: '1:1', nameKey: 'puzzle.ratioSquare', exportW: 1080, exportH: 1080, stageW: sizes['1:1'].w, stageH: sizes['1:1'].h },
+    '16:9': { id: '16:9', label: '16:9', nameKey: 'puzzle.ratioLandscape', exportW: 1920, exportH: 1080, stageW: sizes['16:9'].w, stageH: sizes['16:9'].h },
 };
 
 const ratioList = [
@@ -604,18 +623,27 @@ const moveDown = () => {
 
 const changeRatio = (ratioId: string) => {
     if (selectedRatio.value === ratioId) return;
+    const oldRatio = selectedRatio.value;
     const oldConfig = stageConfig.value;
     const newConfig = ratioConfigs[ratioId];
     if (!newConfig) return;
     selectedRatio.value = ratioId;
+    exportCanvasW.value = newConfig.exportW;
+    exportCanvasH.value = newConfig.exportH;
 
-    const ratioX = newConfig.stageW / oldConfig.stageW;
-    const ratioY = newConfig.stageH / oldConfig.stageH;
-    photoLayers.value.forEach((layer) => {
-        layer.x = Math.round(layer.x * ratioX);
-        layer.y = Math.round(layer.y * ratioY);
-        clampLayerToBounds(layer, newConfig.stageW, newConfig.stageH);
-    });
+    if (ratioId === '16:9') {
+        applyLandscapeLayout(newConfig.stageW, newConfig.stageH);
+    } else if (oldRatio === '16:9') {
+        applyPortraitLayout(newConfig.stageW, newConfig.stageH);
+    } else {
+        const ratioX = newConfig.stageW / oldConfig.stageW;
+        const ratioY = newConfig.stageH / oldConfig.stageH;
+        photoLayers.value.forEach((layer) => {
+            layer.x = Math.round(layer.x * ratioX);
+            layer.y = Math.round(layer.y * ratioY);
+            clampLayerToBounds(layer, newConfig.stageW, newConfig.stageH);
+        });
+    }
 };
 
 // 拖拽 / 双指缩放旋转
@@ -952,6 +980,7 @@ const saveToAlbum = async () => {
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
+    overflow: hidden;
     background-color: var(--page-background);
 }
 
@@ -961,18 +990,18 @@ const saveToAlbum = async () => {
 }
 
 .nav-content {
-    height: 88rpx;
+    height: 44px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 0 24rpx;
+    padding: 0 12px;
     box-sizing: border-box;
 }
 
 .nav-back-btn {
-    width: 72rpx;
-    height: 72rpx;
+    width: 36px;
+    height: 36px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -980,19 +1009,19 @@ const saveToAlbum = async () => {
 }
 
 .nav-title {
-    font-size: 32rpx;
+    font-size: 16px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .nav-placeholder {
-    width: 72rpx;
-    height: 72rpx;
+    width: 36px;
+    height: 36px;
 }
 
 /* 模板选择 */
 .template-step {
-    padding: 12rpx 24rpx 40rpx;
+    padding: 6px 12px 20px;
     display: flex;
     flex-direction: column;
 }
@@ -1006,28 +1035,28 @@ const saveToAlbum = async () => {
 
 .template-card {
     width: 48%;
-    margin-bottom: 28rpx;
-    border-radius: 28rpx;
+    margin-bottom: 14px;
+    border-radius: 14px;
     overflow: hidden;
     background-color: var(--panel-background);
-    border: 1rpx solid var(--panel-border);
+    border: 1px solid var(--panel-border);
 }
 
 .template-preview {
     position: relative;
     width: 100%;
-    height: 260rpx;
+    height: 130px;
     overflow: hidden;
 }
 
 .tpl-photo-card {
     position: absolute;
-    width: 120rpx;
-    height: 156rpx;
-    border-radius: 8rpx;
+    width: 60px;
+    height: 78px;
+    border-radius: 4px;
     overflow: hidden;
     background: #ffffff;
-    border: 6rpx solid #ffffff;
+    border: 3px solid #ffffff;
     box-sizing: border-box;
 }
 
@@ -1037,48 +1066,65 @@ const saveToAlbum = async () => {
 }
 
 .template-info {
-    padding: 16rpx 20rpx 22rpx;
+    padding: 8px 10px 11px;
     display: flex;
     flex-direction: column;
 }
 
 .template-name {
-    font-size: 28rpx;
+    font-size: 14px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .template-tag {
-    font-size: 22rpx;
+    font-size: 11px;
     color: var(--text-tertiary);
-    margin-top: 6rpx;
+    margin-top: 3px;
 }
 
 /* 编辑 */
 .editor-step {
+    flex: 1;
     display: flex;
     flex-direction: column;
+    overflow: hidden;
 }
 
-.layer-bar-scroll {
+.layer-bar-wrap {
+    width: 100%;
+    display: flex;
     flex-direction: row;
-    padding: 8rpx 24rpx;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 0 5px;
+    box-sizing: border-box;
 }
 
 .layer-bar {
     display: flex;
     flex-direction: row;
     flex-wrap: nowrap;
-    background: rgba(15, 23, 42, 0.9);
-    border-radius: 999rpx;
-    padding: 8rpx;
+    align-items: center;
+    background: #1e2433;
+    border-radius: 999px;
+    padding: 5px 16px;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.35);
 }
 
 .layer-btn {
-    padding: 10rpx 20rpx;
+    padding: 2px 4px;
     display: flex;
     flex-direction: row;
     align-items: center;
+}
+
+.layer-divider {
+    width: 1px;
+    height: 12px;
+    background-color: rgba(255, 255, 255, 0.25);
+    margin-left: 10px;
+    margin-right: 10px;
 }
 
 .layer-btn.is-disabled {
@@ -1086,166 +1132,250 @@ const saveToAlbum = async () => {
 }
 
 .layer-btn--random {
-    background: #6366f1;
-    border-radius: 999rpx;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.16);
+    padding: 3px 9px;
+    border-radius: 999px;
 }
 
 .layer-btn__text {
-    font-size: 22rpx;
-    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #ffffff;
 }
 
 .layer-btn__text--light {
     color: #ffffff;
-    margin-left: 6rpx;
+    margin-left: 4px;
 }
 
 .stage-wrap {
+    flex: 1;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    padding: 16rpx 14px;
+    padding: 4px 7px;
+    box-sizing: border-box;
+    overflow: hidden;
+    min-height: 0;
 }
 
 .stage {
     position: relative;
-    border-radius: 24rpx;
+    border-radius: 18px;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    box-sizing: border-box;
     overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
 }
 
 .photo-card {
     position: absolute;
     background-color: #ffffff;
-    border-radius: 8px;
+    border-radius: 6px;
     padding: 8px 8px 24px 8px;
     box-sizing: border-box;
-    border: 2px solid transparent;
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.2);
+    overflow: visible;
 }
 
 .photo-card.is-active {
-    border-color: #6366f1;
+    box-shadow: 0 8px 20px rgba(79, 70, 229, 0.35);
 }
 
 .photo-card__img {
     width: 100%;
     height: 100%;
-    border-radius: 4px;
+    border-radius: 3px;
+}
+
+.photo-card__dash {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border: 1px dashed #5046e5;
+    border-radius: 6px;
+    box-sizing: border-box;
+    z-index: 10;
+    pointer-events: none;
 }
 
 .card-actions {
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    top: -14px;
+    left: -14px;
+    right: -14px;
+    bottom: -14px;
+    overflow: visible;
 }
 
 .card-action {
     position: absolute;
-    width: 40rpx;
-    height: 40rpx;
-    border-radius: 999rpx;
-    background: rgba(15, 23, 42, 0.7);
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: #5046e5;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
+    z-index: 20;
 }
 
 .card-action--replace {
-    top: -46rpx;
-    left: -6rpx;
+    top: 0;
+    left: 0;
 }
 
 .card-action--delete {
-    top: -46rpx;
-    right: -6rpx;
+    top: 0;
+    right: 0;
     background: #ef4444;
 }
 
 .card-action--rotate {
-    bottom: -46rpx;
-    left: -6rpx;
+    bottom: 0;
+    left: 0;
 }
 
 .card-action--scale {
-    bottom: -46rpx;
-    right: -6rpx;
-    background: #6366f1;
+    bottom: 0;
+    right: 0;
 }
 
 /* 底部面板 */
 .bottom-panel {
-    padding: 16rpx 24rpx 24rpx;
+    width: 100%;
+    padding: 8px 12px 12px;
     display: flex;
     flex-direction: column;
-    background-color: var(--panel-background);
-    border-top-left-radius: 32rpx;
-    border-top-right-radius: 32rpx;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+    z-index: 100;
+}
+
+.bottom-panel.is-light {
+    background-color: #ffffff;
+}
+
+.bottom-panel.is-dark {
+    background-color: #1c1c22;
 }
 
 .panel-label-row {
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin-bottom: 10rpx;
+    margin-bottom: 6px;
 }
 
 .panel-label {
-    font-size: 24rpx;
-    font-weight: 600;
-    color: var(--text-secondary);
-}
-
-.chip-scroll {
-    flex-direction: row;
-}
-
-.chip-row {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-}
-
-.chip {
-    padding: 12rpx 22rpx;
-    border-radius: 999rpx;
-    background-color: var(--panel-background-strong);
-    margin-right: 12rpx;
-}
-
-.chip.is-active {
-    background-color: rgba(99, 102, 241, 0.16);
-}
-
-.chip__text {
-    font-size: 22rpx;
-    color: var(--text-secondary);
-}
-
-.chip__text.is-active {
-    color: #6366f1;
+    font-size: 12px;
     font-weight: 700;
+    color: var(--text-secondary);
+    margin-right: 10px;
 }
 
-.bg-row {
+.ratio-tabs {
+    flex: 1;
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin-bottom: 20rpx;
 }
 
-.bg-dot {
-    width: 48rpx;
-    height: 48rpx;
-    border-radius: 999rpx;
-    border: 4rpx solid transparent;
-    margin-right: 16rpx;
+.ratio-pill {
+    flex: 1;
+    padding: 4px 0;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(148, 163, 184, 0.12);
+    border: 1px solid transparent;
+    margin-right: 6px;
 }
 
-.bg-dot.is-active {
-    border-color: #6366f1;
+.ratio-pill.is-last {
+    margin-right: 0;
+}
+
+.ratio-pill.is-active {
+    background-color: rgba(79, 70, 229, 0.12);
+    border-color: #5046e5;
+}
+
+.ratio-tag {
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--text-primary);
+}
+
+.ratio-name {
+    font-size: 9px;
+    line-height: 1.2;
+    color: var(--text-secondary);
+    opacity: 0.65;
+}
+
+.ratio-tag.is-active,
+.ratio-name.is-active {
+    color: #5046e5;
+    opacity: 0.95;
+}
+
+.palette-row {
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.palette-scroll {
+    flex: 1;
+    flex-direction: row;
+}
+
+.palette-list {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 2px 4px;
+}
+
+.color-dot {
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    margin-right: 10px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.color-dot.is-last {
+    margin-right: 0;
+}
+
+.color-dot.is-selected {
+    border-width: 2px;
+    border-color: #1e2433;
+}
+
+.color-dot-inner {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background-color: #1e2433;
 }
 
 .action-row {
@@ -1254,33 +1384,68 @@ const saveToAlbum = async () => {
     align-items: center;
 }
 
-.action-btn {
-    flex: 1;
-    height: 88rpx;
-    border-radius: 999rpx;
+.manage-btn {
+    height: 42px;
+    padding: 0 18px;
+    border-radius: 999px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-right: 16rpx;
+    margin-right: 10px;
+    flex-shrink: 0;
 }
 
-.action-btn--ghost {
-    background-color: var(--panel-background-strong);
+.manage-btn.is-light {
+    background-color: #f1f5f9;
 }
 
-.action-btn--primary {
-    background: linear-gradient(to bottom right, #6366f1 0%, #8b5cf6 100%);
+.manage-btn.is-dark {
+    background-color: rgba(255, 255, 255, 0.08);
 }
 
-.action-btn__text {
-    font-size: 26rpx;
-    font-weight: 600;
+.manage-text {
+    font-size: 13px;
+    font-weight: 700;
     color: var(--text-primary);
+    margin-left: 6px;
 }
 
-.action-btn__text--light {
+.save-btn {
+    flex: 1;
+    height: 42px;
+    border-radius: 999px;
+    background: linear-gradient(to bottom right, #5046e5 0%, #6366f1 100%);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+}
+
+.save-btn.is-loading {
+    opacity: 0.8;
+}
+
+.save-text {
+    font-size: 14px;
+    font-weight: 800;
     color: #ffffff;
+    margin-left: 6px;
+}
+
+.editor-tip-text {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    margin-top: 8px;
+}
+
+.editor-tip-text__text {
+    font-size: 11px;
+    color: var(--text-secondary);
+    opacity: 0.55;
+    text-align: center;
 }
 
 /* 预览弹窗 */
@@ -1304,13 +1469,13 @@ const saveToAlbum = async () => {
 
 .preview-sheet {
     position: absolute;
-    left: 24rpx;
-    right: 24rpx;
-    top: 120rpx;
-    bottom: 120rpx;
-    border-radius: 32rpx;
+    left: 12px;
+    right: 12px;
+    top: 60px;
+    bottom: 60px;
+    border-radius: 16px;
     background-color: var(--popup-background);
-    padding: 24rpx;
+    padding: 12px;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -1321,18 +1486,18 @@ const saveToAlbum = async () => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 16rpx;
+    margin-bottom: 8px;
 }
 
 .preview-title {
-    font-size: 30rpx;
+    font-size: 15px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .preview-close {
-    width: 56rpx;
-    height: 56rpx;
+    width: 28px;
+    height: 28px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -1342,25 +1507,25 @@ const saveToAlbum = async () => {
 .preview-image {
     flex: 1;
     width: 100%;
-    border-radius: 24rpx;
+    border-radius: 12px;
 }
 
 .preview-actions {
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin-top: 20rpx;
+    margin-top: 10px;
 }
 
 .preview-btn {
     flex: 1;
-    height: 88rpx;
-    border-radius: 999rpx;
+    height: 44px;
+    border-radius: 999px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-right: 16rpx;
+    margin-right: 8px;
 }
 
 .preview-btn--ghost {
@@ -1372,7 +1537,7 @@ const saveToAlbum = async () => {
 }
 
 .preview-btn__text {
-    font-size: 26rpx;
+    font-size: 13px;
     font-weight: 600;
     color: var(--text-primary);
 }

@@ -159,8 +159,8 @@ onShow(() => {
 }
 
 .header {
-    height: 112rpx;
-    padding: 0 32rpx;
+    height: 56px;
+    padding: 0 16px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -170,15 +170,15 @@ onShow(() => {
 
 .back-btn,
 .header-placeholder {
-    width: 72rpx;
-    height: 72rpx;
+    width: 36px;
+    height: 36px;
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
 .header-title {
-    font-size: 36rpx;
+    font-size: 18px;
     font-weight: 600;
     color: var(--text-primary);
 }
@@ -193,7 +193,7 @@ onShow(() => {
 }
 
 .auth-row {
-    padding: 36rpx 32rpx;
+    padding: 18px 16px;
     display: flex;
     flex-direction: row;
     align-items: flex-start;
@@ -209,26 +209,26 @@ onShow(() => {
     flex: 1;
     display: flex;
     flex-direction: column;
-    margin-right: 24rpx;
+    margin-right: 12px;
 }
 
 .auth-row__title {
-    font-size: 36rpx;
-    line-height: 48rpx;
+    font-size: 18px;
+    line-height: 24px;
     font-weight: 600;
     color: var(--text-primary);
 }
 
 .auth-row__desc {
-    margin-top: 12rpx;
-    font-size: 26rpx;
-    line-height: 40rpx;
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 20px;
     color: var(--text-tertiary);
 }
 
 .auth-row__side {
     flex-shrink: 0;
-    padding-top: 4rpx;
+    padding-top: 2px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -236,9 +236,9 @@ onShow(() => {
 }
 
 .auth-row__status {
-    font-size: 28rpx;
+    font-size: 14px;
     color: #9ca3af;
-    margin-right: 8rpx;
+    margin-right: 4px;
 }
 
 .is-enabled {

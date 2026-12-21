@@ -51,7 +51,7 @@ defineProps({
 
 <style lang="scss">
 .empty-state {
-    padding: 180rpx 48rpx 120rpx;
+    padding: 90px 24px 60px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -59,47 +59,47 @@ defineProps({
 }
 
 .empty-state__icon {
-    width: 112rpx;
-    height: 112rpx;
-    border-radius: 999rpx;
+    width: 56px;
+    height: 56px;
+    border-radius: 999px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
     background: var(--panel-background);
-    border: 1rpx solid var(--panel-border);
-    box-shadow: 0 12rpx 24rpx rgba(15, 23, 42, 0.06);
+    border: 1px solid var(--panel-border);
+    box-shadow: 0 6px 12px rgba(15, 23, 42, 0.06);
 }
 
 .empty-state__title {
-    margin-top: 28rpx;
-    font-size: 32rpx;
+    margin-top: 14px;
+    font-size: 16px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .empty-state__description {
-    margin-top: 14rpx;
-    font-size: 24rpx;
+    margin-top: 7px;
+    font-size: 12px;
     line-height: 1.7;
     color: var(--text-tertiary);
 }
 
 .empty-state__actions {
-    margin-top: 38rpx;
+    margin-top: 19px;
     display: flex;
     flex-direction: column;
     align-items: center;
 }
 
 .empty-state__action {
-    min-width: 260rpx;
-    height: 82rpx;
-    padding: 0 34rpx;
-    border-radius: 999rpx;
+    min-width: 130px;
+    height: 41px;
+    padding: 0 17px;
+    border-radius: 999px;
     background: linear-gradient(to bottom right, #28b389 0%, #1f9d78 100%);
     color: #ffffff;
-    font-size: 28rpx;
+    font-size: 14px;
     font-weight: 700;
     display: flex;
     flex-direction: row;
@@ -108,9 +108,9 @@ defineProps({
 }
 
 .empty-state__secondary {
-    margin-top: 20rpx;
-    font-size: 26rpx;
+    margin-top: 10px;
+    font-size: 13px;
     color: var(--text-tertiary);
-    padding: 10rpx 20rpx;
+    padding: 5px 10px;
 }
 </style>
