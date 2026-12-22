@@ -123,8 +123,8 @@ const handleSwitch = (item: TabItem) => {
     }
     emit('change', item);
     if (props.disableNavigation) return;
-    // uni-app x 自定义 tabBar：不声明原生 tabBar，用 reLaunch 切换
-    uni.reLaunch({ url: item.pagePath });
+    // 使用 switchTab 切换，保持 4 个 Tab 页内存保活与滚动状态缓存
+    uni.switchTab({ url: item.pagePath });
 };
 </script>
 
@@ -248,8 +248,8 @@ const handleSwitch = (item: TabItem) => {
 
 .tab-text {
     font-size: 11px;
-    line-height: 1;
-    margin-top: 4px;
+    line-height: 15px;
+    margin-top: 2px;
     text-align: center;
     color: var(--tab-text-color);
 }

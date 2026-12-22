@@ -29,30 +29,46 @@ export interface AdjustOptions {
 
 /**
  * 获取画布上下文（跨端写法：uni.createCanvasContextAsync）
+ * 增加超时保护，避免离屏 TextureView 未就绪时 Promise 永久挂起
  */
-export function getCanvasBundle(canvasId: string, component: any): Promise<CanvasBundle> {
+export function getCanvasBundle(canvasId: string, component: any, timeoutMs: number = 5000): Promise<CanvasBundle> {
     return new Promise((resolve, reject) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+            if (!settled) {
+                settled = true;
+                reject(new Error(`画布上下文获取超时(${canvasId})`));
+            }
+        }, timeoutMs);
+
+        const done = (fn: () => void) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            fn();
+        };
+
         try {
             const createAsync = (uni as any).createCanvasContextAsync;
             if (typeof createAsync !== 'function') {
-                reject(new Error('createCanvasContextAsync 不可用'));
+                done(() => reject(new Error('createCanvasContextAsync 不可用')));
                 return;
             }
             createAsync({
                 id: canvasId,
                 component,
                 success: (context: any) => {
-                    const ctx = context.getContext('2d');
+                    const ctx = context?.getContext?.('2d');
                     if (!ctx) {
-                        reject(new Error('获取 2D 上下文失败'));
+                        done(() => reject(new Error('获取 2D 上下文失败')));
                         return;
                     }
-                    resolve({ context, ctx, canvas: ctx.canvas });
+                    done(() => resolve({ context, ctx, canvas: ctx.canvas }));
                 },
-                fail: (err: any) => reject(err),
+                fail: (err: any) => done(() => reject(err || new Error(`获取画布失败(${canvasId})`))),
             });
         } catch (e) {
-            reject(e);
+            done(() => reject(e));
         }
     });
 }
@@ -75,21 +91,43 @@ export function getCanvasPixelSize(
 
 /**
  * 加载图片到画布（跨平台：CanvasContext.createImage）
+ * 增加超时保护与备用地址降级（本地缓存路径加载失败时回退原 URL）
  */
-export function loadCanvasImage(bundle: CanvasBundle, src: string): Promise<any> {
-    return new Promise((resolve, reject) => {
-        if (!src) {
-            reject(new Error('图片地址为空'));
-            return;
+export function loadCanvasImage(bundle: CanvasBundle, src: string, fallbackSrc?: string, timeoutMs: number = 8000): Promise<any> {
+    const loadOnce = (url: string): Promise<any> =>
+        new Promise((resolve, reject) => {
+            if (!url) {
+                reject(new Error('图片地址为空'));
+                return;
+            }
+            let settled = false;
+            const timer = setTimeout(() => {
+                if (!settled) {
+                    settled = true;
+                    reject(new Error('图片加载超时'));
+                }
+            }, timeoutMs);
+            const done = (fn: () => void) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                fn();
+            };
+            try {
+                const img = bundle.context.createImage();
+                img.onload = () => done(() => resolve(img));
+                img.onerror = () => done(() => reject(new Error('图片加载失败: ' + url)));
+                img.src = url;
+            } catch (e) {
+                done(() => reject(e));
+            }
+        });
+
+    return loadOnce(src).catch((err) => {
+        if (fallbackSrc && fallbackSrc !== src) {
+            return loadOnce(fallbackSrc);
         }
-        try {
-            const img = bundle.context.createImage();
-            img.onload = () => resolve(img);
-            img.onerror = () => reject(new Error('图片加载失败: ' + src));
-            img.src = src;
-        } catch (e) {
-            reject(e);
-        }
+        throw err;
     });
 }
 
@@ -168,6 +206,39 @@ export interface ExportCanvasOptions {
 }
 
 /**
+ * 从 CanvasContext / Canvas 读取 dataURL（uni-app x App 端 toDataURL 挂载在 context 上，H5 挂载在 canvas 上）
+ */
+export function readCanvasDataUrl(bundle: CanvasBundle, fileType: string = 'jpg', quality: number = 0.95): string {
+    const mime = fileType === 'png' ? 'image/png' : 'image/jpeg';
+    const tryCall = (owner: any): string => {
+        if (!owner || typeof owner.toDataURL !== 'function') return '';
+        try {
+            const res = owner.toDataURL(mime, quality);
+            if (typeof res === 'string' && res.startsWith('data:image/')) return res;
+        } catch (e) {}
+        try {
+            const res = owner.toDataURL();
+            if (typeof res === 'string' && res.startsWith('data:image/')) return res;
+        } catch (e) {}
+        return '';
+    };
+    return tryCall(bundle.context) || tryCall(bundle.canvas);
+}
+
+/**
+ * 将画布直接导出为 dataURL（用于预览图直显，无需写磁盘临时文件）
+ */
+export async function exportCanvasDataUrl(options: ExportCanvasOptions): Promise<string> {
+    const { canvasId, component, fileType = 'jpg', quality = 0.9 } = options;
+    const bundle = await getCanvasBundle(canvasId, component);
+    const dataUrl = readCanvasDataUrl(bundle, fileType, quality);
+    if (!dataUrl || dataUrl === 'data:,') {
+        throw new Error('画布导出为空，请重试');
+    }
+    return dataUrl;
+}
+
+/**
  * 将画布导出为本地可用图片路径（H5 返回 dataURL）
  */
 export async function exportCanvasFile(options: ExportCanvasOptions): Promise<string> {
@@ -175,11 +246,15 @@ export async function exportCanvasFile(options: ExportCanvasOptions): Promise<st
     const bundle = await getCanvasBundle(canvasId, component);
 
     // #ifdef H5
-    return bundle.canvas.toDataURL(fileType === 'png' ? 'image/png' : 'image/jpeg', quality);
+    const h5DataUrl = readCanvasDataUrl(bundle, fileType, quality);
+    if (!h5DataUrl || h5DataUrl === 'data:,') {
+        throw new Error('画布导出为空，请重试');
+    }
+    return h5DataUrl;
     // #endif
 
     // #ifdef APP
-    const dataUrl = bundle.canvas.toDataURL(fileType === 'png' ? 'image/png' : 'image/jpeg', quality);
+    const dataUrl = readCanvasDataUrl(bundle, fileType, quality);
     if (!dataUrl || dataUrl === 'data:,') {
         throw new Error('画布导出为空，请重试');
     }

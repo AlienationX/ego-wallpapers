@@ -12,7 +12,7 @@
                 <view class="hero-header">
                     <view class="title-group">
                         <view class="title-row">
-                            <mdi-icon path="/static/icons/view-dashboard.svg" size="22px" :color="settingsStore.isDark ? '#c4b5fd' : '#5b21b6'"></mdi-icon>
+                            <mdi-icon path="/static/icons/view-dashboard.svg" size="28px" :color="settingsStore.isDark ? '#c4b5fd' : '#5b21b6'"></mdi-icon>
                             <text class="hero-title">{{ t('category.title') }}</text>
                         </view>
                         <text class="hero-desc">{{ t('category.desc') }}</text>
@@ -193,10 +193,12 @@ const getClassify = async () => {
 };
 
 onLoad(() => {
+    uni.hideTabBar({ animation: false, fail: () => {} });
     getClassify();
 });
 
 onShow(() => {
+    uni.hideTabBar({ animation: false, fail: () => {} });
     const pendingType = uni.getStorageSync('classifyActiveType');
     if (pendingType === 2 || pendingType === 4) {
         activeType.value = pendingType;
@@ -234,10 +236,41 @@ onShow(() => {
     flex-direction: column;
 }
 
+@keyframes classifyTitleDrop {
+    0% {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.96);
+    }
+    60% {
+        opacity: 1;
+        transform: translateY(1px) scale(1.01);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes classifyFadeSlide {
+    0% {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 .title-row {
     display: flex;
     flex-direction: row;
     align-items: center;
+    opacity: 0;
+    animation-name: classifyTitleDrop;
+    animation-duration: 1.42s;
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+    animation-fill-mode: forwards;
 }
 
 .hero-title {
@@ -249,15 +282,27 @@ onShow(() => {
 }
 
 .hero-desc {
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 400;
     color: var(--text-secondary);
     line-height: 1.4;
-    margin-top: 4px;
+    margin-top: 10px;
+    opacity: 0;
+    animation-name: classifyFadeSlide;
+    animation-duration: 1.42s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-delay: 0.1s;
+    animation-fill-mode: forwards;
 }
 
 .search-container {
     margin: 10px 0 0;
+    opacity: 0;
+    animation-name: classifyFadeSlide;
+    animation-duration: 1.42s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-delay: 0.18s;
+    animation-fill-mode: forwards;
 }
 
 .channel-filter-bar {
@@ -267,6 +312,12 @@ onShow(() => {
     flex-wrap: wrap;
     margin-top: 12px;
     margin-bottom: 5px;
+    opacity: 0;
+    animation-name: classifyFadeSlide;
+    animation-duration: 1.42s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-delay: 0.26s;
+    animation-fill-mode: forwards;
 }
 
 .channel-pill {
@@ -277,7 +328,6 @@ onShow(() => {
     padding: 5px 13px;
     border-radius: 15px;
     background: var(--panel-background-strong);
-    border: 1px solid var(--panel-border);
     margin-right: 8px;
     margin-bottom: 5px;
     flex-shrink: 0;
@@ -285,13 +335,13 @@ onShow(() => {
 
 .channel-pill__text {
     font-size: 12px;
+    line-height: 18px;
     font-weight: 600;
     color: var(--text-secondary);
 }
 
 .channel-pill.is-active {
     background: #4f46e5;
-    border: 1px solid #4f46e5;
 }
 
 .channel-pill__text.is-active {
@@ -304,6 +354,12 @@ onShow(() => {
     align-items: center;
     justify-content: center;
     padding: 60px 30px;
+    opacity: 0;
+    animation-name: classifyFadeSlide;
+    animation-duration: 1.45s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-delay: 0.1s;
+    animation-fill-mode: forwards;
 }
 
 .empty-title {
@@ -324,6 +380,12 @@ onShow(() => {
 .classify-ad-wrap {
     padding: 0 14px;
     margin-bottom: 10px;
+    opacity: 0;
+    animation-name: classifyFadeSlide;
+    animation-duration: 1.42s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-delay: 0.34s;
+    animation-fill-mode: forwards;
 }
 
 .classify-grid-padding {

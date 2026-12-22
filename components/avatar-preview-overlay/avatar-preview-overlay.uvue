@@ -1,7 +1,7 @@
 <template>
     <!-- 场景 1：底层动态聚焦镂空遮罩 -->
         <view v-if="activeMode === 'preview' && !isCardClosing && isMaskStageVisible" class="avatar-mask-stage">
-            <view class="avatar-image-mask-box">
+            <view class="avatar-image-mask-box" :style="maskBoxStyle">
                 <view
                     class="avatar-hole-wrap"
                     :class="isDraggingRadius ? '' : 'is-smooth'"
@@ -70,7 +70,7 @@
             <view class="avatar-preview-radius-bar" :class="isCardShowing ? 'is-collapsed' : ''" :style="sliderBarStyle">
                 <view class="avatar-preview-slider-info">
                     <view class="slider-title-group">
-                        <mdi-icon path="/static/icons/tune-variant.svg" size="14px" color="#818cf8"></mdi-icon>
+                        <mdi-icon path="/static/icons/tune-variant.svg" size="14px" color="rgba(255, 255, 255, 0.86)"></mdi-icon>
                         <text class="avatar-preview-slider-label" :style="sliderLabelStyle">{{ t('avatar.radiusAdjust') }}</text>
                     </view>
                     <text class="avatar-preview-slider-tag" :style="sliderTagStyle">{{ radiusDescription }}</text>
@@ -78,7 +78,7 @@
 
                 <view class="avatar-preview-slider-track">
                     <view class="slider-icon-btn" hover-class="slider-icon-btn--active" @click.stop="setPresetRadius('square')">
-                        <mdi-icon path="/static/icons/checkbox-blank-outline.svg" size="16px" color="#94a3b8"></mdi-icon>
+                        <mdi-icon path="/static/icons/checkbox-blank-outline.svg" size="16px" color="rgba(255, 255, 255, 0.6)"></mdi-icon>
                     </view>
                     <view
                         class="avatar-preview-custom-slider"
@@ -94,7 +94,7 @@
                         </view>
                     </view>
                     <view class="slider-icon-btn slider-icon-btn--last" hover-class="slider-icon-btn--active" @click.stop="setPresetRadius('circle')">
-                        <mdi-icon path="/static/icons/checkbox-blank-circle-outline.svg" size="16px" color="#94a3b8"></mdi-icon>
+                        <mdi-icon path="/static/icons/checkbox-blank-circle-outline.svg" size="16px" color="rgba(255, 255, 255, 0.6)"></mdi-icon>
                     </view>
                 </view>
             </view>
@@ -180,24 +180,30 @@ let radiusTimer: ReturnType<typeof setTimeout> | null = null;
 // 圆角收缩入场：先渲染直角，再过渡到保存的圆角值（uvue 首帧需要显式起点）
 const displayRadius = computed(() => (isRadiusEntering.value ? 0 : currentRadius.value));
 
-// 镂空方案：不用 box-shadow（App-uvue 原生 shadow 不可靠），改用超大实心边框。
-// box-sizing: content-box 时 width/height 是"洞"的尺寸，border 向外扩展成暗色遮罩。
-// CSS 规则：内边缘圆角 = 外圆角 - 边框宽度。因此外圆角设为 displayRadius + 边框宽度，
-// 内洞圆角就精确等于 displayRadius；洞内透明，露出底下 swiper 壁纸。
+// 镂空遮罩按真实视口宽度等比对齐方形头像四边（避免 412px 等宽屏沿用 374px 导致四边露边）
 const MASK_BORDER_PX = 400;
+const maskSizePx = computed(() => {
+    const w = Number(uni.getWindowInfo?.()?.windowWidth || 375);
+    return w > 0 ? Math.round(w) : 375;
+});
+const maskBoxStyle = computed(() => ({
+    width: `${maskSizePx.value}px`,
+    height: `${maskSizePx.value}px`,
+}));
+const actualRadiusPx = computed(() => Math.round((displayRadius.value / 374) * (maskSizePx.value / 2)));
 const holeWrapStyle = computed(() => ({
-    width: '374px',
-    height: '374px',
+    width: `${maskSizePx.value}px`,
+    height: `${maskSizePx.value}px`,
     boxSizing: 'content-box',
     borderWidth: `${MASK_BORDER_PX}px`,
     borderStyle: 'solid',
     borderColor: 'rgba(0, 0, 0, 0.78)',
-    borderRadius: `${Math.round(displayRadius.value / 2) + MASK_BORDER_PX}px`,
+    borderRadius: `${actualRadiusPx.value + MASK_BORDER_PX}px`,
 }));
 const borderRingStyle = computed(() => ({
-    width: '374px',
-    height: '374px',
-    borderRadius: `${Math.round(displayRadius.value / 2)}px`,
+    width: `${maskSizePx.value}px`,
+    height: `${maskSizePx.value}px`,
+    borderRadius: `${actualRadiusPx.value}px`,
 }));
 
 watch(
@@ -234,35 +240,36 @@ const controlsPanelStyle = computed(() => {
     return { bottom: `${Math.round(h * 0.09)}px` };
 });
 
-// 内联样式锁定操作栏尺寸/颜色，避免 uvue 下 class 顺序或同名类覆盖
-// 尺寸对齐原项目（580×62px / 字号 20-11px），配色沿用当前较亮的方案
+// 与桌面壁纸预览底部胶囊统一石墨灰无边框 + 柔白高亮配色，与 #181818 底色拉开清晰层次
 const sliderBarStyle = {
-    width: '290px',
-    height: '62px',
-    padding: '7px 12px',
-    borderRadius: '14px',
-    backgroundColor: 'rgba(71, 85, 105, 0.82)',
+    width: '296px',
+    height: '66px',
+    padding: '9px 14px',
+    borderRadius: '16px',
+    backgroundColor: 'rgba(44, 46, 54, 0.92)',
 };
-const sliderLabelStyle = { fontSize: '10px', color: '#f1f5f9', lineHeight: '19px' };
+const sliderLabelStyle = { fontSize: '11px', color: '#f4f4f6', lineHeight: '19px', marginLeft: '5px' };
 const sliderTagStyle = {
-    fontSize: '10px',
-    color: '#e0e7ff',
+    fontSize: '11px',
+    color: 'rgba(255, 255, 255, 0.82)',
     height: '20px',
     lineHeight: '20px',
     paddingLeft: '6px',
     paddingRight: '6px',
     textAlign: 'center',
 };
-const pillStyle = { padding: '5px 14px', borderRadius: '15px', marginRight: '4px' };
+const pillStyle = { padding: '7px 16px', borderRadius: '999px', marginRight: '4px' };
 const previewPillTextStyle = computed(() => ({
-    fontSize: '11px',
-    fontWeight: '700',
-    color: isCardShowing.value ? '#e2e8f0' : '#ffffff',
+    fontSize: '12px',
+    lineHeight: '16px',
+    fontWeight: isCardShowing.value ? '600' : '700',
+    color: isCardShowing.value ? 'rgba(255, 255, 255, 0.78)' : '#18181b',
 }));
 const cardPillTextStyle = computed(() => ({
-    fontSize: '11px',
-    fontWeight: '700',
-    color: isCardShowing.value ? '#ffffff' : '#e2e8f0',
+    fontSize: '12px',
+    lineHeight: '16px',
+    fontWeight: isCardShowing.value ? '700' : '600',
+    color: isCardShowing.value ? '#18181b' : 'rgba(255, 255, 255, 0.78)',
 }));
 
 // 自定义滑块：clientX 与 boundingClientRect 同为 px，统一用 px 定位。
@@ -730,9 +737,9 @@ onUnmounted(() => {
 
 .overlay-controls-panel.is-entering {
     opacity: 0;
-    transform: translateY(50px);
+    transform: translateY(32px);
     animation-name: panelSlideIn;
-    animation-duration: 0.8s;
+    animation-duration: 0.38s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
     animation-fill-mode: forwards;
     pointer-events: auto;
@@ -742,7 +749,7 @@ onUnmounted(() => {
     opacity: 1;
     transform: translateY(0);
     animation-name: panelSlideOut;
-    animation-duration: 0.8s;
+    animation-duration: 0.28s;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
     pointer-events: none;
@@ -750,12 +757,12 @@ onUnmounted(() => {
 
 .avatar-preview-radius-bar {
     box-sizing: border-box;
-    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     // 只让圆角调节面板上移、与下方切换胶囊拉开间距（胶囊/面板整体位置不动）
-    margin-bottom: 24px;
+    margin-bottom: 18px;
     opacity: 1;
     transition-property: opacity, transform;
     transition-duration: 0.35s;
@@ -852,7 +859,7 @@ onUnmounted(() => {
     top: 11px;
     height: 2px;
     border-radius: 1px;
-    background-color: rgba(255, 255, 255, 0.32);
+    background-color: rgba(255, 255, 255, 0.22);
 }
 
 .avatar-preview-custom-slider__fill {
@@ -861,7 +868,7 @@ onUnmounted(() => {
     top: 11px;
     height: 2px;
     border-radius: 1px;
-    background-color: #818cf8;
+    background-color: rgba(255, 255, 255, 0.92);
 }
 
 .avatar-preview-custom-slider__thumb {
@@ -882,22 +889,19 @@ onUnmounted(() => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 4px 5px;
-    border-radius: 20px;
-    background-color: rgba(71, 85, 105, 0.78);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    padding: 4px;
+    border-radius: 999px;
+    background-color: rgba(44, 46, 54, 0.92);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 .avatar-preview-pill {
-    padding: 2px 7px;
-    border-radius: 10px;
+    padding: 7px 16px;
+    border-radius: 999px;
     background-color: transparent;
-    margin-right: 3px;
-    font-size: 8px;
-    font-weight: 700;
-    color: #f1f5f9;
+    margin-right: 4px;
     transition-property: all;
-    transition-duration: 0.25s;
+    transition-duration: 0.22s;
     transition-timing-function: ease;
 }
 
@@ -910,9 +914,8 @@ onUnmounted(() => {
 }
 
 .avatar-preview-pill.is-active {
-    background-color: #4f46e5;
-    color: #ffffff;
-    box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
+    background-color: #f4f4f6;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
 }
 
 @keyframes focusRingPulse {

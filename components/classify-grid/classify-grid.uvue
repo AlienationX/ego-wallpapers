@@ -4,7 +4,7 @@
             <view v-for="(group, gIdx) in bentoGroups" :key="gIdx" class="bento-group">
                 <!-- 1. 顶部行（第 0、1 项） -->
                 <view v-if="group.topSingle" class="bento-row">
-                    <view class="classify-item classify-item--full" @click="handleClick(group.topSingle)" @longpress="handleLongPress(group.topSingle)">
+                    <view class="classify-item classify-item--full" :style="{ animationDelay: getCardDelay(group.topSingle._animIdx) }" @click="handleClick(group.topSingle)" @longpress="handleLongPress(group.topSingle)">
                         <view class="classify-item__box">
                             <image class="classify-item__pic" :class="{ 'classify-item__pic--loaded': loadedMap[group.topSingle.id] }" :src="group.topSingle.mediumPicurl" mode="aspectFill" lazy-load @load="onImageLoad(group.topSingle.id)"></image>
                             <view class="classify-item__mask">
@@ -24,7 +24,7 @@
                 </view>
                 <view v-else-if="group.topPair.length" class="bento-row">
                     <view v-for="item in group.topPair" :key="item.id" class="bento-pair-cell">
-                        <view class="classify-item classify-item--short" @click="handleClick(item)" @longpress="handleLongPress(item)">
+                        <view class="classify-item classify-item--short" :style="{ animationDelay: getCardDelay(item._animIdx) }" @click="handleClick(item)" @longpress="handleLongPress(item)">
                         <view class="classify-item__box">
                             <image class="classify-item__pic" :class="{ 'classify-item__pic--loaded': loadedMap[item.id] }" :src="item.mediumPicurl" mode="aspectFill" lazy-load @load="onImageLoad(item.id)"></image>
                             <view class="classify-item__mask">
@@ -46,7 +46,7 @@
 
                 <!-- 2. 中间交错区（第 2、3、4、5 项） -->
                 <view v-if="group.midSingle" class="bento-row">
-                    <view class="classify-item classify-item--full" @click="handleClick(group.midSingle)" @longpress="handleLongPress(group.midSingle)">
+                    <view class="classify-item classify-item--full" :style="{ animationDelay: getCardDelay(group.midSingle._animIdx) }" @click="handleClick(group.midSingle)" @longpress="handleLongPress(group.midSingle)">
                         <view class="classify-item__box">
                             <image class="classify-item__pic" :class="{ 'classify-item__pic--loaded': loadedMap[group.midSingle.id] }" :src="group.midSingle.mediumPicurl" mode="aspectFill" lazy-load @load="onImageLoad(group.midSingle.id)"></image>
                             <view class="classify-item__mask">
@@ -71,6 +71,7 @@
                             :key="entry.item.id"
                             class="classify-item"
                             :class="entry.tall ? 'classify-item--tall' : 'classify-item--short'"
+                            :style="{ animationDelay: getCardDelay(entry.item._animIdx) }"
                             @click="handleClick(entry.item)"
                             @longpress="handleLongPress(entry.item)"
                         >
@@ -97,6 +98,7 @@
                             :key="entry.item.id"
                             class="classify-item"
                             :class="entry.tall ? 'classify-item--tall' : 'classify-item--short'"
+                            :style="{ animationDelay: getCardDelay(entry.item._animIdx) }"
                             @click="handleClick(entry.item)"
                             @longpress="handleLongPress(entry.item)"
                         >
@@ -121,7 +123,7 @@
 
                 <!-- 3. 底部通栏横卡（第 6 项，占 1 行高） -->
                 <view v-if="group.bottomFull" class="bento-row">
-                    <view class="classify-item classify-item--wide" @click="handleClick(group.bottomFull)" @longpress="handleLongPress(group.bottomFull)">
+                    <view class="classify-item classify-item--wide" :style="{ animationDelay: getCardDelay(group.bottomFull._animIdx) }" @click="handleClick(group.bottomFull)" @longpress="handleLongPress(group.bottomFull)">
                         <view class="classify-item__box">
                             <image class="classify-item__pic" :class="{ 'classify-item__pic--loaded': loadedMap[group.bottomFull.id] }" :src="group.bottomFull.mediumPicurl" mode="aspectFill" lazy-load @load="onImageLoad(group.bottomFull.id)"></image>
                             <view class="classify-item__mask">
@@ -205,9 +207,12 @@ const props = defineProps({
     },
 });
 
+// 卡片阶梯入场延迟（与原版 classify-grid.vue 一致：0.10s + min(index, 7) * 0.10s）
+const getCardDelay = (idx: number): string => `${(0.1 + Math.min(Number(idx) || 0, 7) * 0.1).toFixed(2)}s`;
+
 // 按原版 7 个一组 Bento 交错布局拆分（兼容末尾不足 7 个的自适应）
 const bentoGroups = computed<BentoGroup[]>(() => {
-    const list = (props.items || []) as any[];
+    const list = ((props.items || []) as any[]).map((item, idx) => ({ ...item, _animIdx: idx }));
     const groups: BentoGroup[] = [];
     for (let i = 0; i < list.length; i += 7) {
         const chunk = list.slice(i, i + 7);
@@ -333,12 +338,31 @@ const goClasslistFromQuickLook = (item: any) => {
     flex-direction: column;
 }
 
+@keyframes classifyCardCascadeFold {
+    0% {
+        opacity: 0;
+        transform: translateY(24px) scale(0.94);
+    }
+    60% {
+        opacity: 0.95;
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
 .classify-item {
     position: relative;
     width: 100%;
     border-radius: 12px;
     overflow: hidden;
     margin-bottom: 10px;
+    opacity: 0;
+    animation-name: classifyCardCascadeFold;
+    animation-duration: 1.45s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
 }
 
 .classify-item--short {

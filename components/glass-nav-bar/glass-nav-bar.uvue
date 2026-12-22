@@ -58,7 +58,7 @@ const handleBack = () => {
         uni.navigateBack();
         return;
     }
-    uni.reLaunch({ url: '/pages/index/index' });
+    uni.switchTab({ url: '/pages/index/index' });
 };
 
 const goSearch = () => {

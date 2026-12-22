@@ -774,7 +774,7 @@ const handleNavBack = () => {
         return;
     }
     uni.navigateBack({
-        fail: () => uni.reLaunch({ url: '/pages/creation/index' }),
+        fail: () => uni.switchTab({ url: '/pages/creation/index' }),
     });
 };
 

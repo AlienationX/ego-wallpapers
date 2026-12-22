@@ -784,7 +784,7 @@ function handleClick(item: SettingItem) {
 function goBack() {
     uni.navigateBack({
         fail: () => {
-            uni.reLaunch({ url: '/pages/user/index' });
+            uni.switchTab({ url: '/pages/user/index' });
         },
     });
 }

@@ -111,7 +111,7 @@ const onConfirm = async () => {
 };
 
 const goBack = () => navigateBackOr('/pages/settings/settings');
-const backToUser = () => uni.reLaunch({ url: '/pages/user/index' });
+const backToUser = () => uni.switchTab({ url: '/pages/user/index' });
 </script>
 
 <style lang="scss">

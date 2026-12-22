@@ -48,11 +48,19 @@ export const getSafeAreaBottom = (): number => {
     return 0;
 };
 
-// 获取覆盖底部安全区后的页面最小高度（避免 Home Indicator 区域露出原生黑底）
+// 获取页面最小高度：
+// - App 端（全屏沉浸式 navigationStyle: custom）：Android 15/16 的 windowHeight 可能扣除底部手势条（约 24px），
+//   直接用 windowHeight 会露底，而 windowHeight + 34px 又会超出真实屏高导致短页面出现滚动条；
+//   因此 App 端直接使用精确的 screenHeight，既 100% 沉浸铺满底部安全区，又不会多出 1px 触发多余滚动。
+// - H5 / 小程序端：使用 windowHeight（视口高度）。
 export const getPageMinHeightPx = (): number => {
-    const info = uni.getWindowInfo ? uni.getWindowInfo() : null;
+    const info = uni.getWindowInfo();
     const windowHeight = Number(info?.windowHeight || 0);
-    return (windowHeight > 0 ? windowHeight : 800) + getSafeAreaBottom();
+    // #ifdef APP
+    const screenHeight = Number(info?.screenHeight || 0);
+    if (screenHeight > 0) return screenHeight;
+    // #endif
+    return windowHeight > 0 ? windowHeight : 800;
 };
 
 // 获取 CSS 可用的页面最小高度

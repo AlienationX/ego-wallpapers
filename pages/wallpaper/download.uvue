@@ -102,7 +102,7 @@ const getItemTitle = (item: WallItem) => {
     return item.description || item.classify_name || `#${item.id}`;
 };
 
-const goBack = () => uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/user/index' }) });
+const goBack = () => uni.navigateBack({ fail: () => uni.switchTab({ url: '/pages/user/index' }) });
 const scrollToTop = () => uni.pageScrollTo({ scrollTop: 0, duration: 350 });
 
 const fetchList = async (reset = false) => {

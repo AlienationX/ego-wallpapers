@@ -69,7 +69,7 @@
 | `mp-html`（3 处） | `rich-text` / 自建富文本组件 |
 | `uni-load-more` / `uni-rate` / `uni-swipe-action` | uni-ui x 版本 |
 | `scroll-view` 长列表 | `list-view` + `list-item`（v-for 带 `:key`） |
-| 自定义 tabBar（`custom: true`） | 不声明 tabBar，自绘 + `reLaunch` 替代 `switchTab` |
+| 自定义 tabBar（`custom: true`） | `pages.json` 声明 `tabBar`（`custom: true`）+ `uni.hideTabBar()` 隐藏原生栏 + `uni.switchTab` 切换，保持 4 个 Tab 页保活缓存 |
 
 ## 五、第三方库
 

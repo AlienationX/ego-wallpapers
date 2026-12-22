@@ -130,7 +130,7 @@ const getItemTitle = (item: WallItem) => {
 };
 
 const goBack = () => {
-    uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/user/index' }) });
+    uni.navigateBack({ fail: () => uni.switchTab({ url: '/pages/user/index' }) });
 };
 
 const scrollToTop = () => uni.pageScrollTo({ scrollTop: 0, duration: 350 });

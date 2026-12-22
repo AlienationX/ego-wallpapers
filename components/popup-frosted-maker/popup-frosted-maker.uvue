@@ -1,8 +1,8 @@
 <template>
-    <view v-if="sheetMounted" class="frosted-maker-root" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'">
-        <view class="frosted-maker-mask" :class="sheetClosing ? 'is-leaving' : 'is-entering'" @click="close"></view>
+    <view v-if="visible" class="frosted-maker-root" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'">
+        <view class="frosted-maker-mask" @click="close"></view>
 
-        <view class="frosted-maker" :class="sheetClosing ? 'is-leaving' : 'is-entering'">
+        <view class="frosted-maker" @click.stop>
             <!-- 弹窗顶部栏 -->
             <view class="frosted-maker-header">
                 <view class="frosted-maker-header-left">
@@ -17,12 +17,13 @@
             <!-- 实时磨砂预览画板 -->
             <view class="frosted-maker-preview-area">
                 <view class="frosted-maker-phone-frame">
-                    <!-- 底图：画布尚未渲染完成时显示的原图 -->
-                    <image class="frosted-maker-preview-img" :src="displayPreviewUrl" mode="aspectFill"></image>
+                    <!-- 预览图：渲染完成直接展示 dataURL 磨砂结果，未就绪时显示原图 -->
+                    <image class="frosted-maker-preview-img" :src="previewSrc || displayPreviewUrl" mode="aspectFill"></image>
 
-                    <!-- 实时磨砂预览画布：原地重绘，不通过临时文件路径切换，避免切换预设时闪现 -->
-                    <canvas id="frostedPreviewCanvas" canvas-id="frostedPreviewCanvas" type="2d"
-                        class="frosted-maker-preview-canvas" :width="previewCanvasW" :height="previewCanvasH"></canvas>
+                    <!-- 预览渲染中指示器 -->
+                    <view v-if="isRenderingPreview" class="frosted-maker-preview-loading">
+                        <rotate-loading :size="28" color="#ffffff"></rotate-loading>
+                    </view>
 
                     <!-- 模拟主屏桌面 App 图标网格 (开关开启时显示) -->
                     <view v-if="showMockApps" class="frosted-maker-mock-desktop">
@@ -107,7 +108,7 @@
                 <!-- 保存导出操作按钮 (单一大按钮，VIP 专属) -->
                 <view class="frosted-maker-actions">
                     <view class="action-btn action-btn--primary action-btn--full" :class="{ 'is-disabled': isSaving }"
-                        @click="handleSaveClick">
+                        hover-class="action-btn--active" :hover-stay-time="80" @click.stop="handleSaveClick">
                         <mdi-icon v-if="!userStore.isVip" path="/static/icons/crown-circle.svg" size="20px" color="#FBBF24"></mdi-icon>
                         <text class="action-btn-text" :class="{ 'has-icon': !userStore.isVip }">{{ isSaving ? t('frostedMaker.generating') : (userStore.isVip ? t('frostedMaker.saveFrosted') : t('frostedMaker.vipSaveFrosted')) }}</text>
                     </view>
@@ -117,6 +118,11 @@
             <!-- 底部安全间距 -->
             <view class="safe-area-bottom" :style="{ height: safeBottomHeight }"></view>
         </view>
+
+        <!-- 离屏预览画布（低分辨率，位于视口内确保 Android TextureView 正常初始化） -->
+        <canvas id="frostedPreviewCanvas" canvas-id="frostedPreviewCanvas" type="2d"
+            class="frosted-maker-hidden-canvas" :width="previewCanvasW" :height="previewCanvasH"
+            :style="{ width: previewCanvasW + 'px', height: previewCanvasH + 'px' }"></canvas>
 
         <!-- 导出画布 -->
         <canvas id="frostedCanvas" canvas-id="frostedCanvas" type="2d"
@@ -130,7 +136,7 @@ import { ref, computed, getCurrentInstance, nextTick, onUnmounted } from 'vue';
 import { t } from '@/utils/i18n';
 import { useSettingsStore } from '@/stores/settings';
 import { useUserStore } from '@/stores/user';
-import { renderFrostedToCanvas, renderFrostedWallpaperToCanvas } from '@/utils/blur';
+import { renderFrostedPreviewSrc, renderFrostedWallpaperToCanvas } from '@/utils/blur';
 import { resolveLocalImagePath, saveImageToAlbum } from '@/utils/canvas';
 
 const props = defineProps({
@@ -172,38 +178,18 @@ const currentPreset = ref('light');
 const showMockApps = ref(true);
 const isSaving = ref(false);
 
-// 入场/退场动画状态：visible 仍表示逻辑可见，sheetMounted 控制真正挂载
-const sheetMounted = ref(false);
-const sheetClosing = ref(false);
-let sheetTimer: any = 0;
+// 预览画布尺寸（与手机模型 2:3 比例一致，采用低分辨率避免 StackBlur 阻塞 JS 线程）
+const previewCanvasW = 140;
+const previewCanvasH = 210;
 
-const openSheet = () => {
-    if (sheetTimer) {
-        clearTimeout(sheetTimer);
-        sheetTimer = 0;
-    }
-    sheetClosing.value = false;
-    sheetMounted.value = true;
-};
-
-const closeSheet = (after?: () => void) => {
-    if (!sheetMounted.value || sheetClosing.value) return;
-    sheetClosing.value = true;
-    sheetTimer = setTimeout(() => {
-        sheetMounted.value = false;
-        sheetClosing.value = false;
-        sheetTimer = 0;
-        if (after) after();
-    }, 240);
-};
-
-// 预览画布尺寸（与手机模型 2:3 比例一致）
-const previewCanvasW = 270;
-const previewCanvasH = 405;
+// 预览图路径与并发保护
+const previewSrc = ref('');
+const isRenderingPreview = ref(false);
+let pendingRender = false;
 
 // 导出画布尺寸（兼顾高斯模糊性能与超清相册导出）
-const canvasW = ref(540);
-const canvasH = ref(1170);
+const canvasW = ref(480);
+const canvasH = ref(1040);
 
 // 源图本地路径与真实物理尺寸
 const sourceLocalPath = ref('');
@@ -256,7 +242,7 @@ const schedulePreview = () => {
     clearPreviewTimer();
     previewTimer = setTimeout(() => {
         renderPreview();
-    }, 240);
+    }, 180);
 };
 
 // 加载源图本地路径与物理尺寸
@@ -268,28 +254,50 @@ const loadSourceImage = async () => {
     renderPreview();
 };
 
-// 预览画布原地重绘：不再导出临时文件喂给 <image>，避免切换预设时路径变化导致图片闪现
+// 预览渲染：使用 context.toDataURL() 直出 dataURL 给 <image>（免磁盘 I/O，带并发锁防卡顿）
 const renderPreview = async () => {
-    if (!sourceLocalPath.value || isSaving.value) return;
+    if (!visible.value || !sourceLocalPath.value || isSaving.value) return;
+    if (isRenderingPreview.value) {
+        pendingRender = true;
+        return;
+    }
+    isRenderingPreview.value = true;
     try {
         await nextTick();
-        // canvas 位于 v-if 子树内，打开弹窗时才挂载，多留一点缓冲确保节点尺寸已同步
-        await new Promise((resolve) => setTimeout(resolve, 60));
-        await renderFrostedToCanvas({
+        // canvas 位于 v-if 子树内，打开弹窗时留出挂载缓冲确保 TextureView Surface 就绪
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        if (!visible.value) return;
+        const nextSrc = await renderFrostedPreviewSrc({
             canvasId: 'frostedPreviewCanvas',
             component: instance?.proxy,
             imagePath: sourceLocalPath.value,
+            fallbackImagePath: displayPreviewUrl.value,
             width: previewCanvasW,
             height: previewCanvasH,
             originalWidth: sourceWidth.value,
             originalHeight: sourceHeight.value,
             blurRadius: blurRadius.value,
             darkness: darkness.value,
-            // 预览画布宽 270、导出画布宽 540，按同一视觉强度换算，避免预览半径被压得过小
-            radiusScale: 0.375,
+            // 预览画布宽 140px，按比例缩放半径即可获得明显且平滑的磨砂预览
+            radiusScale: 0.3,
         });
-    } catch (e) {
-        console.warn('[FrostedMaker] 预览渲染失败:', e);
+        if (nextSrc && visible.value) {
+            previewSrc.value = nextSrc;
+        }
+    } catch (e: any) {
+        const msg = String(e?.message || e?.errMsg || e || 'unknown');
+        console.error('[FrostedMaker] 预览渲染失败:', msg, e);
+        uni.showToast({
+            title: `磨砂预览失败: ${msg.slice(0, 28)}`,
+            icon: 'none',
+            duration: 2500,
+        });
+    } finally {
+        isRenderingPreview.value = false;
+        if (pendingRender && visible.value) {
+            pendingRender = false;
+            renderPreview();
+        }
     }
 };
 
@@ -331,19 +339,23 @@ const toggleMockApps = () => {
 
 // 弹窗控制
 const open = () => {
+    clearPreviewTimer();
+    previewSrc.value = '';
+    isRenderingPreview.value = false;
+    pendingRender = false;
     visible.value = true;
-    openSheet();
     loadSourceImage();
 };
 
 const close = () => {
-    if (!visible.value) return;
+    clearPreviewTimer();
+    pendingRender = false;
     visible.value = false;
-    closeSheet();
 };
 
 // 点击保存主屏磨砂壁纸
 const handleSaveClick = () => {
+    if (isSaving.value) return;
     if (!userStore.isVip) {
         emit('requireVip');
         return;
@@ -353,30 +365,32 @@ const handleSaveClick = () => {
 
 // 核心导出单张磨砂壁纸并保存相册（尺寸与原图等比）
 const saveFrostedWallpaperCore = async () => {
-    if (!props.picurl || isSaving.value) return;
+    const targetUrl = props.picurl || displayPreviewUrl.value;
+    if (!targetUrl || isSaving.value) return;
     isSaving.value = true;
     uni.showLoading({ title: t('frostedMaker.generating'), mask: true });
 
     try {
         // 1. 获取原图本地临时路径与真实物理宽高
-        const info = await resolveLocalImagePath(props.picurl);
-        const localPath = info.path || props.picurl;
+        const info = await resolveLocalImagePath(targetUrl);
+        const localPath = info.path || targetUrl;
         const srcW = info.width || sourceWidth.value || 1080;
         const srcH = info.height || sourceHeight.value || 2400;
 
-        const sampleW = 540;
+        const sampleW = 480;
         const sampleH = Math.max(1, Math.round((sampleW * srcH) / srcW));
         canvasW.value = sampleW;
         canvasH.value = sampleH;
         await nextTick();
-        // 缓冲 60ms 确保画布容器完成尺寸同步
-        await new Promise((resolve) => setTimeout(resolve, 60));
+        // 缓冲 100ms 确保画布容器完成尺寸同步
+        await new Promise((resolve) => setTimeout(resolve, 100));
 
         // 2. 在 Canvas 进行真实高斯模糊与暗度处理并导出超清临时图片
         const frostedTempPath = await renderFrostedWallpaperToCanvas({
             canvasId: 'frostedCanvas',
             component: instance?.proxy,
             imagePath: localPath,
+            fallbackImagePath: targetUrl,
             width: sampleW,
             height: sampleH,
             originalWidth: srcW,
@@ -398,11 +412,13 @@ const saveFrostedWallpaperCore = async () => {
             emit('saveSuccess', { frostedPath: frostedTempPath });
             close();
         }
-    } catch (e) {
-        console.error('Failed to generate frosted wallpaper:', e);
+    } catch (e: any) {
+        const msg = String(e?.message || e?.errMsg || e || '');
+        console.error('Failed to generate frosted wallpaper:', msg, e);
         uni.showToast({
-            title: t('user.profile.operationFailed'),
+            title: msg ? `${t('user.profile.operationFailed')}: ${msg.slice(0, 22)}` : t('user.profile.operationFailed'),
             icon: 'none',
+            duration: 2800,
         });
     } finally {
         isSaving.value = false;
@@ -438,21 +454,7 @@ defineExpose({
     right: 0;
     bottom: 0;
     background: rgba(0, 0, 0, 0.5);
-    opacity: 0;
-}
-
-.frosted-maker-mask.is-entering {
-    animation-name: frostedMakerMaskIn;
-    animation-duration: 0.26s;
-    animation-timing-function: ease-out;
-    animation-fill-mode: forwards;
-}
-
-.frosted-maker-mask.is-leaving {
-    animation-name: frostedMakerMaskOut;
-    animation-duration: 0.22s;
-    animation-timing-function: ease-in;
-    animation-fill-mode: forwards;
+    opacity: 1;
 }
 
 .frosted-maker {
@@ -471,56 +473,21 @@ defineExpose({
     flex-direction: column;
     max-height: 700px;
     box-shadow: 0 -8px 24px var(--popup-shadow);
-    transform: translateY(100%);
-}
-
-.frosted-maker.is-entering {
+    opacity: 1;
     animation-name: frostedMakerSlideUpIn;
-    animation-duration: 0.36s;
+    animation-duration: 0.28s;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
 }
 
-.frosted-maker.is-leaving {
-    animation-name: frostedMakerSlideUpOut;
-    animation-duration: 0.24s;
-    animation-timing-function: ease-in;
-    animation-fill-mode: forwards;
-}
-
-@keyframes frostedMakerMaskIn {
-    from {
-        opacity: 0;
-    }
-    to {
-        opacity: 1;
-    }
-}
-
-@keyframes frostedMakerMaskOut {
-    from {
-        opacity: 1;
-    }
-    to {
-        opacity: 0;
-    }
-}
-
 @keyframes frostedMakerSlideUpIn {
-    from {
-        transform: translateY(100%);
+    0% {
+        opacity: 0;
+        transform: translateY(220px);
     }
-    to {
+    100% {
+        opacity: 1;
         transform: translateY(0);
-    }
-}
-
-@keyframes frostedMakerSlideUpOut {
-    from {
-        transform: translateY(0);
-    }
-    to {
-        transform: translateY(100%);
     }
 }
 
@@ -588,14 +555,18 @@ defineExpose({
     display: flex;
 }
 
-/* 实时磨砂画布：覆盖底图，但位于桌面图标层之下 */
-.frosted-maker-preview-canvas {
+.frosted-maker-preview-loading {
     position: absolute;
     top: 0;
     left: 0;
-    width: 160px;
-    height: 240px;
-    z-index: 1;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.28);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    z-index: 8;
 }
 
 /* 桌面图标模拟层 */
@@ -833,6 +804,11 @@ defineExpose({
     opacity: 0.75;
 }
 
+.action-btn--active {
+    opacity: 0.85;
+    transform: scale(0.98);
+}
+
 .action-btn-text {
     font-size: 14px;
     font-weight: 600;
@@ -848,10 +824,13 @@ defineExpose({
     flex-shrink: 0;
 }
 
+/* Android TextureView 必须处于视口内且非 opacity:0 才会触发 SurfaceTexture 创建 */
 .frosted-maker-hidden-canvas {
     position: fixed;
-    top: -99999px;
-    left: -99999px;
-    opacity: 0;
+    top: 0;
+    left: 0;
+    opacity: 0.01;
+    pointer-events: none;
+    z-index: -1;
 }
 </style>

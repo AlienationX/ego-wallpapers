@@ -148,10 +148,10 @@ defineExpose({
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    opacity: 0;
+    opacity: 1;
     animation-name: navigationDialogMaskIn;
-    animation-duration: 0.22s;
-    animation-timing-function: linear;
+    animation-duration: 0.28s;
+    animation-timing-function: ease-out;
     animation-fill-mode: forwards;
 }
 
@@ -167,10 +167,10 @@ defineExpose({
     width: 280px;
     padding: 26px 22px 15px;
     border-radius: 22px;
-    opacity: 0;
+    opacity: 1;
     animation-name: navigationDialogPop;
-    animation-duration: 0.28s;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-duration: 0.34s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
 }
 

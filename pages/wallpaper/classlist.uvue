@@ -422,7 +422,7 @@ const openPreview = (item: ClassWall) => {
 
 const goBack = () => {
     uni.navigateBack({
-        fail: () => uni.reLaunch({ url: '/pages/index/index' }),
+        fail: () => uni.switchTab({ url: '/pages/index/index' }),
     });
 };
 
@@ -440,7 +440,7 @@ onLoad((options: any) => {
         showNoticeDialog({
             title: t('common.tip'),
             description: t('common.noResult'),
-            onConfirm: () => uni.reLaunch({ url: '/pages/index/index' }),
+            onConfirm: () => uni.switchTab({ url: '/pages/index/index' }),
         });
         return;
     }

@@ -287,6 +287,39 @@
 		"backgroundTextStyle": "@backgroundTextStyle",
 		"navigationStyle": "custom"
 	},
+	"tabBar": {
+		"custom": true,
+		"color": "@tabBarColor",
+		"selectedColor": "@tabBarSelectedColor",
+		"borderStyle": "@tabBarBorderStyle",
+		"backgroundColor": "@tabBarBackgroundColor",
+		"list": [
+			{
+				"pagePath": "pages/index/index",
+				"text": "推荐",
+				"iconPath": "@tabIconHome",
+				"selectedIconPath": "@tabIconHomeSelected"
+			},
+			{
+				"pagePath": "pages/category/index",
+				"text": "分类",
+				"iconPath": "@tabIconCategory",
+				"selectedIconPath": "@tabIconCategorySelected"
+			},
+			{
+				"pagePath": "pages/creation/index",
+				"text": "创作",
+				"iconPath": "@tabIconCreation",
+				"selectedIconPath": "@tabIconCreationSelected"
+			},
+			{
+				"pagePath": "pages/user/index",
+				"text": "我的",
+				"iconPath": "@tabIconUser",
+				"selectedIconPath": "@tabIconUserSelected"
+			}
+		]
+	},
 	"easycom": {
 		"autoscan": true
 	},

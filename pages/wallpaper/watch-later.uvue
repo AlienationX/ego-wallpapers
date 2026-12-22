@@ -73,7 +73,7 @@ const getItemTitle = (item: LaterItem) => {
     return item.description || item.classify_name || `#${item.id}`;
 };
 
-const goBack = () => uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/user/index' }) });
+const goBack = () => uni.navigateBack({ fail: () => uni.switchTab({ url: '/pages/user/index' }) });
 
 const openPreview = (item: LaterItem) => {
     openWallpaperPreview({ id: item.id, list: items.value, selector: `#later-card-${item.id}`, borderRadius: 20 });

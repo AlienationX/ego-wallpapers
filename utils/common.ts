@@ -90,9 +90,7 @@ export function gotoHome(): void {
         title: '提示',
         description: '页面有误将返回首页',
         onConfirm: () => {
-            uni.reLaunch({
-                url: '/pages/index/index',
-            });
+            uni.switchTab({ url: '/pages/index/index' });
         },
     });
 }

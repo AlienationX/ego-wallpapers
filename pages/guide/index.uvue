@@ -159,9 +159,7 @@ const finishGuide = () => {
 	try {
 		uni.setStorageSync(GUIDE_SEEN_KEY, '1');
 	} catch (err) {}
-	uni.reLaunch({
-		url: '/pages/index/index',
-	});
+	uni.switchTab({ url: '/pages/index/index' });
 };
 
 const handleNext = () => {

@@ -345,7 +345,7 @@ const goPreview = (id: number | string, list: WallItem[], selector?: string) => 
 const goBack = () => {
     uni.navigateBack({
         fail: () => {
-            uni.reLaunch({ url: '/pages/index/index' });
+            uni.switchTab({ url: '/pages/index/index' });
         },
     });
 };

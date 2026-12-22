@@ -103,13 +103,13 @@ const removeTag = (tag: string) => {
     uni.showToast({ title: t('preferencePage.removedToast'), icon: 'none' });
 };
 
-const goBrowse = () => uni.reLaunch({ url: '/pages/index/index' });
+const goBrowse = () => uni.switchTab({ url: '/pages/index/index' });
 const openSettings = () => uni.navigateTo({ url: '/pages/settings/settings' });
 
 onLoad(() => {
     if (userStore.isAdmin) return;
     uni.showToast({ title: '该功能仍在测试中', icon: 'none' });
-    uni.reLaunch({ url: '/pages/index/index' });
+    uni.switchTab({ url: '/pages/index/index' });
 });
 </script>
 

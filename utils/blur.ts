@@ -2,7 +2,15 @@
  * utils/blur.ts —— StackBlur 高斯模糊与磨砂壁纸渲染（W3C Canvas 版）
  * 由旧项目 utils/blur.js 迁移，移除了 uni.createCanvasContext / canvasGetImageData 等废弃 API。
  */
-import { getCanvasBundle, loadCanvasImage, calcCoverCrop, exportCanvasFile, getCanvasPixelSize } from '@/utils/canvas';
+import {
+    getCanvasBundle,
+    loadCanvasImage,
+    calcCoverCrop,
+    exportCanvasFile,
+    readCanvasDataUrl,
+    getCanvasPixelSize,
+} from '@/utils/canvas';
+import type { CanvasBundle } from '@/utils/canvas';
 
 const mulTable: number[] = [
     512, 512, 456, 512, 328, 456, 335, 512, 405, 328, 271, 456, 388, 335, 292, 512,
@@ -274,6 +282,8 @@ export interface FrostedRenderOptions {
     canvasId: string;
     component?: any;
     imagePath: string;
+    /** 本地路径加载失败时的备用原图 URL */
+    fallbackImagePath?: string;
     /** 画布渲染尺寸（像素） */
     width: number;
     height: number;
@@ -287,15 +297,14 @@ export interface FrostedRenderOptions {
 }
 
 /**
- * 将磨砂效果渲染到指定 canvas（不导出）
- * 与 workbench 中已验证的预览链路保持一致：getImageData 失败时直接抛出，
- * 不能静默降级成只画一层暗度，否则预览和导出都会「看起来没有磨砂」。
+ * 将磨砂效果渲染到指定 canvas（并返回已渲染的 bundle，供后续直接导出）
  */
-export async function renderFrostedToCanvas(options: FrostedRenderOptions): Promise<void> {
+export async function renderFrostedToCanvas(options: FrostedRenderOptions): Promise<CanvasBundle> {
     const {
         canvasId,
         component,
         imagePath,
+        fallbackImagePath,
         width,
         height,
         originalWidth,
@@ -311,7 +320,7 @@ export async function renderFrostedToCanvas(options: FrostedRenderOptions): Prom
     const bundle = await getCanvasBundle(canvasId, component);
     const { ctx, canvas } = bundle;
 
-    // App 端 width/height 只读；其他端允许直接设定像素尺寸
+    // 显式设定像素尺寸，避免高 DPR 下像素数暴涨阻塞 JS 线程
     try {
         canvas.width = width;
         canvas.height = height;
@@ -321,11 +330,14 @@ export async function renderFrostedToCanvas(options: FrostedRenderOptions): Prom
     const renderW = pixel.width;
     const renderH = pixel.height;
 
-    const img = await loadCanvasImage(bundle, imagePath);
+    const img = await loadCanvasImage(bundle, imagePath, fallbackImagePath);
     const srcW = originalWidth || img.width || renderW;
     const srcH = originalHeight || img.height || renderH;
     const crop = calcCoverCrop(srcW, srcH, renderW, renderH);
 
+    try {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+    } catch (e) {}
     ctx.clearRect(0, 0, renderW, renderH);
     ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, renderW, renderH);
 
@@ -334,11 +346,13 @@ export async function renderFrostedToCanvas(options: FrostedRenderOptions): Prom
         throw new Error('画布像素读取失败，无法生成磨砂效果');
     }
 
-    if (blurRadius > 0) {
-        // 半径由调用方按画布尺寸通过 radiusScale 给出（预览的小画布传更小值），
-        // 不再用 renderW / 540 二次缩放，否则预览半径被压到 1~6px 几乎没有效果。
+    const dataW = Number(imageData.width) || renderW;
+    const dataH = Number(imageData.height) || renderH;
+
+    if (blurRadius > 0 && imageData.data.length >= dataW * dataH * 4) {
+        // 半径由调用方按画布尺寸通过 radiusScale 给出
         const actualRadius = Math.max(1, Math.min(120, Math.round(blurRadius * radiusScale)));
-        stackBlurRGBA(imageData, renderW, renderH, actualRadius);
+        stackBlurRGBA(imageData, dataW, dataH, actualRadius);
     }
 
     const dim = Math.max(0, Math.min(1, darkness));
@@ -352,10 +366,29 @@ export async function renderFrostedToCanvas(options: FrostedRenderOptions): Prom
         }
     }
     ctx.putImageData(imageData, 0, 0);
+    return bundle;
 }
 
 /**
- * 渲染磨砂壁纸并导出图片路径
+ * 渲染磨砂预览并直接返回可用于 <image :src> 的路径/dataURL
+ * App/H5 直接使用 context.toDataURL()（免写磁盘、免缓存冲突），小程序走临时文件导出
+ */
+export async function renderFrostedPreviewSrc(options: FrostedRenderOptions): Promise<string> {
+    const bundle = await renderFrostedToCanvas(options);
+    // #ifdef APP || H5
+    const dataUrl = readCanvasDataUrl(bundle, 'jpg', 0.85);
+    if (dataUrl) return dataUrl;
+    // #endif
+    return exportCanvasFile({
+        canvasId: options.canvasId,
+        component: options.component,
+        fileType: 'jpg',
+        quality: 0.85,
+    });
+}
+
+/**
+ * 渲染磨砂壁纸并导出本地临时图片路径（用于保存到系统相册）
  */
 export async function renderFrostedWallpaperToCanvas(options: FrostedRenderOptions & { fileNameKey?: string }): Promise<string> {
     const { canvasId, component, fileNameKey } = options;

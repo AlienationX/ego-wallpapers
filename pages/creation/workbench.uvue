@@ -999,7 +999,7 @@ const handleSaveWorkbench = async () => {
 const handleNavBack = () => {
     uni.navigateBack({
         fail: () => {
-            uni.reLaunch({ url: '/pages/creation/index' });
+            uni.switchTab({ url: '/pages/creation/index' });
         },
     });
 };

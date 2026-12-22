@@ -111,7 +111,7 @@ const getItemTitle = (item: HistoryItem) => {
     return item.description || item.classify_name || `#${item.id}`;
 };
 
-const goBack = () => uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/user/index' }) });
+const goBack = () => uni.navigateBack({ fail: () => uni.switchTab({ url: '/pages/user/index' }) });
 const goWatchLater = () => uni.navigateTo({ url: '/pages/wallpaper/watch-later' });
 
 const openPreview = (item: HistoryItem) => {

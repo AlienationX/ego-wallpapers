@@ -137,7 +137,7 @@ const generatedKey = ref('');
 const inputKey = ref('');
 
 const goBack = () => {
-    uni.reLaunch({ url: '/pages/index/index' });
+    uni.switchTab({ url: '/pages/index/index' });
 };
 
 const showAdUnavailable = () => {

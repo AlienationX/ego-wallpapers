@@ -258,7 +258,7 @@ onMounted(() => {
     if (sb > 0) backTop.value = sb + 6;
 
     if (userStore.isLoggedIn) {
-        uni.reLaunch({ url: '/pages/user/index' });
+        uni.switchTab({ url: '/pages/user/index' });
         return;
     }
 

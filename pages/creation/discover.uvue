@@ -313,7 +313,7 @@ const handleGoBack = () => {
     if (pages && pages.length > 1) {
         uni.navigateBack();
     } else {
-        uni.reLaunch({ url: '/pages/creation/index' });
+        uni.switchTab({ url: '/pages/creation/index' });
     }
 };
 

@@ -50,7 +50,7 @@ const items = computed(() => {
 }
 
 .sk-card {
-    border-radius: 18px;
+    border-radius: 14px;
     background: linear-gradient(
         to right,
         rgba(200, 200, 200, 0.08) 25%,
@@ -64,7 +64,7 @@ const items = computed(() => {
 }
 
 .sk-card--grid {
-    width: 170px;
+    width: 48.6%;
     height: 290px;
     margin-bottom: 10px;
 }
@@ -72,11 +72,15 @@ const items = computed(() => {
 .sk-waterfall {
     display: flex;
     flex-direction: row;
-    justify-content: space-between;
+    margin-left: -5px;
+    margin-right: -5px;
 }
 
 .sk-col {
-    width: 170px;
+    flex: 1;
+    min-width: 0;
+    padding: 0 5px;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
 }

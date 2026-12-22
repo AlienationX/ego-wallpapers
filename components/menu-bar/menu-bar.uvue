@@ -53,9 +53,7 @@ defineProps({
 const goBack = () => {
     uni.navigateBack({
         fail: () => {
-            uni.reLaunch({
-                url: '/pages/index/index',
-            });
+            uni.switchTab({ url: '/pages/index/index' });
         },
     });
 };

@@ -88,24 +88,24 @@
                     ></desktop-preview-overlay>
 
                     <template v-if="isMaskMounted">
-                        <view class="go-back" :class="maskAnimClass" :style="{ top: backButtonTop + 'px' }" @click.stop="goBack">
+                        <view class="go-back" :class="maskAnimClass" :style="{ top: backButtonTop + 'px' }" hover-class="control-btn--active" :hover-stay-time="80" @click.stop="goBack">
                             <mdi-icon path="/static/icons/arrow-left.svg" size="20px" color="#fff"></mdi-icon>
                         </view>
                         <view class="top-actions" :class="maskAnimClass" :style="{ top: backButtonTop + 'px', right: capsuleRightOffset + 'px' }" @click.stop="noop">
-                            <view v-if="isAdmin" class="icon-btn" @click.stop="openAdminMenu">
+                            <view v-if="isAdmin" class="icon-btn" hover-class="control-btn--active" :hover-stay-time="80" @click.stop="openAdminMenu">
                                 <mdi-icon path="/static/icons/menu-open.svg" size="22px" color="#fff"></mdi-icon>
                             </view>
-                            <view v-if="isDesktopMode" class="icon-btn" @click.stop="onDesktopRotateChange(!isLandscapeRotated)">
+                            <view v-if="isDesktopMode" class="icon-btn" hover-class="control-btn--active" :hover-stay-time="80" @click.stop="onDesktopRotateChange(!isLandscapeRotated)">
                                 <mdi-icon :path="isLandscapeRotated ? '/static/icons/phone-rotate-portrait.svg' : '/static/icons/phone-rotate-landscape.svg'" size="22px" color="#fff"></mdi-icon>
                             </view>
-                            <view v-if="!isAvatarMode && !isDesktopMode" class="icon-btn" @click.stop="openClockStyle">
+                            <view v-if="!isAvatarMode && !isDesktopMode" class="icon-btn" hover-class="control-btn--active" :hover-stay-time="80" @click.stop="openClockStyle">
                                 <mdi-icon path="/static/icons/clock.svg" size="28px" color="#fff"></mdi-icon>
                             </view>
-                            <view v-if="!isAvatarMode && !isDesktopMode" class="icon-btn" @click.stop="openFrostedMaker">
+                            <view v-if="!isAvatarMode && !isDesktopMode" class="icon-btn" hover-class="control-btn--active" :hover-stay-time="80" @click.stop="openFrostedMaker">
                                 <mdi-icon path="/static/icons/blur.svg" size="28px" color="#fff"></mdi-icon>
                             </view>
                             <!-- #ifndef MP-WEIXIN -->
-                            <view v-if="isAdmin" class="icon-btn" @click.stop="handleAdminAction(openShareSheet)">
+                            <view v-if="isAdmin" class="icon-btn" hover-class="control-btn--active" :hover-stay-time="80" @click.stop="handleAdminAction(openShareSheet)">
                                 <mdi-icon path="/static/icons/share-variant.svg" size="20px" color="#fff"></mdi-icon>
                             </view>
                             <!-- #endif -->
@@ -118,19 +118,19 @@
                         </view>
 
                         <view class="footer" :class="maskAnimClass" v-if="currentPreviewType === 'classic'" @click.stop="noop">
-                            <view class="box" @click.stop="openInfo">
+                            <view class="box" hover-class="box--active" :hover-stay-time="80" @click.stop="openInfo">
                                 <mdi-icon path="/static/icons/information.svg" size="24px" color="#1a1a1a"></mdi-icon>
                                 <text class="box__text">{{ t('previewPage.info') }}</text>
                             </view>
-                            <view class="box" @click.stop="toggleCollect" @longpress="openBoardSelect">
+                            <view class="box" hover-class="box--active" :hover-stay-time="80" @click.stop="toggleCollect" @longpress="openBoardSelect">
                                 <mdi-icon path="/static/icons/heart.svg" size="24px" color="#1a1a1a"></mdi-icon>
                                 <text class="box__text">{{ currentInfo.is_favorited ? t('previewPage.favorited') : t('previewPage.favorite') }}</text>
                             </view>
-                            <view class="box" @click.stop="openScore">
+                            <view class="box" hover-class="box--active" :hover-stay-time="80" @click.stop="openScore">
                                 <mdi-icon path="/static/icons/star.svg" size="24px" color="#1a1a1a"></mdi-icon>
                                 <text class="box__text">{{ t('previewPage.rate') }}</text>
                             </view>
-                            <view class="box" @click.stop="handleApplyWallpaper">
+                            <view class="box" hover-class="box--active" :hover-stay-time="80" @click.stop="handleApplyWallpaper">
                                 <mdi-icon :path="currentInfo.is_locked ? '/static/icons/lock.svg' : '/static/icons/download.svg'" size="24px" color="#1a1a1a"></mdi-icon>
                                 <text class="box__text">{{ t('common.download') }}</text>
                             </view>
@@ -139,19 +139,19 @@
                         <template v-else>
                             <view class="stream-bottom-shadow" :class="maskAnimClass"></view>
                             <view class="right-actions" :class="maskAnimClass" @click.stop="noop">
-                                <view class="action-item" @click.stop="openInfo">
+                                <view class="action-item" hover-class="action-item--active" :hover-stay-time="80" @click.stop="openInfo">
                                     <mdi-icon path="/static/icons/information.svg" size="36px" color="#ffffff"></mdi-icon>
                                     <text class="action-text">{{ t('previewPage.info') }}</text>
                                 </view>
-                                <view class="action-item" @click.stop="openScore">
+                                <view class="action-item" hover-class="action-item--active" :hover-stay-time="80" @click.stop="openScore">
                                     <mdi-icon path="/static/icons/star.svg" size="36px" color="#ffffff"></mdi-icon>
                                     <text class="action-text">{{ t('previewPage.rate') }}</text>
                                 </view>
-                                <view class="action-item" @click.stop="toggleCollect" @longpress="openBoardSelect">
+                                <view class="action-item" hover-class="action-item--active" :hover-stay-time="80" @click.stop="toggleCollect" @longpress="openBoardSelect">
                                     <mdi-icon path="/static/icons/heart.svg" size="36px" color="#ffffff"></mdi-icon>
                                     <text class="action-text">{{ currentInfo.is_favorited ? t('previewPage.favorited') : t('previewPage.favorite') }}</text>
                                 </view>
-                                <view class="action-item" @click.stop="handleApplyWallpaper">
+                                <view class="action-item" hover-class="action-item--active" :hover-stay-time="80" @click.stop="handleApplyWallpaper">
                                     <mdi-icon :path="currentInfo.is_locked ? '/static/icons/lock.svg' : '/static/icons/download.svg'" size="36px" color="#ffffff"></mdi-icon>
                                     <text class="action-text">{{ t('common.download') }}</text>
                                 </view>
@@ -159,10 +159,12 @@
 
                             <view class="left-meta" :class="maskAnimClass" @click.stop="noop">
                                 <view class="meta-user">
-                                    <image class="meta-avatar" :src="publisherAvatar" mode="aspectFill"></image>
+                                    <view class="meta-avatar-wrap">
+                                        <image class="meta-avatar" :src="publisherAvatar" mode="aspectFill"></image>
+                                    </view>
                                     <text class="meta-user-name">{{ publisherName }}</text>
                                 </view>
-                                <text class="meta-desc">{{ getLocalizedItem(currentInfo).description || getLocalizedItem(currentInfo).classify_name || '' }}</text>
+                                <text class="meta-desc" max-lines="2">{{ getLocalizedItem(currentInfo).description || getLocalizedItem(currentInfo).classify_name || '' }}</text>
                             </view>
                         </template>
                     </template>
@@ -227,9 +229,9 @@
         </view>
 
         <!-- 壁纸信息弹窗 -->
-        <view v-if="infoPopupMounted" class="overlay-root" @click="closeInfo">
-            <view class="overlay-mask" :class="infoPopupClosing ? 'is-leaving' : 'is-entering'"></view>
-            <view class="info-popup" :class="[settingsStore.isDark ? 'theme-dark' : 'theme-light', infoPopupClosing ? 'is-leaving' : 'is-entering']" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop="noop">
+        <view v-if="infoPopupVisible" class="overlay-root" @click="closeInfo">
+            <view class="overlay-mask"></view>
+            <view class="info-popup" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop="noop">
                 <view class="pop-header">
                     <text class="pop-header__title" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('previewPage.wallpaperInfo') }}</text>
                     <view class="pop-header__close" @click="closeInfo">
@@ -282,9 +284,9 @@
         </view>
 
         <!-- 评分弹窗 -->
-        <view v-if="scorePopupMounted" class="overlay-root overlay-root--center" @click="closeScore">
-            <view class="overlay-mask" :class="scorePopupClosing ? 'is-leaving' : 'is-entering'"></view>
-            <view class="score-popup" :class="[settingsStore.isDark ? 'theme-dark' : 'theme-light', scorePopupClosing ? 'is-leaving' : 'is-entering']" @click.stop="noop">
+        <view v-if="scorePopupVisible" class="overlay-root overlay-root--center" @click="closeScore">
+            <view class="overlay-mask"></view>
+            <view class="score-popup" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" @click.stop="noop">
                 <view class="pop-header">
                     <text class="pop-header__title" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('previewPage.wallpaperRating') }}</text>
                     <view class="pop-header__close" @click="closeScore">
@@ -308,9 +310,9 @@
         </view>
 
         <!-- 权限级别设置弹窗 -->
-        <view v-if="accessLevelPopupMounted" class="overlay-root" @click="closeAccessLevelPopup">
-            <view class="overlay-mask" :class="accessLevelPopupClosing ? 'is-leaving' : 'is-entering'"></view>
-            <view class="access-level-pop" :class="[settingsStore.isDark ? 'theme-dark' : 'theme-light', accessLevelPopupClosing ? 'is-leaving' : 'is-entering']" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop="noop">
+        <view v-if="accessLevelPopupVisible" class="overlay-root" @click="closeAccessLevelPopup">
+            <view class="overlay-mask"></view>
+            <view class="access-level-pop" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop="noop">
                 <view class="pop-header">
                     <text class="pop-header__title" :class="settingsStore.isDark ? 'is-dark' : ''">权限层级设置</text>
                     <view class="pop-header__close" @click="closeAccessLevelPopup">
@@ -363,9 +365,9 @@
         </view>
 
         <!-- 管理员编辑弹窗 -->
-        <view v-if="editPopupMounted" class="overlay-root" @click="closeEdit">
-            <view class="overlay-mask" :class="editPopupClosing ? 'is-leaving' : 'is-entering'"></view>
-            <view class="edit-popup" :class="[settingsStore.isDark ? 'theme-dark' : 'theme-light', editPopupClosing ? 'is-leaving' : 'is-entering']" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop="noop">
+        <view v-if="editPopupVisible" class="overlay-root" @click="closeEdit">
+            <view class="overlay-mask"></view>
+            <view class="edit-popup" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop="noop">
                 <view class="pop-header">
                     <text class="pop-header__title" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('previewPage.adminEdit') }}</text>
                     <view class="pop-header__close" @click="closeEdit">
@@ -432,9 +434,9 @@
         </view>
 
         <!-- 时钟样式弹窗 -->
-        <view v-if="clockStylePopupMounted" class="overlay-root" @click="closeClockStyle">
-            <view class="overlay-mask" :class="clockStylePopupClosing ? 'is-leaving' : 'is-entering'"></view>
-            <view class="clock-style-popup" :class="[settingsStore.isDark ? 'theme-dark' : 'theme-light', clockStylePopupClosing ? 'is-leaving' : 'is-entering']" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop="noop">
+        <view v-if="clockStylePopupVisible" class="overlay-root" @click="closeClockStyle">
+            <view class="overlay-mask"></view>
+            <view class="clock-style-popup" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop="noop">
                 <view class="clock-popup-header">
                     <text class="clock-popup-header__title" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('previewPage.clockStyle') }}</text>
                     <view class="pop-header__close" @click="closeClockStyle">
@@ -526,9 +528,9 @@
         <!-- #endif -->
 
         <!-- 管理员快捷控制面板 -->
-        <view v-if="adminMenuPopupMounted" class="overlay-root" @click="closeAdminMenu">
-            <view class="overlay-mask" :class="adminMenuPopupClosing ? 'is-leaving' : 'is-entering'"></view>
-            <view class="admin-menu-sheet" :class="[settingsStore.isDark ? 'theme-dark' : 'theme-light', adminMenuPopupClosing ? 'is-leaving' : 'is-entering']" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop="noop">
+        <view v-if="adminMenuPopupVisible" class="overlay-root" @click="closeAdminMenu">
+            <view class="overlay-mask"></view>
+            <view class="admin-menu-sheet" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop="noop">
                 <view class="admin-sheet-header">
                     <text class="admin-sheet-header__title" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('previewPage.adminMenuTitle') || '管理员设置' }}</text>
                     <view class="pop-header__close" @click="closeAdminMenu">
@@ -607,7 +609,7 @@ import { useStatusStore } from '@/stores/status';
 import { useAdIntersititial } from '@/hooks/useAd';
 import { formatPreviewDate, formatFileSize, handlePicUrl } from '@/utils/common';
 import { downloadPic } from '@/common/core';
-import { showNavigationDialog } from '@/utils/navigation-dialog';
+import { closeNavigationDialog, navigationDialogState, showNavigationDialog } from '@/utils/navigation-dialog';
 
 const libraryStore = useLibraryStore();
 const settingsStore = useSettingsStore();
@@ -663,17 +665,27 @@ const ensureLoginUser = async (): Promise<boolean> => {
     return loginProfilePromise;
 };
 
+let isAuthPromptOpening = false;
 const requireLogin = async (): Promise<boolean> => {
     if (await ensureLoginUser()) return true;
+    if (navigationDialogState.visible || isAuthPromptOpening) return false;
+    isAuthPromptOpening = true;
     showNavDialog({
         title: t('common.information'),
         content: t('previewPage.loginPrompt'),
         cancelText: t('previewPage.cancel'),
         confirmText: t('previewPage.login'),
         onConfirm: () => {
+            isAuthPromptOpening = false;
             uni.navigateTo({ url: '/pages/auth/signin' });
         },
+        onCancel: () => {
+            isAuthPromptOpening = false;
+        },
     });
+    setTimeout(() => {
+        isAuthPromptOpening = false;
+    }, 300);
     return false;
 };
 
@@ -689,37 +701,18 @@ const adminMenuPopupVisible = ref(false);
 const safeAreaBottom = ref(getSafeAreaBottom() || 0);
 const sheetPaddingBottom = computed(() => `${safeAreaBottom.value + 10}px`);
 
-// 弹窗入场/退场：visible 关闭后延迟卸载，保证退场动画完整播放
-const useSheetTransition = (visible: any) => {
-    const mounted = ref(visible.value);
-    const closing = ref(false);
-    let timer: any = 0;
-    watch(visible, (val: boolean) => {
-        if (val) {
-            if (timer) {
-                clearTimeout(timer);
-                timer = 0;
-            }
-            closing.value = false;
-            mounted.value = true;
-        } else if (mounted.value) {
-            closing.value = true;
-            timer = setTimeout(() => {
-                mounted.value = false;
-                closing.value = false;
-                timer = 0;
-            }, 260);
-        }
-    });
-    return { mounted, closing };
+// 弹窗简化为单一布尔状态控制（与原项目 uni-popup 一致，杜绝退场定时器与遮罩残留）
+const resetAllOverlays = () => {
+    infoPopupVisible.value = false;
+    scorePopupVisible.value = false;
+    accessLevelPopupVisible.value = false;
+    editPopupVisible.value = false;
+    clockStylePopupVisible.value = false;
+    adminMenuPopupVisible.value = false;
+    frostedMakerPopup.value?.close?.();
+    closeNavigationDialog();
+    uni.hideLoading();
 };
-
-const { mounted: infoPopupMounted, closing: infoPopupClosing } = useSheetTransition(infoPopupVisible);
-const { mounted: scorePopupMounted, closing: scorePopupClosing } = useSheetTransition(scorePopupVisible);
-const { mounted: accessLevelPopupMounted, closing: accessLevelPopupClosing } = useSheetTransition(accessLevelPopupVisible);
-const { mounted: editPopupMounted, closing: editPopupClosing } = useSheetTransition(editPopupVisible);
-const { mounted: clockStylePopupMounted, closing: clockStylePopupClosing } = useSheetTransition(clockStylePopupVisible);
-const { mounted: adminMenuPopupMounted, closing: adminMenuPopupClosing } = useSheetTransition(adminMenuPopupVisible);
 
 const clockStyles = computed(() => [
     { value: 'default', name: 'Default', isVip: false },
@@ -1080,12 +1073,11 @@ const capsuleRightOffset = computed(() => {
 });
 
 const goBack = () => {
+    resetAllOverlays();
     uni.navigateBack({
         success: () => {},
         fail: () => {
-            uni.reLaunch({
-                url: '/pages/index/index',
-            });
+            uni.switchTab({ url: '/pages/index/index' });
         },
     });
 };
@@ -1255,7 +1247,6 @@ const onAvatarCardActiveChange = (val: boolean) => {
 const displayAd = ref(false);
 const openInfo = () => {
     infoPopupVisible.value = true;
-    displayAd.value = true;
 };
 const closeInfo = () => {
     infoPopupVisible.value = false;
@@ -1773,6 +1764,7 @@ onUnload(() => {
         clearTimeout(modeTipTimer);
         modeTipTimer = null;
     }
+    resetAllOverlays();
     destroyInterstitialAd();
 });
 
@@ -2076,9 +2068,9 @@ const handleCopyWatermarkId = () => {
 
 .scene-overlay-wrap.is-entering {
     opacity: 0;
-    transform: translateY(-60px) scale(0.95);
+    transform: translateY(-160px) scale(0.92);
     animation-name: sceneOverlayEntrance;
-    animation-duration: 0.8s;
+    animation-duration: 1.2s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
     animation-fill-mode: forwards;
 }
@@ -2112,9 +2104,9 @@ const handleCopyWatermarkId = () => {
     opacity: 0;
     transform: translateY(-120px);
     animation-name: heroControlTopLeftIn;
-    animation-duration: 0.8s;
+    animation-duration: 0.36s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-    animation-delay: 0.04s;
+    animation-delay: 0.02s;
     animation-fill-mode: forwards;
 }
 
@@ -2122,9 +2114,9 @@ const handleCopyWatermarkId = () => {
     opacity: 0;
     transform: translateY(-120px);
     animation-name: heroControlTopSlideIn;
-    animation-duration: 0.8s;
+    animation-duration: 0.36s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-    animation-delay: 0.06s;
+    animation-delay: 0.02s;
     animation-fill-mode: forwards;
 }
 
@@ -2132,9 +2124,9 @@ const handleCopyWatermarkId = () => {
     opacity: 0;
     transform: translateY(-140px);
     animation-name: heroControlCountSlideIn;
-    animation-duration: 0.8s;
+    animation-duration: 0.36s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-    animation-delay: 0.08s;
+    animation-delay: 0.03s;
     animation-fill-mode: forwards;
 }
 
@@ -2142,9 +2134,9 @@ const handleCopyWatermarkId = () => {
     opacity: 0;
     transform: translateY(190px);
     animation-name: heroControlBottomSlideIn;
-    animation-duration: 1s;
+    animation-duration: 0.38s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-    animation-delay: 0.04s;
+    animation-delay: 0.02s;
     animation-fill-mode: forwards;
 }
 
@@ -2152,9 +2144,9 @@ const handleCopyWatermarkId = () => {
     opacity: 0;
     transform: translateX(130px);
     animation-name: heroControlRightSlideIn;
-    animation-duration: 1s;
+    animation-duration: 0.38s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-    animation-delay: 0.04s;
+    animation-delay: 0.02s;
     animation-fill-mode: forwards;
 }
 
@@ -2312,7 +2304,6 @@ const handleCopyWatermarkId = () => {
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
     padding: 0 6px;
     box-sizing: border-box;
-    pointer-events: auto;
 }
 
 .box {
@@ -2324,6 +2315,17 @@ const handleCopyWatermarkId = () => {
     align-items: center;
     padding: 0 2px;
     min-width: 0;
+    border-radius: 28px;
+}
+
+.box--active {
+    background-color: rgba(0, 0, 0, 0.08);
+    transform: scale(0.92);
+}
+
+.control-btn--active {
+    opacity: 0.72;
+    transform: scale(0.9);
 }
 
 .box__text {
@@ -2336,6 +2338,7 @@ const handleCopyWatermarkId = () => {
     text-overflow: ellipsis;
     line-height: 1.2;
     margin-top: 2px;
+    pointer-events: none;
 }
 
 .right-actions {
@@ -2349,10 +2352,8 @@ const handleCopyWatermarkId = () => {
     color: #fff;
     z-index: 130;
     pointer-events: auto;
-    z-index: 10;
     margin: 0;
     left: auto;
-    pointer-events: auto;
 }
 
 .action-item {
@@ -2362,6 +2363,13 @@ const handleCopyWatermarkId = () => {
     justify-content: center;
     margin-bottom: 12px;
     width: 100%;
+    border-radius: 12px;
+    padding: 4px 0;
+}
+
+.action-item--active {
+    opacity: 0.72;
+    transform: scale(0.9);
 }
 
 .action-text {
@@ -2371,6 +2379,7 @@ const handleCopyWatermarkId = () => {
     white-space: nowrap;
     color: rgba(255, 255, 255, 0.95);
     margin-top: 4px;
+    pointer-events: none;
 }
 
 .stream-bottom-shadow {
@@ -2407,29 +2416,41 @@ const handleCopyWatermarkId = () => {
     margin-bottom: 6px;
 }
 
-.meta-avatar {
+.meta-avatar-wrap {
     width: 22px;
     height: 22px;
-    border-radius: 50%;
+    border-radius: 11px;
+    overflow: hidden;
     background-color: rgba(255, 255, 255, 0.95);
     border: 1px solid rgba(255, 255, 255, 0.7);
     margin-right: 6px;
+    flex-shrink: 0;
+}
+
+.meta-avatar {
+    width: 100%;
+    height: 100%;
+    border-radius: 11px;
 }
 
 .meta-user-name {
     font-size: 15px;
     font-weight: 600;
     line-height: 1.35;
+    color: #ffffff;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
 }
 
 .meta-desc {
+    height: 44px;
     font-size: 13px;
     line-height: 22px;
     font-weight: 400;
+    color: rgba(255, 255, 255, 0.92);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
     overflow: hidden;
     text-overflow: ellipsis;
     word-break: break-all;
-    opacity: 0.95;
 }
 
 .wallpaper-watermark {
@@ -2554,7 +2575,7 @@ const handleCopyWatermarkId = () => {
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 999;
+    z-index: 1000;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -2572,80 +2593,31 @@ const handleCopyWatermarkId = () => {
     right: 0;
     bottom: 0;
     background-color: rgba(0, 0, 0, 0.5);
+    opacity: 1;
 }
 
-/* 弹窗统一入场/退场动画 */
-.overlay-mask.is-entering {
-    animation-name: sheetMaskIn;
-    animation-duration: 0.26s;
-    animation-timing-function: ease-out;
-    animation-fill-mode: forwards;
-}
-
-.overlay-mask.is-leaving {
-    animation-name: sheetMaskOut;
-    animation-duration: 0.22s;
-    animation-timing-function: ease-in;
-    animation-fill-mode: forwards;
-}
-
-.info-popup.is-entering,
-.score-popup.is-entering,
-.access-level-pop.is-entering,
-.edit-popup.is-entering,
-.clock-style-popup.is-entering,
-.admin-menu-sheet.is-entering {
+/* 弹窗直接挂载即播放入场动画，基础态保持 opacity: 1 防止动画异常导致隐形或卡死 */
+.info-popup,
+.score-popup,
+.access-level-pop,
+.edit-popup,
+.clock-style-popup,
+.admin-menu-sheet {
+    opacity: 1;
     animation-name: sheetSlideUpIn;
-    animation-duration: 0.36s;
+    animation-duration: 0.28s;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
 }
 
-.info-popup.is-leaving,
-.score-popup.is-leaving,
-.access-level-pop.is-leaving,
-.edit-popup.is-leaving,
-.clock-style-popup.is-leaving,
-.admin-menu-sheet.is-leaving {
-    animation-name: sheetSlideUpOut;
-    animation-duration: 0.24s;
-    animation-timing-function: ease-in;
-    animation-fill-mode: forwards;
-}
-
-@keyframes sheetMaskIn {
-    from {
-        opacity: 0;
-    }
-    to {
-        opacity: 1;
-    }
-}
-
-@keyframes sheetMaskOut {
-    from {
-        opacity: 1;
-    }
-    to {
-        opacity: 0;
-    }
-}
-
 @keyframes sheetSlideUpIn {
-    from {
-        transform: translateY(100%);
+    0% {
+        opacity: 0;
+        transform: translateY(180px);
     }
-    to {
+    100% {
+        opacity: 1;
         transform: translateY(0);
-    }
-}
-
-@keyframes sheetSlideUpOut {
-    from {
-        transform: translateY(0);
-    }
-    to {
-        transform: translateY(100%);
     }
 }
 
@@ -3660,7 +3632,7 @@ const handleCopyWatermarkId = () => {
 @keyframes sceneOverlayEntrance {
     0% {
         opacity: 0;
-        transform: translateY(-60px) scale(0.95);
+        transform: translateY(-160px) scale(0.92);
     }
     100% {
         opacity: 1;

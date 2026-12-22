@@ -129,12 +129,12 @@ const clearAllSubscriptions = () => {
     uni.showToast({ title: t('subscriptionPage.cleared'), icon: 'none' });
 };
 
-const goBrowse = () => uni.reLaunch({ url: '/pages/index/index' });
+const goBrowse = () => uni.switchTab({ url: '/pages/index/index' });
 
 onLoad(async () => {
     if (!userStore.isAdmin) {
         uni.showToast({ title: '该功能仍在测试中', icon: 'none' });
-        uni.reLaunch({ url: '/pages/index/index' });
+        uni.switchTab({ url: '/pages/index/index' });
         return;
     }
     const res = await apiGetClassify({ pageSize: 100 });

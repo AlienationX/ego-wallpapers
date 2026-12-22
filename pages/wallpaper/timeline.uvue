@@ -390,7 +390,7 @@ const goPreview = (id: number | string) => {
 
 const goBack = () => {
     uni.navigateBack({
-        fail: () => uni.reLaunch({ url: '/pages/index/index' }),
+        fail: () => uni.switchTab({ url: '/pages/index/index' }),
     });
 };
 

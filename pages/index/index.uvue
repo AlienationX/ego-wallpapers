@@ -301,10 +301,20 @@
                         @scrolltolower="onTagsScrollToLower"
                     >
                         <view class="tags-list">
-                            <view class="tag-chip" v-for="(tag, index) in popularTags" :key="index" @click="searchTag(tag)">
-                                <text class="tag-label">#{{ tag }}</text>
+                            <view
+                                class="tag-chip"
+                                :class="{ 'is-dark': settingsStore.isDark }"
+                                v-for="(tag, index) in popularTags"
+                                :key="index"
+                                @click="searchTag(tag)"
+                            >
+                                <text class="tag-label" :class="{ 'is-dark': settingsStore.isDark }">#{{ tag }}</text>
                             </view>
-                            <view class="tag-chip tag-chip--more" @click="goSearchPage">
+                            <view
+                                class="tag-chip tag-chip--more"
+                                :class="{ 'is-dark': settingsStore.isDark }"
+                                @click="goSearchPage"
+                            >
                                 <text class="tag-label tag-label--more">{{ t('common.seeAll') }}</text>
                                 <mdi-icon path="/static/icons/chevron-right.svg" size="10px" color="var(--text-tertiary)"></mdi-icon>
                             </view>
@@ -317,7 +327,7 @@
 
             <!-- Feed Switcher -->
             <view class="feed-switcher-section">
-                <view class="feed-switcher">
+                <view class="feed-switcher" :class="{ 'is-dark': settingsStore.isDark }">
                     <view class="feed-tab" :class="{ 'is-active': activeFeedTab === 'recommend' }" @click="switchFeedTab('recommend')">
                         <text class="feed-tab__icon" v-if="activeFeedTab === 'recommend'">✦</text>
                         <text class="feed-tab__text" :class="{ 'is-active': activeFeedTab === 'recommend' }">{{ t('index.feedRecommend') }}</text>
@@ -1121,7 +1131,7 @@ const goClasslist = (id: number | string, name: string) => {
 
 const goClassifyType = (type: number) => {
     uni.setStorageSync('classifyActiveType', type);
-    uni.reLaunch({ url: '/pages/category/index' });
+    uni.switchTab({ url: '/pages/category/index' });
 };
 
 const isRefreshing = ref(false);
@@ -1221,7 +1231,16 @@ const onPrivacyGranted = () => {
     initHomeData();
 };
 
+const hideNativeTabBar = () => {
+    uni.hideTabBar({ animation: false, fail: () => {} });
+};
+
+onShow(() => {
+    hideNativeTabBar();
+});
+
 onMounted(() => {
+    hideNativeTabBar();
     if (isRedirectingToGuide.value) return;
 
     // #ifdef APP
@@ -1577,7 +1596,7 @@ onShareTimeline(() => ({
     color: var(--text-primary);
     font-size: 11px;
     font-weight: 700;
-    line-height: 1;
+    line-height: 16px;
     margin-left: 4px;
 }
 
@@ -1742,7 +1761,7 @@ onShareTimeline(() => ({
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    padding: 3px 7px;
+    padding: 2px 7px;
     background: rgba(0, 0, 0, 0.6);
     border-radius: 999px;
     z-index: 2;
@@ -1752,7 +1771,7 @@ onShareTimeline(() => ({
     color: rgba(255, 255, 255, 0.9);
     font-size: 9px;
     font-weight: 500;
-    line-height: 1;
+    line-height: 14px;
 }
 
 .box-hero-overlay {
@@ -1873,31 +1892,43 @@ onShareTimeline(() => ({
 }
 
 .tag-chip {
-    height: 28px;
+    height: 30px;
     box-sizing: border-box;
-    padding: 0 12px;
-    border-radius: 50px;
+    padding: 0 13px;
+    border-radius: 999px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
     background: var(--panel-background);
-    border: 1px solid var(--panel-border);
-    box-shadow: 0 2px 5px var(--shadow-color);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
     flex-shrink: 0;
     margin-right: 8px;
 }
 
+.tag-chip.is-dark {
+    background: #23252c;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
 .tag-chip--more {
     background: var(--panel-background-strong);
-    border: 1px dashed var(--panel-border);
+    box-shadow: none;
+}
+
+.tag-chip--more.is-dark {
+    background: #1d1f25;
 }
 
 .tag-label {
     font-size: 12px;
     font-weight: 600;
-    line-height: 1;
+    line-height: 18px;
     color: var(--text-primary);
+}
+
+.tag-label.is-dark {
+    color: #e6e8ee;
 }
 
 .tag-label--more {
@@ -1920,7 +1951,11 @@ onShareTimeline(() => ({
     padding: 4px;
     border-radius: 999px;
     background: var(--panel-background-strong);
-    border: 1px solid var(--panel-border);
+}
+
+.feed-switcher.is-dark {
+    background: #1f2127;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
 }
 
 .feed-tab {
@@ -1943,7 +1978,7 @@ onShareTimeline(() => ({
 .feed-tab__text {
     font-size: 13px;
     font-weight: 600;
-    line-height: 1;
+    line-height: 18px;
     color: var(--text-secondary);
 }
 

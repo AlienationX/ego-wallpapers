@@ -128,7 +128,7 @@ const goRotate = () => uni.navigateTo({ url: '/pages/settings/rotate' });
 .pill-item__label {
     font-size: 12px;
     font-weight: 600;
-    line-height: 1;
+    line-height: 18px;
     color: #ffffff;
 }
 
@@ -165,7 +165,7 @@ const goRotate = () => uni.navigateTo({ url: '/pages/settings/rotate' });
     font-size: 9px;
     font-weight: 800;
     color: #ffffff;
-    line-height: 1;
+    line-height: 13px;
     text-align: center;
 }
 </style>

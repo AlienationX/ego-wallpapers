@@ -19,7 +19,7 @@
                 <mdi-icon
                     path="/static/icons/phone-rotate-portrait.svg"
                     size="15px"
-                    :color="!currentRotated ? '#ffffff' : '#94a3b8'"
+                    :color="!currentRotated ? '#18181b' : 'rgba(255, 255, 255, 0.78)'"
                 ></mdi-icon>
                 <text class="pill-text" :class="{ 'pill-text--active': !currentRotated }">标准画幅</text>
             </view>
@@ -34,7 +34,7 @@
                 <mdi-icon
                     path="/static/icons/phone-rotate-landscape.svg"
                     size="15px"
-                    :color="currentRotated ? '#ffffff' : '#94a3b8'"
+                    :color="currentRotated ? '#18181b' : 'rgba(255, 255, 255, 0.78)'"
                 ></mdi-icon>
                 <text class="pill-text" :class="{ 'pill-text--active': currentRotated }">横屏沉浸</text>
             </view>
@@ -104,38 +104,38 @@ const panelStyle = computed(() => {
 // uvue 只支持 forwards，首帧/延迟期间不会套用 0% 帧，先把入场初始态写在类上，避免先显示再动画
 .desktop-controls-panel.is-entering {
     opacity: 0;
-    transform: translateY(50px);
+    transform: translateY(32px);
     animation-name: desktop-panel-slide-in;
-    animation-duration: 1.2s;
-    animation-timing-function: ease-in-out;
+    animation-duration: 0.38s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
     animation-fill-mode: forwards;
 }
 
 .desktop-controls-panel.is-leaving {
     animation-name: desktop-panel-slide-out;
-    animation-duration: 0.8s;
+    animation-duration: 0.28s;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
     pointer-events: none;
 }
 
-// 极简双态切换胶囊（App 端不支持 backdrop-filter，降级为高不透明实底）
+// 极简高质感双态切换胶囊（无边框石墨灰底座 + 柔白高亮滑块，与 #181818 页面背景层次分明）
 .desktop-mode-switcher {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 4px 5px;
-    border-radius: 20px;
-    background-color: #0f172a;
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 4px;
+    border-radius: 999px;
+    background-color: rgba(44, 46, 54, 0.92);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 .switcher-pill {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 6px 14px;
-    border-radius: 15px;
+    padding: 7px 15px;
+    border-radius: 999px;
 }
 
 .switcher-pill--right {
@@ -143,31 +143,32 @@ const panelStyle = computed(() => {
 }
 
 .switcher-pill.is-active {
-    background: #4f46e5;
-    box-shadow: 0 2px 7px rgba(79, 70, 229, 0.4);
+    background-color: #f4f4f6;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
 }
 
 .pill-text {
-    font-size: 11px;
-    font-weight: 700;
-    color: #94a3b8;
-    letter-spacing: 1px;
-    margin-left: 4px;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.78);
+    margin-left: 5px;
 }
 
 .pill-text--active {
-    color: #ffffff;
+    color: #18181b;
+    font-weight: 700;
 }
 
 .pill-pressed {
     transform: scale(0.95);
 }
 
-// ── 进退场关键帧（入场 1.2s 与壁纸同步，退场保留 0.8s） ──
+// ── 进退场关键帧（与预览页控制栏统一节奏） ──
 @keyframes desktop-panel-slide-in {
     0% {
         opacity: 0;
-        transform: translateY(50px);
+        transform: translateY(32px);
     }
     100% {
         opacity: 1;
@@ -182,7 +183,7 @@ const panelStyle = computed(() => {
     }
     100% {
         opacity: 0;
-        transform: translateY(60px);
+        transform: translateY(36px);
     }
 }
 </style>

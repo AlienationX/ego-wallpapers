@@ -105,8 +105,8 @@ const formatTime = (time?: string) => {
     return String(time).slice(0, 10);
 };
 
-const goBack = () => uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/user/index' }) });
-const goBrowse = () => uni.reLaunch({ url: '/pages/index/index' });
+const goBack = () => uni.navigateBack({ fail: () => uni.switchTab({ url: '/pages/user/index' }) });
+const goBrowse = () => uni.switchTab({ url: '/pages/index/index' });
 
 const fetchList = async (reset = false) => {
     if (reset) {

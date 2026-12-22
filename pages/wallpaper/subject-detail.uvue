@@ -163,7 +163,7 @@ const titleBarHeight = ref(getTitleBarHeight() || 44);
 const windowInfo = uni.getWindowInfo ? uni.getWindowInfo() : ({} as any);
 const screenHeightPx = Number(windowInfo.screenHeight || windowInfo.windowHeight || 844);
 const windowWidthPx = Number(windowInfo.windowWidth || 390);
-const pageMinHeight = computed(() => `${Math.max(getPageMinHeightPx(), screenHeightPx)}px`);
+const pageMinHeight = computed(() => `${getPageMinHeightPx()}px`);
 const swiperHeightPx = computed(() => Math.round(screenHeightPx * 0.605));
 const cardHeightPx = computed(() => Math.max(320, swiperHeightPx.value - 24));
 const cardWidthPx = computed(() => Math.round(cardHeightPx.value * (9 / 18.2)));

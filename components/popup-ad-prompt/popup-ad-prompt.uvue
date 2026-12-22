@@ -253,7 +253,7 @@ defineExpose({
     right: 0;
     bottom: 0;
     background: rgba(0, 0, 0, 0.5);
-    opacity: 0;
+    opacity: 1;
     animation-name: adPromptMaskIn;
     animation-duration: 0.2s;
     animation-timing-function: linear;
@@ -271,8 +271,8 @@ defineExpose({
     flex-direction: column;
     align-items: center;
     box-shadow: 0 24px 72px var(--popup-shadow);
-    opacity: 0;
-    transform: scale(0.9);
+    opacity: 1;
+    transform: scale(1);
     animation-name: adPromptPop;
     animation-duration: 0.24s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);

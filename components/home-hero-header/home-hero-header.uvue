@@ -247,7 +247,7 @@ onUnmounted(() => {
 
 const goUser = () => {
     // uni-app x 自定义 tabBar：switchTab → reLaunch
-    uni.reLaunch({ url: '/pages/user/index' });
+    uni.switchTab({ url: '/pages/user/index' });
 };
 
 const goSearch = () => {
@@ -369,21 +369,20 @@ const goTimeline = () => {
     white-space: nowrap;
     box-sizing: border-box;
     background: var(--panel-background-solid);
-    border: 1px solid var(--panel-border);
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
     margin-right: 7px;
 }
 
 .drawer-spark {
     font-size: 12px;
-    line-height: 1;
+    line-height: 18px;
     margin-right: 4px;
 }
 
 .drawer-text {
     font-size: 12px;
     font-weight: 650;
-    line-height: 1;
+    line-height: 18px;
     white-space: nowrap;
     color: var(--text-primary);
 }
@@ -391,7 +390,7 @@ const goTimeline = () => {
 .drawer-arrow {
     font-size: 12px;
     opacity: 0.5;
-    line-height: 1;
+    line-height: 18px;
     margin-left: 1px;
     color: var(--text-primary);
 }
@@ -401,7 +400,6 @@ const goTimeline = () => {
     height: 39px;
     border-radius: 50%;
     background: var(--panel-background-solid);
-    border: 1px solid var(--panel-border);
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
     display: flex;
     flex-direction: row;
@@ -458,7 +456,6 @@ const goTimeline = () => {
     height: 47px;
     background: var(--panel-background-solid);
     border-radius: 15px;
-    border: 1px solid var(--panel-border);
     box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
     display: flex;
     flex-direction: row;

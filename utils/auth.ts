@@ -47,7 +47,7 @@ export function finishAuthSuccess(): void {
     if (delta > 0 && delta < pages.length) {
         uni.navigateBack({ delta });
     } else {
-        uni.reLaunch({ url: '/pages/index/index' });
+        uni.switchTab({ url: '/pages/index/index' });
     }
 }
 

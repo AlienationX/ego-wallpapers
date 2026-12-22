@@ -130,7 +130,13 @@
             </view>
 
             <view class="menu-section">
-                <view v-for="group in menuGroups" :key="group.key" class="menu-card" :class="{ 'is-dark': settingsStore.isDark }">
+                <view
+                    v-for="(group, gIdx) in menuGroups"
+                    :key="group.key"
+                    class="menu-card"
+                    :class="{ 'is-dark': settingsStore.isDark }"
+                    :style="{ animationDelay: `${(0.32 + gIdx * 0.08).toFixed(2)}s` }"
+                >
                     <view
                         v-for="(item, idx) in group.items"
                         :key="item.left_text"
@@ -473,6 +479,7 @@ const menuGroups = computed<Array<{ key: string; items: MenuItem[] }>>(() => [
 ]);
 
 onShow(() => {
+    uni.hideTabBar({ animation: false, fail: () => {} });
     if (userStore.userinfo.id && !userStore.isFetchedRecently(3000)) {
         userStore.setUserInfo();
     }
@@ -507,11 +514,42 @@ onShow(() => {
     box-sizing: border-box;
 }
 
+@keyframes userProfileReveal {
+    0% {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.96);
+    }
+    60% {
+        opacity: 1;
+        transform: translateY(1px) scale(1.01);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes userBlockRise {
+    0% {
+        opacity: 0;
+        transform: translateY(20px) scale(0.97);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
 .user-content {
     display: flex;
     flex-direction: row;
     align-items: center;
     padding: 8px 0 12px;
+    opacity: 0;
+    animation-name: userProfileReveal;
+    animation-duration: 0.95s;
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+    animation-fill-mode: forwards;
 }
 
 .user-content--guest {
@@ -623,6 +661,12 @@ onShow(() => {
     border-radius: 14px;
     padding: 8px 10px;
     margin-bottom: 12px;
+    opacity: 0;
+    animation-name: userBlockRise;
+    animation-duration: 0.9s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-delay: 0.08s;
+    animation-fill-mode: forwards;
 }
 
 .energy-info {
@@ -675,6 +719,12 @@ onShow(() => {
     padding: 12px 15px;
     border-radius: 12px;
     background: linear-gradient(to bottom right, #1e1b4b 0%, #312e81 50%, #4c1d95 100%);
+    opacity: 0;
+    animation-name: userBlockRise;
+    animation-duration: 0.95s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-delay: 0.14s;
+    animation-fill-mode: forwards;
 }
 
 .vip-banner-card.is-active-vip {
@@ -740,6 +790,23 @@ onShow(() => {
     border-radius: 14px;
     background: var(--page-background-secondary);
     margin-right: 10px;
+    opacity: 0;
+    animation-name: userBlockRise;
+    animation-duration: 0.95s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
+}
+
+.heart-card {
+    animation-delay: 0.16s;
+}
+
+.download-card {
+    animation-delay: 0.24s;
+}
+
+.star-card {
+    animation-delay: 0.32s;
 }
 
 .stats-row {
@@ -775,6 +842,12 @@ onShow(() => {
 .user-flow-ad-wrap {
     padding: 0 14px;
     margin-bottom: 12px;
+    opacity: 0;
+    animation-name: userBlockRise;
+    animation-duration: 0.85s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-delay: 0.28s;
+    animation-fill-mode: forwards;
 }
 
 .menu-section {
@@ -786,6 +859,11 @@ onShow(() => {
     border-radius: 14px;
     overflow: hidden;
     margin-bottom: 12px;
+    opacity: 0;
+    animation-name: userBlockRise;
+    animation-duration: 0.95s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
 }
 
 .menu-row {

@@ -72,6 +72,9 @@ watch(
 onLaunch((options) => {
     console.log('App Launch');
 
+    // 隐藏原生 tabBar，统一使用自定义 glass-tab-bar（同时保留 switchTab 页面保活缓存）
+    uni.hideTabBar({ animation: false, fail: () => {} });
+
     checkPCPlatformIntercept(options);
 	
 	// #ifdef APP
@@ -91,7 +94,7 @@ onLaunch((options) => {
 	});
 	// #endif
 	
-	// #ifdef APP
+	// #ifndef APP
 	initAppData();
 	// #endif
 

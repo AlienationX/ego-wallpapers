@@ -187,7 +187,7 @@ import { onLoad } from '@dcloudio/uni-app';
 import { useSettingsStore } from '@/stores/settings';
 import { useUserStore } from '@/stores/user';
 import { getPageMinHeight, getStatusBarHeight, getSafeAreaBottom } from '@/utils/layout';
-import { renderFrostedWallpaperToCanvas } from '@/utils/blur';
+import { renderFrostedPreviewSrc, renderFrostedWallpaperToCanvas } from '@/utils/blur';
 import { resolveLocalImagePath, saveImageToAlbum } from '@/utils/canvas';
 import { validateImageSecurity } from '@/utils/security';
 
@@ -266,17 +266,18 @@ const renderPreview = async () => {
     try {
         await nextTick();
         await new Promise((resolve) => setTimeout(resolve, 30));
-        const path = await renderFrostedWallpaperToCanvas({
+        const path = await renderFrostedPreviewSrc({
             canvasId: 'frostedPreviewCanvas',
             component: instance?.proxy,
             imagePath: currentPicLocal.value,
+            fallbackImagePath: currentPicUrl.value,
             width: previewCanvasW,
             height: previewCanvasH,
             originalWidth: originalWidth.value,
             originalHeight: originalHeight.value,
             blurRadius: blurRadius.value,
             darkness: darkness.value,
-            radiusScale: 0.75,
+            radiusScale: 0.35,
         });
         previewSrc.value = path;
     } catch (e) {
@@ -343,7 +344,7 @@ const toggleMockApps = () => {
 const handleNavBack = () => {
     uni.navigateBack({
         fail: () => {
-            uni.reLaunch({ url: '/pages/creation/index' });
+            uni.switchTab({ url: '/pages/creation/index' });
         },
     });
 };
@@ -847,8 +848,10 @@ onUnmounted(() => {
 
 .hidden-canvas {
     position: fixed;
-    top: -99999px;
-    left: -99999px;
-    opacity: 0;
+    top: 0;
+    left: 0;
+    opacity: 0.01;
+    pointer-events: none;
+    z-index: -1;
 }
 </style>

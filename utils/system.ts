@@ -4,14 +4,12 @@ import { CHANNEL } from '@/constants';
 
 // 开发环境判定：开发环境不统计访问日志
 const isDevelopment = (): boolean => {
-    try {
-        if (import.meta.env.DEV) return true;
-    } catch (e) {}
     const app: any = uni.getAppBaseInfo();
     const device: any = uni.getDeviceInfo();
     if (app.uniPlatform === 'web') return true;
     if (app.uniPlatform === 'mp-weixin' && device.deviceBrand === 'devtools') return true;
     if (device.deviceModel?.startsWith('sdk')) return true;
+    if (import.meta.env.DEV) return true;
     return false;
 };
 
@@ -39,15 +37,14 @@ export const isPCWechat = (): boolean => {
  * 写入启动访问日志（开发环境跳过）
  */
 export const writeAccessLog = async (): Promise<void> => {
-    if (isDevelopment()) return;
-
     const app: any = uni.getAppBaseInfo();
     const device: any = uni.getDeviceInfo();
-
     console.log(app, 'app_info');
     console.log(device, 'device_info');
     console.log(uni.getWindowInfo(), 'window_info');
     console.log(uni.getSystemInfoSync(), 'system_info');
+
+    if (isDevelopment()) return;
 
     const data = {
         platform: device.platform,

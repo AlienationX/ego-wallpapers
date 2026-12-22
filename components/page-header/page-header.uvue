@@ -86,7 +86,7 @@ const handleBack = () => {
         return;
     }
     // uni-app x 自定义 tabBar 方案下用 reLaunch 替代 switchTab
-    uni.reLaunch({ url: '/pages/index/index' });
+    uni.switchTab({ url: '/pages/index/index' });
 };
 </script>
 
