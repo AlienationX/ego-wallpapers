@@ -357,7 +357,6 @@ onLoad((options: any) => {
     height: 36px;
     border-radius: 999px;
     background: var(--panel-background);
-    border: 1px solid var(--panel-border);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -456,7 +455,6 @@ onLoad((options: any) => {
     padding: 8px 20px;
     border-radius: 999px;
     background: var(--panel-background-strong);
-    border: 1px solid var(--panel-border);
 }
 
 .empty-btn__text {

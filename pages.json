@@ -281,6 +281,10 @@
 		"navigationBarTitleText": "本我壁纸",
 		"navigationBarBackgroundColor": "@navigationBarBackgroundColor",
 		"backgroundColor": "@backgroundColor",
+		"backgroundColorContent": "@backgroundColor",
+		"backgroundColorTop": "@backgroundColor",
+		"backgroundColorBottom": "@backgroundColor",
+		"backgroundTextStyle": "@backgroundTextStyle",
 		"navigationStyle": "custom"
 	},
 	"easycom": {

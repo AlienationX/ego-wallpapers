@@ -3,6 +3,7 @@
 		"navigationBarTextStyle": "black",
 		"navigationBarBackgroundColor": "#eef1f4",
 		"backgroundColor": "#eef1f4",
+		"backgroundTextStyle": "dark",
 
 		"tabBarColor": "#94a3b8",
 		"tabBarSelectedColor": "#28b389",
@@ -36,6 +37,7 @@
 		"navigationBarTextStyle": "white",
 		"navigationBarBackgroundColor": "#181818",
 		"backgroundColor": "#181818",
+		"backgroundTextStyle": "light",
 
 		"tabBarColor": "#71717a",
 		"tabBarSelectedColor": "#28b389",
