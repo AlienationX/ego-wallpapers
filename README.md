@@ -53,6 +53,7 @@ ego-wallpapers-vapor/
 
 ## 关键文档
 
+- [uni-app x 蒸汽模式 CSS 开发规范（对齐官方 5.38）](docs/css-guide.md)
 - [迁移进度清单](docs/migration/checklist.md)
 - [发版关键配置核对](docs/migration/config.md)
 - [uni-app x 蒸汽模式开发硬约束](docs/migration/constraints.md)

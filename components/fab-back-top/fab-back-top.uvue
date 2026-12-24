@@ -1,12 +1,13 @@
 <template>
-    <view
-        v-if="show"
-        class="fab-back-top"
-        :class="{ 'fab-back-top--embedded': embedded }"
-        :style="computedStyle"
-        @click="handleClick"
-    >
-        <mdi-icon path="/static/icons/arrow-up.svg" size="24px" color="#ffffff"></mdi-icon>
+    <view class="fab-back-top-portal" :class="{ 'is-open': show }" :style="computedStyle">
+        <view
+            v-if="show"
+            class="fab-back-top"
+            :class="{ 'fab-back-top--embedded': embedded }"
+            @click="handleClick"
+        >
+            <mdi-icon path="/static/icons/arrow-up.svg" size="24px" color="#ffffff"></mdi-icon>
+        </view>
     </view>
 </template>
 
@@ -54,9 +55,21 @@ const handleClick = (e: TouchEvent) => {
 </script>
 
 <style lang="scss">
-.fab-back-top {
+.fab-back-top-portal {
     position: fixed;
     right: 16px;
+    width: 44px;
+    height: 44px;
+    z-index: 1000;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.fab-back-top-portal.is-open {
+    pointer-events: auto;
+}
+
+.fab-back-top {
     width: 44px;
     height: 44px;
     border-radius: 999px;
@@ -66,7 +79,6 @@ const handleClick = (e: TouchEvent) => {
     justify-content: center;
     background: #2b8cee;
     box-shadow: 0 6px 16px rgba(43, 140, 238, 0.4);
-    z-index: 1000;
     pointer-events: auto;
 }
 </style>

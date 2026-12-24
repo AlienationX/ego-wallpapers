@@ -106,7 +106,7 @@
                         </view>
 
                         <text class="subject-card__title">{{ isEn ? (item.name_en || item.name) : item.name }}</text>
-                        <text class="subject-card__desc">{{ isEn ? (item.content_en || item.content) : item.content }}</text>
+                        <text class="subject-card__desc" max-lines="2">{{ isEn ? (item.content_en || item.content) : item.content }}</text>
                     </view>
 
                     <!-- 预览图三宫格 -->
@@ -144,19 +144,24 @@
             </view>
         </view>
 
-        <!-- 悬浮回顶/返回胶囊 -->
+        <!-- 悬浮回顶/返回胶囊（常驻 fixed Portal） -->
         <view
-            v-if="showScrollTop"
-            class="floating-nav-capsule"
-            :class="themeClass"
+            class="floating-nav-portal"
+            :class="{ 'is-open': showScrollTop }"
             :style="{ bottom: fabBottom }"
         >
-            <view class="fab-nav-btn" @click="scrollToTop">
-                <mdi-icon path="/static/icons/arrow-up.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
-            </view>
-            <view class="fab-nav-divider"></view>
-            <view class="fab-nav-btn" @click="goBack">
-                <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
+            <view
+                v-if="showScrollTop"
+                class="floating-nav-capsule"
+                :class="themeClass"
+            >
+                <view class="fab-nav-btn" @click="scrollToTop">
+                    <mdi-icon path="/static/icons/arrow-up.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
+                </view>
+                <view class="fab-nav-divider"></view>
+                <view class="fab-nav-btn" @click="goBack">
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
+                </view>
             </view>
         </view>
     </view>
@@ -796,10 +801,18 @@ onShow(() => {
     }
 }
 
-.floating-nav-capsule {
+.floating-nav-portal {
     position: fixed;
     right: 14px;
     z-index: 95;
+    pointer-events: none;
+}
+
+.floating-nav-portal.is-open {
+    pointer-events: auto;
+}
+
+.floating-nav-capsule {
     display: flex;
     flex-direction: row;
     align-items: center;

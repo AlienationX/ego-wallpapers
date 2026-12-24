@@ -1,0 +1,335 @@
+<template>
+    <view
+        class="board-card"
+        :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'"
+        hover-class="board-card--active"
+        :hover-stay-time="80"
+        @click="$emit('click', board)"
+    >
+        <!-- Pinterest 风格 3 图拼图封面容器 -->
+        <view class="board-collage" :class="settingsStore.isDark ? 'is-dark' : ''">
+            <!-- 场景 1：3 张及以上壁纸（左 1 大 + 右 2 小） -->
+            <view v-if="previewImages.length >= 3" class="collage-triple">
+                <view class="collage-main">
+                    <image class="collage-img" :src="previewImages[0]" mode="aspectFill" lazy-load></image>
+                </view>
+                <view class="collage-side">
+                    <view class="collage-side-item collage-side-item--top">
+                        <image class="collage-img" :src="previewImages[1]" mode="aspectFill" lazy-load></image>
+                    </view>
+                    <view class="collage-side-item">
+                        <image class="collage-img" :src="previewImages[2]" mode="aspectFill" lazy-load></image>
+                    </view>
+                </view>
+            </view>
+
+            <!-- 场景 2：恰好 2 张壁纸（左右对半分） -->
+            <view v-else-if="previewImages.length === 2" class="collage-double">
+                <view class="collage-half collage-half--left">
+                    <image class="collage-img" :src="previewImages[0]" mode="aspectFill" lazy-load></image>
+                </view>
+                <view class="collage-half">
+                    <image class="collage-img" :src="previewImages[1]" mode="aspectFill" lazy-load></image>
+                </view>
+            </view>
+
+            <!-- 场景 3：只有 1 张壁纸（单图满铺） -->
+            <view v-else-if="previewImages.length === 1" class="collage-single">
+                <image class="collage-img" :src="previewImages[0]" mode="aspectFill" lazy-load></image>
+            </view>
+
+            <!-- 场景 4：空画板占位 -->
+            <view v-else class="collage-empty" :class="settingsStore.isDark ? 'is-dark' : ''">
+                <mdi-icon
+                    path="/static/icons/folder-multiple-image.svg"
+                    size="28px"
+                    :color="settingsStore.isDark ? '#4b5563' : '#cbd5e1'"
+                ></mdi-icon>
+                <text class="collage-empty__hint">{{ t('board.emptyBoardHint') }}</text>
+            </view>
+
+            <!-- 轮播状态徽章 -->
+            <view v-if="board.is_auto_rotate" class="board-rotate-badge">
+                <mdi-icon path="/static/icons/refresh.svg" size="12px" color="#ffffff"></mdi-icon>
+                <text class="board-rotate-badge__text">{{ t('board.rotating') }}</text>
+            </view>
+        </view>
+
+        <!-- 画板标题与元信息 -->
+        <view class="board-info">
+            <text class="board-name" :class="settingsStore.isDark ? 'is-dark' : ''" max-lines="1">{{ board.name }}</text>
+            <view class="board-meta">
+                <text class="board-count" :class="settingsStore.isDark ? 'is-dark' : ''">
+                    {{ tp('board.wallCount', { count: board.items_count || 0 }) }}
+                </text>
+                <view v-if="board.is_auto_rotate" class="board-rotate-dot-tag">
+                    <view class="board-rotate-dot"></view>
+                    <text class="board-rotate-dot-text">{{ t('board.activeRotate') }}</text>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useSettingsStore } from '@/stores/settings';
+import { useTranslateParams } from '@/utils/i18n';
+import { PICS_BASE_URL } from '@/constants';
+
+export interface BoardCardItem {
+    id: number | string;
+    name?: string;
+    description?: string;
+    preview_images?: string[];
+    items_count?: number;
+    is_auto_rotate?: boolean;
+    [key: string]: any;
+}
+
+const props = defineProps({
+    board: {
+        type: Object,
+        required: true,
+        default: () => ({
+            id: 0,
+            name: '',
+            description: '',
+            preview_images: [],
+            items_count: 0,
+            is_auto_rotate: false,
+        }),
+    },
+});
+
+defineEmits(['click']);
+
+const settingsStore = useSettingsStore();
+const { t, tp } = useTranslateParams();
+
+const formatImgUrl = (url: string): string => {
+    if (!url) return '';
+    let fullUrl =
+        url.startsWith('http://') || url.startsWith('https://')
+            ? url
+            : `${PICS_BASE_URL}/${url.replace(/^\/+/, '')}`;
+    if (fullUrl.includes('/pics/')) {
+        fullUrl = fullUrl.replace(/(\/?)pics\//, '$1thumbs/').replace(/\.[^/.]+$/, '_small.webp');
+    }
+    return fullUrl;
+};
+
+const previewImages = computed<string[]>(() => {
+    const list = Array.isArray((props.board as BoardCardItem)?.preview_images)
+        ? ((props.board as BoardCardItem).preview_images as string[])
+        : [];
+    return list.map(formatImgUrl).filter(Boolean);
+});
+</script>
+
+<style lang="scss">
+.board-card {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 16px;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.board-card--active {
+    transform: scale(0.98);
+    opacity: 0.92;
+}
+
+.board-collage {
+    width: 100%;
+    height: 190px;
+    border-radius: 14px;
+    overflow: hidden;
+    position: relative;
+    background-color: #f1f5f9;
+}
+
+.board-collage.is-dark {
+    background-color: #1e293b;
+}
+
+.collage-triple {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: row;
+}
+
+.collage-main {
+    width: 66%;
+    height: 100%;
+    overflow: hidden;
+    margin-right: 2px;
+}
+
+.collage-side {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.collage-side-item {
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+}
+
+.collage-side-item--top {
+    margin-bottom: 2px;
+}
+
+.collage-double {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: row;
+}
+
+.collage-half {
+    flex: 1;
+    height: 100%;
+    overflow: hidden;
+}
+
+.collage-half--left {
+    margin-right: 2px;
+}
+
+.collage-single {
+    width: 100%;
+    height: 100%;
+}
+
+.collage-empty {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 14px;
+    box-sizing: border-box;
+}
+
+.collage-empty.is-dark {
+    background-color: #1e293b;
+    border-color: #334155;
+}
+
+.collage-empty__hint {
+    font-size: 11px;
+    color: #94a3b8;
+    font-weight: 500;
+    margin-top: 6px;
+}
+
+.collage-img {
+    width: 100%;
+    height: 100%;
+}
+
+.board-rotate-badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background-color: rgba(37, 99, 235, 0.9);
+    padding: 3px 8px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.board-rotate-badge__text {
+    font-size: 10px;
+    color: #ffffff;
+    font-weight: 600;
+    margin-left: 3px;
+}
+
+.board-info {
+    padding: 8px 4px 0 4px;
+    display: flex;
+    flex-direction: column;
+}
+
+.board-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.board-name.is-dark {
+    color: #f8fafc;
+}
+
+.board-meta {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-top: 3px;
+}
+
+.board-count {
+    font-size: 11px;
+    color: #64748b;
+    font-weight: 500;
+}
+
+.board-count.is-dark {
+    color: #94a3b8;
+}
+
+.board-rotate-dot-tag {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-left: 8px;
+}
+
+.board-rotate-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background-color: #3b82f6;
+    margin-right: 4px;
+    animation-name: boardDotPulse;
+    animation-duration: 2s;
+    animation-iteration-count: infinite;
+}
+
+.board-rotate-dot-text {
+    font-size: 10px;
+    color: #3b82f6;
+    font-weight: 600;
+}
+
+@keyframes boardDotPulse {
+    0% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.4;
+        transform: scale(0.8);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+</style>

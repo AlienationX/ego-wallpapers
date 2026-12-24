@@ -1157,37 +1157,37 @@ onShow(() => {
 }
 
 @keyframes settingsSheetMaskIn {
-    from {
+    0% {
         opacity: 0;
     }
-    to {
+    100% {
         opacity: 1;
     }
 }
 
 @keyframes settingsSheetMaskOut {
-    from {
+    0% {
         opacity: 1;
     }
-    to {
+    100% {
         opacity: 0;
     }
 }
 
 @keyframes settingsSheetPanelIn {
-    from {
+    0% {
         transform: translateY(100%);
     }
-    to {
+    100% {
         transform: translateY(0);
     }
 }
 
 @keyframes settingsSheetPanelOut {
-    from {
+    0% {
         transform: translateY(0);
     }
-    to {
+    100% {
         transform: translateY(100%);
     }
 }

@@ -29,6 +29,7 @@ export const useAppStore = defineStore('app', () => {
                 platform = 'wechat';
             }
             const res = await apiGetVersionConfig({ channel: CHANNEL });
+            console.log("versionCOnfig", res.data)
             versionConfig.value = res.data;
             uni.setStorageSync('version_config', versionConfig.value);
         } catch (e) {

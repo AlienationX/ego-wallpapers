@@ -138,7 +138,7 @@ const handleBack = () => {
 
 .page-header__center {
     flex: 1;
-    text-align: center;
+    align-items: center;
     min-width: 0;
 }
 
@@ -149,6 +149,7 @@ const handleBack = () => {
     font-weight: 700;
     color: var(--text-tertiary);
     margin-bottom: 3px;
+    text-align: center;
 }
 
 .page-header__title {
@@ -156,6 +157,7 @@ const handleBack = () => {
     line-height: 1.2;
     font-weight: 800;
     color: var(--text-primary);
+    text-align: center;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -165,6 +167,7 @@ const handleBack = () => {
     margin-top: 2px;
     font-size: 11px;
     color: var(--text-tertiary);
+    text-align: center;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

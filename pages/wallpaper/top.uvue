@@ -69,7 +69,7 @@
                             <view class="hero-card__tag">
                                 <text class="hero-card__tag-text">{{ t('top10.heroTag') }}</text>
                             </view>
-                            <text class="hero-card__title">{{ getItemTitle(currentList[0]) }}</text>
+                            <text class="hero-card__title" max-lines="1">{{ getItemTitle(currentList[0]) }}</text>
                             <view class="hero-card__meta">
                                 <view class="hero-card__meta-item">
                                     <mdi-icon path="/static/icons/fire.svg" size="14px" color="#cbd5e1"></mdi-icon>
@@ -100,7 +100,7 @@
                                 <text class="hero-card__rank-text">{{ idx + 2 }}</text>
                             </view>
                             <view class="hero-card__content hero-card__content--compact">
-                                <text class="hero-card__title hero-card__title--compact">{{ getItemTitle(item) }}</text>
+                                <text class="hero-card__title hero-card__title--compact" max-lines="1">{{ getItemTitle(item) }}</text>
                                 <text class="hero-card__sub">{{ formatMetric(item, activeMetric) }}</text>
                             </view>
                         </view>
@@ -135,7 +135,7 @@
                                 </view>
                             </view>
                             <view class="rank-item__body">
-                                <text class="rank-item__title">{{ getItemTitle(item) }}</text>
+                                <text class="rank-item__title" max-lines="1">{{ getItemTitle(item) }}</text>
                                 <view class="rank-item__meta">
                                     <text class="rank-item__category">{{
                                         getLocalizedItem(item).classify_name || t('top10.wallpaper')

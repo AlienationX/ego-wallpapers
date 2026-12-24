@@ -120,18 +120,20 @@
             </view>
         </view>
 
-        <!-- 主工具栏 -->
-        <view v-if="!activeSubTool" class="main-tabbar">
-            <view v-for="tool in mainToolList" :key="tool.key" class="tool-item" @click="handleToolClick(tool.key)">
-                <view class="tool-icon">
-                    <mdi-icon :path="tool.icon" size="22px" color="var(--text-secondary)"></mdi-icon>
+        <!-- 底部常驻工具栏/二级抽屉 Portal -->
+        <view class="workbench-bottom-portal">
+            <!-- 主工具栏 -->
+            <view v-if="!activeSubTool" class="main-tabbar">
+                <view v-for="tool in mainToolList" :key="tool.key" class="tool-item" @click="handleToolClick(tool.key)">
+                    <view class="tool-icon">
+                        <mdi-icon :path="tool.icon" size="22px" color="var(--text-secondary)"></mdi-icon>
+                    </view>
+                    <text class="tool-name">{{ t('workbench.tools.' + tool.key) }}</text>
                 </view>
-                <text class="tool-name">{{ t('workbench.tools.' + tool.key) }}</text>
             </view>
-        </view>
 
-        <!-- 二级抽屉 -->
-        <view v-else class="sub-drawer" :style="{ paddingBottom: `${safeAreaBottom + 20}px` }">
+            <!-- 二级抽屉 -->
+            <view v-else class="sub-drawer" :style="{ paddingBottom: `${safeAreaBottom + 20}px` }">
             <view class="drawer-header">
                 <view class="drawer-btn" @click="cancelSubTool">
                     <mdi-icon path="/static/icons/close.svg" size="18px" color="var(--text-tertiary)"></mdi-icon>
@@ -303,6 +305,7 @@
                         </view>
                     </view>
                 </view>
+            </view>
             </view>
         </view>
 
@@ -1345,11 +1348,16 @@ onUnmounted(() => {
     margin-left: -25px;
 }
 
-.main-tabbar {
+.workbench-bottom-portal {
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
+    z-index: 100;
+}
+
+.main-tabbar {
+    width: 100%;
     height: 64px;
     display: flex;
     flex-direction: row;
@@ -1383,10 +1391,7 @@ onUnmounted(() => {
 }
 
 .sub-drawer {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    width: 100%;
     border-top-left-radius: 20px;
     border-top-right-radius: 20px;
     background-color: var(--popup-background);

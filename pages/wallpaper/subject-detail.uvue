@@ -24,7 +24,7 @@
                 </view>
 
                 <view class="nav-center">
-                    <text class="subject-title">{{ heroTitle }}</text>
+                    <text class="subject-title" max-lines="1">{{ heroTitle }}</text>
                 </view>
 
                 <!-- #ifndef MP-WEIXIN -->

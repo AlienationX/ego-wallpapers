@@ -165,26 +165,28 @@
             @confirm="handleImagesSelected"
         ></image-picker-sheet>
 
-        <!-- 预览弹窗 -->
-        <view v-if="showPreview" class="preview-root">
-            <view class="preview-mask" @click="showPreview = false"></view>
-            <view class="preview-sheet">
-                <view class="preview-header">
-                    <text class="preview-title">{{ t('puzzle.previewTitle') }}</text>
-                    <view class="preview-close" @click="showPreview = false">
-                        <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-secondary)"></mdi-icon>
+        <!-- 预览弹窗（常驻 fixed Portal） -->
+        <view class="preview-root" :class="{ 'is-open': showPreview }">
+            <template v-if="showPreview">
+                <view class="preview-mask" @click="showPreview = false"></view>
+                <view class="preview-sheet">
+                    <view class="preview-header">
+                        <text class="preview-title">{{ t('puzzle.previewTitle') }}</text>
+                        <view class="preview-close" @click="showPreview = false">
+                            <mdi-icon path="/static/icons/close.svg" size="20px" color="var(--text-secondary)"></mdi-icon>
+                        </view>
+                    </view>
+                    <image class="preview-image" :src="exportedImageUrl" mode="aspectFit"></image>
+                    <view class="preview-actions">
+                        <view class="preview-btn preview-btn--ghost" @click="showPreview = false">
+                            <text class="preview-btn__text">{{ t('puzzle.backToEdit') }}</text>
+                        </view>
+                        <view class="preview-btn preview-btn--primary" @click="saveToAlbum">
+                            <text class="preview-btn__text preview-btn__text--light">{{ t('puzzle.saveToAlbum') }}</text>
+                        </view>
                     </view>
                 </view>
-                <image class="preview-image" :src="exportedImageUrl" mode="aspectFit"></image>
-                <view class="preview-actions">
-                    <view class="preview-btn preview-btn--ghost" @click="showPreview = false">
-                        <text class="preview-btn__text">{{ t('puzzle.backToEdit') }}</text>
-                    </view>
-                    <view class="preview-btn preview-btn--primary" @click="saveToAlbum">
-                        <text class="preview-btn__text preview-btn__text--light">{{ t('puzzle.saveToAlbum') }}</text>
-                    </view>
-                </view>
-            </view>
+            </template>
         </view>
 
         <!-- 导出画布 -->
@@ -1456,6 +1458,12 @@ const saveToAlbum = async () => {
     right: 0;
     bottom: 0;
     z-index: 1000;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.preview-root.is-open {
+    pointer-events: auto;
 }
 
 .preview-mask {

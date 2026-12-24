@@ -39,26 +39,31 @@
 | `rotate.vue` | `plus.io.convertLocalFileSystemURL` | uts 插件统一处理 |
 | `app-splash-screen` | `plus.navigator.closeSplashscreen` | manifest splashScreens + 首屏组件 |
 
-## 三、CSS 与模板限制（App 端）
+## 三、CSS 与模板限制（App 端，基于 HBuilderX 5.38 蒸汽模式）
 
-- **只支持 class 选择器**（简单/分组）；禁止 tag、`#id`、`[attr]`、关系选择器、伪元素、伪类。
-- 布局仅 **flex + 绝对定位**；**单位统一使用 `px`（配合 `flex: 1` / `%` 弹性适配，不再使用 `rpx`）**（line-height 可 em）。详见 [uni-app x 长度单位文档](https://doc.dcloud.net.cn/uni-app-x/css/common/length.html) 与 `uni.scss` 中的 px Token。
-- **默认 `flex-direction: column`**：与 Web/小程序相反，所有横向排列容器（含按钮行、标签栏、瀑布流外层、轮播指示器等）**必须显式声明 `flex-direction: row`**。
-- **文本必须写在 `<text>` 内**：`<view>` 或 `<slot>` 内直接放文本在 App 端可能不渲染；样式**不继承**，`inherit`/`unset` 不支持，文字样式（`color`/`font-size`/`font-weight`）必须直接写在 `<text>` 的 class 上。
-- **横滑 `<scroll-view direction="horizontal">`** 内部应包裹一层 `display: flex; flex-direction: row` 的容器（子项加 `flex-shrink: 0`）。
-- **多语言模板写法**：蒸汽模式不支持模板内直接调用 `$t(...)`（会报 `ReferenceError: $t is not defined`），必须在 `<script setup>` 中 `const { t } = useI18n()` 后在模板使用 `t(...)`。
-- **页面滚动与高度**：页面根容器**禁止写 `flex: 1` 或 `min-height: 100%` / `100vh`**（`flex: 1` 会锁死高度导致页面无法上下滑动；`min-height` 只支持 `number`/`px`/`rpx`）。需要铺满首屏背景时，用 `uni.getWindowInfo().windowHeight + 'px'` 动态绑定 `:style="{ minHeight: pageMinHeight }"`。
-- **不支持的 CSS**：`calc()`、`vh`/`vw`、`lines`、`align-items: baseline`（仅支持 `center`/`flex-start`/`flex-end`/`stretch`）、`backdrop-filter`、`filter: blur`、`mask-image`、`mix-blend-mode`、多重逗号分隔 `box-shadow`（及 `inset`）、`linear-gradient` 的角度值（如 `135deg`，需改用 `to bottom` / `to bottom right` 等方向关键字）。圆形圆角建议用具体大值（如 `999rpx`）或宽高一半，避免部分端 `50%` 异常。
-- `scoped` 不支持 → 用**样式隔离策略 2.0**（`styleIsolation` 在 `defineOptions`）。
-- `z-index` 仅同层兄弟生效；`position: fixed` 需按官方 position 文档核对。
-- `!important` 仅 class 选择器内支持；内联 style 不支持。
+> 完整规则、版本能力矩阵与官方 CSS Reset 默认值表请查阅 [docs/css-guide.md](../css-guide.md)。
 
-### 毛玻璃降级（P0 视觉）
+- **选择器与优先级**：支持 `.class`、分组 `.a, .b`、复合 `.a.b` 与 `page`；禁止 `*`、tag、`#id`、`[attr]`、关系选择器（` ` / `>` / `+` / `~`）、`::before`/`::after`、`:active`/`:nth-child` 等（点击态改用 `hover-class`）。
+  - **单 class 覆盖顺序**：App 按模板 `class="a b"` 顺序后者覆盖前者，Web/小程序按样式表定义顺序覆盖，务必保持「基础类在前、覆盖类在后」且两端顺序一致。
+  - **复合选择器前缀**：`.a.b` 与 `.a.c` 竞争优先级时必须统一相同前缀 `.a`（App 端 `.c.a` 优先级不等同于 `.a.c`）。
+- **布局、单位与版本边界**：布局使用 **flex + 绝对定位**；**单位统一使用 `px`（配合 `flex: 1` / `%` 弹性适配，不再使用 `rpx`）**（`em` 在 App 仅 `line-height` 支持，无单位 `line-height` 与 `em` 等价）。详见 [uni-app x 长度单位文档](https://doc.dcloud.net.cn/uni-app-x/css/common/length.html) 与 `uni.scss` 中的 px Token。
+  - **当前 5.38 已支持**：`border-radius: 50%`（5.0+，胶囊圆角用 `999px`）、`backdrop-filter: blur()`（5.25+，不支持 `saturate()`）、`calc()`（5.31+，`+`/`-` 两侧必须空格且带单位）、`@keyframes`（5.31+，统一用 `0%`/`100%`）、`word-break`（5.31+）、`gap` / `row-gap` / `column-gap`（5.33+）。
+  - **5.41+ 特性（升级基座前暂不使用）**：`display: grid`、`:root`、`::selection`、`@media (min-width / orientation / aspect-ratio)`。
+- **默认 `flex-direction: column` 与重置值**：所有横向排列容器必须显式声明 `flex-direction: row`；同时注意默认 `flex-shrink: 0`、`box-sizing: border-box`、`overflow: hidden`、`white-space: keep`（`\n` 默认换行）。
+- **文本与省略号**：`<view>` 或 `<slot>` 内直接放文本在 App 端不会继承父样式；样式**不继承**，`inherit`/`unset` 不支持，文字样式（`color`/`font-size`/`font-weight`/`text-align`）必须直接写在 `<text>` 的 class 上。`lines` CSS 属性**已废弃**，多行省略改用 `<text max-lines="N">` + `text-overflow: ellipsis`；单行省略需配 `white-space: nowrap` 或 `max-lines="1"`。
+- **横滑 `<scroll-view direction="horizontal">`** 内部应包裹一层 `display: flex; flex-direction: row` 的容器（子项 `flex-shrink: 0`）。
+- **多语言模板写法**：蒸汽模式不支持模板内直接调用 `$t(...)`，必须在 `<script setup>` 中 `const { t } = useI18n()` 后在模板使用 `t(...)`。
+- **页面滚动与高度**：页面根容器**禁止写 `flex: 1` 或 `min-height: 100%` / `100vh`**；需要铺满首屏背景时，用 `getPageMinHeight()` 动态绑定 `:style="{ minHeight: pageMinHeight }"`。安全区优先使用 `--uni-safe-area-inset-*` 与 `--status-bar-height`（`--window-top/bottom` 已废弃）。
+- **不支持/需规避的 CSS**：`vh`/`vw`/`rem`、`lines`、`filter: blur`、`mask-image`、`mix-blend-mode`、`position: sticky`（改用 `<sticky>` 组件）、`linear-gradient` 角度值（如 `135deg`，需改用 `to bottom right` 等方向关键字）与多图层逗号渐变、`box-shadow` 的 `inset` 及第 4 位扩散半径（HarmonyOS 不支持）、CSS 变量定义链 `--a: var(--b)` 与嵌套回退 `var(--a, var(--b))`、`transition` 结束值百分比及简写内 `var()`。
+- **样式隔离 2.0**：`scoped` 不支持；页面默认 `styleIsolation: 'app'`，普通组件默认 `'isolated'`；组件暴露子元素样式使用 `defineOptions({ externalClasses: ['xxx-class'] })`（HBuilderX 5.36+ 属性值为空格分隔字符串）。
+- **`z-index` 与 `position: fixed`**：`z-index` 仅同层兄弟生效（`list-item` 不支持 `z-index`）；App 端 `position: fixed` 元素会提升至页面根节点参与 `z-index` 排序。**禁止在 `position: fixed` 节点上直接使用 `v-if`/`v-show`**（规避 Vapor 5.38 Android 视图挂载竞态），弹层/浮层统一采用「常驻 `position: fixed` Portal + 内层 `v-if`」。
+- **`!important`**：仅 class 选择器内支持，内联 `style` 不支持。
 
-`backdrop-filter` 163 处 / `filter: blur` 162 处 / 44 文件。方案：
-- 抽 `glass-card` / `glass-nav` / `glass-tabbar` 公共组件 + `styles/glass.scss`。
-- `#ifdef H5 || MP`：保留 `backdrop-filter`。
-- `#ifdef APP`：高不透明实底 + `linear-gradient` + 预模糊背景图（复用 `utils/blur.js` 的 StackBlur）。
+### 毛玻璃与视觉降级
+
+- 官方 HBuilderX 5.25+ App 蒸汽模式已原生支持 `backdrop-filter: blur()`（仅支持 `none` 与 `blur()`，不支持 `saturate()`，且不支持 `flatten` 拍平）。
+- `#ifdef H5 || MP`：可使用完整 `backdrop-filter`（含 `saturate()`）。
+- `#ifdef APP`：可按需使用纯 `backdrop-filter: blur(Npx)` 或采用高不透明实底 + `linear-gradient` + 预模糊图（`utils/blur.ts` StackBlur）的轻量高质感方案。
 
 ## 四、组件替换
 

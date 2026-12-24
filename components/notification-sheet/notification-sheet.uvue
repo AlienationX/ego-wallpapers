@@ -46,7 +46,7 @@
                             <text class="notify-card__title">{{ t('index.newWallpapersNoticeTitle') }}</text>
                             <text class="notify-card__badge">{{ statusStore.newWallpapersCount }}P</text>
                         </view>
-                        <text class="notify-card__desc">
+                        <text class="notify-card__desc" max-lines="2">
                             {{ tp('index.newWallpapersNoticeDesc', { count: statusStore.newWallpapersCount }) }}
                         </text>
                     </view>
@@ -73,7 +73,7 @@
                                     {{ formatTime(item.publish_date || item.created_at) }}
                                 </text>
                             </view>
-                            <text class="notify-card__desc">{{ getNoticeDesc(item) }}</text>
+                            <text class="notify-card__desc" max-lines="2">{{ getNoticeDesc(item) }}</text>
                         </view>
                         <view class="notify-card__arrow">
                             <mdi-icon path="/static/icons/chevron-right.svg" size="18px" color="var(--text-tertiary)"></mdi-icon>
@@ -311,37 +311,37 @@ defineExpose({
 }
 
 @keyframes notificationSheetMaskIn {
-    from {
+    0% {
         opacity: 0;
     }
-    to {
+    100% {
         opacity: 1;
     }
 }
 
 @keyframes notificationSheetMaskOut {
-    from {
+    0% {
         opacity: 1;
     }
-    to {
+    100% {
         opacity: 0;
     }
 }
 
 @keyframes notificationSheetSlideDownIn {
-    from {
+    0% {
         transform: translateY(-100%);
     }
-    to {
+    100% {
         transform: translateY(0);
     }
 }
 
 @keyframes notificationSheetSlideDownOut {
-    from {
+    0% {
         transform: translateY(0);
     }
-    to {
+    100% {
         transform: translateY(-100%);
     }
 }

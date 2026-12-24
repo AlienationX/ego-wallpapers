@@ -144,32 +144,34 @@
             </view>
         </view>
 
-        <!-- Quick Look 悬浮放大预览 -->
-        <view v-if="activeQuickLookItem" class="quick-look-mask" @click="closeQuickLook">
-            <view class="quick-look-card" @click.stop>
-                <image class="quick-look-pic" :src="activeQuickLookItem.mediumPicurl" mode="aspectFill"></image>
-                <view class="quick-look-overlay">
-                    <view class="quick-look-header">
-                        <view class="quick-look-badge" v-if="activeQuickLookItem.is_locked">
-                            <mdi-icon path="/static/icons/crown-circle.svg" size="14px" color="#F9E9B5"></mdi-icon>
-                            <text class="quick-look-badge__text">VIP ONLY</text>
+        <!-- Quick Look 悬浮放大预览（常驻 fixed Portal） -->
+        <view class="quick-look-portal" :class="{ 'is-open': Boolean(activeQuickLookItem) }">
+            <view v-if="activeQuickLookItem" class="quick-look-mask" @click="closeQuickLook">
+                <view class="quick-look-card" @click.stop>
+                    <image class="quick-look-pic" :src="activeQuickLookItem.mediumPicurl" mode="aspectFill"></image>
+                    <view class="quick-look-overlay">
+                        <view class="quick-look-header">
+                            <view class="quick-look-badge" v-if="activeQuickLookItem.is_locked">
+                                <mdi-icon path="/static/icons/crown-circle.svg" size="14px" color="#F9E9B5"></mdi-icon>
+                                <text class="quick-look-badge__text">VIP ONLY</text>
+                            </view>
+                            <view class="quick-look-badge" v-else-if="compareTimestamp(activeQuickLookItem.updateTime)">
+                                <text class="quick-look-badge__text">{{ compareTimestamp(activeQuickLookItem.updateTime) }}前更新</text>
+                            </view>
                         </view>
-                        <view class="quick-look-badge" v-else-if="compareTimestamp(activeQuickLookItem.updateTime)">
-                            <text class="quick-look-badge__text">{{ compareTimestamp(activeQuickLookItem.updateTime) }}前更新</text>
-                        </view>
-                    </view>
 
-                    <view class="quick-look-info">
-                        <text class="quick-look-title">{{ isEn ? (activeQuickLookItem.name_en || activeQuickLookItem.name) : activeQuickLookItem.name }}</text>
-                        <text class="quick-look-count" v-if="activeQuickLookItem.wallpapers_count">{{ activeQuickLookItem.wallpapers_count }}{{ t('common.items') }}壁纸</text>
-                    </view>
-
-                    <view class="quick-look-actions">
-                        <view class="quick-look-btn quick-look-btn--primary" @click="goClasslistFromQuickLook(activeQuickLookItem)">
-                            <text class="quick-look-btn__text is-primary">{{ t('common.seeAll') }}</text>
+                        <view class="quick-look-info">
+                            <text class="quick-look-title">{{ isEn ? (activeQuickLookItem.name_en || activeQuickLookItem.name) : activeQuickLookItem.name }}</text>
+                            <text class="quick-look-count" v-if="activeQuickLookItem.wallpapers_count">{{ activeQuickLookItem.wallpapers_count }}{{ t('common.items') }}壁纸</text>
                         </view>
-                        <view class="quick-look-btn quick-look-btn--secondary" @click="closeQuickLook">
-                            <text class="quick-look-btn__text is-secondary">{{ t('common.cancel') }}</text>
+
+                        <view class="quick-look-actions">
+                            <view class="quick-look-btn quick-look-btn--primary" @click="goClasslistFromQuickLook(activeQuickLookItem)">
+                                <text class="quick-look-btn__text is-primary">{{ t('common.seeAll') }}</text>
+                            </view>
+                            <view class="quick-look-btn quick-look-btn--secondary" @click="closeQuickLook">
+                                <text class="quick-look-btn__text is-secondary">{{ t('common.cancel') }}</text>
+                            </view>
                         </view>
                     </view>
                 </view>
@@ -465,13 +467,27 @@ const goClasslistFromQuickLook = (item: any) => {
     z-index: 2;
 }
 
-.quick-look-mask {
+.quick-look-portal {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 99999;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.quick-look-portal.is-open {
+    pointer-events: auto;
+}
+
+.quick-look-mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
     background: rgba(0, 0, 0, 0.75);
     display: flex;
     flex-direction: row;

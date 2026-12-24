@@ -1,5 +1,6 @@
 <template>
-    <view v-if="isModalVisible" class="preview-root">
+    <view class="preview-root" :class="{ 'is-open': isModalVisible }">
+        <view v-if="isModalVisible" class="preview-root__inner">
         <!-- 1. 背景暗场遮罩 -->
         <view
             class="preview-backdrop"
@@ -287,6 +288,7 @@
                     <text class="info-val info-val--desc">{{ currentItem?.description }}</text>
                 </view>
             </view>
+        </view>
         </view>
     </view>
 </template>
@@ -623,6 +625,20 @@ const handleDownload = () => {
     right: 0;
     bottom: 0;
     z-index: 9999;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.preview-root.is-open {
+    pointer-events: auto;
+}
+
+.preview-root__inner {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
     overflow: hidden;
 }
 

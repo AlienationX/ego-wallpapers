@@ -1,103 +1,243 @@
 <template>
-    <view class="rate-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
-        <popup-navigation-dialog />
-        <glass-status-bar :is-scrolled="false" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
-
-        <view class="header" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
-            <view class="header__inner" :style="{ height: `${titleBarHeight}px` }">
-                <view class="back-btn" @click="goBack">
-                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"></mdi-icon>
+    <view class="rate-layout" :class="themeClass" :style="{ minHeight: pageMinHeight }">
+        <!-- 影评日志固定头部 -->
+        <view class="journal-header" :style="{ paddingTop: `${statusBarHeight}px` }">
+            <view class="journal-header__content">
+                <view class="journal-back-btn" hover-class="journal-back-btn--active" :hover-stay-time="80" @click="goBack">
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="22px" :color="settingsStore.isDark ? '#e5e7eb' : '#1e293b'"></mdi-icon>
                 </view>
-                <text class="header__title">{{ t('rating.superTitle') }}</text>
-                <view class="header__placeholder"></view>
+                <view class="journal-title-box">
+                    <text class="journal-title">{{ t('rating.superTitle') }}</text>
+                    <text class="journal-subtitle">{{ t('rating.desc') }}</text>
+                </view>
+                <view class="journal-header-spacer"></view>
             </view>
         </view>
+        <view class="journal-header-placeholder" :style="{ height: `${statusBarHeight + 54}px` }"></view>
 
-        <view class="content">
-            <text class="intro">{{ t('rating.desc') }}</text>
-
-            <view v-if="!list.length && !loading" class="empty-state">
-                <text class="empty-state__title">{{ t('rating.empty') }}</text>
-                <view class="empty-action" @click="goBrowse">
-                    <text class="empty-action__text">{{ t('rating.goBrowse') }}</text>
-                </view>
-            </view>
+        <view class="rate-content">
+            <empty-state
+                v-if="ratingList.length === 0 && !isRunning"
+                icon-path="/static/icons/star.svg"
+                :title="t('rating.empty')"
+                :action-text="t('rating.goBrowse')"
+                @action="goBrowse"
+            ></empty-state>
 
             <view v-else class="journal-list">
-                <view v-for="item in list" :key="item.id" :id="`rate-card-${item.id}`" class="journal-card" @click="openPreview(item)">
-                    <image class="journal-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill"></image>
-                    <view class="journal-card__body">
-                        <view class="journal-card__head">
-                            <text class="journal-card__title">{{ getItemTitle(item) }}</text>
-                            <text class="journal-card__time">{{ formatTime(item.created_at || item.updated_at) }}</text>
+                <!-- 左滑删除操作提示条 -->
+                <view v-if="ratingList.length > 0" class="swipe-tip-bar">
+                    <mdi-icon path="/static/icons/information-outline.svg" size="14px" :color="settingsStore.isDark ? '#64748b' : '#94a3b8'"></mdi-icon>
+                    <text class="swipe-tip-text">{{ t('rating.swipeTip') }}</text>
+                </view>
+
+                <view
+                    v-for="(item, index) in ratingList"
+                    :key="item.id"
+                    class="journal-card-wrapper"
+                    @touchstart="onCardTouchStart(item.id, $event)"
+                    @touchmove="onCardTouchMove(item.id, $event)"
+                    @touchend="onCardTouchEnd(item.id)"
+                    @touchcancel="onCardTouchEnd(item.id)"
+                >
+                    <!-- 右侧底层红色删除按钮（左滑露出） -->
+                    <view class="swipe-delete-action" @click.stop="confirmDelete(item, index)">
+                        <mdi-icon path="/static/icons/delete-empty.svg" size="20px" color="#ffffff"></mdi-icon>
+                        <text class="swipe-delete-action__text">{{ t('rating.delete') }}</text>
+                    </view>
+
+                    <!-- 前景大画幅影评画报卡片 -->
+                    <view
+                        class="journal-card"
+                        :class="swipingId === item.id ? 'is-dragging' : ''"
+                        :style="{ transform: `translateX(${getCardOffset(item.id)}px)` }"
+                        @click="handleCardTap(item)"
+                    >
+                        <!-- 影院级大图头图 + 右下角巨幅金色评分 -->
+                        <view class="card-hero">
+                            <image class="hero-image" :src="item.mediumPicurl || item.smallPicurl" mode="aspectFill" lazy-load></image>
+                            <view class="hero-overlay"></view>
+
+                            <view class="massive-score">
+                                <text class="score-num">{{ formatScore(item.my_score ?? item.score) }}</text>
+                                <text class="score-max">/5</text>
+                            </view>
                         </view>
-                        <view v-if="item.tabs" class="journal-card__comment">
-                            <text class="journal-card__quote">“</text>
-                            <text class="journal-card__comment-text">{{ item.tabs }}</text>
-                            <text class="journal-card__quote">”</text>
+
+                        <!-- 卡片文本内容 -->
+                        <view class="card-content">
+                            <view class="content-header">
+                                <text class="wallpaper-name" max-lines="2">{{ getTitle(item) }}</text>
+                                <text v-if="item.action_updated_at || item.updated_at || item.created_at" class="rating-time">
+                                    {{ formatTime(item.action_updated_at || item.updated_at || item.created_at) }}
+                                </text>
+                            </view>
+
+                            <view v-if="item.tabs" class="journal-comment">
+                                <view class="journal-comment__bar"></view>
+                                <text class="journal-comment__text">“{{ item.tabs }}”</text>
+                            </view>
                         </view>
                     </view>
-                    <view class="journal-card__delete" @click.stop="removeItem(item)">
-                        <mdi-icon path="/static/icons/delete-empty.svg" size="18px" color="#ef4444"></mdi-icon>
-                    </view>
+                </view>
+
+                <view v-if="noData || isRunning" class="rate-load-more">
+                    <text class="rate-load-more__text">{{ noData ? t('common.noMore') : t('common.loading') }}</text>
                 </view>
             </view>
 
-            <view v-if="list.length" class="load-more">
-                <text class="load-more__text">{{ noMore ? t('common.noMore') : t('common.loading') }}</text>
-            </view>
+            <view :style="{ height: `${safeAreaBottom + 16}px` }"></view>
         </view>
+
+        <fab-back-top :show="showBackTop" @click="scrollToTop"></fab-back-top>
+        <popup-navigation-dialog />
     </view>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { ref, computed } from 'vue';
+import { onLoad, onUnload, onReachBottom, onPullDownRefresh, onPageScroll } from '@dcloudio/uni-app';
 import { useI18n } from 'vue-i18n';
 import { apiGetActions, apiPostActions } from '@/api/wallpaper';
-import { useSettingsStore } from '@/stores/settings';
-import { getPageMinHeight, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
 import { handlePicUrl } from '@/utils/common';
+import { useSettingsStore } from '@/stores/settings';
+import { useAppStore } from '@/stores/app';
+import { getPageMinHeight, getSafeAreaBottom, getStatusBarHeight } from '@/utils/layout';
 import { openWallpaperPreview } from '@/utils/preview';
 import { showNavigationDialog } from '@/utils/navigation-dialog';
 
-interface RateItem {
+interface RatingItem {
     id: number | string;
     description?: string;
     description_en?: string;
     classify_name?: string;
     smallPicurl?: string;
     mediumPicurl?: string;
+    my_score?: number | string;
+    score?: number | string;
     tabs?: string;
-    created_at?: string;
+    action_updated_at?: string;
     updated_at?: string;
+    created_at?: string;
     [key: string]: any;
 }
 
 const { t, locale } = useI18n();
 const settingsStore = useSettingsStore();
+const appStore = useAppStore();
+
 const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
 const isEn = computed(() => locale.value === 'en');
-
 const statusBarHeight = ref(getStatusBarHeight() || 0);
-const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
+const safeAreaBottom = ref(getSafeAreaBottom() || 0);
 const pageMinHeight = computed(() => getPageMinHeight());
 
-const list = ref<RateItem[]>([]);
-const pageNum = ref(1);
-const loading = ref(false);
-const noMore = ref(false);
+const isRunning = ref(false);
+const noData = ref(false);
+const showBackTop = ref(false);
+const ratingList = ref<RatingItem[]>([]);
 
-const getItemTitle = (item: RateItem) => {
+const pageNum = ref(1);
+const pageSize = 12;
+
+// 左滑删除交互状态（替代 uni-swipe-action，支持原生跟手拖拽与自动回弹）
+const DELETE_ACTION_WIDTH = 86;
+const openSwipeId = ref<number | string | null>(null);
+const swipingId = ref<number | string | null>(null);
+const swipeOffset = ref(0);
+let touchStartX = 0;
+let touchStartY = 0;
+let touchBaseOffset = 0;
+let isHorizontalLocked = false;
+let isVerticalLocked = false;
+let justDragged = false;
+
+const getCardOffset = (id: number | string): number => {
+    if (swipingId.value === id) return swipeOffset.value;
+    return openSwipeId.value === id ? -DELETE_ACTION_WIDTH : 0;
+};
+
+const onCardTouchStart = (id: number | string, e: any) => {
+    const touch = e?.touches?.[0];
+    if (!touch) return;
+    if (openSwipeId.value !== null && openSwipeId.value !== id) {
+        openSwipeId.value = null;
+    }
+    touchStartX = Number(touch.clientX ?? touch.pageX ?? 0);
+    touchStartY = Number(touch.clientY ?? touch.pageY ?? 0);
+    touchBaseOffset = openSwipeId.value === id ? -DELETE_ACTION_WIDTH : 0;
+    isHorizontalLocked = false;
+    isVerticalLocked = false;
+    justDragged = false;
+};
+
+const onCardTouchMove = (id: number | string, e: any) => {
+    const touch = e?.touches?.[0];
+    if (!touch || isVerticalLocked) return;
+    const dx = Number(touch.clientX ?? touch.pageX ?? 0) - touchStartX;
+    const dy = Number(touch.clientY ?? touch.pageY ?? 0) - touchStartY;
+
+    if (!isHorizontalLocked) {
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+            isVerticalLocked = true;
+            return;
+        }
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+            isHorizontalLocked = true;
+            swipingId.value = id;
+            justDragged = true;
+        } else {
+            return;
+        }
+    }
+
+    const nextOffset = Math.max(-DELETE_ACTION_WIDTH, Math.min(0, touchBaseOffset + dx));
+    swipeOffset.value = nextOffset;
+};
+
+const onCardTouchEnd = (id: number | string) => {
+    if (swipingId.value !== id) return;
+    if (swipeOffset.value < -DELETE_ACTION_WIDTH * 0.42) {
+        openSwipeId.value = id;
+    } else {
+        openSwipeId.value = null;
+    }
+    swipingId.value = null;
+    swipeOffset.value = 0;
+};
+
+const handleCardTap = (item: RatingItem) => {
+    if (justDragged) {
+        justDragged = false;
+        return;
+    }
+    if (openSwipeId.value !== null) {
+        openSwipeId.value = null;
+        return;
+    }
+    goPreview(item);
+};
+
+const getTitle = (item: RatingItem) => {
     if (isEn.value && item.description_en) return item.description_en;
     return item.description || item.classify_name || t('rating.untitled');
 };
 
+const formatScore = (val: number | string | undefined) => {
+    const n = Number(val);
+    if (Number.isNaN(n) || n <= 0) return '0';
+    return Number.isInteger(n) ? String(n) : n.toFixed(1);
+};
+
 const formatTime = (time?: string) => {
     if (!time) return '';
-    const diff = Date.now() - new Date(time).getTime();
+    const ts = new Date(time).getTime();
+    if (Number.isNaN(ts)) return String(time).slice(0, 10);
+    const diff = Date.now() - ts;
     const minutes = Math.floor(diff / 60000);
     const hours = Math.floor(diff / 3600000);
     const days = Math.floor(diff / 86400000);
+
     if (minutes < 1) return t('rating.justNow');
     if (minutes < 60) return `${minutes}${t('rating.minutesAgo')}`;
     if (hours < 24) return `${hours}${t('rating.hoursAgo')}`;
@@ -105,84 +245,386 @@ const formatTime = (time?: string) => {
     return String(time).slice(0, 10);
 };
 
-const goBack = () => uni.navigateBack({ fail: () => uni.switchTab({ url: '/pages/user/index' }) });
-const goBrowse = () => uni.switchTab({ url: '/pages/index/index' });
+const goBack = () => {
+    uni.navigateBack({
+        fail: () => {
+            uni.switchTab({ url: '/pages/user/index' });
+        },
+    });
+};
 
-const fetchList = async (reset = false) => {
-    if (reset) {
-        pageNum.value = 1;
-        list.value = [];
-        noMore.value = false;
-    }
-    if (loading.value || noMore.value) return;
-    loading.value = true;
+const goBrowse = () => {
+    uni.switchTab({ url: '/pages/index/index' });
+};
+
+const scrollToTop = () => {
+    uni.pageScrollTo({ scrollTop: 0, duration: 350 });
+};
+
+const goPreview = (item: RatingItem) => {
+    openWallpaperPreview({
+        id: item.id,
+        list: ratingList.value,
+    });
+};
+
+const getRatingList = async () => {
+    if (isRunning.value) return;
     try {
-        const res: any = await apiGetActions({ action_key: 'rate', pageNum: pageNum.value, pageSize: 12 });
-        const rows = ((res?.data || []) as any[]).map((item) => handlePicUrl(item)) as RateItem[];
-        list.value = reset ? rows : [...list.value, ...rows];
-        noMore.value = pageNum.value >= Number(res?.pagination?.total_pages || 1) || rows.length === 0;
+        if (pageNum.value === 1) {
+            uni.showLoading({ title: t('common.loading') || '' });
+        }
+        isRunning.value = true;
+
+        const res: any = await apiGetActions({
+            pageNum: pageNum.value,
+            pageSize,
+            action_key: 'rate',
+        });
+        const rows = Array.isArray(res?.data) ? res.data : [];
+        const fullData = rows.map((item: any) => handlePicUrl(item)) as RatingItem[];
+
+        if (pageNum.value === 1) {
+            ratingList.value = fullData;
+        } else {
+            ratingList.value = [...ratingList.value, ...fullData];
+        }
+
+        const totalPages = Number(res?.pagination?.total_pages || 1);
+        if (pageNum.value >= totalPages || rows.length < pageSize) {
+            noData.value = true;
+        }
     } catch (e) {
         console.warn('[Rate] fetch failed:', e);
-        noMore.value = true;
+        noData.value = true;
     } finally {
-        loading.value = false;
+        uni.hideLoading();
+        isRunning.value = false;
     }
 };
 
-const openPreview = (item: RateItem) => {
-    openWallpaperPreview({ id: item.id, list: list.value, selector: `#rate-card-${item.id}`, borderRadius: 20 });
-};
-
-const removeItem = (item: RateItem) => {
+const confirmDelete = (item: RatingItem, index: number) => {
+    openSwipeId.value = null;
     showNavigationDialog({
-        title: t('rating.delete'),
+        title: t('common.tip') || '提示',
         description: t('rating.deleteConfirm'),
+        confirmText: t('common.confirm') || '确定',
+        cancelText: t('common.cancel') || '取消',
         onConfirm: async () => {
+            const prevItem = ratingList.value[index];
+            ratingList.value.splice(index, 1);
+            appStore.wallList = ratingList.value;
+
             try {
-                await apiPostActions({ wall_id: item.id, action_key: 'rate', action_value: 0 });
-                list.value = list.value.filter((row) => row.id !== item.id);
-                uni.showToast({ title: t('rating.deleteSuccess'), icon: 'none' });
-            } catch (e) {
-                uni.showToast({ title: t('rating.deleteFailed'), icon: 'none' });
+                await apiPostActions({
+                    wall_id: item.id,
+                    action_key: 'rate',
+                    action_value: 0,
+                });
+                uni.showToast({
+                    title: t('rating.deleteSuccess'),
+                    icon: 'none',
+                });
+            } catch (error) {
+                ratingList.value.splice(index, 0, prevItem);
+                appStore.wallList = ratingList.value;
+                uni.showToast({
+                    title: t('rating.deleteFailed'),
+                    icon: 'none',
+                });
             }
         },
     });
 };
 
-onLoad(() => fetchList(true));
+onLoad(() => {
+    getRatingList();
+});
+
+onUnload(() => {
+    appStore.wallList = [];
+});
 
 onReachBottom(() => {
-    if (!noMore.value && !loading.value) {
-        pageNum.value += 1;
-        fetchList(false);
-    }
+    if (noData.value || isRunning.value) return;
+    pageNum.value += 1;
+    getRatingList();
+});
+
+onPullDownRefresh(() => {
+    pageNum.value = 1;
+    noData.value = false;
+    openSwipeId.value = null;
+    getRatingList().finally(() => {
+        uni.stopPullDownRefresh();
+    });
+});
+
+onPageScroll((e: any) => {
+    showBackTop.value = Number(e?.scrollTop || 0) > 400;
 });
 </script>
 
 <style lang="scss">
-.rate-page { width: 100%; background: var(--page-background); box-sizing: border-box; }
-.header { width: 100%; box-sizing: border-box; background: var(--page-background); }
-.header__inner { display: flex; flex-direction: row; align-items: center; padding: 0 12px; box-sizing: border-box; }
-.back-btn, .header__placeholder { width: 32px; height: 32px; flex-shrink: 0; }
-.back-btn { border-radius: 999px; background: var(--panel-background); display: flex; flex-direction: row; align-items: center; justify-content: center; }
-.header__title { flex: 1; text-align: center; font-size: 14px; font-weight: 700; color: var(--text-primary); }
-.content { width: 100%; padding: 14px 12px 30px; box-sizing: border-box; }
-.intro { font-size: 12px; color: var(--text-secondary); margin-bottom: 12px; }
-.journal-list { display: flex; flex-direction: column; }
-.journal-card { width: 100%; display: flex; flex-direction: row; padding: 10px; border-radius: 14px; background: var(--panel-background); margin-bottom: 9px; }
-.journal-card__image { width: 66px; height: 88px; border-radius: 9px; }
-.journal-card__body { flex: 1; display: flex; flex-direction: column; margin-left: 10px; }
-.journal-card__head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; }
-.journal-card__title { flex: 1; font-size: 14px; font-weight: 700; color: var(--text-primary); }
-.journal-card__time { font-size: 10px; color: var(--text-tertiary); margin-left: 6px; }
-.journal-card__comment { margin-top: 8px; display: flex; flex-direction: row; align-items: flex-start; }
-.journal-card__quote { font-size: 14px; color: rgba(148,163,184,0.55); }
-.journal-card__comment-text { flex: 1; font-size: 12px; color: var(--text-secondary); line-height: 1.5; }
-.journal-card__delete { width: 32px; height: 32px; border-radius: 999px; background: var(--page-background-secondary); display: flex; flex-direction: row; align-items: center; justify-content: center; margin-left: 6px; }
-.empty-state { min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.empty-state__title { font-size: 14px; font-weight: 700; color: var(--text-secondary); }
-.empty-action { margin-top: 12px; padding: 7px 16px; border-radius: 999px; background: #2b8cee; }
-.empty-action__text { font-size: 12px; color: #ffffff; }
-.load-more { width: 100%; padding: 16px 0; display: flex; flex-direction: row; align-items: center; justify-content: center; }
-.load-more__text { font-size: 12px; color: var(--text-tertiary); }
+.rate-layout {
+    width: 100%;
+    background: var(--page-background);
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+
+.journal-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    background-color: var(--page-background);
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--panel-border);
+    box-sizing: border-box;
+}
+
+.journal-header__content {
+    height: 44px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 15px;
+    box-sizing: border-box;
+}
+
+.journal-back-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.journal-back-btn--active {
+    opacity: 0.55;
+}
+
+.journal-title-box {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.journal-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: 1px;
+}
+
+.journal-subtitle {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-top: 2px;
+    font-weight: 600;
+}
+
+.journal-header-spacer {
+    width: 36px;
+    height: 36px;
+}
+
+.journal-header-placeholder {
+    width: 100%;
+}
+
+.rate-content {
+    flex: 1;
+    padding: 15px 12px;
+    box-sizing: border-box;
+}
+
+.journal-list {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.swipe-tip-bar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 8px;
+    margin-bottom: 10px;
+}
+
+.swipe-tip-text {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    font-weight: 500;
+    margin-left: 5px;
+}
+
+.journal-card-wrapper {
+    position: relative;
+    width: 100%;
+    margin-bottom: 16px;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 6px 16px var(--shadow-color);
+}
+
+.swipe-delete-action {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 86px;
+    background-color: #ef4444;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.swipe-delete-action__text {
+    font-size: 12px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-top: 4px;
+}
+
+.journal-card {
+    position: relative;
+    width: 100%;
+    background-color: var(--page-background-secondary);
+    display: flex;
+    flex-direction: column;
+    transition-property: transform;
+    transition-duration: 0.22s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.journal-card.is-dragging {
+    transition-duration: 0s;
+}
+
+.card-hero {
+    position: relative;
+    width: 100%;
+    height: 170px;
+    overflow: hidden;
+}
+
+.hero-image {
+    width: 100%;
+    height: 100%;
+}
+
+.hero-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.1) 50%, rgba(0, 0, 0, 0.3) 100%);
+    pointer-events: none;
+}
+
+.massive-score {
+    position: absolute;
+    bottom: 12px;
+    right: 16px;
+    display: flex;
+    flex-direction: row;
+    align-items: flex-end;
+    pointer-events: none;
+}
+
+.score-num {
+    font-size: 46px;
+    font-weight: 900;
+    line-height: 1;
+    color: #fbbf24;
+    letter-spacing: -1px;
+}
+
+.score-max {
+    font-size: 16px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.85);
+    margin-left: 2px;
+    margin-bottom: 4px;
+}
+
+.card-content {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+
+.content-header {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.wallpaper-name {
+    flex: 1;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    padding-right: 10px;
+    line-height: 1.4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rating-time {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    font-weight: 500;
+    white-space: nowrap;
+    margin-top: 3px;
+}
+
+.journal-comment {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+}
+
+.journal-comment__bar {
+    width: 3px;
+    border-radius: 2px;
+    background-color: var(--panel-border);
+    margin-right: 10px;
+}
+
+.journal-comment__text {
+    flex: 1;
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.55;
+}
+
+.rate-load-more {
+    padding: 15px 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.rate-load-more__text {
+    font-size: 12px;
+    color: var(--text-tertiary);
+}
 </style>

@@ -1,10 +1,12 @@
 <template>
     <view v-if="currentInfo && currentInfo.id" class="preview-page" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="previewPageStyle">
-        <!-- 上滑提示 -->
-        <view v-if="showScrollHint && !isCurrentSlideLoading" class="scroll-hint">
-            <mdi-icon path="/static/icons/chevron-up.svg" size="22px" color="#ffffff" class="hint-icon"></mdi-icon>
-            <mdi-icon path="/static/icons/chevron-up.svg" size="22px" color="#ffffff" class="hint-icon hint-icon--second"></mdi-icon>
-            <text class="hint-text">{{ t('previewPage.swipeUpToView') }}</text>
+        <!-- 上滑提示（常驻 fixed Portal） -->
+        <view class="scroll-hint-portal">
+            <view v-if="showScrollHint && !isCurrentSlideLoading" class="scroll-hint">
+                <mdi-icon path="/static/icons/chevron-up.svg" size="22px" color="#ffffff" class="hint-icon"></mdi-icon>
+                <mdi-icon path="/static/icons/chevron-up.svg" size="22px" color="#ffffff" class="hint-icon hint-icon--second"></mdi-icon>
+                <text class="hint-text">{{ t('previewPage.swipeUpToView') }}</text>
+            </view>
         </view>
 
         <glass-status-bar :is-scrolled="isScrolled" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
@@ -1863,12 +1865,20 @@ const handleCopyWatermarkId = () => {
     overflow: visible;
 }
 
-.scroll-hint {
+.scroll-hint-portal {
     position: fixed;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 999;
+    left: 0;
+    right: 0;
     bottom: 25px;
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.scroll-hint {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -2041,7 +2051,7 @@ const handleCopyWatermarkId = () => {
     border-radius: 999px;
     /* 原项目为径向渐变柔光；uvue 不支持 radial-gradient，用无实心 + 大范围模糊投影还原软晕效果 */
     background-color: transparent;
-    box-shadow: 0 0 80px 30px rgba(110, 168, 255, 0.08);
+    box-shadow: 0 0 80px rgba(110, 168, 255, 0.14);
     opacity: 0.85;
     animation-name: preview-loading-glow-breathe;
     animation-duration: 2.4s;

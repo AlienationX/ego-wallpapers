@@ -90,6 +90,8 @@
         "admin": "Administrator",
         "privacy": "Privacy Policy",
         "agreement": "User Agreement",
+        "deleted": "Deleted",
+        "failed": "Operation failed",
         "request": {
             "errorTitle": "Request Failed",
             "networkErrorTitle": "Network Error",

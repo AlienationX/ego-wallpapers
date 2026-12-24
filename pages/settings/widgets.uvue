@@ -1,133 +1,921 @@
 <template>
-    <view class="widgets-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
+    <view class="widgets-layout" :class="themeClass" :style="{ height: pageMinHeight }">
+        <!-- 头部导航栏 -->
+        <view class="widgets-header-bar" :style="{ paddingTop: `${statusBarHeight}px` }">
+            <view class="widgets-nav-content">
+                <view class="widgets-back-btn" hover-class="widgets-back-btn--active" :hover-stay-time="80" @click="handleBack">
+                    <mdi-icon
+                        path="/static/icons/arrow-left.svg"
+                        size="20px"
+                        :color="settingsStore.isDark ? '#e5e7eb' : '#1e293b'"
+                    ></mdi-icon>
+                </view>
+                <view class="widgets-header-titles">
+                    <text class="widgets-header-title">{{ t('widgets.title') }}</text>
+                    <text class="widgets-header-subtitle">{{ t('widgets.subtitle') }}</text>
+                </view>
+            </view>
+        </view>
+
+        <!-- 主内容滚动区 -->
+        <scroll-view class="widgets-scroll" direction="vertical" :show-scrollbar="false">
+            <view class="widgets-content-body">
+                <!-- 顶部 Hero 介绍卡片 -->
+                <view class="widgets-hero-banner">
+                    <view class="widgets-hero-content">
+                        <view class="widgets-hero-icon-wrap">
+                            <mdi-icon path="/static/icons/view-dashboard.svg" size="26px" color="#FBBF24"></mdi-icon>
+                        </view>
+                        <view class="widgets-hero-texts">
+                            <text class="widgets-hero-title">{{ t('widgets.heroTitle') }}</text>
+                            <text class="widgets-hero-desc">{{ t('widgets.heroDesc') }}</text>
+                        </view>
+                    </view>
+                </view>
+
+                <!-- 小组件 1：2×2 每日精选日签 -->
+                <view class="widget-card-section">
+                    <view class="widget-section-header">
+                        <view class="widget-size-badge">
+                            <text class="widget-size-badge__text">2 × 2</text>
+                        </view>
+                        <text class="widget-section-title">{{ t('widgets.dailyTitle') }}</text>
+                    </view>
+
+                    <!-- 2×2 模拟真实小组件外观 -->
+                    <view class="mockup-container">
+                        <view class="mockup-2x2">
+                            <image v-if="sampleWallUrl" class="mock-bg" :src="sampleWallUrl" mode="aspectFill" @error="handleImageError"></image>
+                            <view class="mock-overlay"></view>
+                            <view class="mock-pill">
+                                <text class="mock-pill__text">{{ isEn ? 'Daily Pick' : '每日灵感' }}</text>
+                            </view>
+                            <view class="mock-2x2-bottom">
+                                <view class="mock-date-row">
+                                    <text class="mock-day-num">{{ todayDay }}</text>
+                                    <text class="mock-month-weekday">
+                                        {{ isEn ? `${todayWeekday} · Mo ${todayMonth}` : `${todayMonth}月 · ${todayWeekday}` }}
+                                    </text>
+                                </view>
+                                <text class="mock-2x2-title" max-lines="1">{{ wallTitle }}</text>
+                            </view>
+                        </view>
+                    </view>
+
+                    <view class="widget-info-row">
+                        <text class="widget-desc">{{ t('widgets.dailyDesc') }}</text>
+                        <view class="widget-add-btn" hover-class="widget-add-btn--active" :hover-stay-time="80" @click="handleAddWidget('2x2')">
+                            <mdi-icon path="/static/icons/plus.svg" size="16px" color="#ffffff"></mdi-icon>
+                            <text class="widget-add-btn__text">{{ t('widgets.addToHomeScreen') }}</text>
+                        </view>
+                    </view>
+                </view>
+
+                <!-- 小组件 2：4×2 诗意时钟日签 -->
+                <view class="widget-card-section">
+                    <view class="widget-section-header">
+                        <view class="widget-size-badge">
+                            <text class="widget-size-badge__text">4 × 2</text>
+                        </view>
+                        <text class="widget-section-title">{{ t('widgets.clockTitle') }}</text>
+                    </view>
+
+                    <!-- 4×2 模拟真实小组件外观 -->
+                    <view class="mockup-container">
+                        <view class="mockup-4x2">
+                            <!-- 左侧壁纸 -->
+                            <view class="mock-4x2-left">
+                                <image v-if="sampleWallUrl" class="mock-bg" :src="sampleWallUrl" mode="aspectFill" @error="handleImageError"></image>
+                                <view class="mock-overlay-4x2"></view>
+                                <view class="mock-pill-sm">
+                                    <text class="mock-pill-sm__text">{{ isEn ? 'Featured' : '精选' }}</text>
+                                </view>
+                                <text class="mock-left-title" max-lines="1">{{ wallTitle }}</text>
+                            </view>
+
+                            <!-- 右侧时钟与诗意句子 -->
+                            <view class="mock-4x2-right">
+                                <view class="mock-time-header">
+                                    <view class="mock-time-group">
+                                        <text class="mock-time-text">{{ currentTime }}</text>
+                                        <text class="mock-date-sub">
+                                            {{ isEn ? `${todayMonth}/${todayDay} ${todayWeekdayShort}` : `${todayMonth}-${todayDay} ${todayWeekdayShort}` }}
+                                        </text>
+                                    </view>
+                                    <view class="mock-refresh-icon">
+                                        <mdi-icon path="/static/icons/refresh.svg" size="14px" color="#ffffff"></mdi-icon>
+                                    </view>
+                                </view>
+                                <text class="mock-quote-text" max-lines="2">{{ quoteText }}</text>
+                                <text class="mock-author-text">—— {{ authorText }}</text>
+                            </view>
+                        </view>
+                    </view>
+
+                    <view class="widget-info-row">
+                        <text class="widget-desc">{{ t('widgets.clockDesc') }}</text>
+                        <view class="widget-add-btn" hover-class="widget-add-btn--active" :hover-stay-time="80" @click="handleAddWidget('4x2')">
+                            <mdi-icon path="/static/icons/plus.svg" size="16px" color="#ffffff"></mdi-icon>
+                            <text class="widget-add-btn__text">{{ t('widgets.addToHomeScreen') }}</text>
+                        </view>
+                    </view>
+                </view>
+
+                <!-- 小组件 3：4×4 巨幅壁纸海报与快捷中心 -->
+                <view class="widget-card-section">
+                    <view class="widget-section-header">
+                        <view class="widget-size-badge">
+                            <text class="widget-size-badge__text">4 × 4</text>
+                        </view>
+                        <text class="widget-section-title">{{ t('widgets.largeTitle') }}</text>
+                    </view>
+
+                    <!-- 4×4 模拟真实小组件外观 -->
+                    <view class="mockup-container">
+                        <view class="mockup-4x4">
+                            <image v-if="sampleWallUrl" class="mock-bg-abs" :src="sampleWallUrl" mode="aspectFill" @error="handleImageError"></image>
+                            <view class="mock-overlay-deep"></view>
+
+                            <!-- 顶部状态行 -->
+                            <view class="mock-4x4-top">
+                                <view class="mock-4x4-pill">
+                                    <text class="mock-4x4-pill__text">{{ isEn ? 'Daily Art Poster' : '每日灵感海报' }}</text>
+                                </view>
+                                <view class="mock-4x4-date-pill">
+                                    <text class="mock-4x4-date-pill__text">
+                                        {{ isEn ? `${todayMonth}/${todayDay} ${todayWeekday}` : `${todayMonth}-${todayDay} ${todayWeekday}` }}
+                                    </text>
+                                </view>
+                            </view>
+
+                            <!-- 中间壁纸标题与名言 -->
+                            <view class="mock-4x4-content">
+                                <text class="mock-gold-title">{{ wallTitle }}</text>
+                                <text class="mock-4x4-quote" max-lines="2">{{ quoteText }}</text>
+                                <text class="mock-4x4-author">—— {{ authorText }}</text>
+                            </view>
+
+                            <!-- 底部快捷功能栏（搜索、收藏、换一张） -->
+                            <view class="mock-4x4-bar">
+                                <view class="mock-bar-item">
+                                    <mdi-icon path="/static/icons/magnify.svg" size="14px" color="#ffffff"></mdi-icon>
+                                    <text class="mock-bar-item__text">{{ t('common.search') || (isEn ? 'Search' : '搜索') }}</text>
+                                </view>
+                                <view class="mock-bar-divider"></view>
+                                <view class="mock-bar-item">
+                                    <mdi-icon path="/static/icons/heart.svg" size="14px" color="#ffffff"></mdi-icon>
+                                    <text class="mock-bar-item__text">{{ t('user.profile.myFavorite') || (isEn ? 'Favorite' : '收藏') }}</text>
+                                </view>
+                                <view class="mock-bar-divider"></view>
+                                <view class="mock-bar-item">
+                                    <mdi-icon path="/static/icons/refresh.svg" size="14px" color="#ffffff"></mdi-icon>
+                                    <text class="mock-bar-item__text">{{ t('common.refresh') || (isEn ? 'Refresh' : '换一张') }}</text>
+                                </view>
+                            </view>
+                        </view>
+                    </view>
+
+                    <view class="widget-info-row">
+                        <text class="widget-desc">{{ t('widgets.largeDesc') }}</text>
+                        <view class="widget-add-btn" hover-class="widget-add-btn--active" :hover-stay-time="80" @click="handleAddWidget('4x4')">
+                            <mdi-icon path="/static/icons/plus.svg" size="16px" color="#ffffff"></mdi-icon>
+                            <text class="widget-add-btn__text">{{ t('widgets.addToHomeScreen') }}</text>
+                        </view>
+                    </view>
+                </view>
+
+                <!-- FAQ 与保活指南卡片 -->
+                <view class="widgets-faq-card">
+                    <view class="widgets-faq-header">
+                        <mdi-icon path="/static/icons/help-circle.svg" size="18px" color="#3b82f6"></mdi-icon>
+                        <text class="widgets-faq-title">{{ t('widgets.faqTitle') }}</text>
+                    </view>
+                    <view class="widgets-faq-item">
+                        <text class="widgets-faq-q">{{ t('widgets.faqAutoStartTitle') }}</text>
+                        <text class="widgets-faq-a">{{ t('widgets.faqAutoStartDesc') }}</text>
+                    </view>
+                    <view class="widgets-faq-item">
+                        <text class="widgets-faq-q">{{ t('widgets.faqIosTitle') }}</text>
+                        <text class="widgets-faq-a">{{ t('widgets.faqIosDesc') }}</text>
+                    </view>
+                </view>
+            </view>
+
+            <view :style="{ height: `${safeAreaBottom + 20}px` }"></view>
+        </scroll-view>
+
         <popup-navigation-dialog />
-        <glass-status-bar :is-scrolled="false" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
-
-        <view class="header" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
-            <view class="header__inner" :style="{ height: `${titleBarHeight}px` }">
-                <view class="back-btn" @click="goBack">
-                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"></mdi-icon>
-                </view>
-                <text class="header__title">{{ t('widgets.title') }}</text>
-                <view class="header__placeholder"></view>
-            </view>
-        </view>
-
-        <view class="content">
-            <view class="hero">
-                <text class="hero__title">{{ t('widgets.heroTitle') }}</text>
-                <text class="hero__desc">{{ t('widgets.heroDesc') }}</text>
-            </view>
-
-            <view class="widget-card" @click="addWidget('2x2')">
-                <view class="widget-card__icon">
-                    <mdi-icon path="/static/icons/clock.svg" size="30px" color="#2b8cee"></mdi-icon>
-                </view>
-                <view class="widget-card__body">
-                    <text class="widget-card__title">{{ t('widgets.clockTitle') }}</text>
-                    <text class="widget-card__desc">{{ t('widgets.clockDesc') }}</text>
-                    <text class="widget-card__size">{{ t('widgets.clockSize') }}</text>
-                </view>
-                <mdi-icon path="/static/icons/plus.svg" size="20px" color="#2b8cee"></mdi-icon>
-            </view>
-
-            <view class="widget-card" @click="addWidget('4x4')">
-                <view class="widget-card__icon">
-                    <mdi-icon path="/static/icons/image.svg" size="30px" color="#a78bfa"></mdi-icon>
-                </view>
-                <view class="widget-card__body">
-                    <text class="widget-card__title">{{ t('widgets.dailyTitle') }}</text>
-                    <text class="widget-card__desc">{{ t('widgets.dailyDesc') }}</text>
-                    <text class="widget-card__size">{{ t('widgets.dailySize') }}</text>
-                </view>
-                <mdi-icon path="/static/icons/plus.svg" size="20px" color="#2b8cee"></mdi-icon>
-            </view>
-
-            <view class="widget-card" @click="addWidget('4x2')">
-                <view class="widget-card__icon">
-                    <mdi-icon path="/static/icons/widgets.svg" size="30px" color="#f59e0b"></mdi-icon>
-                </view>
-                <view class="widget-card__body">
-                    <text class="widget-card__title">{{ t('widgets.largeTitle') }}</text>
-                    <text class="widget-card__desc">{{ t('widgets.largeDesc') }}</text>
-                    <text class="widget-card__size">{{ t('widgets.largeSize') }}</text>
-                </view>
-                <mdi-icon path="/static/icons/plus.svg" size="20px" color="#2b8cee"></mdi-icon>
-            </view>
-
-            <view class="faq">
-                <text class="faq__title">{{ t('widgets.faqTitle') }}</text>
-                <view class="faq__item">
-                    <text class="faq__q">{{ t('widgets.manualAddTitle') }}</text>
-                    <text class="faq__a">{{ t('widgets.manualAddDesc') }}</text>
-                </view>
-                <view class="faq__item">
-                    <text class="faq__q">{{ t('widgets.faqIosTitle') }}</text>
-                    <text class="faq__a">{{ t('widgets.faqIosDesc') }}</text>
-                </view>
-                <view class="faq__item">
-                    <text class="faq__q">{{ t('widgets.faqAutoStartTitle') }}</text>
-                    <text class="faq__a">{{ t('widgets.faqAutoStartDesc') }}</text>
-                </view>
-            </view>
-        </view>
     </view>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useSettingsStore } from '@/stores/settings';
-import { getPageMinHeight, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
+import { getPageMinHeight, getSafeAreaBottom, getStatusBarHeight } from '@/utils/layout';
+import { apiGetWidgetDaily } from '@/api/wallpaper';
 import { showNoticeDialog } from '@/utils/navigation-dialog';
 
 // #ifdef APP
-import { requestPinWidget } from '@/uni_modules/ego-widget';
+import { requestPinWidget, type WidgetSize } from '@/uni_modules/ego-widget';
 // #endif
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const settingsStore = useSettingsStore();
+
 const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+const isEn = computed(() => locale.value === 'en');
 const statusBarHeight = ref(getStatusBarHeight() || 0);
-const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
+const safeAreaBottom = ref(getSafeAreaBottom() || 0);
 const pageMinHeight = computed(() => getPageMinHeight());
 
-const goBack = () => uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/settings/settings' }) });
+const sampleWallUrl = ref('');
+const fallbackPicUrl = ref('');
+const wallTitle = ref(locale.value === 'en' ? 'Ego Wallpaper · Daily Pick' : '本我壁纸 · 灵感日签');
+const quoteText = ref(
+    locale.value === 'en'
+        ? 'Life is clear and bright, all things are lovely.'
+        : '生活明朗，万物可爱，人间值得，未来可期。',
+);
+const authorText = ref(locale.value === 'en' ? 'Wang Zengqi' : '汪曾祺');
 
-const addWidget = (size: string) => {
+const now = new Date();
+const todayDay = ref(String(now.getDate()).padStart(2, '0'));
+const todayMonth = ref(String(now.getMonth() + 1).padStart(2, '0'));
+const weekdaysZh = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+const weekdaysEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const weekdaysEnFull = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+const todayWeekday = ref(
+    locale.value === 'en' ? weekdaysEnFull[now.getDay()] : weekdaysZh[now.getDay()].replace('周', '星期'),
+);
+const todayWeekdayShort = ref(locale.value === 'en' ? weekdaysEn[now.getDay()] : weekdaysZh[now.getDay()]);
+const currentTime = ref(`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`);
+
+// 智能适配图床与缩略图路径（兼容缺失 /wallpaper 路径或旧 pics 路径）
+function resolveWidgetImageUrl(data: any): string {
+    if (!data) return '';
+    let rawUrl = String(data.medium_picurl || data.large_picurl || data.small_picurl || data.picurl || '');
+    if (!rawUrl) return '';
+
+    if (rawUrl.includes('/media/pics/') || rawUrl.includes('/media//pics/')) {
+        rawUrl = rawUrl.replace(/\/media\/*pics\//, '/media/wallpaper/pics/');
+    }
+    if (rawUrl.includes('.webp') && rawUrl.includes('/wallpaper/pics/')) {
+        rawUrl = rawUrl.replace('/wallpaper/pics/', '/wallpaper/thumbs/');
+    }
+    return rawUrl;
+}
+
+const handleImageError = () => {
+    if (fallbackPicUrl.value && sampleWallUrl.value !== fallbackPicUrl.value) {
+        sampleWallUrl.value = fallbackPicUrl.value;
+    }
+};
+
+onMounted(async () => {
+    try {
+        const res: any = await apiGetWidgetDaily({ lang: locale.value });
+        if (res && res.data) {
+            const rawOriginal = String(res.data.picurl || '');
+            fallbackPicUrl.value = rawOriginal.replace(/\/media\/*pics\//, '/media/wallpaper/pics/');
+            const resolved = resolveWidgetImageUrl(res.data);
+            if (resolved) {
+                sampleWallUrl.value = resolved;
+            }
+            if (res.data.title) wallTitle.value = res.data.title;
+            if (res.data.quote) quoteText.value = res.data.quote;
+            if (res.data.quote_author) authorText.value = res.data.quote_author;
+            if (res.data.date_info) {
+                todayDay.value = res.data.date_info.day || todayDay.value;
+                todayMonth.value = res.data.date_info.month || todayMonth.value;
+                todayWeekday.value = res.data.date_info.weekday || todayWeekday.value;
+                currentTime.value = res.data.date_info.time || currentTime.value;
+            }
+        }
+    } catch (e) {
+        console.warn('[Widgets] fetch daily data failed:', e);
+    }
+});
+
+const handleAddWidget = (size: '2x2' | '4x2' | '4x4') => {
     // #ifdef APP
+    const deviceInfo = uni.getDeviceInfo ? uni.getDeviceInfo() : ({} as any);
+    if (deviceInfo.platform === 'ios' || deviceInfo.osName === 'ios') {
+        showNoticeDialog({
+            title: t('widgets.iosNoticeTitle'),
+            description: t('widgets.iosNoticeDesc'),
+            confirmText: t('common.confirm') || '知道了',
+        });
+        return;
+    }
+
     requestPinWidget({
-        size: size as any,
-        success: () => uni.showToast({ title: t('widgets.pinSuccess'), icon: 'none' }),
-        fail: () => showNoticeDialog({ title: t('common.tip'), description: t('widgets.manualAddDesc') }),
+        size: size as WidgetSize,
+        success: () => {
+            uni.showToast({
+                title: t('widgets.pinSuccess'),
+                icon: 'none',
+                duration: 4000,
+            });
+        },
+        fail: (err: any) => {
+            console.warn('requestPinWidget failed or not supported:', err);
+            showNoticeDialog({
+                title: t('widgets.manualAddTitle'),
+                description: t('widgets.manualAddDesc'),
+                confirmText: t('common.confirm') || '知道了',
+            });
+        },
     });
     // #endif
+
     // #ifndef APP
-    showNoticeDialog({ title: t('common.tip'), description: t('widgets.manualAddDesc') });
+    showNoticeDialog({
+        title: t('common.tip') || '提示',
+        description: '桌面小组件目前专为手机客户端提供，请在手机 App 中体验！',
+        confirmText: t('common.confirm') || '知道了',
+    });
     // #endif
+};
+
+const handleBack = () => {
+    uni.navigateBack({
+        fail: () => {
+            uni.switchTab({ url: '/pages/user/index' });
+        },
+    });
 };
 </script>
 
 <style lang="scss">
-.widgets-page { width: 100%; background: var(--page-background); box-sizing: border-box; }
-.header { width: 100%; box-sizing: border-box; background: var(--page-background); }
-.header__inner { display: flex; flex-direction: row; align-items: center; padding: 0 12px; box-sizing: border-box; }
-.back-btn, .header__placeholder { width: 32px; height: 32px; flex-shrink: 0; }
-.back-btn { border-radius: 999px; background: var(--panel-background); display: flex; flex-direction: row; align-items: center; justify-content: center; }
-.header__title { flex: 1; text-align: center; font-size: 14px; font-weight: 700; color: var(--text-primary); }
-.content { width: 100%; padding: 14px 12px 30px; box-sizing: border-box; }
-.hero { margin-bottom: 16px; }
-.hero__title { font-size: 24px; font-weight: 900; color: var(--text-primary); }
-.hero__desc { font-size: 12px; color: var(--text-secondary); margin-top: 6px; line-height: 1.6; }
-.widget-card { width: 100%; display: flex; flex-direction: row; align-items: center; padding: 12px; border-radius: 14px; background: var(--panel-background); margin-bottom: 10px; }
-.widget-card__icon { width: 44px; height: 44px; border-radius: 12px; background: var(--page-background-secondary); display: flex; flex-direction: row; align-items: center; justify-content: center; margin-right: 10px; }
-.widget-card__body { flex: 1; display: flex; flex-direction: column; }
-.widget-card__title { font-size: 14px; font-weight: 700; color: var(--text-primary); }
-.widget-card__desc { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
-.widget-card__size { font-size: 10px; color: var(--text-tertiary); margin-top: 4px; }
-.faq { margin-top: 24px; }
-.faq__title { font-size: 15px; font-weight: 800; color: var(--text-primary); margin-bottom: 10px; }
-.faq__item { padding: 12px; border-radius: 12px; background: var(--panel-background); margin-bottom: 8px; display: flex; flex-direction: column; }
-.faq__q { font-size: 13px; font-weight: 700; color: var(--text-primary); }
-.faq__a { font-size: 12px; color: var(--text-secondary); margin-top: 5px; line-height: 1.55; }
+.widgets-layout {
+    width: 100%;
+    background: var(--page-background);
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.widgets-header-bar {
+    background-color: var(--page-background);
+    border-bottom: 1px solid var(--panel-border);
+    z-index: 10;
+}
+
+.widgets-nav-content {
+    height: 50px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 15px;
+    box-sizing: border-box;
+}
+
+.widgets-back-btn {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-right: 10px;
+}
+
+.widgets-back-btn--active {
+    opacity: 0.65;
+}
+
+.widgets-header-titles {
+    display: flex;
+    flex-direction: column;
+}
+
+.widgets-header-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.widgets-header-subtitle {
+    font-size: 10px;
+    color: var(--text-tertiary);
+    margin-top: 2px;
+}
+
+.widgets-scroll {
+    flex: 1;
+    height: 0;
+    width: 100%;
+}
+
+.widgets-content-body {
+    padding: 14px 15px 24px;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+
+/* 顶部 Hero Banner */
+.widgets-hero-banner {
+    background: linear-gradient(to bottom right, #1e1b4b 0%, #312e81 50%, #4338ca 100%);
+    border-radius: 16px;
+    padding: 15px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 6px 16px rgba(49, 46, 129, 0.25);
+}
+
+.widgets-hero-content {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.widgets-hero-icon-wrap {
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    background-color: rgba(251, 191, 36, 0.16);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-right: 12px;
+}
+
+.widgets-hero-texts {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.widgets-hero-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #fbbf24;
+}
+
+.widgets-hero-desc {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.88);
+    line-height: 1.45;
+    margin-top: 4px;
+}
+
+/* 小组件卡片容器 */
+.widget-card-section {
+    background-color: var(--panel-background);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+
+.widget-section-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.widget-size-badge {
+    padding: 2px 8px;
+    border-radius: 6px;
+    background-color: #4f46e5;
+    margin-right: 8px;
+}
+
+.widget-size-badge__text {
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.widget-section-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.mockup-container {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    padding: 4px 0 12px;
+}
+
+/* 2×2 模拟小组件 */
+.mockup-2x2 {
+    position: relative;
+    width: 160px;
+    height: 160px;
+    border-radius: 18px;
+    overflow: hidden;
+    background-color: #1c1c1e;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+}
+
+.mock-bg {
+    width: 100%;
+    height: 100%;
+}
+
+.mock-bg-abs {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.mock-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.58) 100%);
+    pointer-events: none;
+}
+
+.mock-pill {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 3px 8px;
+    border-radius: 10px;
+    background-color: rgba(0, 0, 0, 0.48);
+}
+
+.mock-pill__text {
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.mock-2x2-bottom {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    flex-direction: column;
+}
+
+.mock-date-row {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-end;
+}
+
+.mock-day-num {
+    font-size: 24px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1;
+    margin-right: 5px;
+}
+
+.mock-month-weekday {
+    font-size: 10px;
+    font-weight: 600;
+    color: #e0e0e0;
+    margin-bottom: 2px;
+}
+
+.mock-2x2-title {
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.9);
+    margin-top: 3px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 4×2 模拟小组件 */
+.mockup-4x2 {
+    position: relative;
+    width: 100%;
+    height: 124px;
+    border-radius: 18px;
+    overflow: hidden;
+    background-color: #1c1c1e;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+    display: flex;
+    flex-direction: row;
+}
+
+.mock-4x2-left {
+    width: 44%;
+    height: 100%;
+    position: relative;
+}
+
+.mock-overlay-4x2 {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.75) 100%);
+    pointer-events: none;
+}
+
+.mock-pill-sm {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 2px 6px;
+    border-radius: 8px;
+    background-color: rgba(0, 0, 0, 0.48);
+}
+
+.mock-pill-sm__text {
+    color: #ffffff;
+    font-size: 8px;
+    font-weight: 700;
+}
+
+.mock-left-title {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mock-4x2-right {
+    flex: 1;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+.mock-time-header {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.mock-time-group {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-end;
+}
+
+.mock-time-text {
+    font-size: 18px;
+    font-weight: 800;
+    color: #ffffff;
+    margin-right: 6px;
+}
+
+.mock-date-sub {
+    font-size: 9px;
+    color: #9ca3af;
+    margin-bottom: 2px;
+}
+
+.mock-refresh-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.14);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.mock-quote-text {
+    font-size: 11px;
+    color: #e5e7eb;
+    margin-top: 7px;
+    line-height: 1.4;
+    overflow: hidden;
+}
+
+.mock-author-text {
+    font-size: 9px;
+    color: #9ca3af;
+    text-align: right;
+    margin-top: 4px;
+}
+
+/* 4×4 模拟巨幅海报小组件 */
+.mockup-4x4 {
+    position: relative;
+    width: 100%;
+    height: 230px;
+    border-radius: 20px;
+    overflow: hidden;
+    background-color: #1c1c1e;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.mock-overlay-deep {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 30%, rgba(0, 0, 0, 0.25) 60%, rgba(0, 0, 0, 0.7) 100%);
+    pointer-events: none;
+}
+
+.mock-4x4-top {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px;
+}
+
+.mock-4x4-pill {
+    padding: 3px 8px;
+    border-radius: 10px;
+    background-color: rgba(0, 0, 0, 0.48);
+}
+
+.mock-4x4-pill__text {
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.mock-4x4-date-pill {
+    padding: 3px 8px;
+    border-radius: 10px;
+    background-color: rgba(0, 0, 0, 0.48);
+}
+
+.mock-4x4-date-pill__text {
+    color: #e5e7eb;
+    font-size: 10px;
+}
+
+.mock-4x4-content {
+    position: relative;
+    z-index: 2;
+    padding: 0 14px;
+    display: flex;
+    flex-direction: column;
+}
+
+.mock-gold-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: #fbbf24;
+    margin-bottom: 4px;
+}
+
+.mock-4x4-quote {
+    font-size: 13px;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.4;
+    overflow: hidden;
+}
+
+.mock-4x4-author {
+    font-size: 11px;
+    color: #d1d5db;
+    text-align: right;
+    margin-top: 4px;
+}
+
+.mock-4x4-bar {
+    position: relative;
+    z-index: 2;
+    margin: 0 12px 12px;
+    height: 36px;
+    border-radius: 18px;
+    background-color: rgba(0, 0, 0, 0.56);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.mock-bar-item {
+    flex: 1;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.mock-bar-item__text {
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 600;
+    margin-left: 4px;
+}
+
+.mock-bar-divider {
+    width: 1px;
+    height: 14px;
+    background-color: rgba(255, 255, 255, 0.25);
+}
+
+/* 底部描述与添加按钮行 */
+.widget-info-row {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.widget-desc {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    flex: 1;
+    line-height: 1.45;
+    margin-right: 10px;
+}
+
+.widget-add-btn {
+    padding: 0 15px;
+    height: 34px;
+    border-radius: 17px;
+    background-color: #4f46e5;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 10px rgba(79, 70, 229, 0.35);
+    flex-shrink: 0;
+}
+
+.widget-add-btn--active {
+    opacity: 0.85;
+    transform: scale(0.96);
+}
+
+.widget-add-btn__text {
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    margin-left: 4px;
+}
+
+/* FAQ 卡片 */
+.widgets-faq-card {
+    background-color: var(--panel-background);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+
+.widgets-faq-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.widgets-faq-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-left: 6px;
+}
+
+.widgets-faq-item {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 10px;
+}
+
+.widgets-faq-q {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.widgets-faq-a {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    line-height: 1.5;
+    margin-top: 4px;
+}
 </style>

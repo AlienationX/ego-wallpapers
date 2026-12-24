@@ -7,10 +7,10 @@
         <text v-if="description" class="empty-state__description">{{ description }}</text>
         <view v-if="actionText || secondaryActionText" class="empty-state__actions">
             <view v-if="actionText" class="empty-state__action" @click="$emit('action')">
-                <text>{{ actionText }}</text>
+                <text class="empty-state__action-text">{{ actionText }}</text>
             </view>
             <view v-if="secondaryActionText" class="empty-state__secondary" @click="$emit('secondary-action')">
-                <text>{{ secondaryActionText }}</text>
+                <text class="empty-state__secondary-text">{{ secondaryActionText }}</text>
             </view>
         </view>
     </view>
@@ -98,19 +98,29 @@ defineProps({
     padding: 0 17px;
     border-radius: 999px;
     background: linear-gradient(to bottom right, #28b389 0%, #1f9d78 100%);
-    color: #ffffff;
-    font-size: 14px;
-    font-weight: 700;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
 }
 
+.empty-state__action-text {
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+}
+
 .empty-state__secondary {
     margin-top: 10px;
+    padding: 5px 10px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.empty-state__secondary-text {
     font-size: 13px;
     color: var(--text-tertiary);
-    padding: 5px 10px;
 }
 </style>

@@ -19,7 +19,7 @@
                         <mdi-icon path="/static/icons/magnify.svg" size="18px" :color="iconColor"></mdi-icon>
                     </view>
                     <view v-if="rightText" class="glass-nav__pill" @click="emit('right-click')">
-                        <text>{{ rightText }}</text>
+                        <text class="glass-nav__pill-text">{{ rightText }}</text>
                     </view>
                 </view>
             </view>
@@ -139,7 +139,7 @@ const goSearch = () => {
 .glass-nav__center {
     flex: 1;
     min-width: 0;
-    text-align: center;
+    align-items: center;
 }
 
 .glass-nav__eyebrow {
@@ -147,6 +147,7 @@ const goSearch = () => {
     color: var(--glass-nav-eyebrow);
     letter-spacing: 3px;
     margin-bottom: 2px;
+    text-align: center;
 }
 
 .glass-nav__title {
@@ -154,6 +155,7 @@ const goSearch = () => {
     font-weight: 700;
     color: var(--glass-nav-text);
     line-height: 1.2;
+    text-align: center;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -163,6 +165,7 @@ const goSearch = () => {
     margin-top: 2px;
     font-size: 11px;
     color: var(--glass-nav-subtext);
+    text-align: center;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -189,10 +192,13 @@ const goSearch = () => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    font-size: 11px;
-    color: var(--glass-nav-pill-text);
     background: var(--glass-nav-pill-bg);
     border: 1px solid var(--glass-nav-pill-border);
+}
+
+.glass-nav__pill-text {
+    font-size: 11px;
+    color: var(--glass-nav-pill-text);
     font-weight: 600;
 }
 

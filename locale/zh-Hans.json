@@ -90,6 +90,8 @@
         "admin": "管理员",
         "privacy": "隐私政策",
         "agreement": "用户协议",
+        "deleted": "已删除",
+        "failed": "操作失败",
         "request": {
             "errorTitle": "请求失败",
             "networkErrorTitle": "网络异常",

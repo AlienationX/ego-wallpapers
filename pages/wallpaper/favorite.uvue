@@ -1,284 +1,1808 @@
 <template>
-    <view class="favorite-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
+    <view class="fav-layout" :class="themeClass" :style="{ height: pageMinHeight }">
+        <!-- 沉浸式极简头部 -->
+        <view class="fav-header" :style="{ paddingTop: `${statusBarHeight}px` }">
+            <view class="fav-nav-bar">
+                <view class="fav-nav-left">
+                    <view class="fav-back-btn" hover-class="fav-back-btn--active" :hover-stay-time="80" @click="handleBack">
+                        <mdi-icon
+                            path="/static/icons/arrow-left.svg"
+                            size="20px"
+                            :color="settingsStore.isDark ? '#e5e7eb' : '#1e293b'"
+                        ></mdi-icon>
+                    </view>
+
+                    <!-- 场景 A：指定画板内详情模式 -->
+                    <view v-if="currentBoard" class="fav-header-titles">
+                        <text class="fav-main-title" :class="settingsStore.isDark ? 'is-dark' : ''">{{ currentBoard.name }}</text>
+                        <text class="fav-sub-title" :class="settingsStore.isDark ? 'is-dark' : ''">
+                            {{ tp('board.wallCount', { count: currentBoard.items_count || wallpaperList.length }) }}
+                        </text>
+                    </view>
+
+                    <!-- 场景 B：多选批量管理模式 -->
+                    <view v-else-if="isSelectMode" class="fav-header-titles">
+                        <text class="fav-main-title" :class="settingsStore.isDark ? 'is-dark' : ''">
+                            {{
+                                selectedIds.length > 0
+                                    ? tp('favorite.selectedCount', { count: selectedIds.length })
+                                    : t('favorite.batchManage')
+                            }}
+                        </text>
+                    </view>
+
+                    <!-- 场景 C：未开启付费时仅展示“全部收藏”标题 -->
+                    <view v-else-if="!appStore.versionConfig?.pay_enabled" class="fav-header-titles">
+                        <text class="fav-main-title" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('board.allFavorites') }}</text>
+                    </view>
+
+                    <!-- 场景 D：主页双 Tab 切换（全部收藏 vs 灵感画板） -->
+                    <view v-else class="fav-segment-tabs" :class="settingsStore.isDark ? 'is-dark' : ''">
+                        <view
+                            class="fav-segment-pill"
+                            :class="[activeTab === 'all' ? 'is-active' : '', settingsStore.isDark ? 'is-dark' : '']"
+                            @click="switchTab('all')"
+                        >
+                            <text
+                                class="fav-segment-pill__text"
+                                :class="[activeTab === 'all' ? 'is-active' : '', settingsStore.isDark ? 'is-dark' : '']"
+                            >
+                                {{ t('board.allFavorites') }}
+                            </text>
+                        </view>
+                        <view
+                            class="fav-segment-pill"
+                            :class="[activeTab === 'boards' ? 'is-active' : '', settingsStore.isDark ? 'is-dark' : '']"
+                            @click="switchTab('boards')"
+                        >
+                            <text
+                                class="fav-segment-pill__text"
+                                :class="[activeTab === 'boards' ? 'is-active' : '', settingsStore.isDark ? 'is-dark' : '']"
+                            >
+                                {{ t('board.myBoards') }}
+                            </text>
+                        </view>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <!-- 主内容滚动区 -->
+        <view class="fav-content-wrapper">
+            <!-- 视图 1：灵感画板列表视图 -->
+            <scroll-view
+                v-if="activeTab === 'boards' && !currentBoard"
+                class="fav-scroll"
+                direction="vertical"
+                :show-scrollbar="false"
+            >
+                <view class="boards-body" :style="{ paddingBottom: `${safeAreaBottom + 36}px` }">
+                    <!-- 新建画板操作条 -->
+                    <view class="boards-toolbar">
+                        <text class="boards-toolbar__title" :class="settingsStore.isDark ? 'is-dark' : ''">
+                            {{ t('board.boardsTitle') }} ({{ boardsList.length }})
+                        </text>
+                        <view
+                            class="create-board-btn"
+                            hover-class="create-board-btn--active"
+                            :hover-stay-time="80"
+                            @click="openCreateBoardDialog"
+                        >
+                            <mdi-icon path="/static/icons/plus.svg" size="16px" color="#ffffff"></mdi-icon>
+                            <text class="create-board-btn__text">{{ t('board.createBoard') }}</text>
+                        </view>
+                    </view>
+
+                    <!-- 画板骨架屏 -->
+                    <view v-if="isLoadingBoards && boardsList.length === 0" class="sk-boards">
+                        <view v-for="i in 4" :key="i" class="sk-board-card"></view>
+                    </view>
+
+                    <!-- 画板空状态 -->
+                    <empty-state
+                        v-else-if="!isLoadingBoards && boardsList.length === 0"
+                        icon-path="/static/icons/folder-multiple-image.svg"
+                        :title="t('board.emptyBoards')"
+                        :description="t('board.emptyBoardsDesc')"
+                        :action-text="t('board.createBoard')"
+                        @action="openCreateBoardDialog"
+                    ></empty-state>
+
+                    <!-- Pinterest 风格画板卡片列表 -->
+                    <view v-else class="boards-grid">
+                        <board-card
+                            v-for="item in boardsList"
+                            :key="item.id"
+                            :board="item"
+                            @click="handleBoardClick(item)"
+                        ></board-card>
+                    </view>
+                </view>
+            </scroll-view>
+
+            <!-- 视图 2：全部收藏瀑布流 或 指定画板内壁纸瀑布流 -->
+            <scroll-view
+                v-else
+                class="fav-scroll"
+                direction="vertical"
+                :scroll-top="scrollTop"
+                :show-scrollbar="false"
+                @scrolltolower="onLoadMore"
+                @scroll="onScroll"
+            >
+                <!-- 双列瀑布流骨架屏 -->
+                <view v-if="isLoading && wallpaperList.length === 0" class="sk-waterfall">
+                    <view class="sk-col sk-col--left">
+                        <view class="sk-card" style="height: 240px;"></view>
+                        <view class="sk-card" style="height: 190px;"></view>
+                        <view class="sk-card" style="height: 260px;"></view>
+                    </view>
+                    <view class="sk-col">
+                        <view class="sk-card" style="height: 180px;"></view>
+                        <view class="sk-card" style="height: 270px;"></view>
+                        <view class="sk-card" style="height: 210px;"></view>
+                    </view>
+                </view>
+
+                <!-- 空状态展示 -->
+                <empty-state
+                    v-else-if="!isLoading && wallpaperList.length === 0"
+                    icon-path="/static/icons/heart.svg"
+                    :title="currentBoard ? t('board.emptyDetailTitle') : t('favorite.empty')"
+                    :description="currentBoard ? t('board.emptyDetailDesc') : t('favorite.desc')"
+                    :action-text="currentBoard ? t('board.goToAllFavorites') : t('favorite.goBrowse')"
+                    :secondary-action-text="currentBoard ? t('board.backToBoards') : ''"
+                    @action="handleEmptyPrimaryAction"
+                    @secondary-action="closeBoardDetail"
+                ></empty-state>
+
+                <!-- 实际内容展示区 -->
+                <view v-else class="fav-gallery-body" :style="{ paddingBottom: `${isSelectMode ? safeAreaBottom + 96 : safeAreaBottom + 48}px` }">
+                    <!-- 工具条 -->
+                    <view class="fav-toolbar">
+                        <view class="fav-toolbar__left">
+                            <text v-if="!isSelectMode" class="fav-toolbar__count" :class="settingsStore.isDark ? 'is-dark' : ''">
+                                {{ tp('favorite.totalCount', { count: totalCount || wallpaperList.length }) }}
+                            </text>
+                            <text v-else class="fav-toolbar__hint">{{ t('favorite.selectHint') }}</text>
+                        </view>
+
+                        <view class="fav-toolbar__right">
+                            <!-- 画板专属轮播切换按钮 -->
+                            <view
+                                v-if="currentBoard && !isSelectMode"
+                                class="rotate-toggle-pill"
+                                :class="[currentBoard.is_auto_rotate ? 'is-active' : '', settingsStore.isDark ? 'is-dark' : '']"
+                                hover-class="rotate-toggle-pill--active"
+                                :hover-stay-time="80"
+                                @click="toggleBoardRotate"
+                            >
+                                <mdi-icon
+                                    path="/static/icons/refresh.svg"
+                                    size="14px"
+                                    :color="currentBoard.is_auto_rotate ? '#ffffff' : (settingsStore.isDark ? '#94a3b8' : '#64748b')"
+                                ></mdi-icon>
+                                <text
+                                    class="rotate-toggle-pill__text"
+                                    :class="[currentBoard.is_auto_rotate ? 'is-active' : '', settingsStore.isDark ? 'is-dark' : '']"
+                                >
+                                    {{ currentBoard.is_auto_rotate ? t('board.rotating') : t('board.setAsRotate') }}
+                                </text>
+                            </view>
+
+                            <!-- 画板删除按钮（进入画板详情时支持删除画板） -->
+                            <view
+                                v-if="currentBoard && !isSelectMode"
+                                class="delete-board-pill"
+                                hover-class="delete-board-pill--active"
+                                :hover-stay-time="80"
+                                @click="handleDeleteCurrentBoard"
+                            >
+                                <mdi-icon path="/static/icons/delete-empty.svg" size="15px" color="#ef4444"></mdi-icon>
+                            </view>
+
+                            <!-- 批量管理按钮 -->
+                            <view
+                                class="fav-manage-btn"
+                                :class="[isSelectMode ? 'is-active' : '', settingsStore.isDark ? 'is-dark' : '']"
+                                hover-class="fav-manage-btn--active"
+                                :hover-stay-time="80"
+                                @click="toggleSelectMode"
+                            >
+                                <text
+                                    class="fav-manage-btn__text"
+                                    :class="[isSelectMode ? 'is-active' : '', settingsStore.isDark ? 'is-dark' : '']"
+                                >
+                                    {{ isSelectMode ? t('common.done') : t('favorite.batchManage') }}
+                                </text>
+                            </view>
+                        </view>
+                    </view>
+
+                    <!-- 原生双列真瀑布流容器 -->
+                    <view class="waterfall-layout">
+                        <!-- 左列 -->
+                        <view class="waterfall-col waterfall-col--left">
+                            <view
+                                v-for="(item, index) in leftCol"
+                                :key="`${item.id}-l-${index}`"
+                                class="wf-card"
+                                :class="[
+                                    settingsStore.isDark ? 'is-dark' : '',
+                                    item.is_deleting ? 'is-deleting' : '',
+                                    isSelectMode && isSelected(item.id) ? 'is-selected' : '',
+                                ]"
+                                :style="{ height: `${getCardPixelHeight(item)}px` }"
+                                hover-class="wf-card--active"
+                                :hover-stay-time="80"
+                                @click="handleCardClick(item)"
+                                @longpress="handleCardLongPress(item)"
+                            >
+                                <image
+                                    class="wf-card__img"
+                                    :class="item.loaded ? 'is-loaded' : ''"
+                                    :src="item.smallPicurl || item.mediumPicurl"
+                                    mode="aspectFill"
+                                    lazy-load
+                                    @load="onImageLoad(item, $event)"
+                                    @error="item.loaded = true"
+                                ></image>
+
+                                <!-- 常规模式：心形红点（仅在全部收藏模式下显示） -->
+                                <view
+                                    v-if="!isSelectMode && !currentBoard"
+                                    class="wf-heart-badge"
+                                    :class="settingsStore.isDark ? 'is-dark' : ''"
+                                    @click.stop="handleSingleRemove(item)"
+                                >
+                                    <mdi-icon path="/static/icons/heart.svg" size="15px" color="#ef4444"></mdi-icon>
+                                </view>
+
+                                <!-- 多选模式：勾选圆圈 -->
+                                <view
+                                    v-else-if="isSelectMode"
+                                    class="wf-select-badge"
+                                    :class="isSelected(item.id) ? 'is-checked' : ''"
+                                >
+                                    <mdi-icon v-if="isSelected(item.id)" path="/static/icons/check.svg" size="14px" color="#ffffff"></mdi-icon>
+                                </view>
+                            </view>
+                        </view>
+
+                        <!-- 右列 -->
+                        <view class="waterfall-col">
+                            <view
+                                v-for="(item, index) in rightCol"
+                                :key="`${item.id}-r-${index}`"
+                                class="wf-card"
+                                :class="[
+                                    settingsStore.isDark ? 'is-dark' : '',
+                                    item.is_deleting ? 'is-deleting' : '',
+                                    isSelectMode && isSelected(item.id) ? 'is-selected' : '',
+                                ]"
+                                :style="{ height: `${getCardPixelHeight(item)}px` }"
+                                hover-class="wf-card--active"
+                                :hover-stay-time="80"
+                                @click="handleCardClick(item)"
+                                @longpress="handleCardLongPress(item)"
+                            >
+                                <image
+                                    class="wf-card__img"
+                                    :class="item.loaded ? 'is-loaded' : ''"
+                                    :src="item.smallPicurl || item.mediumPicurl"
+                                    mode="aspectFill"
+                                    lazy-load
+                                    @load="onImageLoad(item, $event)"
+                                    @error="item.loaded = true"
+                                ></image>
+
+                                <!-- 常规模式：心形红点（仅在全部收藏模式下显示） -->
+                                <view
+                                    v-if="!isSelectMode && !currentBoard"
+                                    class="wf-heart-badge"
+                                    :class="settingsStore.isDark ? 'is-dark' : ''"
+                                    @click.stop="handleSingleRemove(item)"
+                                >
+                                    <mdi-icon path="/static/icons/heart.svg" size="15px" color="#ef4444"></mdi-icon>
+                                </view>
+
+                                <!-- 多选模式：勾选圆圈 -->
+                                <view
+                                    v-else-if="isSelectMode"
+                                    class="wf-select-badge"
+                                    :class="isSelected(item.id) ? 'is-checked' : ''"
+                                >
+                                    <mdi-icon v-if="isSelected(item.id)" path="/static/icons/check.svg" size="14px" color="#ffffff"></mdi-icon>
+                                </view>
+                            </view>
+                        </view>
+                    </view>
+
+                    <!-- 底部加载状态 -->
+                    <view class="fav-list-footer">
+                        <text v-if="isLoading" class="fav-footer-text">{{ t('common.loading') }}</text>
+                        <text v-else-if="noMoreData" class="fav-footer-text">{{ t('common.noMore') }}</text>
+                    </view>
+                </view>
+            </scroll-view>
+        </view>
+
+        <!-- 多选模式底部悬浮操作栏（常驻 fixed portal） -->
+        <view class="fav-batch-portal" :class="isSelectMode ? 'is-open' : ''">
+            <view v-if="isSelectMode" class="fav-batch-bar" :class="settingsStore.isDark ? 'is-dark' : ''">
+                <view class="fav-batch-bar__content">
+                    <view class="fav-select-all" @click="toggleSelectAll">
+                        <view class="fav-checkbox-circle" :class="[isAllSelected ? 'is-checked' : '', settingsStore.isDark ? 'is-dark' : '']">
+                            <mdi-icon v-if="isAllSelected" path="/static/icons/check.svg" size="13px" color="#ffffff"></mdi-icon>
+                        </view>
+                        <text class="fav-select-all__text" :class="settingsStore.isDark ? 'is-dark' : ''">
+                            {{ isAllSelected ? t('favorite.deselectAll') : t('favorite.selectAll') }}
+                        </text>
+                    </view>
+
+                    <view class="fav-batch-actions-right">
+                        <!-- 全部收藏模式：一键存入画板（受 pay_enabled 控制） -->
+                        <view
+                            v-if="!currentBoard && appStore.versionConfig?.pay_enabled"
+                            class="fav-batch-add-btn"
+                            :class="selectedIds.length === 0 ? 'is-disabled' : ''"
+                            hover-class="fav-batch-btn--active"
+                            :hover-stay-time="80"
+                            @click="handleBatchAddToBoard"
+                        >
+                            <mdi-icon path="/static/icons/bookmark-multiple.svg" size="15px" color="#ffffff"></mdi-icon>
+                            <text class="fav-batch-btn__text">{{ t('board.batchAddToBoard') }}</text>
+                        </view>
+
+                        <!-- 删除/移除按钮 -->
+                        <view
+                            class="fav-batch-delete-btn"
+                            :class="selectedIds.length === 0 ? 'is-disabled' : ''"
+                            hover-class="fav-batch-btn--active"
+                            :hover-stay-time="80"
+                            @click="handleBatchAction"
+                        >
+                            <mdi-icon
+                                :path="currentBoard ? '/static/icons/delete-empty.svg' : '/static/icons/heart.svg'"
+                                size="15px"
+                                color="#ffffff"
+                            ></mdi-icon>
+                            <text class="fav-batch-btn__text">
+                                {{ currentBoard ? t('board.removeFromBoard') : t('favorite.unfavoriteSelected') }} ({{ selectedIds.length }})
+                            </text>
+                        </view>
+                    </view>
+                </view>
+                <view :style="{ height: `${safeAreaBottom || 12}px` }"></view>
+            </view>
+        </view>
+
+        <!-- 新建画板输入对话框（常驻 fixed portal，替代 uni-popup-dialog） -->
+        <view class="fav-dialog-portal" :class="createBoardDialogVisible ? 'is-open' : ''">
+            <view v-if="createBoardDialogVisible" class="fav-dialog-root">
+                <view class="fav-dialog-mask" @click="closeCreateBoardDialog"></view>
+                <view class="fav-dialog" :class="settingsStore.isDark ? 'is-dark' : ''" @click.stop="noop">
+                    <text class="fav-dialog__title" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('board.createBoard') }}</text>
+                    <input
+                        class="fav-dialog__input"
+                        :class="settingsStore.isDark ? 'is-dark' : ''"
+                        v-model="createBoardName"
+                        type="text"
+                        :focus="createBoardDialogFocus"
+                        :placeholder="t('board.namePlaceholder')"
+                        :placeholder-style="placeholderStyle"
+                        :maxlength="30"
+                        confirm-type="done"
+                        @confirm="handleCreateBoardConfirm"
+                    />
+                    <view class="fav-dialog__actions">
+                        <view class="fav-dialog__cancel" :class="settingsStore.isDark ? 'is-dark' : ''" @click="closeCreateBoardDialog">
+                            <text class="fav-dialog__cancel-text">{{ t('common.cancel') }}</text>
+                        </view>
+                        <view class="fav-dialog__confirm" @click="handleCreateBoardConfirm">
+                            <text class="fav-dialog__confirm-text">{{ t('common.confirm') }}</text>
+                        </view>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <!-- 存入画板底部抽屉弹窗 -->
+        <popup-board-select ref="boardSelectPopup" @saved="onBoardBatchSaved" @created="onBoardBatchSaved"></popup-board-select>
+
+        <!-- 通用确认对话框 -->
         <popup-navigation-dialog />
-        <glass-status-bar :is-scrolled="false" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
 
-        <view class="header" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
-            <view class="header__inner" :style="{ height: `${titleBarHeight}px` }">
-                <view class="back-btn" @click="goBack">
-                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"></mdi-icon>
-                </view>
-                <text class="header__title">{{ t('favorite.superTitle') }}</text>
-                <view class="header__placeholder"></view>
-            </view>
-        </view>
-
-        <view class="tabs">
-            <view class="tab" :class="{ 'is-active': activeTab === 'all' }" @click="switchTab('all')">
-                <text class="tab__text" :class="{ 'is-active': activeTab === 'all' }">{{ t('board.allFavorites') }}</text>
-            </view>
-            <view class="tab" :class="{ 'is-active': activeTab === 'boards' }" @click="switchTab('boards')">
-                <text class="tab__text" :class="{ 'is-active': activeTab === 'boards' }">{{ t('board.myBoards') }}</text>
-            </view>
-        </view>
-
-        <view class="content">
-            <view v-if="activeTab === 'boards' && !currentBoard" class="board-list">
-                <view v-if="!boards.length" class="empty-state">
-                    <text class="empty-state__text">{{ t('board.emptyBoards') }}</text>
-                </view>
-                <view v-for="board in boards" :key="board.id" class="board-card" @click="openBoard(board)">
-                    <image v-if="board.cover" class="board-card__cover" :src="board.cover" mode="aspectFill"></image>
-                    <view class="board-card__body">
-                        <text class="board-card__name">{{ board.name }}</text>
-                        <text class="board-card__count">{{ board.wall_count || 0 }} {{ t('board.wallCount') }}</text>
-                    </view>
-                    <mdi-icon path="/static/icons/chevron-right.svg" size="18px" color="#94a3b8"></mdi-icon>
-                </view>
-            </view>
-
-            <view v-else class="wall-grid">
-                <view v-if="currentBoard" class="board-head">
-                    <text class="board-head__name">{{ currentBoard.name }}</text>
-                    <text class="board-head__back" @click="currentBoard = null">{{ t('board.backToBoards') }}</text>
-                </view>
-
-                <view v-for="item in wallList" :key="item.id" :id="`fav-card-${item.id}`" class="wall-card" @click="openPreview(item)">
-                    <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
-                    <view class="wall-card__mask">
-                        <text class="wall-card__title">{{ getItemTitle(item) }}</text>
-                    </view>
-                    <view v-if="activeTab === 'all'" class="wall-card__remove" @click.stop="removeSingle(item)">
-                        <mdi-icon path="/static/icons/heart.svg" size="16px" color="#ef4444"></mdi-icon>
-                    </view>
-                    <view v-else class="select-badge" :class="{ 'is-checked': selectedIds.includes(item.id) }" @click.stop="toggleSelect(item.id)">
-                        <text v-if="selectedIds.includes(item.id)" class="select-badge__text">✓</text>
-                    </view>
-                </view>
-
-                <view v-if="!wallList.length && !loading" class="empty-state">
-                    <text class="empty-state__text">{{ t('favorite.empty') }}</text>
-                </view>
-                <view v-else-if="loading" class="load-more">
-                    <text class="load-more__text">{{ t('common.loading') }}</text>
-                </view>
-                <view v-else-if="noMore && wallList.length" class="load-more">
-                    <text class="load-more__text">{{ t('common.noMore') }}</text>
-                </view>
-            </view>
-        </view>
-
-        <view v-if="currentBoard && selectedIds.length" class="batch-bar">
-            <text class="batch-bar__text">{{ t('favorite.selectedCount', { count: selectedIds.length }) }}</text>
-            <view class="batch-bar__btn" @click="removeSelectedFromBoard">
-                <text class="batch-bar__btn-text">{{ t('board.removeFromBoard') }}</text>
-            </view>
-        </view>
-
-        <fab-back-top :show="showScrollTop" @click="scrollToTop"></fab-back-top>
+        <!-- 回到顶部浮动按钮 -->
+        <fab-back-top :show="showBackTop && !isSelectMode" @click="scrollToTop"></fab-back-top>
     </view>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { ref, computed, onMounted, watch } from 'vue';
+import { onLoad } from '@dcloudio/uni-app';
+import { useTranslateParams } from '@/utils/i18n';
+import { useSettingsStore } from '@/stores/settings';
+import { useAppStore } from '@/stores/app';
+import { useUserStore } from '@/stores/user';
+import { API_BASE_URL } from '@/constants';
 import {
     apiGetActions,
     apiPostActions,
     apiGetBoards,
+    apiCreateBoard,
+    apiDeleteBoard,
     apiGetBoardWalls,
     apiDelBoardWalls,
+    apiSetBoardRotate,
 } from '@/api/wallpaper';
-import { useSettingsStore } from '@/stores/settings';
-import { getPageMinHeight, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
-import { handlePicUrl } from '@/utils/common';
+import { handlePicUrl, gotoHome } from '@/utils/common';
+import { getPageMinHeight, getSafeAreaBottom, getStatusBarHeight } from '@/utils/layout';
 import { openWallpaperPreview } from '@/utils/preview';
 import { showNavigationDialog } from '@/utils/navigation-dialog';
+import type { BoardCardItem } from '@/components/board-card/board-card.uvue';
 
-interface WallItem {
+// #ifdef APP
+import { startAutoRotate, stopAutoRotate } from '@/uni_modules/ego-wallpaper-manager';
+// #endif
+
+interface FavWallItem {
     id: number | string;
-    description?: string;
-    description_en?: string;
-    classify_name?: string;
     smallPicurl?: string;
     mediumPicurl?: string;
+    width?: number;
+    height?: number;
+    renderedRatio?: number;
+    loaded: boolean;
+    is_deleting: boolean;
     [key: string]: any;
 }
 
-const { t, locale } = useI18n();
+const { t, tp } = useTranslateParams();
 const settingsStore = useSettingsStore();
+const appStore = useAppStore();
+const userStore = useUserStore();
+
 const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
-const isEn = computed(() => locale.value === 'en');
-
 const statusBarHeight = ref(getStatusBarHeight() || 0);
-const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
+const safeAreaBottom = ref(getSafeAreaBottom() || 0);
 const pageMinHeight = computed(() => getPageMinHeight());
-const showScrollTop = ref(false);
+const placeholderStyle = computed(() => (settingsStore.isDark ? 'color: #64748b; font-size: 14px;' : 'color: #94a3b8; font-size: 14px;'));
 
+// 计算双列瀑布流单列像素宽度（左右内边距 12px，中间列间距 10px）
+const winInfo = uni.getWindowInfo ? uni.getWindowInfo() : ({} as any);
+const screenWidth = Number(winInfo?.windowWidth || 375);
+const colWidth = Math.floor((screenWidth - 24 - 10) / 2);
+
+const getItemRatio = (item: FavWallItem): number => {
+    if (item.renderedRatio && item.renderedRatio > 0) return item.renderedRatio;
+    const w = Number(item.width) || 300;
+    const h = Number(item.height) || 533;
+    return Math.max(1.05, Math.min(2.05, h / w));
+};
+
+const getCardPixelHeight = (item: FavWallItem): number => Math.round(colWidth * getItemRatio(item));
+
+// Tab 状态：'all' 全部收藏 | 'boards' 灵感画板
 const activeTab = ref<'all' | 'boards'>('all');
-const boards = ref<any[]>([]);
-const currentBoard = ref<any | null>(null);
-const wallList = ref<WallItem[]>([]);
-const selectedIds = ref<Array<number | string>>([]);
+const currentBoard = ref<BoardCardItem | null>(null);
+
+// 画板列表与弹窗状态
+const boardsList = ref<BoardCardItem[]>([]);
+const isLoadingBoards = ref(false);
+const boardSelectPopup = ref<any>(null);
+const createBoardDialogVisible = ref(false);
+const createBoardDialogFocus = ref(false);
+const createBoardName = ref('');
+
+// 壁纸瀑布流数据与分页
+const wallpaperList = ref<FavWallItem[]>([]);
+const leftCol = ref<FavWallItem[]>([]);
+const rightCol = ref<FavWallItem[]>([]);
+let leftHeight = 0;
+let rightHeight = 0;
+
 const pageNum = ref(1);
-const loading = ref(false);
-const noMore = ref(false);
+const pageSize = 20;
+const totalCount = ref(0);
+const isLoading = ref(false);
+const noMoreData = ref(false);
 
-const getItemTitle = (item: WallItem) => {
-    if (isEn.value && item.description_en) return item.description_en;
-    return item.description || item.classify_name || `#${item.id}`;
-};
+const scrollTop = ref(0);
+const oldScrollTop = ref(0);
+const showBackTop = ref(false);
 
-const goBack = () => {
-    uni.navigateBack({ fail: () => uni.switchTab({ url: '/pages/user/index' }) });
-};
+// 多选管理状态（使用数组保证响应式）
+const isSelectMode = ref(false);
+const selectedIds = ref<Array<number | string>>([]);
 
-const scrollToTop = () => uni.pageScrollTo({ scrollTop: 0, duration: 350 });
+const noop = () => {};
+const isSelected = (id: number | string) => selectedIds.value.includes(id);
+const isAllSelected = computed(() => wallpaperList.value.length > 0 && selectedIds.value.length === wallpaperList.value.length);
 
-const fetchFavorites = async (reset = false) => {
-    if (reset) {
-        pageNum.value = 1;
-        wallList.value = [];
-        noMore.value = false;
+onLoad((options: any) => {
+    if (options?.tab === 'boards') {
+        switchTab('boards');
     }
-    if (loading.value || noMore.value) return;
-    loading.value = true;
+});
+
+onMounted(() => {
+    if (activeTab.value === 'all') {
+        fetchFavoriteList(true);
+    }
+    if (appStore.versionConfig?.pay_enabled) {
+        fetchBoardsList();
+    }
+});
+
+watch(
+    () => appStore.versionConfig?.pay_enabled,
+    (val) => {
+        if (!val && activeTab.value === 'boards') {
+            switchTab('all');
+        }
+    },
+    { immediate: true },
+);
+
+const switchTab = (tab: 'all' | 'boards') => {
+    if (activeTab.value === tab) return;
+    activeTab.value = tab;
+    currentBoard.value = null;
+    isSelectMode.value = false;
+    selectedIds.value = [];
+
+    if (tab === 'all') {
+        fetchFavoriteList(true);
+    } else {
+        fetchBoardsList();
+    }
+};
+
+const handleBack = () => {
+    if (isSelectMode.value) {
+        isSelectMode.value = false;
+        selectedIds.value = [];
+        return;
+    }
+    if (currentBoard.value) {
+        closeBoardDetail();
+        return;
+    }
+    uni.navigateBack({
+        fail: () => {
+            uni.switchTab({ url: '/pages/user/index' });
+        },
+    });
+};
+
+const closeBoardDetail = () => {
+    currentBoard.value = null;
+    isSelectMode.value = false;
+    selectedIds.value = [];
+    fetchBoardsList();
+};
+
+const goToAllFavorites = () => {
+    currentBoard.value = null;
+    isSelectMode.value = false;
+    selectedIds.value = [];
+    activeTab.value = 'all';
+    fetchFavoriteList(true);
+};
+
+const handleEmptyPrimaryAction = () => {
+    if (currentBoard.value) {
+        goToAllFavorites();
+    } else {
+        gotoHome();
+    }
+};
+
+const fetchBoardsList = async () => {
+    isLoadingBoards.value = true;
+    try {
+        const res: any = await apiGetBoards();
+        if (res?.data && Array.isArray(res.data)) {
+            boardsList.value = res.data as BoardCardItem[];
+        }
+    } catch (e) {
+        console.warn('[Favorite] fetch boards failed:', e);
+    } finally {
+        isLoadingBoards.value = false;
+    }
+};
+
+const openCreateBoardDialog = () => {
+    createBoardName.value = '';
+    createBoardDialogVisible.value = true;
+    setTimeout(() => {
+        createBoardDialogFocus.value = true;
+    }, 260);
+};
+
+const closeCreateBoardDialog = () => {
+    createBoardDialogFocus.value = false;
+    createBoardDialogVisible.value = false;
+};
+
+const handleCreateBoardConfirm = async () => {
+    const trimmed = String(createBoardName.value || '').trim();
+    if (!trimmed) {
+        uni.showToast({ title: t('board.nameRequired'), icon: 'none' });
+        return;
+    }
+    closeCreateBoardDialog();
+    try {
+        await apiCreateBoard({ name: trimmed });
+        uni.showToast({ title: t('board.createSuccess'), icon: 'none' });
+        fetchBoardsList();
+    } catch (e) {
+        uni.showToast({ title: t('board.createFailed'), icon: 'none' });
+    }
+};
+
+const handleBoardClick = (board: BoardCardItem) => {
+    currentBoard.value = board;
+    isSelectMode.value = false;
+    selectedIds.value = [];
+    fetchBoardWallpapers(true);
+};
+
+const toggleBoardRotate = async () => {
+    if (!currentBoard.value) return;
+
+    if (!userStore.isLoggedIn && !userStore.userinfo?.id) {
+        showNavigationDialog({
+            title: t('common.tip'),
+            description: t('autoWallpaper.loginRequiredPrompt'),
+            confirmText: t('common.confirm'),
+            cancelText: t('common.cancel'),
+            onConfirm: () => {
+                uni.navigateTo({ url: '/pages/auth/signin' });
+            },
+        });
+        return;
+    }
+
+    if (!userStore.isVip) {
+        showNavigationDialog({
+            title: t('common.tip'),
+            description: t('autoWallpaper.vipRequiredPrompt'),
+            confirmText: t('common.confirm'),
+            cancelText: t('common.cancel'),
+            onConfirm: () => {
+                uni.navigateTo({ url: '/pages/member/payment' });
+            },
+        });
+        return;
+    }
+
+    try {
+        const res: any = await apiSetBoardRotate(currentBoard.value.id);
+        if (res?.data) {
+            const isRotate = !!res.data.is_auto_rotate;
+            currentBoard.value.is_auto_rotate = isRotate;
+
+            boardsList.value.forEach((b) => {
+                b.is_auto_rotate = b.id === currentBoard.value?.id ? isRotate : false;
+            });
+
+            // #ifdef APP
+            if (isRotate) {
+                const token = res.data.rotate_token || '';
+                const base = API_BASE_URL.replace(/\/+$/, '');
+                const feedUrl = `${base}/rotate/feed/?token=${token}`;
+                const cfg = res.data.config || {};
+                startAutoRotate({
+                    feedUrl,
+                    frequency: cfg.frequency || 'unlock',
+                    target: cfg.target || 'lock',
+                    wifiOnly: cfg.wifi_only !== false,
+                });
+            } else {
+                stopAutoRotate();
+            }
+            // #endif
+
+            uni.showToast({
+                title: isRotate ? t('autoWallpaper.setRotateSuccess') : t('board.cancelRotate'),
+                icon: 'none',
+            });
+        }
+    } catch (e: any) {
+        uni.showToast({ title: e?.data?.error || t('common.failed'), icon: 'none' });
+    }
+};
+
+const handleDeleteCurrentBoard = () => {
+    if (!currentBoard.value) return;
+    const targetBoardId = currentBoard.value.id;
+    showNavigationDialog({
+        title: t('board.deleteConfirmTitle'),
+        description: t('board.deleteConfirmDesc'),
+        confirmText: t('common.confirm'),
+        cancelText: t('common.cancel'),
+        onConfirm: async () => {
+            try {
+                await apiDeleteBoard(targetBoardId);
+                uni.showToast({ title: t('common.deleted'), icon: 'none' });
+                closeBoardDetail();
+            } catch (e) {
+                uni.showToast({ title: t('common.failed'), icon: 'none' });
+            }
+        },
+    });
+};
+
+// 瀑布流分配
+const redistributeColumns = () => {
+    const lCol: FavWallItem[] = [];
+    const rCol: FavWallItem[] = [];
+    let lH = 0;
+    let rH = 0;
+
+    wallpaperList.value.forEach((item) => {
+        const vH = getItemRatio(item) * 100;
+        if (lH <= rH) {
+            lCol.push(item);
+            lH += vH;
+        } else {
+            rCol.push(item);
+            rH += vH;
+        }
+    });
+
+    leftCol.value = lCol;
+    rightCol.value = rCol;
+    leftHeight = lH;
+    rightHeight = rH;
+};
+
+const appendItemsToColumns = (newItems: FavWallItem[]) => {
+    const nextLeft = [...leftCol.value];
+    const nextRight = [...rightCol.value];
+    newItems.forEach((item) => {
+        const vH = getItemRatio(item) * 100;
+        if (leftHeight <= rightHeight) {
+            nextLeft.push(item);
+            leftHeight += vH;
+        } else {
+            nextRight.push(item);
+            rightHeight += vH;
+        }
+        wallpaperList.value.push(item);
+    });
+    leftCol.value = nextLeft;
+    rightCol.value = nextRight;
+};
+
+const onImageLoad = (item: FavWallItem, e: any) => {
+    item.loaded = true;
+    const w = Number(e?.detail?.width || 0);
+    const h = Number(e?.detail?.height || 0);
+    if (w > 0 && h > 0) {
+        item.renderedRatio = Math.max(1.05, Math.min(2.05, h / w));
+    }
+};
+
+const fetchFavoriteList = async (isRefresh = false) => {
+    if (isLoading.value) return;
+    if (!isRefresh && noMoreData.value) return;
+
+    if (isRefresh) {
+        pageNum.value = 1;
+        noMoreData.value = false;
+        leftHeight = 0;
+        rightHeight = 0;
+        leftCol.value = [];
+        rightCol.value = [];
+        wallpaperList.value = [];
+    }
+
+    isLoading.value = true;
     try {
         const res: any = await apiGetActions({
             action_key: 'favorite',
             pageNum: pageNum.value,
-            pageSize: 12,
+            pageSize,
         });
-        const rows = ((res?.data || []) as any[]).map((item) => handlePicUrl(item)) as WallItem[];
-        wallList.value = reset ? rows : [...wallList.value, ...rows];
-        noMore.value = pageNum.value >= Number(res?.pagination?.total_pages || 1) || rows.length === 0;
+
+        const rows = Array.isArray(res?.data) ? res.data : [];
+        const formatted: FavWallItem[] = rows.map((item: any) => ({
+            ...handlePicUrl(item),
+            loaded: false,
+            is_deleting: false,
+        }));
+
+        if (isRefresh || pageNum.value === 1) {
+            wallpaperList.value = formatted;
+            redistributeColumns();
+        } else {
+            appendItemsToColumns(formatted);
+        }
+
+        totalCount.value = Number(res?.pagination?.total_items || res?.total || wallpaperList.value.length);
+        const totalPages = Number(res?.pagination?.total_pages || 0);
+        if (rows.length < pageSize || (totalPages > 0 && pageNum.value >= totalPages)) {
+            noMoreData.value = true;
+        } else {
+            pageNum.value += 1;
+        }
     } catch (e) {
-        console.warn('[Favorite] fetch failed:', e);
-        noMore.value = true;
+        console.warn('[Favorite] fetch favorites failed:', e);
+        noMoreData.value = true;
     } finally {
-        loading.value = false;
+        isLoading.value = false;
     }
 };
 
-const fetchBoards = async () => {
+const fetchBoardWallpapers = async (isRefresh = false) => {
+    if (!currentBoard.value) return;
+    if (isLoading.value) return;
+    if (!isRefresh && noMoreData.value) return;
+
+    if (isRefresh) {
+        pageNum.value = 1;
+        noMoreData.value = false;
+        leftHeight = 0;
+        rightHeight = 0;
+        leftCol.value = [];
+        rightCol.value = [];
+        wallpaperList.value = [];
+    }
+
+    isLoading.value = true;
     try {
-        const res: any = await apiGetBoards({ pageSize: 100 });
-        boards.value = Array.isArray(res?.data) ? res.data : [];
+        const res: any = await apiGetBoardWalls(currentBoard.value.id, {
+            pageNum: pageNum.value,
+            pageSize,
+        });
+
+        const rows = Array.isArray(res?.data) ? res.data : [];
+        const formatted: FavWallItem[] = rows.map((item: any) => ({
+            ...handlePicUrl(item),
+            loaded: false,
+            is_deleting: false,
+        }));
+
+        if (isRefresh || pageNum.value === 1) {
+            wallpaperList.value = formatted;
+            redistributeColumns();
+        } else {
+            appendItemsToColumns(formatted);
+        }
+
+        totalCount.value = Number(res?.pagination?.total_items || res?.total || wallpaperList.value.length);
+        if (rows.length < pageSize) {
+            noMoreData.value = true;
+        } else {
+            pageNum.value += 1;
+        }
     } catch (e) {
-        console.warn('[Favorite] boards failed:', e);
-        boards.value = [];
+        console.warn('[Favorite] fetch board walls failed:', e);
+        noMoreData.value = true;
+    } finally {
+        isLoading.value = false;
     }
 };
 
-const switchTab = (tab: 'all' | 'boards') => {
-    activeTab.value = tab;
-    currentBoard.value = null;
+const onLoadMore = () => {
+    if (isSelectMode.value) return;
+    if (currentBoard.value) {
+        fetchBoardWallpapers(false);
+    } else {
+        fetchFavoriteList(false);
+    }
+};
+
+const onScroll = (e: any) => {
+    const st = Number(e?.detail?.scrollTop || 0);
+    oldScrollTop.value = st;
+    showBackTop.value = st > 400;
+};
+
+const scrollToTop = () => {
+    scrollTop.value = oldScrollTop.value;
+    setTimeout(() => {
+        scrollTop.value = 0;
+    }, 20);
+};
+
+const toggleSelectMode = () => {
+    isSelectMode.value = !isSelectMode.value;
     selectedIds.value = [];
-    wallList.value = [];
-    noMore.value = false;
-    if (tab === 'all') fetchFavorites(true);
-    else fetchBoards();
 };
 
-const openBoard = async (board: any) => {
-    currentBoard.value = board;
-    wallList.value = [];
-    noMore.value = true;
-    try {
-        const res: any = await apiGetBoardWalls(board.id, { pageSize: 100 });
-        wallList.value = ((res?.data || []) as any[]).map((item) => handlePicUrl(item)) as WallItem[];
-    } catch (e) {
-        console.warn('[Favorite] board walls failed:', e);
+const toggleSelectAll = () => {
+    if (isAllSelected.value) {
+        selectedIds.value = [];
+    } else {
+        selectedIds.value = wallpaperList.value.map((item) => item.id);
     }
 };
 
-const openPreview = (item: WallItem) => {
-    openWallpaperPreview({ id: item.id, list: wallList.value, selector: `#fav-card-${item.id}`, borderRadius: 20 });
-};
-
-const toggleSelect = (id: number | string) => {
-    selectedIds.value = selectedIds.value.includes(id)
-        ? selectedIds.value.filter((item) => item !== id)
-        : [...selectedIds.value, id];
-};
-
-const removeSingle = (item: WallItem) => {
-    showNavigationDialog({
-        title: t('favorite.unfavoriteConfirmTitle'),
-        description: t('favorite.unfavoriteConfirmDesc'),
-        onConfirm: async () => {
-            await apiPostActions({ wall_id: item.id, action_key: 'favorite', action_value: 0 });
-            wallList.value = wallList.value.filter((wall) => wall.id !== item.id);
-            uni.showToast({ title: t('favorite.unfavoriteSuccess'), icon: 'none' });
-        },
-    });
-};
-
-const removeSelectedFromBoard = () => {
-    if (!currentBoard.value || !selectedIds.value.length) return;
-    showNavigationDialog({
-        title: t('board.removeFromBoard'),
-        description: t('board.removeFromBoard'),
-        onConfirm: async () => {
-            await apiDelBoardWalls(currentBoard.value.id, { wall_ids: selectedIds.value });
-            wallList.value = wallList.value.filter((item) => !selectedIds.value.includes(item.id));
-            selectedIds.value = [];
-            uni.showToast({ title: t('board.removeSuccess'), icon: 'none' });
-        },
-    });
-};
-
-onLoad(() => fetchFavorites(true));
-
-onReachBottom(() => {
-    if (activeTab.value === 'all' && !noMore.value && !loading.value) {
-        pageNum.value += 1;
-        fetchFavorites(false);
+const toggleItemSelect = (id: number | string) => {
+    if (selectedIds.value.includes(id)) {
+        selectedIds.value = selectedIds.value.filter((item) => item !== id);
+    } else {
+        selectedIds.value = [...selectedIds.value, id];
     }
-});
+};
 
-onPageScroll((e: any) => {
-    showScrollTop.value = Number(e?.scrollTop || 0) > 400;
-});
+const handleCardClick = (item: FavWallItem) => {
+    if (isSelectMode.value) {
+        toggleItemSelect(item.id);
+        return;
+    }
+
+    openWallpaperPreview({
+        id: item.id,
+        list: wallpaperList.value,
+    });
+};
+
+const handleCardLongPress = (item: FavWallItem) => {
+    if (!isSelectMode.value) {
+        try {
+            uni.vibrateShort({});
+        } catch (e) {}
+        isSelectMode.value = true;
+        selectedIds.value = [item.id];
+    }
+};
+
+const handleSingleRemove = (item: FavWallItem) => {
+    if (currentBoard.value) {
+        const boardId = currentBoard.value.id;
+        showNavigationDialog({
+            title: t('board.removeFromBoard'),
+            description: t('board.removeFromBoard'),
+            confirmText: t('common.confirm'),
+            cancelText: t('common.cancel'),
+            onConfirm: async () => {
+                try {
+                    await apiDelBoardWalls(boardId, { wall_id: item.id });
+                    wallpaperList.value = wallpaperList.value.filter((w) => w.id !== item.id);
+                    if (totalCount.value > 0) totalCount.value -= 1;
+                    redistributeColumns();
+                    uni.showToast({ title: t('board.removeSuccess'), icon: 'none' });
+                } catch (e) {
+                    uni.showToast({ title: t('common.failed'), icon: 'none' });
+                }
+            },
+        });
+    } else {
+        showNavigationDialog({
+            title: t('favorite.unfavoriteConfirmTitle'),
+            description: t('favorite.unfavoriteConfirmDesc'),
+            confirmText: t('common.confirm'),
+            cancelText: t('common.cancel'),
+            onConfirm: async () => {
+                try {
+                    await apiPostActions({ wall_id: item.id, action_key: 'favorite', action_value: 0 });
+                    wallpaperList.value = wallpaperList.value.filter((w) => w.id !== item.id);
+                    if (totalCount.value > 0) totalCount.value -= 1;
+                    redistributeColumns();
+                    uni.showToast({ title: t('favorite.unfavoriteSuccess'), icon: 'none' });
+                } catch (e) {
+                    uni.showToast({ title: t('common.failed'), icon: 'none' });
+                }
+            },
+        });
+    }
+};
+
+const handleBatchAddToBoard = () => {
+    if (selectedIds.value.length === 0) return;
+    boardSelectPopup.value?.open([...selectedIds.value]);
+};
+
+const onBoardBatchSaved = () => {
+    isSelectMode.value = false;
+    selectedIds.value = [];
+    fetchBoardsList();
+};
+
+const handleBatchAction = () => {
+    if (selectedIds.value.length === 0) return;
+    const targetIds = [...selectedIds.value];
+
+    if (currentBoard.value) {
+        const boardId = currentBoard.value.id;
+        showNavigationDialog({
+            title: t('board.removeFromBoard'),
+            description: tp('board.removeFromBoard', { count: targetIds.length }),
+            confirmText: t('common.confirm'),
+            cancelText: t('common.cancel'),
+            onConfirm: async () => {
+                try {
+                    await apiDelBoardWalls(boardId, { wall_ids: targetIds });
+                    wallpaperList.value = wallpaperList.value.filter((w) => !targetIds.includes(w.id));
+                    totalCount.value = Math.max(0, totalCount.value - targetIds.length);
+                    redistributeColumns();
+                    selectedIds.value = [];
+                    isSelectMode.value = false;
+                    uni.showToast({ title: t('board.removeSuccess'), icon: 'none' });
+                } catch (e) {
+                    uni.showToast({ title: t('common.failed'), icon: 'none' });
+                }
+            },
+        });
+    } else {
+        showNavigationDialog({
+            title: t('favorite.unfavoriteConfirmTitle'),
+            description: tp('favorite.batchUnfavoriteConfirmDesc', { count: targetIds.length }),
+            confirmText: t('common.confirm'),
+            cancelText: t('common.cancel'),
+            onConfirm: async () => {
+                try {
+                    await Promise.allSettled(
+                        targetIds.map((wid) => apiPostActions({ wall_id: wid, action_key: 'favorite', action_value: 0 })),
+                    );
+                    wallpaperList.value = wallpaperList.value.filter((w) => !targetIds.includes(w.id));
+                    totalCount.value = Math.max(0, totalCount.value - targetIds.length);
+                    redistributeColumns();
+                    selectedIds.value = [];
+                    isSelectMode.value = false;
+                    uni.showToast({ title: t('favorite.batchUnfavoriteSuccess'), icon: 'none' });
+                } catch (e) {
+                    uni.showToast({ title: t('common.failed'), icon: 'none' });
+                }
+            },
+        });
+    }
+};
 </script>
 
 <style lang="scss">
-.favorite-page { width: 100%; background: var(--page-background); box-sizing: border-box; }
-.header { width: 100%; box-sizing: border-box; background: var(--page-background); }
-.header__inner { display: flex; flex-direction: row; align-items: center; padding: 0 12px; box-sizing: border-box; }
-.back-btn, .header__placeholder { width: 32px; height: 32px; flex-shrink: 0; }
-.back-btn { border-radius: 999px; background: var(--panel-background); display: flex; flex-direction: row; align-items: center; justify-content: center; }
-.header__title { flex: 1; text-align: center; font-size: 14px; font-weight: 700; color: var(--text-primary); }
-.tabs { display: flex; flex-direction: row; padding: 0 12px; margin-top: 10px; }
-.tab { padding: 7px 14px; border-radius: 999px; background: var(--panel-background); margin-right: 10px; }
-.tab.is-active { background: #2b8cee; }
-.tab__text { font-size: 12px; color: var(--text-secondary); }
-.tab__text.is-active { color: #ffffff; font-weight: 700; }
-.content { width: 100%; padding: 14px 12px 30px; box-sizing: border-box; }
-.wall-grid { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
-.wall-card { width: 170px; height: 230px; border-radius: 14px; overflow: hidden; background: var(--panel-background); margin-bottom: 10px; position: relative; }
-.wall-card__image { width: 100%; height: 100%; }
-.wall-card__mask { position: absolute; left: 0; right: 0; bottom: 0; height: 75px; background: linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.68) 100%); justify-content: flex-end; padding: 9px; box-sizing: border-box; }
-.wall-card__title { font-size: 12px; font-weight: 600; color: #ffffff; max-height: 32px; overflow: hidden; }
-.wall-card__remove { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 999px; background: rgba(0,0,0,0.45); display: flex; flex-direction: row; align-items: center; justify-content: center; }
-.select-badge { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.75); background: rgba(0,0,0,0.2); display: flex; flex-direction: row; align-items: center; justify-content: center; }
-.select-badge.is-checked { background: #2b8cee; border-color: #2b8cee; }
-.select-badge__text { font-size: 13px; color: #ffffff; font-weight: 700; }
-.board-list { display: flex; flex-direction: column; }
-.board-card { width: 100%; display: flex; flex-direction: row; align-items: center; padding: 12px; border-radius: 14px; background: var(--panel-background); margin-bottom: 10px; }
-.board-card__cover { width: 50px; height: 50px; border-radius: 9px; margin-right: 10px; }
-.board-card__body { flex: 1; display: flex; flex-direction: column; }
-.board-card__name { font-size: 14px; color: var(--text-primary); font-weight: 600; }
-.board-card__count { font-size: 11px; color: var(--text-tertiary); margin-top: 4px; }
-.board-head { width: 100%; display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-.board-head__name { font-size: 16px; font-weight: 800; color: var(--text-primary); }
-.board-head__back { font-size: 12px; color: #2b8cee; }
-.empty-state { width: 100%; min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.empty-state__text { font-size: 14px; color: var(--text-tertiary); }
-.load-more { width: 100%; padding: 16px 0; display: flex; flex-direction: row; align-items: center; justify-content: center; }
-.load-more__text { font-size: 12px; color: var(--text-tertiary); }
-.batch-bar { position: fixed; left: 12px; right: 12px; bottom: 16px; height: 48px; border-radius: 24px; background: var(--chrome-background); display: flex; flex-direction: row; align-items: center; justify-content: space-between; padding: 0 14px; box-sizing: border-box; z-index: 80; }
-.batch-bar__text { font-size: 12px; color: var(--text-primary); }
-.batch-bar__btn { padding: 8px 14px; border-radius: 999px; background: #ef4444; }
-.batch-bar__btn-text { font-size: 12px; color: #ffffff; }
+.fav-layout {
+    width: 100%;
+    background: var(--page-background);
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.fav-header {
+    background-color: var(--page-background);
+    border-bottom: 1px solid var(--panel-border);
+    z-index: 100;
+}
+
+.fav-nav-bar {
+    height: 46px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 12px;
+    box-sizing: border-box;
+}
+
+.fav-nav-left {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex: 1;
+}
+
+.fav-back-btn {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-right: 10px;
+}
+
+.fav-back-btn--active {
+    opacity: 0.65;
+}
+
+.fav-header-titles {
+    display: flex;
+    flex-direction: column;
+}
+
+.fav-main-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.fav-main-title.is-dark {
+    color: #f8fafc;
+}
+
+.fav-sub-title {
+    font-size: 11px;
+    color: #64748b;
+    margin-top: 1px;
+}
+
+.fav-sub-title.is-dark {
+    color: #94a3b8;
+}
+
+.fav-segment-tabs {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    background-color: #f1f5f9;
+    padding: 3px;
+    border-radius: 18px;
+}
+
+.fav-segment-tabs.is-dark {
+    background-color: #0f172a;
+}
+
+.fav-segment-pill {
+    padding: 5px 14px;
+    border-radius: 15px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.fav-segment-pill.is-active {
+    background-color: #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.fav-segment-pill.is-active.is-dark {
+    background-color: #334155;
+}
+
+.fav-segment-pill__text {
+    font-size: 13px;
+    font-weight: 600;
+    color: #64748b;
+}
+
+.fav-segment-pill__text.is-dark {
+    color: #94a3b8;
+}
+
+.fav-segment-pill__text.is-active {
+    color: #0f172a;
+}
+
+.fav-segment-pill__text.is-active.is-dark {
+    color: #f8fafc;
+}
+
+.fav-content-wrapper {
+    flex: 1;
+    height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.fav-scroll {
+    flex: 1;
+    width: 100%;
+    height: 100%;
+}
+
+.boards-body {
+    padding: 12px;
+    box-sizing: border-box;
+}
+
+.boards-toolbar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.boards-toolbar__title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.boards-toolbar__title.is-dark {
+    color: #f8fafc;
+}
+
+.create-board-btn {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    padding: 0 14px;
+    background: linear-gradient(to bottom right, #6366f1 0%, #4f46e5 100%);
+    box-shadow: 0 3px 9px rgba(79, 70, 229, 0.35);
+    border-radius: 16px;
+}
+
+.create-board-btn--active {
+    transform: scale(0.96);
+    opacity: 0.9;
+}
+
+.create-board-btn__text {
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    margin-left: 5px;
+}
+
+.sk-boards {
+    display: flex;
+    flex-direction: column;
+}
+
+.sk-board-card {
+    width: 100%;
+    height: 190px;
+    border-radius: 14px;
+    background-color: rgba(120, 120, 128, 0.12);
+    margin-bottom: 14px;
+    animation-name: favSkPulse;
+    animation-duration: 1.5s;
+    animation-iteration-count: infinite;
+}
+
+.boards-grid {
+    display: flex;
+    flex-direction: column;
+}
+
+.sk-waterfall {
+    display: flex;
+    flex-direction: row;
+    padding: 12px;
+    box-sizing: border-box;
+}
+
+.sk-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.sk-col--left {
+    margin-right: 10px;
+}
+
+.sk-card {
+    width: 100%;
+    border-radius: 12px;
+    background-color: rgba(120, 120, 128, 0.12);
+    margin-bottom: 10px;
+    animation-name: favSkPulse;
+    animation-duration: 1.5s;
+    animation-iteration-count: infinite;
+}
+
+.fav-gallery-body {
+    padding: 12px 12px 48px;
+    box-sizing: border-box;
+}
+
+.fav-toolbar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.fav-toolbar__left {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.fav-toolbar__count {
+    font-size: 12px;
+    color: #64748b;
+    font-weight: 500;
+}
+
+.fav-toolbar__count.is-dark {
+    color: #94a3b8;
+}
+
+.fav-toolbar__hint {
+    font-size: 12px;
+    color: #3b82f6;
+    font-weight: 600;
+}
+
+.fav-toolbar__right {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.rotate-toggle-pill {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: 15px;
+    background-color: #e2e8f0;
+    margin-right: 8px;
+}
+
+.rotate-toggle-pill.is-dark {
+    background-color: #334155;
+}
+
+.rotate-toggle-pill.is-active {
+    background-color: #2563eb;
+}
+
+.rotate-toggle-pill--active {
+    opacity: 0.8;
+}
+
+.rotate-toggle-pill__text {
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+    margin-left: 4px;
+}
+
+.rotate-toggle-pill__text.is-dark {
+    color: #cbd5e1;
+}
+
+.rotate-toggle-pill__text.is-active {
+    color: #ffffff;
+}
+
+.delete-board-pill {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background-color: rgba(239, 68, 68, 0.12);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-right: 8px;
+}
+
+.delete-board-pill--active {
+    opacity: 0.72;
+}
+
+.fav-manage-btn {
+    padding: 5px 12px;
+    border-radius: 15px;
+    background-color: #f1f5f9;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.fav-manage-btn.is-dark {
+    background-color: #334155;
+}
+
+.fav-manage-btn.is-active {
+    background-color: #0f172a;
+}
+
+.fav-manage-btn.is-active.is-dark {
+    background-color: #f8fafc;
+}
+
+.fav-manage-btn--active {
+    opacity: 0.78;
+}
+
+.fav-manage-btn__text {
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+}
+
+.fav-manage-btn__text.is-dark {
+    color: #cbd5e1;
+}
+
+.fav-manage-btn__text.is-active {
+    color: #ffffff;
+}
+
+.fav-manage-btn__text.is-active.is-dark {
+    color: #0f172a;
+}
+
+.waterfall-layout {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.waterfall-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.waterfall-col--left {
+    margin-right: 10px;
+}
+
+.wf-card {
+    position: relative;
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    background-color: #e2e8f0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    margin-bottom: 10px;
+    border: 1.5px solid transparent;
+    box-sizing: border-box;
+}
+
+.wf-card.is-dark {
+    background-color: #1e293b;
+}
+
+.wf-card--active {
+    transform: scale(0.97);
+}
+
+.wf-card.is-selected {
+    border-color: #28b389;
+}
+
+.wf-card.is-deleting {
+    opacity: 0;
+    transform: scale(0.4);
+}
+
+.wf-card__img {
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.3s;
+}
+
+.wf-card__img.is-loaded {
+    opacity: 1;
+}
+
+.wf-heart-badge {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.88);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+}
+
+.wf-heart-badge.is-dark {
+    background-color: rgba(15, 23, 42, 0.82);
+}
+
+.wf-select-badge {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    border: 1.5px solid #ffffff;
+    background-color: rgba(0, 0, 0, 0.32);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.wf-select-badge.is-checked {
+    background-color: #28b389;
+    border-color: #28b389;
+}
+
+.fav-list-footer {
+    padding: 16px 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.fav-footer-text {
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+.fav-batch-portal {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 80;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.fav-batch-portal.is-open {
+    pointer-events: auto;
+}
+
+.fav-batch-bar {
+    width: 100%;
+    background-color: rgba(255, 255, 255, 0.96);
+    border-top: 1px solid rgba(226, 232, 240, 0.85);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
+    animation-name: favSlideUp;
+    animation-duration: 0.24s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.fav-batch-bar.is-dark {
+    background-color: rgba(30, 41, 59, 0.96);
+    border-top-color: rgba(51, 65, 85, 0.85);
+}
+
+.fav-batch-bar__content {
+    height: 60px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    box-sizing: border-box;
+}
+
+.fav-select-all {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.fav-checkbox-circle {
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    border: 1.5px solid #cbd5e1;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-right: 7px;
+}
+
+.fav-checkbox-circle.is-dark {
+    border-color: #475569;
+}
+
+.fav-checkbox-circle.is-checked {
+    background-color: #4f46e5;
+    border-color: #4f46e5;
+}
+
+.fav-select-all__text {
+    font-size: 14px;
+    font-weight: 600;
+    color: #475569;
+}
+
+.fav-select-all__text.is-dark {
+    color: #cbd5e1;
+}
+
+.fav-batch-actions-right {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.fav-batch-add-btn {
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 19px;
+    background: linear-gradient(to bottom right, #6366f1 0%, #4f46e5 100%);
+    box-shadow: 0 3px 10px rgba(79, 70, 229, 0.35);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-right: 8px;
+}
+
+.fav-batch-delete-btn {
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 19px;
+    background: linear-gradient(to bottom right, #f43f5e 0%, #e11d48 100%);
+    box-shadow: 0 3px 10px rgba(225, 29, 72, 0.35);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.fav-batch-add-btn.is-disabled,
+.fav-batch-delete-btn.is-disabled {
+    opacity: 0.45;
+    box-shadow: none;
+}
+
+.fav-batch-btn--active {
+    transform: scale(0.96);
+    opacity: 0.88;
+}
+
+.fav-batch-btn__text {
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffffff;
+    margin-left: 5px;
+}
+
+/* 新建画板自定义输入对话框（常驻 fixed portal） */
+.fav-dialog-portal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1200;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.fav-dialog-portal.is-open {
+    pointer-events: auto;
+}
+
+.fav-dialog-root {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.fav-dialog-mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.52);
+}
+
+.fav-dialog {
+    position: relative;
+    width: 300px;
+    border-radius: 20px;
+    padding: 20px 16px 16px;
+    box-sizing: border-box;
+    background-color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+}
+
+.fav-dialog.is-dark {
+    background-color: #1e222b;
+}
+
+.fav-dialog__title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+    text-align: center;
+    margin-bottom: 14px;
+}
+
+.fav-dialog__title.is-dark {
+    color: #f8fafc;
+}
+
+.fav-dialog__input {
+    width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background-color: #f1f5f9;
+    color: #0f172a;
+    font-size: 14px;
+    box-sizing: border-box;
+    margin-bottom: 16px;
+}
+
+.fav-dialog__input.is-dark {
+    background-color: #2b313e;
+    color: #f8fafc;
+}
+
+.fav-dialog__actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.fav-dialog__cancel {
+    flex: 1;
+    height: 40px;
+    border-radius: 12px;
+    background-color: #f1f5f9;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-right: 10px;
+}
+
+.fav-dialog__cancel.is-dark {
+    background-color: #2b313e;
+}
+
+.fav-dialog__cancel-text {
+    font-size: 14px;
+    font-weight: 600;
+    color: #64748b;
+}
+
+.fav-dialog__confirm {
+    flex: 1;
+    height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(to bottom right, #6366f1 0%, #4f46e5 100%);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.fav-dialog__confirm-text {
+    font-size: 14px;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+@keyframes favSkPulse {
+    0% {
+        opacity: 0.6;
+    }
+    50% {
+        opacity: 0.3;
+    }
+    100% {
+        opacity: 0.6;
+    }
+}
+
+@keyframes favSlideUp {
+    0% {
+        transform: translateY(100%);
+    }
+    100% {
+        transform: translateY(0);
+    }
+}
 </style>

@@ -13,7 +13,8 @@
                         <mdi-icon path="/static/icons/arrow-left.svg" :color="settingsStore.isDark ? '#f7f7fb' : '#333333'" size="20px"></mdi-icon>
                     </view>
                     <view class="navbar-title">
-                        <slot name="title"></slot>
+                        <text v-if="title" class="navbar-title__text" max-lines="1">{{ title }}</text>
+                        <slot v-else name="title"></slot>
                     </view>
                 </view>
 
@@ -40,6 +41,10 @@ import { useSettingsStore } from '@/stores/settings';
 const settingsStore = useSettingsStore();
 
 defineProps({
+    title: {
+        type: String,
+        default: '',
+    },
     showBorder: {
         type: Boolean,
         default: false,
@@ -132,14 +137,18 @@ const toggleMenu = () => {
 
 .navbar-title {
     padding-left: 12px;
+    overflow: hidden;
+    flex: 1;
+    min-width: 0;
+}
+
+.navbar-title__text {
     font-size: 18px;
     font-weight: 600;
     color: var(--text-primary);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    flex: 1;
-    min-width: 0;
 }
 
 .navbar-right {

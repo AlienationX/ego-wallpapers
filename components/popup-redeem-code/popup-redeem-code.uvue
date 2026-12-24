@@ -282,37 +282,37 @@ defineExpose({ open, close });
 }
 
 @keyframes redeemMaskIn {
-    from {
+    0% {
         opacity: 0;
     }
-    to {
+    100% {
         opacity: 1;
     }
 }
 
 @keyframes redeemMaskOut {
-    from {
+    0% {
         opacity: 1;
     }
-    to {
+    100% {
         opacity: 0;
     }
 }
 
 @keyframes redeemSlideUpIn {
-    from {
+    0% {
         transform: translateY(100%);
     }
-    to {
+    100% {
         transform: translateY(0);
     }
 }
 
 @keyframes redeemSlideUpOut {
-    from {
+    0% {
         transform: translateY(0);
     }
-    to {
+    100% {
         transform: translateY(100%);
     }
 }
