@@ -1,23 +1,54 @@
 <template>
     <view class="classlist-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
         <popup-navigation-dialog />
-        <glass-status-bar :is-scrolled="isScrolled" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
+        <glass-status-bar
+            :is-scrolled="isScrolled"
+            :title="heroTitle"
+            :theme="settingsStore.isDark ? 'dark' : 'light'"
+        ></glass-status-bar>
 
-        <view class="topbar" :style="{ paddingTop: `${statusBarHeight + 10}px` }">
-            <view class="topbar__bg" :class="themeClass" :style="{ opacity: topbarProgress }"></view>
-            <view class="topbar__inner" :style="{ height: `${titleBarHeight}px` }">
-                <view class="back-btn" :style="backBtnStyle" @click="goBack">
-                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="backIconColor"></mdi-icon>
-                </view>
-                <text class="topbar__title" :style="{ opacity: topbarProgress }" max-lines="1">{{ heroTitle }}</text>
-                <view class="topbar__spacer"></view>
-                <view class="topbar__actions">
-                    <view class="topbar__action" @click="goSearch">
-                        <mdi-icon path="/static/icons/magnify.svg" size="19px" :color="actionIconColor"></mdi-icon>
-                    </view>
-                </view>
+        <!-- 左上角常驻毛玻璃返回按钮（独立 fixed 节点，不阻挡中间区域且与居中标题垂直对齐） -->
+        <view
+            class="classlist-nav-btn classlist-nav-btn--left"
+            :class="navSurfaceClass"
+            :style="{ top: `${statusBarHeight + 1}px` }"
+            hover-class="classlist-nav-btn--active"
+            :hover-stay-time="80"
+            @click="goBack"
+        >
+            <mdi-icon path="/static/icons/arrow-left.svg" size="18px" :color="navIconColor"></mdi-icon>
+        </view>
+
+        <!-- #ifndef MP-WEIXIN -->
+        <!-- 右上角常驻一体毛玻璃小胶囊：视图切换 + 搜索 -->
+        <view
+            class="classlist-nav-capsule"
+            :class="navSurfaceClass"
+            :style="{ top: `${statusBarHeight + 1}px` }"
+        >
+            <view
+                class="classlist-nav-capsule__btn"
+                hover-class="classlist-nav-btn--active"
+                :hover-stay-time="80"
+                @click="toggleViewMode"
+            >
+                <mdi-icon
+                    :path="isWindowMode ? '/static/icons/view-grid.svg' : '/static/icons/view-dashboard.svg'"
+                    size="17px"
+                    :color="navIconColor"
+                ></mdi-icon>
+            </view>
+            <view class="classlist-nav-capsule__divider" :class="navSurfaceClass"></view>
+            <view
+                class="classlist-nav-capsule__btn"
+                hover-class="classlist-nav-btn--active"
+                :hover-stay-time="80"
+                @click="goSearch"
+            >
+                <mdi-icon path="/static/icons/magnify.svg" size="17px" :color="navIconColor"></mdi-icon>
             </view>
         </view>
+        <!-- #endif -->
 
         <view class="hero" :style="{ height: `${heroHeight}px` }">
             <image v-if="heroImage" class="hero__image" :src="heroImage" mode="aspectFill" :style="heroImageStyle"></image>
@@ -110,7 +141,12 @@
                 </view>
             </view>
 
-            <view v-if="!wallList.length && !loading" class="empty-state">
+            <skeleton-grid
+                v-if="loading && !wallList.length"
+                :mode="isWindowMode ? 'grid' : 'waterfall'"
+                :count="8"
+            ></skeleton-grid>
+            <view v-else-if="!wallList.length && !loading" class="empty-state">
                 <text class="empty-state__title">{{ t('common.noResult') }}</text>
             </view>
             <view v-else-if="loading" class="load-more">
@@ -121,11 +157,13 @@
             </view>
         </view>
 
-        <!-- 底部悬浮工具栏：排序 + 视图切换 + 回到顶部 -->
+        <!-- 底部精简排序灵动岛（App/H5 视图切换已上移至右上角胶囊，小程序端自动回退到底栏） -->
         <bottom-dock
             :visible="dockVisible"
             :items="dockItems"
             :show-scroll-top="showScrollTop"
+            :show-view-toggle="isMpWeixin"
+            :show-back="false"
             :collapsed="isCollapsed"
             :is-window-mode="isWindowMode"
             :is-dark="settingsStore.isDark"
@@ -138,7 +176,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { onPageScroll } from '@dcloudio/uni-app';
 import { useI18n } from 'vue-i18n';
 import { apiGetClassList, apiGetClassify } from '@/api/wallpaper';
@@ -174,6 +212,10 @@ const settingsStore = useSettingsStore();
 const appStore = useAppStore();
 const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
 const isEn = computed(() => locale.value === 'en');
+let isMpWeixin = false;
+// #ifdef MP-WEIXIN
+isMpWeixin = true;
+// #endif
 
 const statusBarHeight = ref(getStatusBarHeight() || 0);
 const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
@@ -181,49 +223,28 @@ const pageMinHeight = computed(() => getPageMinHeight());
 const heroHeight = ref(280);
 
 const isScrolled = ref(false);
+// 顶栏按钮材质：在封面图上用深透磨砂配白图标；滚出封面后随亮/暗主题自适应
+const navSurfaceClass = computed(() => {
+    if (!isScrolled.value) return 'is-hero';
+    return settingsStore.isDark ? 'is-scrolled-dark' : 'is-scrolled-light';
+});
+const navIconColor = computed(() => {
+    if (!isScrolled.value) return '#ffffff';
+    return settingsStore.isDark ? '#f7f7fb' : '#1e293b';
+});
 const showScrollTop = ref(false);
 // 下滑收起为单个回到顶部按钮，上滑展开完整工具栏
 const isCollapsed = ref(false);
 const lastScrollTop = ref(0);
-const dockVisible = computed(() => showScrollTop.value || wallList.value.length > 0);
+const dockVisible = computed(() => showScrollTop.value || wallList.value.length > 0 || hasAnyLoadedTab.value);
 const dockBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 12)}px`);
 
-// ── 顶部栏滚动折叠动画：透明 -> 实色，标题由 hero 收缩进顶栏 ──
+// ── 顶部滚动视差与毛玻璃顶栏触发距离 ──
 const headerScrollTop = ref(0);
 const heroHeightPx = computed(() => heroHeight.value);
 const navBarHeight = computed(() => statusBarHeight.value + 10 + titleBarHeight.value);
 // hero 顶部滑出视口所需的滚动距离
 const collapseDistance = computed(() => Math.max(1, heroHeightPx.value - navBarHeight.value));
-
-// 顶栏背景显隐进度（0 -> 1）
-const topbarProgress = computed(() => {
-    const scroll = headerScrollTop.value;
-    const fadeDistance = 70;
-    const start = Math.max(0, collapseDistance.value - fadeDistance);
-    const end = collapseDistance.value;
-    if (scroll <= start) return 0;
-    if (scroll >= end) return 1;
-    const t = (scroll - start) / (end - start);
-    return t * t * (3 - 2 * t);
-});
-
-const backIconColor = computed(() => {
-    if (topbarProgress.value > 0.5) return settingsStore.isDark ? '#f8fbff' : '#1e293b';
-    return '#ffffff';
-});
-
-const actionIconColor = computed(() => {
-    if (topbarProgress.value > 0.5) return settingsStore.isDark ? '#94a3b8' : '#64748b';
-    return 'rgba(255, 255, 255, 0.88)';
-});
-
-// 顶栏按钮底色：未实色化时用半透明深色保证图片上的可读性，实色化后跟随主题面板色
-const backBtnStyle = computed(() => {
-    if (topbarProgress.value > 0.5) {
-        return { backgroundColor: 'var(--panel-background)' };
-    }
-    return { backgroundColor: 'rgba(15, 23, 42, 0.32)' };
-});
 
 // hero 背景视差（下拉放大、上滑缓慢上移）
 const heroImageStyle = computed(() => {
@@ -252,17 +273,54 @@ const heroContentStyle = computed(() => {
     };
 });
 
+interface TabState {
+    list: ClassWall[];
+    pageNum: number;
+    noMore: boolean;
+    loading: boolean;
+    loaded: boolean;
+    scrollTop: number;
+}
+
+const createTabState = (): TabState => ({
+    list: [],
+    pageNum: 1,
+    noMore: false,
+    loading: false,
+    loaded: false,
+    scrollTop: 0,
+});
+
 const currentId = ref('');
 const currentClassify = ref<ClassifyItem | null>(null);
-const wallList = ref<ClassWall[]>([]);
-const pageNum = ref(1);
-const loading = ref(false);
-const noMore = ref(false);
 
 const sortord = ref('random');
 // 日期排序支持升/降序：首次点击使用降序，再次点击切换
 const dateSortAsc = ref(false);
 const isDateActive = computed(() => sortord.value === 'date_desc' || sortord.value === 'date_asc');
+
+/** 每个排序 tab 独立缓存（列表、页码、触底态、滚动位置），切换不重复请求 */
+const tabCache = reactive<Record<string, TabState>>({
+    random: createTabState(),
+    score: createTabState(),
+    date_desc: createTabState(),
+    date_asc: createTabState(),
+});
+
+const resetAllTabs = () => {
+    Object.keys(tabCache).forEach((key) => {
+        tabCache[key] = createTabState();
+    });
+};
+
+const currentTab = computed(() => tabCache[sortord.value] || tabCache.random);
+const wallList = computed(() => currentTab.value.list);
+const loading = computed(() => currentTab.value.loading);
+const noMore = computed(() => currentTab.value.noMore);
+const hasAnyLoadedTab = computed(() =>
+    Object.keys(tabCache).some((key) => tabCache[key].loaded && tabCache[key].list.length > 0),
+);
+
 const sortOptions = computed(() => [
     { key: 'random', label: t('common.random') },
     { key: 'score', label: t('common.score') },
@@ -280,11 +338,6 @@ const dockItems = computed(() =>
     })),
 );
 const isWindowMode = computed(() => settingsStore.options?.view === 'window');
-
-// 各排序 tab 的滚动位置与访问记录（默认 tab 视为已访问）
-const tabScroll: Record<string, number> = { random: 0, score: 0, date_desc: 0, date_asc: 0 };
-const visitedTabs = new Set<string>();
-visitedTabs.add('random');
 
 const heroImage = computed(() => currentClassify.value?.mediumPicurl || currentClassify.value?.picurl || '');
 const heroTitle = computed(() => {
@@ -349,50 +402,61 @@ const fetchClassifyInfo = async (id: string) => {
     }
 };
 
-const fetchList = async (reset = false) => {
+const fetchList = async (reset = false, targetKey?: string) => {
     if (!currentId.value) return;
+    const key = targetKey || sortord.value;
+    const state = tabCache[key];
+    if (!state || state.loading) return;
     if (reset) {
-        pageNum.value = 1;
-        wallList.value = [];
-        noMore.value = false;
+        state.pageNum = 1;
+        state.list = [];
+        state.noMore = false;
+        state.loaded = false;
+    } else if (state.noMore) {
+        return;
     }
-    if (loading.value || noMore.value) return;
-    loading.value = true;
+    state.loading = true;
     try {
         const res: any = await apiGetClassList({
             classify_id: Number(currentId.value),
-            sortord: sortord.value,
-            pageNum: pageNum.value,
+            sortord: key,
+            pageNum: state.pageNum,
             pageSize: 12,
         });
         const items = ((res?.data || []) as any[]).map((item) => handlePicUrl(item)) as ClassWall[];
-        wallList.value = reset ? items : [...wallList.value, ...items];
+        state.list = reset ? items : [...state.list, ...items];
         const totalPages = Number(res?.pagination?.total_pages || 1);
-        noMore.value = pageNum.value >= totalPages || items.length === 0;
+        state.noMore = state.pageNum >= totalPages || items.length === 0;
+        state.loaded = true;
     } catch (e) {
         console.warn('[Classlist] fetch failed:', e);
-        noMore.value = true;
+        state.noMore = true;
     } finally {
-        loading.value = false;
+        state.loading = false;
     }
 };
 
-/** 切换排序 tab：首次进入回到顶部，已访问过的 tab 恢复各自滚动位置 */
-const switchSort = async (nextKey: string) => {
+/** 切换排序 tab：已缓存的 tab 直接复用不重复请求，并恢复各自滚动位置 */
+const switchSort = (nextKey: string) => {
     if (sortord.value === nextKey) return;
     // 记录当前 tab 的滚动位置
-    tabScroll[sortord.value] = Math.max(0, Number(lastScrollTop.value) || 0);
-    const isFirst = !visitedTabs.has(nextKey);
-    visitedTabs.add(nextKey);
-    const saved = tabScroll[nextKey] || 0;
-    sortord.value = nextKey;
-    if (isFirst) uni.pageScrollTo({ scrollTop: 0, duration: 0 });
-    await fetchList(true);
-    if (!isFirst && saved > 0) {
-        setTimeout(() => {
-            uni.pageScrollTo({ scrollTop: saved, duration: 0 });
-        }, 0);
+    const prevState = tabCache[sortord.value];
+    if (prevState) {
+        prevState.scrollTop = Math.max(0, Number(lastScrollTop.value) || 0);
     }
+    sortord.value = nextKey;
+    const nextState = tabCache[nextKey];
+    if (!nextState.loaded && !nextState.loading) {
+        // 首次进入该 tab：回到顶部并请求数据
+        uni.pageScrollTo({ scrollTop: 0, duration: 0 });
+        fetchList(true, nextKey);
+        return;
+    }
+    // 已缓存：立即展示缓存列表，并在布局完成后恢复原滚动位置
+    const targetTop = nextState.scrollTop || 0;
+    setTimeout(() => {
+        uni.pageScrollTo({ scrollTop: targetTop, duration: 0 });
+    }, 30);
 };
 
 const selectSort = (key: string) => {
@@ -444,14 +508,16 @@ onLoad((options: any) => {
         });
         return;
     }
+    resetAllTabs();
     fetchClassifyInfo(currentId.value);
-    fetchList(true);
+    fetchList(true, sortord.value);
 });
 
 onReachBottom(() => {
-    if (!noMore.value && !loading.value) {
-        pageNum.value += 1;
-        fetchList(false);
+    const state = tabCache[sortord.value];
+    if (state && !state.noMore && !state.loading) {
+        state.pageNum += 1;
+        fetchList(false, sortord.value);
     }
 });
 
@@ -460,9 +526,10 @@ onPageScroll((e: any) => {
     const delta = top - lastScrollTop.value;
     lastScrollTop.value = top;
     headerScrollTop.value = top;
-    isScrolled.value = top > 24;
+    // Hero 大标题淡出、封面将离屏时浮现顶部居中羽化毛玻璃标题
+    isScrolled.value = top > Math.max(80, collapseDistance.value - 24);
     // 实时记录当前 tab 的滚动位置
-    tabScroll[sortord.value] = top;
+    if (tabCache[sortord.value]) tabCache[sortord.value].scrollTop = top;
 
     const windowHeight = (uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 800) || 800;
     const nextVisible = top > windowHeight / 2;
@@ -485,86 +552,86 @@ onPageScroll((e: any) => {
     box-sizing: border-box;
 }
 
-.topbar {
-    width: 100%;
-    box-sizing: border-box;
-    background: transparent;
+.classlist-nav-btn {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 20;
-}
-
-/* 顶栏实色背景层，透明度随滚动进度渐变 */
-.topbar__bg {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-}
-
-.topbar__bg.theme-light {
-    background: #f8fafc;
-}
-
-.topbar__bg.theme-dark {
-    background: #121213;
-}
-
-.topbar__inner {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    padding: 0 12px;
-    box-sizing: border-box;
-    position: relative;
-    z-index: 1;
-}
-
-.back-btn {
-    width: 32px;
-    height: 32px;
+    z-index: 995;
+    width: 34px;
+    height: 34px;
     border-radius: 999px;
-    background: var(--panel-background);
+    backdrop-filter: blur(18px);
+    /* #ifdef H5 || MP */
+    -webkit-backdrop-filter: blur(18px);
+    /* #endif */
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
 }
 
-// 顶栏分类名：紧跟返回按钮左侧，随滚动进度淡入
-.topbar__title {
-    margin-left: 10px;
-    font-size: 15px;
-    font-weight: 800;
-    color: var(--text-primary);
-    max-width: 180px;
+.classlist-nav-btn--left {
+    left: 12px;
 }
 
-.topbar__spacer {
-    flex: 1;
-}
-
-.topbar__actions {
-    width: 32px;
-    display: flex;
-    flex-direction: row;
-    justify-content: flex-end;
-    flex-shrink: 0;
-}
-
-.topbar__action {
-    width: 32px;
-    height: 32px;
+.classlist-nav-capsule {
+    position: fixed;
+    right: 12px;
+    z-index: 995;
+    height: 34px;
+    padding: 0 2px;
     border-radius: 999px;
-    background: var(--panel-background);
+    backdrop-filter: blur(18px);
+    /* #ifdef H5 || MP */
+    -webkit-backdrop-filter: blur(18px);
+    /* #endif */
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
+}
+
+.classlist-nav-btn.is-hero,
+.classlist-nav-capsule.is-hero {
+    background: rgba(15, 23, 42, 0.42);
+}
+
+.classlist-nav-btn.is-scrolled-dark,
+.classlist-nav-capsule.is-scrolled-dark {
+    background: rgba(28, 28, 34, 0.78);
+}
+
+.classlist-nav-btn.is-scrolled-light,
+.classlist-nav-capsule.is-scrolled-light {
+    background: rgba(255, 255, 255, 0.86);
+}
+
+.classlist-nav-capsule__btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.classlist-nav-capsule__divider {
+    width: 1px;
+    height: 14px;
+    margin: 0 1px;
+}
+
+.classlist-nav-capsule__divider.is-hero,
+.classlist-nav-capsule__divider.is-scrolled-dark {
+    background: rgba(255, 255, 255, 0.16);
+}
+
+.classlist-nav-capsule__divider.is-scrolled-light {
+    background: rgba(15, 23, 42, 0.1);
+}
+
+.classlist-nav-btn--active {
+    opacity: 0.74;
+    transform: scale(0.92);
 }
 
 .hero {

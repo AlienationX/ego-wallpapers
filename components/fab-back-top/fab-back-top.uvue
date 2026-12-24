@@ -1,19 +1,23 @@
 <template>
     <view class="fab-back-top-portal" :class="{ 'is-open': show }" :style="computedStyle">
-        <view
-            v-if="show"
-            class="fab-back-top"
-            :class="{ 'fab-back-top--embedded': embedded }"
-            @click="handleClick"
-        >
-            <mdi-icon path="/static/icons/arrow-up.svg" size="24px" color="#ffffff"></mdi-icon>
+        <view v-if="show" class="fab-back-top-wrap">
+            <view
+                class="fab-back-top"
+                :class="themeClass"
+                hover-class="fab-back-top--active"
+                :hover-stay-time="80"
+                @click="handleClick"
+            >
+                <mdi-icon path="/static/icons/arrow-up.svg" size="18px" :color="iconColor"></mdi-icon>
+            </view>
         </view>
     </view>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { getTabBarHeight } from '@/utils/layout';
+import { useSettingsStore } from '@/stores/settings';
+import { getSafeAreaBottom } from '@/utils/layout';
 
 const props = defineProps({
     show: {
@@ -36,17 +40,40 @@ const props = defineProps({
 
 const emit = defineEmits(['click']);
 
+const settingsStore = useSettingsStore();
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+const iconColor = computed(() => (settingsStore.isDark ? '#f7f7fb' : '#1e293b'));
+const isFloatingTab = computed(() => settingsStore.options.customTabBar !== false);
+
 const computedStyle = computed(() => {
-    if (props.bottomOffset > 0) {
-        return { bottom: `${props.bottomOffset}px` };
-    }
-    if (props.embedded) {
-        const tabH = getTabBarHeight();
-        const adH = props.adHeight > 0 ? props.adHeight : 0;
-        return { bottom: `${tabH + adH + 16}px` };
-    }
+    const safe = getSafeAreaBottom() || 0;
     const adH = props.adHeight > 0 ? props.adHeight : 0;
-    return { bottom: `${adH + 16}px` };
+
+    if (props.bottomOffset > 0) {
+        return {
+            bottom: `${props.bottomOffset}px`,
+            right: '16px',
+        };
+    }
+
+    if (props.embedded) {
+        if (isFloatingTab.value) {
+            const tabTop = Math.max(34, safe) + 60;
+            return {
+                bottom: `${tabTop + adH + 14}px`,
+                right: '22px',
+            };
+        }
+        return {
+            bottom: `${50 + safe + adH + 14}px`,
+            right: '16px',
+        };
+    }
+
+    return {
+        bottom: `${Math.max(24, safe + 14) + adH}px`,
+        right: '16px',
+    };
 });
 
 const handleClick = (e: TouchEvent) => {
@@ -57,9 +84,8 @@ const handleClick = (e: TouchEvent) => {
 <style lang="scss">
 .fab-back-top-portal {
     position: fixed;
-    right: 16px;
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     z-index: 1000;
     overflow: visible;
     pointer-events: none;
@@ -69,16 +95,53 @@ const handleClick = (e: TouchEvent) => {
     pointer-events: auto;
 }
 
+.fab-back-top-wrap {
+    width: 40px;
+    height: 40px;
+    overflow: visible;
+}
+
 .fab-back-top {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
     border-radius: 999px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    background: #2b8cee;
-    box-shadow: 0 6px 16px rgba(43, 140, 238, 0.4);
-    pointer-events: auto;
+    backdrop-filter: blur(18px);
+    /* #ifdef H5 || MP */
+    -webkit-backdrop-filter: blur(18px);
+    /* #endif */
+    opacity: 0;
+    transform: scale(0.78) translateY(10px);
+    animation-name: fabBackTopPop;
+    animation-duration: 0.26s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.fab-back-top.theme-dark {
+    background: rgba(28, 28, 34, 0.78);
+}
+
+.fab-back-top.theme-light {
+    background: rgba(255, 255, 255, 0.86);
+}
+
+.fab-back-top--active {
+    opacity: 0.74;
+    transform: scale(0.9);
+}
+
+@keyframes fabBackTopPop {
+    0% {
+        opacity: 0;
+        transform: scale(0.78) translateY(10px);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
 }
 </style>

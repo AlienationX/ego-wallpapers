@@ -1,48 +1,75 @@
 <template>
-    <!-- 右下角常驻定位容器：仅贴合胶囊宽度并随 visible 切换 pointer-events，避免父 pointer-events:none 拦截子按钮 -->
-    <view class="dock-anchor" :class="visible ? 'is-open' : ''" :style="{ bottom }">
-        <view v-if="visible" class="bottom-dock" :class="[themeClass, collapsed ? 'is-collapsed' : 'is-expanded']">
-        <!-- 完整工具栏：排序 + 视图切换 -->
-        <view v-if="!collapsed" class="dock-group">
-            <view
-                v-for="item in items"
-                :key="item.key"
-                class="capsule-item"
-                :class="{ 'is-active': item.active }"
-                @click="onSelect(item.key)"
-            >
-                <text class="capsule-label" :class="{ 'is-active': item.active }">{{ item.label }}</text>
-                <view v-if="item.isDate && item.active" class="capsule-label__icon">
-                    <mdi-icon
-                        :path="item.dateAsc ? '/static/icons/arrow-up.svg' : '/static/icons/arrow-down.svg'"
-                        size="12px"
-                        :color="item.active ? '#ffffff' : 'var(--text-secondary)'"
-                    ></mdi-icon>
-                </view>
-            </view>
-
-            <view class="capsule-divider"></view>
-
-            <view class="capsule-item capsule-item--icon" @click="onToggleView">
-                <mdi-icon
-                    :path="isWindowMode ? '/static/icons/view-grid.svg' : '/static/icons/view-dashboard.svg'"
-                    size="16px"
-                    :color="isDark ? '#cbd5e1' : '#475569'"
-                ></mdi-icon>
-            </view>
-
-            <view v-if="showScrollTop" class="capsule-divider"></view>
-        </view>
-
-        <!-- 回到顶部（统一灰底 icon，不额外使用蓝色 fab） -->
+    <!-- 常驻定位容器：仅包裹胶囊自身尺寸，展开时居中、收起时贴右下角 -->
+    <view class="dock-anchor" :class="visible ? 'is-open' : ''" :style="anchorStyle">
         <view
-            v-if="showScrollTop"
-            class="capsule-item capsule-item--icon capsule-item--top"
-            :class="{ 'is-solo': collapsed }"
-            @click="onScrollTop"
+            v-if="visible"
+            class="bottom-dock"
+            :class="[themeClass, collapsed ? 'is-collapsed' : 'is-expanded']"
         >
-            <mdi-icon path="/static/icons/arrow-up.svg" size="17px" :color="isDark ? '#cbd5e1' : '#334155'"></mdi-icon>
-        </view>
+            <!-- 完整工具栏：排序 + 视图切换 -->
+            <view v-if="!collapsed" class="dock-group">
+                <view
+                    v-for="item in (items as DockItem[])"
+                    :key="item.key"
+                    class="capsule-item"
+                    :class="{ 'is-active': item.active, 'capsule-item--date': item.isDate }"
+                    hover-class="capsule-item--active"
+                    :hover-stay-time="80"
+                    @click="onSelect(item.key)"
+                >
+                    <text class="capsule-label" :class="{ 'is-active': item.active }">{{ item.label }}</text>
+                    <view v-if="item.isDate && item.active" class="capsule-label__icon">
+                        <mdi-icon
+                            :path="item.dateAsc ? '/static/icons/arrow-up.svg' : '/static/icons/arrow-down.svg'"
+                            size="12px"
+                            :color="item.active ? '#ffffff' : 'var(--text-secondary)'"
+                        ></mdi-icon>
+                    </view>
+                </view>
+
+                <template v-if="showViewToggle">
+                    <view class="capsule-divider" :class="themeClass"></view>
+
+                    <view
+                        class="capsule-item capsule-item--icon"
+                        hover-class="capsule-item--active"
+                        :hover-stay-time="80"
+                        @click="onToggleView"
+                    >
+                        <mdi-icon
+                            :path="isWindowMode ? '/static/icons/view-grid.svg' : '/static/icons/view-dashboard.svg'"
+                            size="16px"
+                            :color="iconColor"
+                        ></mdi-icon>
+                    </view>
+                </template>
+
+                <view v-if="showScrollTop" class="capsule-divider" :class="themeClass"></view>
+            </view>
+
+            <!-- 回到顶部 -->
+            <view
+                v-if="showScrollTop"
+                class="capsule-item capsule-item--icon"
+                hover-class="capsule-item--active"
+                :hover-stay-time="80"
+                @click="onScrollTop"
+            >
+                <mdi-icon path="/static/icons/arrow-up.svg" size="18px" :color="iconColor"></mdi-icon>
+            </view>
+
+            <!-- 返回上一页（可选：滚动后顶栏不放返回钮的页面启用，与 subjects/timeline/top 单手体验统一） -->
+            <template v-if="showBack && showScrollTop">
+                <view class="capsule-divider" :class="themeClass"></view>
+                <view
+                    class="capsule-item capsule-item--icon"
+                    hover-class="capsule-item--active"
+                    :hover-stay-time="80"
+                    @click="onBack"
+                >
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="18px" :color="iconColor"></mdi-icon>
+                </view>
+            </template>
         </view>
     </view>
 </template>
@@ -71,6 +98,14 @@ const props = defineProps({
         type: Boolean,
         default: false,
     },
+    showViewToggle: {
+        type: Boolean,
+        default: true,
+    },
+    showBack: {
+        type: Boolean,
+        default: false,
+    },
     collapsed: {
         type: Boolean,
         default: false,
@@ -89,48 +124,60 @@ const props = defineProps({
     },
 });
 
-const emit = defineEmits(['select', 'toggleView', 'scrollTop']);
+const emit = defineEmits(['select', 'toggleView', 'scrollTop', 'back']);
 
 const themeClass = computed(() => (props.isDark ? 'theme-dark' : 'theme-light'));
+const iconColor = computed(() => (props.isDark ? '#f7f7fb' : '#1e293b'));
+
+const winInfo = uni.getWindowInfo ? uni.getWindowInfo() : ({} as any);
+const screenWidth = Number(winInfo?.windowWidth || 375);
+
+const targetWidth = computed(() => {
+    if (props.collapsed) {
+        return props.showBack && props.showScrollTop ? 86 : 42;
+    }
+    const maxW = Math.max(200, screenWidth - 20);
+    let base = props.showViewToggle ? 252 : 212;
+    if (props.showScrollTop) {
+        base += 42;
+        if (props.showBack) {
+            base += 42;
+        }
+    }
+    return Math.min(base, maxW);
+});
+
+const anchorStyle = computed(() => {
+    const w = targetWidth.value;
+    const leftPx = props.collapsed
+        ? Math.max(12, screenWidth - 16 - w)
+        : Math.max(12, Math.round((screenWidth - w) / 2));
+    return {
+        bottom: props.bottom,
+        left: `${leftPx}px`,
+        width: `${w}px`,
+    };
+});
 
 const onSelect = (key: string) => emit('select', key);
 const onToggleView = () => emit('toggleView');
 const onScrollTop = () => emit('scrollTop');
+const onBack = () => emit('back');
 </script>
 
 <style lang="scss">
-/* 底部悬浮工具栏胶囊（排序 + 视图切换 + 回到顶部） */
-@keyframes dockPop {
-    0% {
-        opacity: 0;
-        transform: scale(0.86) translateY(12px);
-    }
-    100% {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-    }
-}
-
-@keyframes dockExpand {
-    0% {
-        opacity: 0;
-        transform: scale(0.82) translateY(4px);
-    }
-    100% {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-    }
-}
-
-/* 贴底层：右对齐贴合胶囊自身宽度，visible 时开放交互 */
 .dock-anchor {
     position: fixed;
-    right: 12px;
     z-index: 990;
+    height: 42px;
     display: flex;
     flex-direction: row;
-    justify-content: flex-end;
+    justify-content: center;
+    align-items: center;
     pointer-events: none;
+    transition-property: left, width;
+    transition-duration: 0.24s;
+    transition-timing-function: ease-out;
 }
 
 .dock-anchor.is-open {
@@ -139,48 +186,60 @@ const onScrollTop = () => emit('scrollTop');
 
 .bottom-dock {
     position: relative;
+    width: 100%;
     height: 42px;
-    padding: 3px;
+    padding: 4px;
     box-sizing: border-box;
     border-radius: 999px;
-    background: var(--chrome-background);
-    border: 1px solid var(--panel-border);
-    box-shadow: 0 6px 16px var(--shadow-color);
+    backdrop-filter: blur(18px);
+    /* #ifdef H5 || MP */
+    -webkit-backdrop-filter: blur(18px);
+    /* #endif */
     display: flex;
     flex-direction: row;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: center;
+    opacity: 0;
+    transform: scale(0.88) translateY(10px);
     animation-name: dockPop;
-    animation-duration: 0.62s;
+    animation-duration: 0.26s;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
 }
 
-/* 收起态：高度、内边距、右侧位置全部保持与展开态一致，宽度收缩到按钮 + 左右内边距，避免按钮跳动 */
-.bottom-dock.is-collapsed {
-    width: 40px;
+.bottom-dock.theme-dark {
+    background: rgba(28, 28, 34, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.bottom-dock.theme-light {
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .dock-group {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: row;
     align-items: center;
+    justify-content: center;
 }
 
-/* 按文字宽度自适应，不拉伸均分 */
 .capsule-item {
-    flex: none;
-    height: 36px;
-    padding: 0 11px;
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    padding: 0 6px;
     border-radius: 999px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    animation-name: dockExpand;
-    animation-duration: 0.56s;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    animation-fill-mode: forwards;
+}
+
+.capsule-item--date {
+    flex: 1.5;
 }
 
 .capsule-item.is-active {
@@ -193,18 +252,18 @@ const onScrollTop = () => emit('scrollTop');
     height: 34px;
     padding: 0;
     border-radius: 999px;
-    background: rgba(148, 163, 184, 0.14);
 }
 
-.capsule-item--top.is-solo {
-    width: 34px;
-    height: 34px;
+.capsule-item--active {
+    opacity: 0.78;
+    transform: scale(0.92);
 }
 
 .capsule-label {
     font-size: 12px;
     font-weight: 700;
     color: var(--text-secondary);
+    white-space: nowrap;
 }
 
 .capsule-label.is-active {
@@ -212,7 +271,7 @@ const onScrollTop = () => emit('scrollTop');
 }
 
 .capsule-label__icon {
-    margin-left: 3px;
+    margin-left: 2px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -221,7 +280,26 @@ const onScrollTop = () => emit('scrollTop');
 .capsule-divider {
     width: 1px;
     height: 18px;
-    background: var(--panel-border);
     margin: 0 3px;
+    flex-shrink: 0;
+}
+
+.capsule-divider.theme-dark {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.capsule-divider.theme-light {
+    background: rgba(15, 23, 42, 0.08);
+}
+
+@keyframes dockPop {
+    0% {
+        opacity: 0;
+        transform: scale(0.88) translateY(10px);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
 }
 </style>

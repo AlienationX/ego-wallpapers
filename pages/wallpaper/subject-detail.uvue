@@ -1,15 +1,26 @@
 <template>
     <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
         <popup-navigation-dialog />
-        <!-- 动态壁纸漫反射氛围背景 -->
+        <!-- 动态壁纸漫反射氛围背景（A/B 双缓冲交叉淡入 + 缩略图 + 漫反射模糊，消除黑白反差切换闪动） -->
         <view class="dynamic-ambient-backdrop">
             <image
-                v-if="currentWallpaperPic"
+                v-if="bgUrls[0]"
                 class="ambient-wallpaper-img"
-                :src="currentWallpaperPic"
+                :class="[themeClass, activeBgSlot === 0 ? 'is-visible' : '']"
+                :src="bgUrls[0]"
                 mode="aspectFill"
+                @load="onAmbientLoad(0)"
             />
-            <view class="ambient-mask-scrim"></view>
+            <image
+                v-if="bgUrls[1]"
+                class="ambient-wallpaper-img"
+                :class="[themeClass, activeBgSlot === 1 ? 'is-visible' : '']"
+                :src="bgUrls[1]"
+                mode="aspectFill"
+                @load="onAmbientLoad(1)"
+            />
+            <view class="ambient-blur-layer"></view>
+            <view class="ambient-mask-scrim" :class="themeClass"></view>
         </view>
 
         <!-- 顶部导航条 -->
@@ -131,7 +142,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, ref } from 'vue';
+import { computed, getCurrentInstance, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { apiGetSubjectDetail, apiGetClassList } from '@/api/wallpaper';
 import { useSettingsStore } from '@/stores/settings';
@@ -149,6 +160,7 @@ const onAdHeightChange = (h: number) => {
 const settingsStore = useSettingsStore();
 const appStore = useAppStore();
 const isEn = computed(() => locale.value === 'en');
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
 
 const currentId = ref('');
 const paramName = ref('');
@@ -174,14 +186,86 @@ const currentWallpaper = computed(() => {
     return wallpaperList.value[currentIndex.value] || wallpaperList.value[0];
 });
 
+// 氛围背景优先用 smallPicurl 缩略图（体积小解码快，经模糊后与原图无视觉差异）
 const currentWallpaperPic = computed(() => {
     return (
-        currentWallpaper.value?.largePicurl ||
+        currentWallpaper.value?.smallPicurl ||
         currentWallpaper.value?.mediumPicurl ||
+        currentWallpaper.value?.largePicurl ||
         currentSubject.value?.cover_medium ||
         currentSubject.value?.cover_url ||
         ''
     );
+});
+
+// A/B 双槽位交叉淡入状态机：新图加载完毕后再切显隐，旧图全程托底绝不露空闪白/闪黑
+const bgUrls = ref<[string, string]>(['', '']);
+const activeBgSlot = ref<0 | 1>(0);
+const pendingBgSlot = ref<-1 | 0 | 1>(-1);
+const pendingBgUrl = ref('');
+let ambientFallbackTimer: ReturnType<typeof setTimeout> | null = null;
+
+const clearAmbientTimer = () => {
+    if (ambientFallbackTimer) {
+        clearTimeout(ambientFallbackTimer);
+        ambientFallbackTimer = null;
+    }
+};
+
+const commitAmbientSlot = (slot: 0 | 1) => {
+    clearAmbientTimer();
+    activeBgSlot.value = slot;
+    pendingBgSlot.value = -1;
+    pendingBgUrl.value = '';
+};
+
+const onAmbientLoad = (slot: 0 | 1) => {
+    if (slot === pendingBgSlot.value && bgUrls.value[slot] === pendingBgUrl.value) {
+        commitAmbientSlot(slot);
+    }
+};
+
+watch(
+    currentWallpaperPic,
+    (nextUrl) => {
+        if (!nextUrl) return;
+        // 首次加载直接填充主槽位
+        if (!bgUrls.value[0] && !bgUrls.value[1]) {
+            bgUrls.value = [nextUrl, ''];
+            activeBgSlot.value = 0;
+            return;
+        }
+        // 已是当前激活图
+        if (bgUrls.value[activeBgSlot.value] === nextUrl) {
+            clearAmbientTimer();
+            pendingBgSlot.value = -1;
+            pendingBgUrl.value = '';
+            return;
+        }
+        const nextSlot: 0 | 1 = activeBgSlot.value === 0 ? 1 : 0;
+        // 若另一槽位已缓存目标图（例如滑到下一张又立刻滑回），直接交叉淡入
+        if (bgUrls.value[nextSlot] === nextUrl) {
+            commitAmbientSlot(nextSlot);
+            return;
+        }
+        pendingBgSlot.value = nextSlot;
+        pendingBgUrl.value = nextUrl;
+        const updated: [string, string] = [bgUrls.value[0], bgUrls.value[1]];
+        updated[nextSlot] = nextUrl;
+        bgUrls.value = updated;
+        // 兜底：若命中强缓存个别平台不触发 @load，短暂延迟后平滑切换
+        clearAmbientTimer();
+        ambientFallbackTimer = setTimeout(() => {
+            if (pendingBgSlot.value === nextSlot && pendingBgUrl.value === nextUrl) {
+                commitAmbientSlot(nextSlot);
+            }
+        }, 320);
+    },
+    { immediate: true },
+);
+
+onUnmounted(() => {
+    clearAmbientTimer();
 });
 
 const heroTitle = computed(() => {
@@ -321,12 +405,41 @@ onLoad((options: any) => {
     right: 0;
     bottom: 0;
     z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
 }
 
 .ambient-wallpaper-img {
+    position: absolute;
+    top: 0;
+    left: 0;
     width: 100%;
     height: 100%;
-    opacity: 0.22;
+    transform: scale(1.18);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.48s;
+    transition-timing-function: ease-out;
+}
+
+.ambient-wallpaper-img.theme-dark.is-visible {
+    opacity: 0.34;
+}
+
+.ambient-wallpaper-img.theme-light.is-visible {
+    opacity: 0.28;
+}
+
+.ambient-blur-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    backdrop-filter: blur(36px);
+    /* #ifdef H5 || MP */
+    -webkit-backdrop-filter: blur(36px);
+    /* #endif */
 }
 
 .ambient-mask-scrim {
@@ -335,7 +448,26 @@ onLoad((options: any) => {
     left: 0;
     right: 0;
     bottom: 0;
-    background: linear-gradient(to bottom, rgba(15, 23, 42, 0.35) 0%, var(--page-background) 78%);
+}
+
+.ambient-mask-scrim.theme-dark {
+    background: linear-gradient(
+        to bottom,
+        rgba(14, 16, 22, 0.42) 0%,
+        rgba(14, 16, 22, 0.66) 46%,
+        rgba(18, 18, 20, 0.96) 78%,
+        var(--page-background) 100%
+    );
+}
+
+.ambient-mask-scrim.theme-light {
+    background: linear-gradient(
+        to bottom,
+        rgba(248, 250, 252, 0.46) 0%,
+        rgba(248, 250, 252, 0.72) 46%,
+        rgba(248, 250, 252, 0.96) 78%,
+        var(--page-background) 100%
+    );
 }
 
 .top-nav {
@@ -493,6 +625,9 @@ onLoad((options: any) => {
     background: var(--panel-background);
     transform: scale(0.9);
     opacity: 0.55;
+    transition-property: transform, opacity;
+    transition-duration: 0.28s;
+    transition-timing-function: ease-out;
 }
 
 .gallery-card.is-active {

@@ -7,8 +7,38 @@
             :class="[themeClass, isScrolled ? 'is-scrolled' : '']"
             :style="{ paddingTop: `${statusBarHeight + 12}px` }"
         >
+            <!-- 滚动后浮现的渐进羽化毛玻璃底（与 subjects/timeline/classlist 顶栏体系统一） -->
+            <view
+                class="search-header__glass"
+                :class="[themeClass, isScrolled ? 'is-visible' : '']"
+                :style="{ height: `${headerGlassHeight}px` }"
+            >
+                <!-- #ifdef APP -->
+                <view class="search-blur-stack">
+                    <view
+                        class="search-blur-slice search-blur-slice--base"
+                        :style="{ height: `${headerBaseBlurHeight}px` }"
+                    ></view>
+                    <view class="search-blur-slice search-blur-slice--s1"></view>
+                    <view class="search-blur-slice search-blur-slice--s2"></view>
+                    <view class="search-blur-slice search-blur-slice--s3"></view>
+                    <view class="search-blur-slice search-blur-slice--s4"></view>
+                </view>
+                <view class="search-glass-scrim" :class="themeClass"></view>
+                <!-- #endif -->
+                <!-- #ifndef APP -->
+                <view class="search-web-glass" :class="themeClass"></view>
+                <!-- #endif -->
+            </view>
+
             <view class="search-header__row">
-                <view class="back-btn" :class="{ 'is-dark': settingsStore.isDark }" @click="goBack">
+                <view
+                    class="back-btn"
+                    :class="{ 'is-dark': settingsStore.isDark }"
+                    hover-class="back-btn--active"
+                    :hover-stay-time="80"
+                    @click="goBack"
+                >
                     <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"></mdi-icon>
                 </view>
                 <view class="search-field" :class="{ 'is-dark': settingsStore.isDark }">
@@ -29,8 +59,23 @@
                         <mdi-icon path="/static/icons/close.svg" size="14px" color="var(--text-tertiary)"></mdi-icon>
                     </view>
                 </view>
+                <!-- #ifndef MP-WEIXIN -->
+                <view
+                    v-if="showSortBar"
+                    class="view-toggle-btn"
+                    :class="{ 'is-dark': settingsStore.isDark }"
+                    hover-class="back-btn--active"
+                    :hover-stay-time="80"
+                    @click="toggleViewMode"
+                >
+                    <mdi-icon
+                        :path="isWindowMode ? '/static/icons/view-grid.svg' : '/static/icons/view-dashboard.svg'"
+                        size="18px"
+                        :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"
+                    ></mdi-icon>
+                </view>
+                <!-- #endif -->
             </view>
-
         </view>
 
         <view class="search-header__spacer" :style="{ height: headerHeight }"></view>
@@ -182,11 +227,13 @@
             </view>
         </view>
 
-        <!-- 底部悬浮工具栏：排序 + 视图切换 + 回到顶部 -->
+        <!-- 底部精简排序灵动岛（App/H5 视图切换已移至搜索框右侧，小程序端自动回退到底栏） -->
         <bottom-dock
             :visible="dockVisible"
             :items="dockItems"
             :show-scroll-top="showScrollTop"
+            :show-view-toggle="isMpWeixin"
+            :show-back="false"
             :collapsed="isCollapsed"
             :is-window-mode="isWindowMode"
             :is-dark="settingsStore.isDark"
@@ -225,6 +272,10 @@ const { t, locale } = useI18n();
 const settingsStore = useSettingsStore();
 const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
 const isEn = computed(() => locale.value === 'en');
+let isMpWeixin = false;
+// #ifdef MP-WEIXIN
+isMpWeixin = true;
+// #endif
 
 const statusBarHeight = ref(getStatusBarHeight() || 0);
 const pageMinHeight = computed(() => `${getPageMinHeightPx()}px`);
@@ -286,16 +337,18 @@ const currentTab = computed(() => tabCache[sortord.value] || tabCache.random);
 const wallList = computed(() => currentTab.value.list);
 const loading = computed(() => currentTab.value.loading);
 const noMore = computed(() => currentTab.value.noMore);
+const hasAnyLoadedTab = computed(() =>
+    Object.keys(tabCache).some((key) => tabCache[key].loaded && tabCache[key].list.length > 0),
+);
 
-/** 已搜索且有结果时显示排序工具栏；首次加载/空结果不显示（翻页加载时保持显示，避免抖动） */
-const showSortBar = computed(() => hasSearched.value && wallList.value.length > 0);
+/** 已搜索且有结果（或任意 tab 已加载过结果）时保持显示排序工具栏，切换未缓存 tab 时不闪烁消失 */
+const showSortBar = computed(() => hasSearched.value && (wallList.value.length > 0 || hasAnyLoadedTab.value));
 
-/** fixed 吸顶头部高度（px）：状态栏 + 搜索栏 + 底部渐隐留白，用于占位避免内容被遮挡 */
-const headerHeightPx = computed(() => {
-    const base = statusBarHeight.value + 12 + 38 + 6;
-    return Math.round(base);
-});
+/** fixed 吸顶头部高度（px）：状态栏 + 顶部留白(12) + 搜索框(40) + 底部留白(8) */
+const headerHeightPx = computed(() => Math.round(statusBarHeight.value + 12 + 40 + 8));
 const headerHeight = computed(() => `${headerHeightPx.value}px`);
+const headerBaseBlurHeight = computed(() => Math.round(statusBarHeight.value + 44));
+const headerGlassHeight = computed(() => headerHeightPx.value + 16);
 
 const HISTORY_KEY = 'searchHistory';
 const history = ref<string[]>([]);
@@ -394,13 +447,15 @@ const onHistoryChipClick = (word: string) => {
     searchWord(word);
 };
 
-const fetchList = async (reset = false) => {
-    if (!keyword.value.trim()) {
+const fetchList = async (reset = false, targetKey?: string) => {
+    const word = keyword.value.trim();
+    if (!word) {
         hasSearched.value = false;
         return;
     }
-    const state = tabCache[sortord.value];
-    if (state.loading) return;
+    const key = targetKey || sortord.value;
+    const state = tabCache[key];
+    if (!state || state.loading) return;
     if (reset) {
         state.list = [];
         state.pageNum = 1;
@@ -412,8 +467,8 @@ const fetchList = async (reset = false) => {
     state.loading = true;
     try {
         const res: any = await apiGetSearchData({
-            keyword: keyword.value.trim(),
-            sortord: sortord.value,
+            keyword: word,
+            sortord: key,
             pageNum: state.pageNum,
             pageSize: 12,
         });
@@ -421,12 +476,12 @@ const fetchList = async (reset = false) => {
         state.list = reset ? items : [...state.list, ...items];
         const totalPages = Number(res?.pagination?.total_pages || 1);
         state.noMore = state.pageNum >= totalPages || items.length === 0;
+        state.loaded = true;
     } catch (e) {
         console.warn('[Search] fetch failed:', e);
         state.noMore = true;
     } finally {
         state.loading = false;
-        state.loaded = true;
     }
 };
 
@@ -457,23 +512,27 @@ const clearKeyword = () => {
     resetAllTabs();
 };
 
-/** 切换排序 tab：首次进入回到顶部，已加载过的 tab 恢复各自滚动位置 */
+/** 切换排序 tab：首次进入回到顶部并请求，已缓存的 tab 直接复用不重复请求并恢复滚动位置 */
 const switchSort = (nextKey: string) => {
     if (sortord.value === nextKey) return;
     // 记录当前 tab 的滚动位置
-    tabCache[sortord.value].scrollTop = Math.max(0, Number(lastScrollTop.value) || 0);
+    const prevState = tabCache[sortord.value];
+    if (prevState) {
+        prevState.scrollTop = Math.max(0, Number(lastScrollTop.value) || 0);
+    }
     sortord.value = nextKey;
     const state = tabCache[nextKey];
     if (!state.loaded && !state.loading) {
         // 第一次进入该 tab：回到顶部
         uni.pageScrollTo({ scrollTop: 0, duration: 0 });
-        fetchList(true);
+        fetchList(true, nextKey);
         return;
     }
-    // 已缓存：内容立即渲染，下一帧恢复该 tab 自己的位置
+    // 已缓存：内容立即渲染，布局完成后恢复该 tab 自己的位置
+    const targetTop = state.scrollTop || 0;
     setTimeout(() => {
-        uni.pageScrollTo({ scrollTop: state.scrollTop || 0, duration: 0 });
-    }, 0);
+        uni.pageScrollTo({ scrollTop: targetTop, duration: 0 });
+    }, 30);
 };
 
 const selectSort = (key: string) => {
@@ -535,7 +594,7 @@ onPageScroll((e: any) => {
     const top = Number(e?.scrollTop || 0);
     const delta = top - lastScrollTop.value;
     lastScrollTop.value = top;
-    isScrolled.value = top > 24;
+    isScrolled.value = top > 16;
     // 实时记录当前 tab 的滚动位置
     if (tabCache[sortord.value]) tabCache[sortord.value].scrollTop = top;
 
@@ -570,33 +629,130 @@ onPageScroll((e: any) => {
     z-index: 995;
     padding-left: 12px;
     padding-right: 12px;
-    padding-bottom: 6px;
+    padding-bottom: 8px;
     box-sizing: border-box;
     background: transparent;
+    overflow: visible;
 }
 
-/* 顶部默认与页面同色，滚动吸顶后才加深形成色差 */
-.search-header.theme-light {
-    background: var(--page-background);
+.search-header__glass {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition-property: opacity;
+    transition-duration: 0.26s;
+    transition-timing-function: ease-out;
 }
 
-.search-header.theme-light.is-scrolled {
-    background: #f8fafc;
+.search-header__glass.is-visible {
+    opacity: 1;
 }
 
-.search-header.theme-dark {
-    background: var(--page-background);
+.search-blur-stack {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    pointer-events: none;
 }
 
-.search-header.theme-dark.is-scrolled {
-    background: #121213;
+.search-blur-slice {
+    width: 100%;
+    pointer-events: none;
 }
+
+.search-blur-slice--base {
+    backdrop-filter: blur(20px);
+    opacity: 1;
+}
+
+.search-blur-slice--s1 {
+    height: 7px;
+    backdrop-filter: blur(13px);
+    opacity: 0.78;
+}
+
+.search-blur-slice--s2 {
+    height: 7px;
+    backdrop-filter: blur(8px);
+    opacity: 0.52;
+}
+
+.search-blur-slice--s3 {
+    height: 7px;
+    backdrop-filter: blur(4px);
+    opacity: 0.28;
+}
+
+.search-blur-slice--s4 {
+    height: 7px;
+    backdrop-filter: blur(1.5px);
+    opacity: 0.12;
+}
+
+.search-glass-scrim {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+}
+
+.search-glass-scrim.theme-light {
+    background: linear-gradient(
+        to bottom,
+        rgba(248, 250, 252, 0.92) 0%,
+        rgba(248, 250, 252, 0.78) 54%,
+        rgba(248, 250, 252, 0.34) 82%,
+        rgba(248, 250, 252, 0) 100%
+    );
+}
+
+.search-glass-scrim.theme-dark {
+    background: linear-gradient(
+        to bottom,
+        rgba(18, 18, 20, 0.92) 0%,
+        rgba(18, 18, 20, 0.78) 54%,
+        rgba(18, 18, 20, 0.34) 82%,
+        rgba(18, 18, 20, 0) 100%
+    );
+}
+
+/* #ifndef APP */
+.search-web-glass {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.94) 60%, rgba(0, 0, 0, 0) 100%);
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.94) 60%, rgba(0, 0, 0, 0) 100%);
+}
+
+.search-web-glass.theme-light {
+    background: linear-gradient(to bottom, rgba(248, 250, 252, 0.88) 0%, rgba(248, 250, 252, 0.6) 65%, rgba(248, 250, 252, 0) 100%);
+}
+
+.search-web-glass.theme-dark {
+    background: linear-gradient(to bottom, rgba(18, 18, 20, 0.88) 0%, rgba(18, 18, 20, 0.62) 65%, rgba(18, 18, 20, 0) 100%);
+}
+/* #endif */
 
 .search-header__spacer {
     width: 100%;
 }
 
 .search-header__row {
+    position: relative;
+    z-index: 2;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -606,7 +762,7 @@ onPageScroll((e: any) => {
     width: 36px;
     height: 36px;
     border-radius: 999px;
-    background: var(--panel-background);
+    background: rgba(255, 255, 255, 0.88);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -616,15 +772,36 @@ onPageScroll((e: any) => {
 }
 
 .back-btn.is-dark {
-    background: #23252c;
+    background: rgba(38, 40, 48, 0.86);
+}
+
+.back-btn--active {
+    opacity: 0.78;
+    transform: scale(0.92);
+}
+
+.view-toggle-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.88);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-left: 8px;
+    flex-shrink: 0;
+}
+
+.view-toggle-btn.is-dark {
+    background: rgba(38, 40, 48, 0.86);
 }
 
 .search-field {
     flex: 1;
     height: 40px;
     border-radius: 999px;
-    background: var(--panel-background);
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    background: rgba(255, 255, 255, 0.9);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -633,8 +810,7 @@ onPageScroll((e: any) => {
 }
 
 .search-field.is-dark {
-    background: #23252c;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    background: rgba(38, 40, 48, 0.86);
 }
 
 .search-input {
