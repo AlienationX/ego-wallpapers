@@ -8,7 +8,7 @@
         :style="panelStyle"
         @click.stop
     >
-        <view class="desktop-mode-switcher">
+        <view class="desktop-mode-switcher" :class="{ 'is-immersive': currentRotated }">
             <!-- 状态 1：标准视角（竖屏原始画幅） -->
             <view
                 class="switcher-pill"
@@ -98,6 +98,7 @@ const panelStyle = computed(() => {
     justify-content: center;
     align-items: center;
     z-index: 30;
+    overflow: visible;
     pointer-events: auto;
 }
 
@@ -128,6 +129,17 @@ const panelStyle = computed(() => {
     border-radius: 999px;
     background-color: rgba(44, 46, 54, 0.92);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    opacity: 1;
+    transform: scale(1);
+    transition-property: opacity, transform;
+    transition-duration: 0.32s;
+    transition-timing-function: ease;
+}
+
+// 横屏沉浸态弱化存在感：向内微缩且降低不透明度，避免位移超出容器被裁剪
+.desktop-mode-switcher.is-immersive {
+    opacity: 0.8;
+    transform: scale(0.95);
 }
 
 .switcher-pill {

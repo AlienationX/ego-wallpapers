@@ -282,7 +282,7 @@ onShow(() => {
 }
 
 .hero-desc {
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 400;
     color: var(--text-secondary);
     line-height: 1.4;

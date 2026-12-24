@@ -1,5 +1,6 @@
 <template>
-    <view v-if="sheetMounted" class="notification-sheet-root">
+    <view class="notification-sheet-portal" :class="sheetMounted ? 'is-open' : ''">
+        <view v-if="sheetMounted" class="notification-sheet-root">
         <view class="notification-sheet-mask" :class="sheetClosing ? 'is-leaving' : 'is-entering'" @click="close"></view>
 
         <view class="notification-sheet" :class="sheetClosing ? 'is-leaving' : 'is-entering'" :style="{ paddingTop: sheetPaddingTop }">
@@ -89,6 +90,7 @@
 
             <!-- 底部拖拽收起指示条 -->
             <view class="sheet-drag-bar" @click="close"></view>
+        </view>
         </view>
     </view>
 </template>
@@ -231,13 +233,27 @@ defineExpose({
 </script>
 
 <style lang="scss">
-.notification-sheet-root {
+.notification-sheet-portal {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 999;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.notification-sheet-portal.is-open {
+    pointer-events: auto;
+}
+
+.notification-sheet-root {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
 }
 
 .notification-sheet-mask {

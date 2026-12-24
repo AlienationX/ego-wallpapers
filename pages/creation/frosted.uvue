@@ -21,29 +21,38 @@
             <!-- 1. 手机模型预览 -->
             <view class="preview-stage">
                 <view class="phone-frame" :class="settingsStore.isDark ? 'phone-frame--dark' : 'phone-frame--light'" @click="openImagePicker">
-                    <image class="phone-wallpaper" :src="previewSrc || currentPicUrl" mode="aspectFill"></image>
+                    <!-- 底图与模糊层四周外扩 30px，避免 backdrop-filter 采样到边框外底色产生内缘黑影 -->
+                    <image class="phone-wallpaper" :src="currentPicUrl" mode="aspectFill"></image>
+                    <view class="phone-blur-overlay" :style="previewBlurOverlayStyle"></view>
 
                     <!-- 模拟桌面 -->
                     <view v-if="showMockApps" class="mock-desktop">
                         <view class="mock-widget">
                             <text class="mock-widget__time">09:41</text>
-                            <text class="mock-widget__date">{{ t('frostedMaker.mockWeather') }}</text>
                         </view>
 
                         <view class="mock-grid">
                             <view v-for="app in mockAppList" :key="app.nameKey" class="mock-app-item">
                                 <view class="mock-app-icon" :style="{ backgroundColor: app.color }">
-                                    <text class="mock-app-icon__text">{{ app.symbol }}</text>
+                                    <mdi-icon :path="app.icon" size="18px" color="#ffffff"></mdi-icon>
                                 </view>
                                 <text class="mock-app-name">{{ t(app.nameKey) }}</text>
                             </view>
                         </view>
 
                         <view class="mock-dock">
-                            <view class="mock-dock__icon" style="background-color: #34c759;"></view>
-                            <view class="mock-dock__icon" style="background-color: #007aff;"></view>
-                            <view class="mock-dock__icon" style="background-color: #ff9500;"></view>
-                            <view class="mock-dock__icon" style="background-color: #5856d6;"></view>
+                            <view class="mock-dock__icon" style="background-color: #34c759;">
+                                <mdi-icon path="/static/icons/cellphone.svg" size="18px" color="#ffffff"></mdi-icon>
+                            </view>
+                            <view class="mock-dock__icon" style="background-color: #007aff;">
+                                <mdi-icon path="/static/icons/comment-processing.svg" size="18px" color="#ffffff"></mdi-icon>
+                            </view>
+                            <view class="mock-dock__icon" style="background-color: #ff9500;">
+                                <mdi-icon path="/static/icons/navigation-variant.svg" size="18px" color="#ffffff"></mdi-icon>
+                            </view>
+                            <view class="mock-dock__icon" style="background-color: #5856d6;">
+                                <mdi-icon path="/static/icons/camera.svg" size="18px" color="#ffffff"></mdi-icon>
+                            </view>
                         </view>
                     </view>
 
@@ -51,10 +60,6 @@
                     <view class="toggle-mock-pill" :class="{ 'is-active': showMockApps }" @click.stop="toggleMockApps">
                         <mdi-icon path="/static/icons/view-grid.svg" size="14px" color="#ffffff"></mdi-icon>
                         <text class="toggle-text">{{ showMockApps ? t('frostedMaker.hideApps') : t('frostedMaker.showApps') }}</text>
-                    </view>
-
-                    <view v-if="renderingPreview" class="preview-loading">
-                        <rotate-loading :size="40" color="#ffffff"></rotate-loading>
                     </view>
                 </view>
             </view>
@@ -156,39 +161,42 @@
             @confirm="handleImageSelected"
         ></image-picker-sheet>
 
-        <!-- 预览画布 -->
-        <canvas
-            id="frostedPreviewCanvas"
-            canvas-id="frostedPreviewCanvas"
-            type="2d"
-            class="hidden-canvas"
-            :width="previewCanvasW"
-            :height="previewCanvasH"
-            :style="{ width: previewCanvasW + 'px', height: previewCanvasH + 'px' }"
-        ></canvas>
+        <!-- 仅在点击保存导出时按需挂载画布，平时零 TextureView 内存占用 -->
+        <template v-if="isExportingCanvas">
+            <!-- 模糊工作画布 -->
+            <canvas
+                id="frostedBlurCanvas"
+                canvas-id="frostedBlurCanvas"
+                type="2d"
+                class="hidden-canvas"
+                :width="blurCanvasW"
+                :height="blurCanvasH"
+                :style="{ width: blurCanvasCssW + 'px', height: blurCanvasCssH + 'px' }"
+            ></canvas>
 
-        <!-- 导出画布 -->
-        <canvas
-            id="frostedExportCanvas"
-            canvas-id="frostedExportCanvas"
-            type="2d"
-            class="hidden-canvas"
-            :width="exportCanvasW"
-            :height="exportCanvasH"
-            :style="{ width: exportCanvasW + 'px', height: exportCanvasH + 'px' }"
-        ></canvas>
+            <!-- 导出画布（严格 1:1 原图物理像素尺寸） -->
+            <canvas
+                id="frostedExportCanvas"
+                canvas-id="frostedExportCanvas"
+                type="2d"
+                class="hidden-canvas"
+                :width="exportCanvasW"
+                :height="exportCanvasH"
+                :style="{ width: exportCanvasCssW + 'px', height: exportCanvasCssH + 'px' }"
+            ></canvas>
+        </template>
     </view>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, getCurrentInstance, nextTick, onUnmounted } from 'vue';
+import { ref, computed, getCurrentInstance, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { onLoad } from '@dcloudio/uni-app';
 import { useSettingsStore } from '@/stores/settings';
 import { useUserStore } from '@/stores/user';
 import { getPageMinHeight, getStatusBarHeight, getSafeAreaBottom } from '@/utils/layout';
-import { renderFrostedPreviewSrc, renderFrostedWallpaperToCanvas } from '@/utils/blur';
-import { resolveLocalImagePath, saveImageToAlbum } from '@/utils/canvas';
+import { renderFrostedWallpaperToCanvas } from '@/utils/blur';
+import { getCanvasCssSizeForPixels, resolveLocalImagePath, saveImageToAlbum } from '@/utils/canvas';
 import { validateImageSecurity } from '@/utils/security';
 
 const { t } = useI18n();
@@ -212,14 +220,29 @@ const darkness = ref(0.12);
 const currentPreset = ref('balanced');
 const showMockApps = ref(true);
 const isSaving = ref(false);
-const renderingPreview = ref(false);
+const isExportingCanvas = ref(false);
 
-const previewSrc = ref('');
-const previewCanvasW = 270;
-const previewCanvasH = 585;
+const blurCanvasW = ref(540);
+const blurCanvasH = ref(1170);
+const blurCanvasCssW = ref(180);
+const blurCanvasCssH = ref(390);
 
-const exportCanvasW = ref(540);
-const exportCanvasH = ref(1170);
+const exportCanvasW = ref(1080);
+const exportCanvasH = ref(2400);
+const exportCanvasCssW = ref(360);
+const exportCanvasCssH = ref(800);
+
+const previewBlurOverlayStyle = computed(() => {
+    // 创作页预览框宽 180px，按 180/640 = 0.28125 换算，与弹窗(160px)及导出图保持完全一致的 σ/W 比例
+    const blurPx = blurRadius.value > 0 ? Math.max(1, Math.round(blurRadius.value * 0.28)) : 0;
+    const dim = Math.max(0, Math.min(0.85, Number(darkness.value) || 0));
+    // #ifdef APP
+    return `backdrop-filter: blur(${blurPx}px); background-color: rgba(0, 0, 0, ${dim});`;
+    // #endif
+    // #ifndef APP
+    return `backdrop-filter: blur(${blurPx}px); -webkit-backdrop-filter: blur(${blurPx}px); background-color: rgba(0, 0, 0, ${dim});`;
+    // #endif
+});
 
 const pageMinHeight = computed(() => getPageMinHeight());
 const statusBarTop = computed(() => `${getStatusBarHeight() || 24}px`);
@@ -234,66 +257,21 @@ const presetOptions = [
 ];
 
 const mockAppList = [
-    { nameKey: 'frostedMaker.apps.wechat', color: '#07c160', symbol: '微' },
-    { nameKey: 'frostedMaker.apps.photos', color: '#ff2d55', symbol: '相' },
-    { nameKey: 'frostedMaker.apps.camera', color: '#8e8e93', symbol: '拍' },
-    { nameKey: 'frostedMaker.apps.music', color: '#fa2d48', symbol: '乐' },
-    { nameKey: 'frostedMaker.apps.maps', color: '#30b0c7', symbol: '图' },
-    { nameKey: 'frostedMaker.apps.wallet', color: '#5856d6', symbol: '钱' },
-    { nameKey: 'frostedMaker.apps.settings', color: '#636366', symbol: '设' },
-    { nameKey: 'frostedMaker.apps.browser', color: '#007aff', symbol: '览' },
+    { nameKey: 'frostedMaker.apps.wechat', color: '#07c160', icon: '/static/icons/comment-processing.svg' },
+    { nameKey: 'frostedMaker.apps.photos', color: '#ff2d55', icon: '/static/icons/image.svg' },
+    { nameKey: 'frostedMaker.apps.camera', color: '#8e8e93', icon: '/static/icons/camera.svg' },
+    { nameKey: 'frostedMaker.apps.music', color: '#fa2d48', icon: '/static/icons/music-box.svg' },
+    { nameKey: 'frostedMaker.apps.maps', color: '#30b0c7', icon: '/static/icons/map-marker.svg' },
+    { nameKey: 'frostedMaker.apps.wallet', color: '#5856d6', icon: '/static/icons/wallet-bifold.svg' },
+    { nameKey: 'frostedMaker.apps.settings', color: '#636366', icon: '/static/icons/cog.svg' },
+    { nameKey: 'frostedMaker.apps.browser', color: '#007aff', icon: '/static/icons/navigation-variant.svg' },
 ];
-
-let previewTimer: any = null;
-
-const clearPreviewTimer = () => {
-    if (previewTimer) {
-        clearTimeout(previewTimer);
-        previewTimer = null;
-    }
-};
-
-const schedulePreview = () => {
-    clearPreviewTimer();
-    previewTimer = setTimeout(() => {
-        renderPreview();
-    }, 240);
-};
-
-const renderPreview = async () => {
-    if (!currentPicLocal.value || renderingPreview.value) return;
-    renderingPreview.value = true;
-    try {
-        await nextTick();
-        await new Promise((resolve) => setTimeout(resolve, 30));
-        const path = await renderFrostedPreviewSrc({
-            canvasId: 'frostedPreviewCanvas',
-            component: instance?.proxy,
-            imagePath: currentPicLocal.value,
-            fallbackImagePath: currentPicUrl.value,
-            width: previewCanvasW,
-            height: previewCanvasH,
-            originalWidth: originalWidth.value,
-            originalHeight: originalHeight.value,
-            blurRadius: blurRadius.value,
-            darkness: darkness.value,
-            radiusScale: 0.35,
-        });
-        previewSrc.value = path;
-    } catch (e) {
-        console.warn('[Frosted] 预览渲染失败:', e);
-    } finally {
-        renderingPreview.value = false;
-    }
-};
 
 const loadCurrentImage = async () => {
     const info = await resolveLocalImagePath(currentPicUrl.value);
     currentPicLocal.value = info.path || currentPicUrl.value;
     if (info.width > 0) originalWidth.value = info.width;
     if (info.height > 0) originalHeight.value = info.height;
-    previewSrc.value = '';
-    schedulePreview();
 };
 
 const openImagePicker = () => {
@@ -314,7 +292,6 @@ const selectPreset = (item: { value: string; blur: number; darkness: number }) =
     try {
         uni.vibrateShort({});
     } catch (e) {}
-    schedulePreview();
 };
 
 const onBlurChanging = (e: any) => {
@@ -325,7 +302,6 @@ const onBlurChanging = (e: any) => {
 const onBlurChange = (e: any) => {
     blurRadius.value = Number(e?.detail?.value ?? 0);
     currentPreset.value = 'custom';
-    schedulePreview();
 };
 
 const onDarknessChanging = (e: any) => {
@@ -334,7 +310,6 @@ const onDarknessChanging = (e: any) => {
 
 const onDarknessChange = (e: any) => {
     darkness.value = Number(e?.detail?.value ?? 0) / 100;
-    schedulePreview();
 };
 
 const toggleMockApps = () => {
@@ -395,27 +370,42 @@ const handleSaveFrosted = async () => {
     try {
         const info = await resolveLocalImagePath(currentPicUrl.value);
         const localPath = info.path || currentPicUrl.value;
-        const srcW = info.width || originalWidth.value || 1080;
-        const srcH = info.height || originalHeight.value || 2400;
+        const origW = Math.max(1, Math.round(info.width || originalWidth.value || 1080));
+        const origH = Math.max(1, Math.round(info.height || originalHeight.value || 2400));
 
-        const sampleW = 540;
-        const sampleH = Math.max(1, Math.round((sampleW * srcH) / srcW));
-        exportCanvasW.value = sampleW;
-        exportCanvasH.value = sampleH;
+        const workW = Math.min(origW, 540);
+        const workH = Math.max(1, Math.round((workW * origH) / origW));
+
+        const blurCss = getCanvasCssSizeForPixels(workW, workH);
+        blurCanvasW.value = workW;
+        blurCanvasH.value = workH;
+        blurCanvasCssW.value = blurCss.cssW;
+        blurCanvasCssH.value = blurCss.cssH;
+
+        const exportCss = getCanvasCssSizeForPixels(origW, origH);
+        exportCanvasW.value = origW;
+        exportCanvasH.value = origH;
+        exportCanvasCssW.value = exportCss.cssW;
+        exportCanvasCssH.value = exportCss.cssH;
+
+        isExportingCanvas.value = true;
         await nextTick();
-        await new Promise((resolve) => setTimeout(resolve, 60));
+        await new Promise((resolve) => setTimeout(resolve, 180));
 
         const tempPath = await renderFrostedWallpaperToCanvas({
             canvasId: 'frostedExportCanvas',
+            blurCanvasId: 'frostedBlurCanvas',
+            blurWidth: workW,
+            blurHeight: workH,
             component: instance?.proxy,
             imagePath: localPath,
-            width: sampleW,
-            height: sampleH,
-            originalWidth: srcW,
-            originalHeight: srcH,
+            fallbackImagePath: currentPicUrl.value,
+            width: origW,
+            height: origH,
+            originalWidth: origW,
+            originalHeight: origH,
             blurRadius: blurRadius.value,
             darkness: darkness.value,
-            radiusScale: 0.75,
         });
 
         const saved = await saveImageToAlbum(tempPath);
@@ -427,6 +417,7 @@ const handleSaveFrosted = async () => {
         uni.showToast({ title: t('workbench.saveFailed'), icon: 'none' });
     } finally {
         isSaving.value = false;
+        isExportingCanvas.value = false;
         uni.hideLoading();
     }
 };
@@ -439,10 +430,6 @@ onLoad((options: any) => {
         currentWallId.value = options.id;
     }
     loadCurrentImage();
-});
-
-onUnmounted(() => {
-    clearPreviewTimer();
 });
 </script>
 
@@ -521,28 +508,39 @@ onUnmounted(() => {
     position: relative;
     width: 180px;
     height: 390px;
-    border-radius: 24px;
+    border-radius: 26px;
     overflow: hidden;
-    border: 4px solid #0f172a;
-    background-color: #0f172a;
+    border: 2px solid rgba(255, 255, 255, 0.16);
+    background-color: transparent;
 }
 
 .phone-frame--light {
-    border-color: #0f172a;
-    background-color: #0f172a;
+    border-color: rgba(15, 23, 42, 0.2);
+    background-color: transparent;
 }
 
 .phone-frame--dark {
-    border-color: #334155;
-    background-color: #334155;
+    border-color: rgba(255, 255, 255, 0.16);
+    background-color: transparent;
 }
 
 .phone-wallpaper {
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    top: -30px;
+    left: -30px;
+    width: 240px;
+    height: 450px;
+    z-index: 1;
+}
+
+.phone-blur-overlay {
+    position: absolute;
+    top: -30px;
+    left: -30px;
+    width: 240px;
+    height: 450px;
+    z-index: 2;
+    pointer-events: none;
 }
 
 .mock-desktop {
@@ -551,6 +549,7 @@ onUnmounted(() => {
     left: 0;
     width: 100%;
     height: 100%;
+    z-index: 5;
     display: flex;
     flex-direction: column;
     padding: 14px 12px;
@@ -631,6 +630,10 @@ onUnmounted(() => {
     width: 32px;
     height: 32px;
     border-radius: 9px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
 }
 
 .toggle-mock-pill {

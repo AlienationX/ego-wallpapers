@@ -1,5 +1,6 @@
 <template>
-    <view v-if="sheetMounted" class="redeem-root">
+    <view class="redeem-portal" :class="sheetMounted ? 'is-open' : ''">
+        <view v-if="sheetMounted" class="redeem-root">
         <view class="redeem-mask" :class="sheetClosing ? 'is-leaving' : 'is-entering'" @click="close"></view>
         <view class="redeem-sheet" :class="sheetClosing ? 'is-leaving' : 'is-entering'" :style="{ paddingBottom: sheetPaddingBottom }">
             <view class="sheet-drag-handle"></view>
@@ -52,6 +53,7 @@
                     <text class="tip-item">3. {{ t('redeem.tip3') }}</text>
                 </view>
             </view>
+        </view>
         </view>
     </view>
 </template>
@@ -204,13 +206,27 @@ defineExpose({ open, close });
 </script>
 
 <style lang="scss">
-.redeem-root {
+.redeem-portal {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 1000;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.redeem-portal.is-open {
+    pointer-events: auto;
+}
+
+.redeem-root {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
 }
 
 .redeem-mask {

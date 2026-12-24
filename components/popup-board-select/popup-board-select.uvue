@@ -1,5 +1,6 @@
 <template>
-    <view v-if="sheetMounted" class="board-select-root">
+    <view class="board-select-portal" :class="(sheetMounted || createDialogVisible) ? 'is-open' : ''">
+        <view v-if="sheetMounted" class="board-select-root">
         <view class="board-select-mask" :class="sheetClosing ? 'is-leaving' : 'is-entering'" @click="close"></view>
 
         <view class="board-select-sheet" :class="sheetClosing ? 'is-leaving' : 'is-entering'" :style="{ maxHeight: sheetMaxHeight, paddingBottom: sheetPaddingBottom }">
@@ -84,6 +85,7 @@
                     <text class="board-dialog__confirm-text">{{ t('common.confirm') }}</text>
                 </view>
             </view>
+        </view>
         </view>
     </view>
 </template>
@@ -329,13 +331,28 @@ defineExpose({
 </script>
 
 <style lang="scss">
-.board-select-root {
+.board-select-portal {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 1000;
+    z-index: 1100;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.board-select-portal.is-open {
+    pointer-events: auto;
+}
+
+.board-select-root {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
 }
 
 .board-select-mask {
@@ -391,37 +408,37 @@ defineExpose({
 }
 
 @keyframes boardSelectMaskIn {
-    from {
+    0% {
         opacity: 0;
     }
-    to {
+    100% {
         opacity: 1;
     }
 }
 
 @keyframes boardSelectMaskOut {
-    from {
+    0% {
         opacity: 1;
     }
-    to {
+    100% {
         opacity: 0;
     }
 }
 
 @keyframes boardSelectSlideUpIn {
-    from {
+    0% {
         transform: translateY(100%);
     }
-    to {
+    100% {
         transform: translateY(0);
     }
 }
 
 @keyframes boardSelectSlideUpOut {
-    from {
+    0% {
         transform: translateY(0);
     }
-    to {
+    100% {
         transform: translateY(100%);
     }
 }
@@ -613,12 +630,12 @@ defineExpose({
 }
 
 .board-dialog-root {
-    position: fixed;
+    position: absolute;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 1100;
+    z-index: 10;
     display: flex;
     flex-direction: row;
     align-items: center;

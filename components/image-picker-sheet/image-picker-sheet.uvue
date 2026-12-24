@@ -1,5 +1,6 @@
 <template>
-    <view v-if="sheetMounted" class="picker-root">
+    <view class="picker-portal" :class="sheetMounted ? 'is-open' : ''">
+        <view v-if="sheetMounted" class="picker-root">
         <view class="picker-mask" :class="sheetClosing ? 'is-leaving' : 'is-entering'" @click="handleClose"></view>
         <view class="picker-sheet" :class="sheetClosing ? 'is-leaving' : 'is-entering'" :style="{ paddingBottom: sheetPaddingBottom }">
             <view class="sheet-drag-handle"></view>
@@ -108,6 +109,7 @@
                     <text class="confirm-btn__text">{{ singleMode ? t('common.confirm') : t('puzzle.startPuzzle') }}</text>
                 </view>
             </view>
+        </view>
         </view>
     </view>
 </template>
@@ -350,13 +352,27 @@ const goFavorites = () => {
 </script>
 
 <style lang="scss">
-.picker-root {
+.picker-portal {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 1000;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.picker-portal.is-open {
+    pointer-events: auto;
+}
+
+.picker-root {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
 }
 
 .picker-mask {

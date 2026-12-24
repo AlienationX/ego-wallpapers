@@ -1,10 +1,11 @@
 <template>
-    <view
-        v-if="navigationDialogState.visible"
-        class="navigation-dialog-mask"
-        :class="themeClass"
-        @click="handleNavigationDialogMaskClick"
-    >
+    <view class="navigation-dialog-portal" :class="navigationDialogState.visible ? 'is-open' : ''">
+        <view
+            v-if="navigationDialogState.visible"
+            class="navigation-dialog-mask"
+            :class="themeClass"
+            @click="handleNavigationDialogMaskClick"
+        >
         <view class="navigation-dialog" :class="themeClass" @click.stop>
             <view class="navigation-dialog__content">
                 <text class="navigation-dialog__title" :class="themeClass">{{ navigationDialogState.title }}</text>
@@ -42,6 +43,7 @@
                     </text>
                 </view>
             </view>
+        </view>
         </view>
     </view>
 </template>
@@ -137,13 +139,27 @@ defineExpose({
     }
 }
 
-.navigation-dialog-mask {
+.navigation-dialog-portal {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 99999;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.navigation-dialog-portal.is-open {
+    pointer-events: auto;
+}
+
+.navigation-dialog-mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
     display: flex;
     flex-direction: row;
     align-items: center;

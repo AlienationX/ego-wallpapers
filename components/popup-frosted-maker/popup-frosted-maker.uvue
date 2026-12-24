@@ -1,8 +1,9 @@
 <template>
-    <view v-if="visible" class="frosted-maker-root" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'">
+    <view class="frosted-maker-portal" :class="visible ? 'is-open' : ''">
+        <view v-if="visible" class="frosted-maker-root" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'">
         <view class="frosted-maker-mask" @click="close"></view>
 
-        <view class="frosted-maker" @click.stop>
+        <view class="frosted-maker" @click.stop="noop">
             <!-- 弹窗顶部栏 -->
             <view class="frosted-maker-header">
                 <view class="frosted-maker-header-left">
@@ -16,28 +17,25 @@
 
             <!-- 实时磨砂预览画板 -->
             <view class="frosted-maker-preview-area">
-                <view class="frosted-maker-phone-frame">
-                    <!-- 预览图：渲染完成直接展示 dataURL 磨砂结果，未就绪时显示原图 -->
-                    <image class="frosted-maker-preview-img" :src="previewSrc || displayPreviewUrl" mode="aspectFill"></image>
+                <view class="frosted-maker-phone-frame" :style="phoneFrameStyle">
+                    <!-- 底层壁纸原图（四周外扩 30px 供模糊采样，避免 backdrop-filter 把边框外暗色混入导致手机内缘黑边） -->
+                    <image class="frosted-maker-preview-img" :src="displayPreviewUrl" mode="aspectFill" :style="phoneBleedStyle"></image>
 
-                    <!-- 预览渲染中指示器 -->
-                    <view v-if="isRenderingPreview" class="frosted-maker-preview-loading">
-                        <rotate-loading :size="28" color="#ffffff"></rotate-loading>
-                    </view>
+                    <!-- 原生 GPU 实时磨砂与暗度遮罩层（同尺寸外扩 30px，裁切后四边完全纯净无黑影） -->
+                    <view class="frosted-maker-blur-overlay" :style="previewBlurOverlayStyle"></view>
 
                     <!-- 模拟主屏桌面 App 图标网格 (开关开启时显示) -->
                     <view v-if="showMockApps" class="frosted-maker-mock-desktop">
-                        <!-- 顶部小组件栏 -->
+                        <!-- 顶部状态栏时间 -->
                         <view class="mock-widget">
                             <text class="mock-widget-date">09:41</text>
-                            <text class="mock-widget-weather">{{ t('frostedMaker.mockWeather') }}</text>
                         </view>
 
                         <!-- 桌面应用图标网格 -->
                         <view class="mock-apps-grid">
                             <view class="mock-app-item" v-for="(app, idx) in mockAppList" :key="idx">
                                 <view class="mock-app-icon" :style="{ backgroundColor: app.color }">
-                                    <mdi-icon :path="app.icon" size="20px" color="#ffffff"></mdi-icon>
+                                    <mdi-icon :path="app.icon" size="15px" color="#ffffff"></mdi-icon>
                                 </view>
                                 <text class="mock-app-name">{{ t(app.nameKey) }}</text>
                             </view>
@@ -46,23 +44,23 @@
                         <!-- 底部 Dock 栏 -->
                         <view class="mock-dock">
                             <view class="mock-dock-icon" style="background-color: #34c759;">
-                                <mdi-icon path="/static/icons/cellphone.svg" size="22px" color="#ffffff"></mdi-icon>
+                                <mdi-icon path="/static/icons/cellphone.svg" size="15px" color="#ffffff"></mdi-icon>
                             </view>
                             <view class="mock-dock-icon" style="background-color: #007aff;">
-                                <mdi-icon path="/static/icons/comment-processing.svg" size="22px" color="#ffffff"></mdi-icon>
+                                <mdi-icon path="/static/icons/comment-processing.svg" size="15px" color="#ffffff"></mdi-icon>
                             </view>
                             <view class="mock-dock-icon" style="background-color: #ff9500;">
-                                <mdi-icon path="/static/icons/navigation-variant.svg" size="22px" color="#ffffff"></mdi-icon>
+                                <mdi-icon path="/static/icons/navigation-variant.svg" size="15px" color="#ffffff"></mdi-icon>
                             </view>
                             <view class="mock-dock-icon" style="background-color: #5856d6;">
-                                <mdi-icon path="/static/icons/camera.svg" size="22px" color="#ffffff"></mdi-icon>
+                                <mdi-icon path="/static/icons/camera.svg" size="15px" color="#ffffff"></mdi-icon>
                             </view>
                         </view>
                     </view>
 
                     <!-- 浮动在预览卡片上的“模拟主屏”切换开关 -->
                     <view class="frosted-maker-toggle-mock" :class="{ 'is-active': showMockApps }" @click="toggleMockApps">
-                        <mdi-icon path="/static/icons/view-grid.svg" size="16px" color="#ffffff"></mdi-icon>
+                        <mdi-icon path="/static/icons/view-grid.svg" size="12px" color="#ffffff"></mdi-icon>
                         <text class="toggle-text">{{ showMockApps ? t('frostedMaker.hideApps') : t('frostedMaker.showApps') }}</text>
                     </view>
                 </view>
@@ -119,25 +117,29 @@
             <view class="safe-area-bottom" :style="{ height: safeBottomHeight }"></view>
         </view>
 
-        <!-- 离屏预览画布（低分辨率，位于视口内确保 Android TextureView 正常初始化） -->
-        <canvas id="frostedPreviewCanvas" canvas-id="frostedPreviewCanvas" type="2d"
-            class="frosted-maker-hidden-canvas" :width="previewCanvasW" :height="previewCanvasH"
-            :style="{ width: previewCanvasW + 'px', height: previewCanvasH + 'px' }"></canvas>
+        <!-- 仅在点击保存导出时按需挂载 Canvas，避免打开弹窗时同步创建两个大型 Android TextureView 导致卡顿与动画重播 -->
+        <template v-if="isExportingCanvas">
+            <!-- 模糊工作画布（中等分辨率加速多级高斯卷积） -->
+            <canvas id="frostedBlurCanvas" canvas-id="frostedBlurCanvas" type="2d"
+                class="frosted-maker-hidden-canvas" :width="blurCanvasW" :height="blurCanvasH"
+                :style="{ width: blurCanvasCssW + 'px', height: blurCanvasCssH + 'px' }"></canvas>
 
-        <!-- 导出画布 -->
-        <canvas id="frostedCanvas" canvas-id="frostedCanvas" type="2d"
-            class="frosted-maker-hidden-canvas" :width="canvasW" :height="canvasH"
-            :style="{ width: canvasW + 'px', height: canvasH + 'px' }"></canvas>
+            <!-- 导出画布（1:1 原壁纸物理像素尺寸，位于视口内确保 Android TextureView 正常初始化） -->
+            <canvas id="frostedCanvas" canvas-id="frostedCanvas" type="2d"
+                class="frosted-maker-hidden-canvas" :width="canvasW" :height="canvasH"
+                :style="{ width: canvasCssW + 'px', height: canvasCssH + 'px' }"></canvas>
+        </template>
+        </view>
     </view>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, getCurrentInstance, nextTick, onUnmounted } from 'vue';
+import { ref, computed, getCurrentInstance, nextTick } from 'vue';
 import { t } from '@/utils/i18n';
 import { useSettingsStore } from '@/stores/settings';
 import { useUserStore } from '@/stores/user';
-import { renderFrostedPreviewSrc, renderFrostedWallpaperToCanvas } from '@/utils/blur';
-import { resolveLocalImagePath, saveImageToAlbum } from '@/utils/canvas';
+import { renderFrostedWallpaperToCanvas } from '@/utils/blur';
+import { getCanvasCssSizeForPixels, resolveLocalImagePath, saveImageToAlbum } from '@/utils/canvas';
 
 const props = defineProps({
     picurl: {
@@ -151,6 +153,14 @@ const props = defineProps({
     id: {
         type: [Number, String],
         default: '',
+    },
+    origWidth: {
+        type: Number,
+        default: 0,
+    },
+    origHeight: {
+        type: Number,
+        default: 0,
     },
     // 复用页面级安全区高度（同样来自 getSafeAreaBottom），与信息/时钟弹窗同源
     safeBottom: {
@@ -177,24 +187,54 @@ const darkness = ref(0.08);
 const currentPreset = ref('light');
 const showMockApps = ref(true);
 const isSaving = ref(false);
+const isExportingCanvas = ref(false);
+let lastOpenAt = 0;
 
-// 预览画布尺寸（与手机模型 2:3 比例一致，采用低分辨率避免 StackBlur 阻塞 JS 线程）
-const previewCanvasW = 140;
-const previewCanvasH = 210;
+const noop = () => {};
 
-// 预览图路径与并发保护
-const previewSrc = ref('');
-const isRenderingPreview = ref(false);
-let pendingRender = false;
+// 模糊工作画布与最终 1:1 原图导出画布尺寸
+const blurCanvasW = ref(540);
+const blurCanvasH = ref(1170);
+const blurCanvasCssW = ref(180);
+const blurCanvasCssH = ref(390);
 
-// 导出画布尺寸（兼顾高斯模糊性能与超清相册导出）
-const canvasW = ref(480);
-const canvasH = ref(1040);
+const canvasW = ref(1080);
+const canvasH = ref(2400);
+const canvasCssW = ref(360);
+const canvasCssH = ref(800);
 
-// 源图本地路径与真实物理尺寸
-const sourceLocalPath = ref('');
-const sourceWidth = ref(1080);
-const sourceHeight = ref(2400);
+// 手机预览模型尺寸：按现代全面屏 1:2.02 真实手机比例，根据屏幕高度自适应拉高
+const winInfo = uni.getWindowInfo ? uni.getWindowInfo() : ({} as any);
+const screenHeight = Number(winInfo?.screenHeight || winInfo?.windowHeight || 840);
+const phoneFrameH = Math.min(372, Math.max(264, Math.round(screenHeight * 0.41)));
+const phoneFrameW = Math.round(phoneFrameH * 0.495);
+// 外扩 30px 供模糊采样（大于最大模糊半径 25px），彻底消除手机预览四边内侧的黑色阴影光晕
+const BLUR_BLEED_PX = 30;
+
+const phoneFrameStyle = {
+    width: `${phoneFrameW}px`,
+    height: `${phoneFrameH}px`,
+};
+
+const phoneBleedStyle = {
+    width: `${phoneFrameW + BLUR_BLEED_PX * 2}px`,
+    height: `${phoneFrameH + BLUR_BLEED_PX * 2}px`,
+    top: `${-BLUR_BLEED_PX}px`,
+    left: `${-BLUR_BLEED_PX}px`,
+};
+
+// 实时预览磨砂 + 暗度样式（按 phoneFrameW / 640 与导出图 σ/W 严格 1:1 对齐，并同尺寸外扩消除边缘黑影）
+const previewBlurOverlayStyle = computed(() => {
+    const blurPx = blurRadius.value > 0 ? Math.max(1, Math.min(25, Math.round((blurRadius.value * phoneFrameW) / 640))) : 0;
+    const dim = Math.max(0, Math.min(0.85, Number(darkness.value) || 0));
+    const boxRule = `width: ${phoneFrameW + BLUR_BLEED_PX * 2}px; height: ${phoneFrameH + BLUR_BLEED_PX * 2}px; top: ${-BLUR_BLEED_PX}px; left: ${-BLUR_BLEED_PX}px;`;
+    // #ifdef APP
+    return `${boxRule} backdrop-filter: blur(${blurPx}px); background-color: rgba(0, 0, 0, ${dim});`;
+    // #endif
+    // #ifndef APP
+    return `${boxRule} backdrop-filter: blur(${blurPx}px); -webkit-backdrop-filter: blur(${blurPx}px); background-color: rgba(0, 0, 0, ${dim});`;
+    // #endif
+});
 
 interface PresetOption {
     value: string;
@@ -229,78 +269,6 @@ const mockAppList: MockAppItem[] = [
     { nameKey: 'frostedMaker.apps.browser', color: '#007aff', icon: '/static/icons/navigation-variant.svg' },
 ];
 
-let previewTimer: any = null;
-
-const clearPreviewTimer = () => {
-    if (previewTimer) {
-        clearTimeout(previewTimer);
-        previewTimer = null;
-    }
-};
-
-const schedulePreview = () => {
-    clearPreviewTimer();
-    previewTimer = setTimeout(() => {
-        renderPreview();
-    }, 180);
-};
-
-// 加载源图本地路径与物理尺寸
-const loadSourceImage = async () => {
-    const info = await resolveLocalImagePath(displayPreviewUrl.value);
-    sourceLocalPath.value = info.path || displayPreviewUrl.value;
-    if (info.width > 0) sourceWidth.value = info.width;
-    if (info.height > 0) sourceHeight.value = info.height;
-    renderPreview();
-};
-
-// 预览渲染：使用 context.toDataURL() 直出 dataURL 给 <image>（免磁盘 I/O，带并发锁防卡顿）
-const renderPreview = async () => {
-    if (!visible.value || !sourceLocalPath.value || isSaving.value) return;
-    if (isRenderingPreview.value) {
-        pendingRender = true;
-        return;
-    }
-    isRenderingPreview.value = true;
-    try {
-        await nextTick();
-        // canvas 位于 v-if 子树内，打开弹窗时留出挂载缓冲确保 TextureView Surface 就绪
-        await new Promise((resolve) => setTimeout(resolve, 120));
-        if (!visible.value) return;
-        const nextSrc = await renderFrostedPreviewSrc({
-            canvasId: 'frostedPreviewCanvas',
-            component: instance?.proxy,
-            imagePath: sourceLocalPath.value,
-            fallbackImagePath: displayPreviewUrl.value,
-            width: previewCanvasW,
-            height: previewCanvasH,
-            originalWidth: sourceWidth.value,
-            originalHeight: sourceHeight.value,
-            blurRadius: blurRadius.value,
-            darkness: darkness.value,
-            // 预览画布宽 140px，按比例缩放半径即可获得明显且平滑的磨砂预览
-            radiusScale: 0.3,
-        });
-        if (nextSrc && visible.value) {
-            previewSrc.value = nextSrc;
-        }
-    } catch (e: any) {
-        const msg = String(e?.message || e?.errMsg || e || 'unknown');
-        console.error('[FrostedMaker] 预览渲染失败:', msg, e);
-        uni.showToast({
-            title: `磨砂预览失败: ${msg.slice(0, 28)}`,
-            icon: 'none',
-            duration: 2500,
-        });
-    } finally {
-        isRenderingPreview.value = false;
-        if (pendingRender && visible.value) {
-            pendingRender = false;
-            renderPreview();
-        }
-    }
-};
-
 // 切换预设
 const selectPreset = (item: PresetOption) => {
     currentPreset.value = item.value;
@@ -309,7 +277,6 @@ const selectPreset = (item: PresetOption) => {
     try {
         uni.vibrateShort({});
     } catch (e) {}
-    schedulePreview();
 };
 
 // 滑块事件
@@ -321,7 +288,6 @@ const onBlurChanging = (e: any) => {
 const onBlurChange = (e: any) => {
     blurRadius.value = Number(e?.detail?.value ?? 0);
     currentPreset.value = 'custom';
-    schedulePreview();
 };
 
 const onDarknessChanging = (e: any) => {
@@ -330,27 +296,24 @@ const onDarknessChanging = (e: any) => {
 
 const onDarknessChange = (e: any) => {
     darkness.value = Number(e?.detail?.value ?? 0) / 100;
-    schedulePreview();
 };
 
 const toggleMockApps = () => {
     showMockApps.value = !showMockApps.value;
 };
 
-// 弹窗控制
+// 弹窗控制（防重入 + 短时间防抖，杜绝连续点击或事件重触发弹出两次）
 const open = () => {
-    clearPreviewTimer();
-    previewSrc.value = '';
-    isRenderingPreview.value = false;
-    pendingRender = false;
+    const now = Date.now();
+    if (visible.value || now - lastOpenAt < 320) return;
+    lastOpenAt = now;
     visible.value = true;
-    loadSourceImage();
 };
 
 const close = () => {
-    clearPreviewTimer();
-    pendingRender = false;
+    if (!visible.value) return;
     visible.value = false;
+    isExportingCanvas.value = false;
 };
 
 // 点击保存主屏磨砂壁纸
@@ -363,7 +326,7 @@ const handleSaveClick = () => {
     saveFrostedWallpaperCore();
 };
 
-// 核心导出单张磨砂壁纸并保存相册（尺寸与原图等比）
+// 核心导出单张磨砂壁纸并保存相册（输出分辨率与原壁纸 1:1 完全一致）
 const saveFrostedWallpaperCore = async () => {
     const targetUrl = props.picurl || displayPreviewUrl.value;
     if (!targetUrl || isSaving.value) return;
@@ -374,30 +337,46 @@ const saveFrostedWallpaperCore = async () => {
         // 1. 获取原图本地临时路径与真实物理宽高
         const info = await resolveLocalImagePath(targetUrl);
         const localPath = info.path || targetUrl;
-        const srcW = info.width || sourceWidth.value || 1080;
-        const srcH = info.height || sourceHeight.value || 2400;
+        const origW = Math.max(1, Math.round(info.width || props.origWidth || 1080));
+        const origH = Math.max(1, Math.round(info.height || props.origHeight || 2400));
 
-        const sampleW = 480;
-        const sampleH = Math.max(1, Math.round((sampleW * srcH) / srcW));
-        canvasW.value = sampleW;
-        canvasH.value = sampleH;
+        // 模糊工作画布宽上限 540px，最终导出画布严格 1:1 等于原壁纸 origW × origH
+        const workW = Math.min(origW, 540);
+        const workH = Math.max(1, Math.round((workW * origH) / origW));
+
+        const blurCss = getCanvasCssSizeForPixels(workW, workH);
+        blurCanvasW.value = workW;
+        blurCanvasH.value = workH;
+        blurCanvasCssW.value = blurCss.cssW;
+        blurCanvasCssH.value = blurCss.cssH;
+
+        const exportCss = getCanvasCssSizeForPixels(origW, origH);
+        canvasW.value = origW;
+        canvasH.value = origH;
+        canvasCssW.value = exportCss.cssW;
+        canvasCssH.value = exportCss.cssH;
+
+        // 按需挂载两个导出画布，并在完成后立即销毁释放 GPU 表面内存
+        isExportingCanvas.value = true;
         await nextTick();
-        // 缓冲 100ms 确保画布容器完成尺寸同步
-        await new Promise((resolve) => setTimeout(resolve, 100));
+        // 缓冲 180ms 确保新挂载的 Android TextureView 完成 Surface 初始化与尺寸同步
+        await new Promise((resolve) => setTimeout(resolve, 180));
 
-        // 2. 在 Canvas 进行真实高斯模糊与暗度处理并导出超清临时图片
+        // 2. 两阶段渲染：工作画布高速高斯模糊 -> 1:1 原图物理尺寸导出画布平滑输出
         const frostedTempPath = await renderFrostedWallpaperToCanvas({
             canvasId: 'frostedCanvas',
+            blurCanvasId: 'frostedBlurCanvas',
+            blurWidth: workW,
+            blurHeight: workH,
             component: instance?.proxy,
             imagePath: localPath,
             fallbackImagePath: targetUrl,
-            width: sampleW,
-            height: sampleH,
-            originalWidth: srcW,
-            originalHeight: srcH,
+            width: origW,
+            height: origH,
+            originalWidth: origW,
+            originalHeight: origH,
             blurRadius: blurRadius.value,
             darkness: darkness.value,
-            radiusScale: 0.75,
             fileNameKey: 'frostedSave',
         });
 
@@ -422,13 +401,10 @@ const saveFrostedWallpaperCore = async () => {
         });
     } finally {
         isSaving.value = false;
+        isExportingCanvas.value = false;
         uni.hideLoading();
     }
 };
-
-onUnmounted(() => {
-    clearPreviewTimer();
-});
 
 defineExpose({
     open,
@@ -438,13 +414,27 @@ defineExpose({
 </script>
 
 <style lang="scss">
-.frosted-maker-root {
+.frosted-maker-portal {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 1000;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.frosted-maker-portal.is-open {
+    pointer-events: auto;
+}
+
+.frosted-maker-root {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
 }
 
 .frosted-maker-mask {
@@ -463,17 +453,19 @@ defineExpose({
     left: 0;
     right: 0;
     background: var(--popup-background);
-    border-radius: 22px 22px 0 0;
-    padding-top: 15px;
-    padding-left: 15px;
-    padding-right: 15px;
+    border-radius: 24px 24px 0 0;
+    padding-top: 18px;
+    padding-left: 16px;
+    padding-right: 16px;
     padding-bottom: 0;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    max-height: 700px;
+    max-height: 860px;
     box-shadow: 0 -8px 24px var(--popup-shadow);
-    opacity: 1;
+    /* uvue 不支持 backwards 填充：先将基础态与 0% 关键帧对齐，杜绝首帧闪现终态后再上滑（看起来像弹了两次） */
+    opacity: 0;
+    transform: translateY(180px);
     animation-name: frostedMakerSlideUpIn;
     animation-duration: 0.28s;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
@@ -483,7 +475,7 @@ defineExpose({
 @keyframes frostedMakerSlideUpIn {
     0% {
         opacity: 0;
-        transform: translateY(220px);
+        transform: translateY(180px);
     }
     100% {
         opacity: 1;
@@ -535,38 +527,28 @@ defineExpose({
     display: flex;
     flex-direction: row;
     justify-content: center;
-    margin-bottom: 12px;
+    margin-bottom: 16px;
 }
 
 .frosted-maker-phone-frame {
     position: relative;
-    width: 160px;
-    height: 240px;
-    border-radius: 18px;
+    border-radius: 24px;
     overflow: hidden;
-    border: 2px solid rgba(255, 255, 255, 0.15);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
-    background: #000000;
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
+    background: transparent;
 }
 
 .frosted-maker-preview-img {
-    width: 100%;
-    height: 100%;
+    position: absolute;
+    z-index: 1;
     display: flex;
 }
 
-.frosted-maker-preview-loading {
+.frosted-maker-blur-overlay {
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.28);
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    z-index: 8;
+    z-index: 2;
+    pointer-events: none;
 }
 
 /* 桌面图标模拟层 */
@@ -576,12 +558,13 @@ defineExpose({
     left: 0;
     width: 100%;
     height: 100%;
-    padding: 12px 8px 8px;
+    padding: 12px 10px 10px;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     z-index: 5;
+    pointer-events: none;
 }
 
 .mock-widget {
@@ -589,25 +572,22 @@ defineExpose({
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
-    padding: 0 3px;
+    padding: 1px 4px 0;
 }
 
 .mock-widget-date {
-    font-size: 10px;
+    font-size: 11px;
+    line-height: 14px;
     font-weight: 700;
     color: #ffffff;
-}
-
-.mock-widget-weather {
-    font-size: 8px;
-    color: rgba(255, 255, 255, 0.85);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
 }
 
 .mock-apps-grid {
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
-    margin-top: 8px;
+    margin-top: 16px;
 }
 
 .mock-app-item {
@@ -615,23 +595,26 @@ defineExpose({
     display: flex;
     flex-direction: column;
     align-items: center;
-    margin-bottom: 8px;
+    margin-bottom: 12px;
 }
 
 .mock-app-icon {
-    width: 22px;
-    height: 22px;
-    border-radius: 6px;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
 }
 
 .mock-app-name {
-    font-size: 7px;
+    font-size: 8px;
+    line-height: 11px;
     color: #ffffff;
-    margin-top: 2px;
+    margin-top: 3px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
 }
 
 .mock-dock {
@@ -639,30 +622,31 @@ defineExpose({
     flex-direction: row;
     justify-content: space-around;
     align-items: center;
-    background: rgba(255, 255, 255, 0.25);
-    border-radius: 10px;
-    padding: 4px 6px;
+    background: rgba(255, 255, 255, 0.24);
+    border-radius: 13px;
+    padding: 6px 6px;
     margin-top: auto;
 }
 
 .mock-dock-icon {
-    width: 22px;
-    height: 22px;
-    border-radius: 6px;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
 /* 模拟桌面开关按钮 */
 .frosted-maker-toggle-mock {
     position: absolute;
-    top: 7px;
-    right: 7px;
+    top: 9px;
+    right: 9px;
     z-index: 10;
-    background: rgba(0, 0, 0, 0.55);
-    border-radius: 15px;
+    background: rgba(0, 0, 0, 0.52);
+    border-radius: 14px;
     padding: 3px 7px;
     display: flex;
     flex-direction: row;
@@ -675,6 +659,7 @@ defineExpose({
 
 .toggle-text {
     font-size: 8px;
+    line-height: 12px;
     color: #ffffff;
     font-weight: 500;
     margin-left: 3px;

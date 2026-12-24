@@ -920,16 +920,16 @@ onUnmounted(() => {
 
 @keyframes focusRingPulse {
     0% {
-        border-color: rgba(255, 255, 255, 0.85);
-        box-shadow: 0 0 7px rgba(255, 255, 255, 0.25);
+        border-color: rgba(255, 255, 255, 0.78);
+        box-shadow: 0 0 6px rgba(255, 255, 255, 0.16);
     }
     50% {
-        border-color: rgba(255, 255, 255, 1);
-        box-shadow: 0 0 13px rgba(255, 255, 255, 0.65);
+        border-color: rgba(255, 255, 255, 0.95);
+        box-shadow: 0 0 10px rgba(255, 255, 255, 0.36);
     }
     100% {
-        border-color: rgba(255, 255, 255, 0.85);
-        box-shadow: 0 0 7px rgba(255, 255, 255, 0.25);
+        border-color: rgba(255, 255, 255, 0.78);
+        box-shadow: 0 0 6px rgba(255, 255, 255, 0.16);
     }
 }
 

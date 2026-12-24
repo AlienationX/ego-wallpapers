@@ -1,68 +1,169 @@
 <template>
     <view class="feedback-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
         <popup-navigation-dialog />
-        <glass-status-bar :is-scrolled="false" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
+        <glass-status-bar :is-scrolled="isScrolled" :theme="settingsStore.isDark ? 'dark' : 'light'"></glass-status-bar>
 
-        <view class="header" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
+        <!-- 顶部导航栏 -->
+        <view class="header" :style="{ paddingTop: `${statusBarHeight + 8}px` }">
             <view class="header__inner" :style="{ height: `${titleBarHeight}px` }">
-                <view class="back-btn" @click="goBack">
-                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"></mdi-icon>
+                <view class="back-btn" :class="settingsStore.isDark ? 'is-dark' : ''" hover-class="btn-pressed" :hover-stay-time="80" @click="goBack">
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f4f8ff' : '#1e293b'"></mdi-icon>
                 </view>
                 <text class="header__title">{{ t('feedback.title') }}</text>
                 <view class="header__placeholder"></view>
             </view>
         </view>
 
-        <view class="content">
-            <view class="field">
-                <text class="field__label">{{ t('feedback.type') }}</text>
+        <!-- 表单主体 -->
+        <view class="content" :style="{ paddingBottom: `${safeBottom + 32}px` }">
+            <!-- 1. 反馈类型（三项独立绑定，规避 Vapor v-for 选择器更新异常，确保 100% 可点击切换） -->
+            <view class="section">
+                <view class="section-header">
+                    <text class="section-title">{{ t('feedback.type') }}</text>
+                </view>
                 <view class="type-list">
                     <view
-                        v-for="(item, idx) in types"
-                        :key="item.value"
                         class="type-chip"
-                        :class="{ 'is-active': feedbackType === item.value }"
-                        @click="feedbackType = item.value"
+                        :class="[settingsStore.isDark ? 'is-dark' : '', feedbackType === 'bug' ? 'is-active' : '']"
+                        hover-class="chip-pressed"
+                        :hover-stay-time="80"
+                        @click="selectType('bug')"
                     >
-                        <text class="type-chip__text" :class="{ 'is-active': feedbackType === item.value }">{{ item.label }}</text>
+                        <mdi-icon
+                            class="type-chip__icon"
+                            path="/static/icons/alert-circle.svg"
+                            size="15px"
+                            :color="feedbackType === 'bug' ? '#ffffff' : (settingsStore.isDark ? '#9ca3af' : '#64748b')"
+                        ></mdi-icon>
+                        <text class="type-chip__text" :class="[settingsStore.isDark ? 'is-dark' : '', feedbackType === 'bug' ? 'is-active' : '']">{{ t('feedback.typeBug') }}</text>
+                    </view>
+
+                    <view
+                        class="type-chip"
+                        :class="[settingsStore.isDark ? 'is-dark' : '', feedbackType === 'suggestion' ? 'is-active' : '']"
+                        hover-class="chip-pressed"
+                        :hover-stay-time="80"
+                        @click="selectType('suggestion')"
+                    >
+                        <mdi-icon
+                            class="type-chip__icon"
+                            path="/static/icons/flash.svg"
+                            size="15px"
+                            :color="feedbackType === 'suggestion' ? '#ffffff' : (settingsStore.isDark ? '#9ca3af' : '#64748b')"
+                        ></mdi-icon>
+                        <text class="type-chip__text" :class="[settingsStore.isDark ? 'is-dark' : '', feedbackType === 'suggestion' ? 'is-active' : '']">{{ t('feedback.typeSuggestion') }}</text>
+                    </view>
+
+                    <view
+                        class="type-chip type-chip--last"
+                        :class="[settingsStore.isDark ? 'is-dark' : '', feedbackType === 'other' ? 'is-active' : '']"
+                        hover-class="chip-pressed"
+                        :hover-stay-time="80"
+                        @click="selectType('other')"
+                    >
+                        <mdi-icon
+                            class="type-chip__icon"
+                            path="/static/icons/comment-quote.svg"
+                            size="15px"
+                            :color="feedbackType === 'other' ? '#ffffff' : (settingsStore.isDark ? '#9ca3af' : '#64748b')"
+                        ></mdi-icon>
+                        <text class="type-chip__text" :class="[settingsStore.isDark ? 'is-dark' : '', feedbackType === 'other' ? 'is-active' : '']">{{ t('feedback.typeOther') }}</text>
                     </view>
                 </view>
             </view>
 
-            <view class="field">
-                <text class="field__label">{{ t('feedback.content') }}</text>
-                <textarea
-                    class="textarea"
-                    v-model="content"
-                    :placeholder="t('feedback.contentPlaceholder')"
-                    maxlength="1000"
-                ></textarea>
-                <text class="field__hint">{{ content.length }} / 1000</text>
+            <!-- 2. 反馈内容 -->
+            <view class="section">
+                <view class="section-header">
+                    <text class="section-title">{{ t('feedback.content') }}</text>
+                    <text class="section-badge" :class="canSubmit ? 'is-met' : ''">
+                        {{ contentStatusText }}
+                    </text>
+                </view>
+                <view class="input-card" :class="[settingsStore.isDark ? 'is-dark' : '', isContentFocused ? 'is-focused' : '']">
+                    <textarea
+                        class="textarea"
+                        v-model="content"
+                        :placeholder="t('feedback.contentPlaceholder')"
+                        placeholder-style="color: #71717a;"
+                        :maxlength="MAX_CONTENT_LEN"
+                        :show-confirm-bar="false"
+                        @focus="isContentFocused = true"
+                        @blur="isContentFocused = false"
+                    ></textarea>
+                </view>
             </view>
 
-            <view class="field">
-                <text class="field__label">{{ t('feedback.contact') }}</text>
-                <input class="input" type="text" v-model="contact" :placeholder="t('feedback.contactPlaceholder')" />
+            <!-- 3. 邮箱地址（选填） -->
+            <view class="section">
+                <view class="section-header">
+                    <text class="section-title">{{ t('feedback.contact') }}</text>
+                </view>
+                <view class="input-card input-card--row" :class="[settingsStore.isDark ? 'is-dark' : '', isContactFocused ? 'is-focused' : '']">
+                    <view class="contact-icon">
+                        <mdi-icon path="/static/icons/email.svg" size="18px" :color="isContactFocused ? '#e5322d' : '#9ca3af'"></mdi-icon>
+                    </view>
+                    <input
+                        class="input"
+                        type="text"
+                        v-model="contact"
+                        :placeholder="t('feedback.contactPlaceholder')"
+                        placeholder-style="color: #71717a;"
+                        @focus="isContactFocused = true"
+                        @blur="isContactFocused = false"
+                    />
+                </view>
             </view>
 
-            <view class="field">
-                <text class="field__label">{{ t('feedback.images') }}</text>
+            <!-- 4. 截图（选填） -->
+            <view class="section">
+                <view class="section-header">
+                    <text class="section-title">{{ t('feedback.images') }}</text>
+                    <text class="section-counter">{{ images.length }} / {{ MAX_IMAGES }}</text>
+                </view>
                 <view class="image-list">
-                    <view v-for="(img, idx) in images" :key="idx" class="image-item">
-                        <image class="image-item__img" :src="img" mode="aspectFill"></image>
-                        <view class="image-item__remove" @click="removeImage(idx)">
-                            <text class="image-item__remove-text">×</text>
+                    <view v-for="(img, idx) in images" :key="img" class="image-item" :class="settingsStore.isDark ? 'is-dark' : ''">
+                        <image class="image-item__img" :src="img" mode="aspectFill" @click="previewImage(idx)"></image>
+                        <view class="image-item__remove" @click.stop="removeImage(idx)">
+                            <mdi-icon path="/static/icons/close.svg" size="12px" color="#ffffff"></mdi-icon>
                         </view>
                     </view>
-                    <view v-if="images.length < 3" class="image-add" @click="chooseImage">
-                        <mdi-icon path="/static/icons/camera.svg" size="22px" color="#94a3b8"></mdi-icon>
+                    <view
+                        v-if="images.length < MAX_IMAGES"
+                        class="image-add"
+                        :class="settingsStore.isDark ? 'is-dark' : ''"
+                        hover-class="btn-pressed"
+                        :hover-stay-time="80"
+                        @click="chooseImage"
+                    >
+                        <mdi-icon path="/static/icons/camera.svg" size="24px" color="#9ca3af"></mdi-icon>
+                        <text class="image-add__text">{{ t('feedback.addImage') }}</text>
                     </view>
                 </view>
-                <text class="field__hint">{{ t('feedback.imageTip') }}</text>
+                <text class="section-hint">{{ imageTipText }}</text>
             </view>
 
-            <view class="submit-btn" :class="{ 'is-disabled': !canSubmit || submitting }" @click="submit">
-                <text class="submit-btn__text">{{ submitting ? t('feedback.submitting') : t('feedback.submit') }}</text>
+            <!-- 5. 提交按钮 -->
+            <view
+                class="submit-btn"
+                :class="[
+                    settingsStore.isDark ? 'is-dark' : '',
+                    submitting ? 'is-submitting' : (canSubmit ? 'is-ready' : 'is-disabled')
+                ]"
+                hover-class="submit-btn--pressed"
+                :hover-stay-time="80"
+                @click="submit"
+            >
+                <rotate-loading v-if="submitting" :size="18" color="#ffffff"></rotate-loading>
+                <text
+                    class="submit-btn__text"
+                    :class="[
+                        submitting ? 'is-submitting' : (canSubmit ? 'is-ready' : 'is-disabled'),
+                        settingsStore.isDark ? 'is-dark' : ''
+                    ]"
+                >
+                    {{ submitting ? t('feedback.submitting') : t('feedback.submit') }}
+                </text>
             </view>
         </view>
     </view>
@@ -70,42 +171,94 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { onPageScroll } from '@dcloudio/uni-app';
 import { useI18n } from 'vue-i18n';
-import { apiUploadFeedback } from '@/api/wallpaper';
+import { useTranslateParams } from '@/utils/i18n';
+import { apiPostFeedback, apiUploadFeedback } from '@/api/wallpaper';
 import { useSettingsStore } from '@/stores/settings';
-import { getPageMinHeight, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
+import { getPageMinHeight, getSafeAreaBottom, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
 import { showNavigationDialog } from '@/utils/navigation-dialog';
 
 const { t } = useI18n();
+const { tp } = useTranslateParams();
 const settingsStore = useSettingsStore();
+
+const MAX_IMAGES = 3;
+const MIN_CONTENT_LEN = 10;
+const MAX_CONTENT_LEN = 500;
+
 const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
 const statusBarHeight = ref(getStatusBarHeight() || 0);
-const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
+const titleBarHeight = ref((getTitleBarHeight() || 44) + 4);
+const safeBottom = ref(getSafeAreaBottom() || 0);
 const pageMinHeight = computed(() => getPageMinHeight());
+const isScrolled = ref(false);
 
-const types = computed(() => [
-    { value: 'bug', label: t('feedback.typeBug') },
-    { value: 'suggestion', label: t('feedback.typeSuggestion') },
-    { value: 'other', label: t('feedback.typeOther') },
-]);
-const feedbackType = ref('bug');
+onPageScroll((e: any) => {
+    isScrolled.value = Number(e?.scrollTop || 0) > 10;
+});
+
+const feedbackType = ref<'bug' | 'suggestion' | 'other'>('bug');
 const content = ref('');
 const contact = ref('');
 const images = ref<string[]>([]);
 const submitting = ref(false);
-const canSubmit = computed(() => content.value.trim().length >= 5);
+const isContentFocused = ref(false);
+const isContactFocused = ref(false);
 
-const goBack = () => uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/settings/settings' }) });
+const trimmedLen = computed(() => content.value.trim().length);
+const canSubmit = computed(() => trimmedLen.value >= MIN_CONTENT_LEN);
+
+const contentStatusText = computed(() => {
+    if (canSubmit.value) {
+        return `${trimmedLen.value} / ${MAX_CONTENT_LEN}`;
+    }
+    const remain = Math.max(1, MIN_CONTENT_LEN - trimmedLen.value);
+    return tp('feedback.needMoreChars', { count: remain });
+});
+
+const imageTipText = computed(() =>
+    tp('feedback.imageTip', { count: images.value.length, max: MAX_IMAGES }),
+);
+
+const selectType = (val: 'bug' | 'suggestion' | 'other') => {
+    if (feedbackType.value === val) return;
+    feedbackType.value = val;
+    try {
+        uni.vibrateShort({});
+    } catch (e) {}
+};
+
+const goBack = () => {
+    uni.navigateBack({
+        fail: () => {
+            uni.switchTab({ url: '/pages/user/index' });
+        },
+    });
+};
 
 const chooseImage = () => {
-    const remain = 3 - images.value.length;
+    const remain = MAX_IMAGES - images.value.length;
+    if (remain <= 0) return;
     uni.chooseImage({
         count: remain,
         success: (res: any) => {
             const paths = (res.tempFilePaths || []).slice(0, remain);
             images.value = [...images.value, ...paths];
         },
-        fail: () => uni.showToast({ title: t('feedback.imageSelectFailed'), icon: 'none' }),
+        fail: (err: any) => {
+            const msg = String(err?.errMsg || '');
+            if (msg.includes('cancel')) return;
+            uni.showToast({ title: t('feedback.imageSelectFailed'), icon: 'none' });
+        },
+    });
+};
+
+const previewImage = (idx: number) => {
+    if (!images.value.length) return;
+    uni.previewImage({
+        urls: images.value,
+        current: images.value[idx] || images.value[0],
     });
 };
 
@@ -120,17 +273,25 @@ const submit = () => {
     }
     if (submitting.value) return;
     submitting.value = true;
-    apiUploadFeedback({
+
+    const payload: Record<string, any> = {
         feedback_type: feedbackType.value,
         content: content.value.trim(),
         contact: contact.value.trim(),
-        images: images.value,
-    })
+    };
+
+    const req = images.value.length > 0
+        ? apiUploadFeedback({ ...payload, images: images.value })
+        : apiPostFeedback(payload);
+
+    req
         .then(() => {
             uni.showToast({ title: t('feedback.submitSuccess'), icon: 'none' });
             setTimeout(goBack, 700);
         })
-        .catch(() => uni.showToast({ title: t('feedback.submitFailed'), icon: 'none' }))
+        .catch(() => {
+            uni.showToast({ title: t('feedback.submitFailed'), icon: 'none' });
+        })
         .finally(() => {
             submitting.value = false;
         });
@@ -138,30 +299,355 @@ const submit = () => {
 </script>
 
 <style lang="scss">
-.feedback-page { width: 100%; background: var(--page-background); box-sizing: border-box; }
-.header { width: 100%; box-sizing: border-box; background: var(--page-background); }
-.header__inner { display: flex; flex-direction: row; align-items: center; padding: 0 12px; box-sizing: border-box; }
-.back-btn, .header__placeholder { width: 32px; height: 32px; flex-shrink: 0; }
-.back-btn { border-radius: 999px; background: var(--panel-background); display: flex; flex-direction: row; align-items: center; justify-content: center; }
-.header__title { flex: 1; text-align: center; font-size: 14px; font-weight: 700; color: var(--text-primary); }
-.content { width: 100%; padding: 14px 12px 30px; box-sizing: border-box; }
-.field { margin-bottom: 16px; }
-.field__label { font-size: 12px; font-weight: 700; color: var(--text-primary); margin-bottom: 7px; }
-.field__hint { font-size: 10px; color: var(--text-tertiary); margin-top: 5px; }
-.type-list { display: flex; flex-direction: row; }
-.type-chip { padding: 7px 14px; border-radius: 999px; background: var(--panel-background); margin-right: 8px; }
-.type-chip.is-active { background: #2b8cee; }
-.type-chip__text { font-size: 12px; color: var(--text-secondary); }
-.type-chip__text.is-active { color: #ffffff; font-weight: 700; }
-.textarea { width: 100%; min-height: 130px; border-radius: 12px; background: var(--panel-background); padding: 12px; box-sizing: border-box; font-size: 13px; color: var(--text-primary); }
-.input { width: 100%; height: 44px; border-radius: 12px; background: var(--panel-background); padding: 0 12px; box-sizing: border-box; font-size: 13px; color: var(--text-primary); }
-.image-list { display: flex; flex-direction: row; flex-wrap: wrap; }
-.image-item { width: 80px; height: 80px; border-radius: 10px; overflow: hidden; margin: 0 8px 8px 0; position: relative; }
-.image-item__img { width: 100%; height: 100%; }
-.image-item__remove { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 999px; background: rgba(0,0,0,0.6); display: flex; flex-direction: row; align-items: center; justify-content: center; }
-.image-item__remove-text { font-size: 13px; color: #ffffff; }
-.image-add { width: 80px; height: 80px; border-radius: 10px; background: var(--panel-background); border: 1px dashed var(--panel-border); display: flex; flex-direction: row; align-items: center; justify-content: center; }
-.submit-btn { width: 100%; height: 46px; border-radius: 23px; background: #2b8cee; display: flex; flex-direction: row; align-items: center; justify-content: center; margin-top: 20px; }
-.submit-btn.is-disabled { opacity: 0.5; }
-.submit-btn__text { font-size: 14px; color: #ffffff; font-weight: 700; }
+.feedback-page {
+    width: 100%;
+    background: var(--page-background);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+
+.header {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--page-background);
+}
+
+.header__inner {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 14px;
+    box-sizing: border-box;
+}
+
+.back-btn,
+.header__placeholder {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+}
+
+.back-btn {
+    border-radius: 999px;
+    background-color: #ffffff;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.back-btn.is-dark {
+    background-color: #23252c;
+    box-shadow: none;
+}
+
+.header__title {
+    flex: 1;
+    text-align: center;
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.content {
+    width: 100%;
+    padding: 16px 16px 32px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+
+.section {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 20px;
+}
+
+.section-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    padding: 0 2px;
+}
+
+.section-title {
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.section-badge {
+    font-size: 12px;
+    line-height: 18px;
+    font-weight: 500;
+    color: var(--text-tertiary);
+}
+
+.section-badge.is-met {
+    color: #10b981;
+}
+
+.section-counter {
+    font-size: 12px;
+    line-height: 18px;
+    font-weight: 500;
+    color: var(--text-tertiary);
+}
+
+.section-hint {
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--text-tertiary);
+    margin-top: 8px;
+    padding: 0 2px;
+}
+
+/* 反馈类型胶囊组 */
+.type-list {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.type-chip {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 15px;
+    border-radius: 999px;
+    background-color: #ffffff;
+    margin-right: 10px;
+    margin-bottom: 6px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+
+.type-chip.is-dark {
+    background-color: #23252c;
+    box-shadow: none;
+}
+
+.type-chip--last {
+    margin-right: 0;
+}
+
+.type-chip.is-active {
+    background-color: #e5322d;
+    box-shadow: 0 4px 14px rgba(229, 50, 45, 0.32);
+}
+
+.type-chip__icon {
+    margin-right: 5px;
+    pointer-events: none;
+}
+
+.type-chip__text {
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    color: #475569;
+    pointer-events: none;
+}
+
+.type-chip__text.is-dark {
+    color: #cbd5e1;
+}
+
+.type-chip__text.is-active {
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.chip-pressed {
+    transform: scale(0.96);
+    opacity: 0.85;
+}
+
+/* 扁平高质感输入卡片 */
+.input-card {
+    width: 100%;
+    border-radius: 14px;
+    background-color: #ffffff;
+    border: 1px solid transparent;
+    box-sizing: border-box;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.input-card.is-dark {
+    background-color: #23252c;
+    box-shadow: none;
+}
+
+.input-card.is-focused {
+    border-color: #e5322d;
+}
+
+.input-card--row {
+    height: 48px;
+    padding: 0 14px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.textarea {
+    width: 100%;
+    min-height: 140px;
+    padding: 13px 14px;
+    box-sizing: border-box;
+    font-size: 14px;
+    line-height: 22px;
+    color: var(--text-primary);
+    background-color: transparent;
+}
+
+.contact-icon {
+    width: 22px;
+    height: 22px;
+    margin-right: 8px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.input {
+    flex: 1;
+    height: 46px;
+    font-size: 14px;
+    color: var(--text-primary);
+    background-color: transparent;
+}
+
+/* 截图上传区 */
+.image-list {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.image-item {
+    width: 92px;
+    height: 92px;
+    border-radius: 14px;
+    overflow: hidden;
+    margin: 0 10px 8px 0;
+    position: relative;
+    background-color: #ffffff;
+}
+
+.image-item.is-dark {
+    background-color: #23252c;
+}
+
+.image-item__img {
+    width: 100%;
+    height: 100%;
+}
+
+.image-item__remove {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background-color: rgba(0, 0, 0, 0.62);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.image-add {
+    width: 92px;
+    height: 92px;
+    border-radius: 14px;
+    background-color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.image-add.is-dark {
+    background-color: #23252c;
+    box-shadow: none;
+}
+
+.image-add__text {
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--text-tertiary);
+    margin-top: 6px;
+}
+
+.btn-pressed {
+    opacity: 0.78;
+    transform: scale(0.96);
+}
+
+/* 提交按钮：使用品牌红渐变，彻底告别系统蓝 */
+.submit-btn {
+    width: 100%;
+    height: 48px;
+    border-radius: 24px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-top: 12px;
+}
+
+.submit-btn.is-ready {
+    background-image: linear-gradient(to bottom right, #e5322d 0%, #f0483e 100%);
+    box-shadow: 0 6px 18px rgba(229, 50, 45, 0.34);
+}
+
+.submit-btn.is-submitting {
+    background-image: linear-gradient(to bottom right, #e5322d 0%, #d82b26 100%);
+    opacity: 0.9;
+}
+
+.submit-btn.is-disabled {
+    background-color: #e2e8f0;
+}
+
+.submit-btn.is-disabled.is-dark {
+    background-color: #23252c;
+}
+
+.submit-btn--pressed {
+    transform: scale(0.98);
+    opacity: 0.9;
+}
+
+.submit-btn__text {
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 700;
+}
+
+.submit-btn__text.is-ready,
+.submit-btn__text.is-submitting {
+    color: #ffffff;
+    margin-left: 4px;
+}
+
+.submit-btn__text.is-disabled {
+    color: #94a3b8;
+}
+
+.submit-btn__text.is-disabled.is-dark {
+    color: #64748b;
+}
 </style>

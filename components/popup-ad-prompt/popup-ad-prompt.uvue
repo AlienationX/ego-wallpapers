@@ -1,5 +1,6 @@
 <template>
-    <view v-if="visible" class="ad-prompt-root" :class="themeClass">
+    <view class="ad-prompt-portal" :class="visible ? 'is-open' : ''">
+        <view v-if="visible" class="ad-prompt-root" :class="themeClass">
         <view class="ad-prompt-mask" @click="close"></view>
 
         <view class="ad-prompt">
@@ -46,6 +47,7 @@
                 <mdi-icon path="/static/icons/crown-circle.svg" size="18px" color="#FBBF24"></mdi-icon>
                 <text class="ad-prompt__vip-link">{{ vipBtnText || t('membership.title') }}</text>
             </view>
+        </view>
         </view>
     </view>
 </template>
@@ -233,13 +235,27 @@ defineExpose({
     }
 }
 
-.ad-prompt-root {
+.ad-prompt-portal {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 99999;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.ad-prompt-portal.is-open {
+    pointer-events: auto;
+}
+
+.ad-prompt-root {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
     display: flex;
     flex-direction: row;
     align-items: center;

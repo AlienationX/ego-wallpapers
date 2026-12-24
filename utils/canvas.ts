@@ -132,8 +132,32 @@ export function loadCanvasImage(bundle: CanvasBundle, src: string, fallbackSrc?:
 }
 
 /**
+ * 将目标导出物理像素换算为画布 CSS 尺寸：
+ * App 端 TextureView 物理表面 = round(cssSize * pixelRatio)，除以 dpr 可确保
+ * 物理表面与 canvas.width/height 完全一致，导出尺寸精确等于原图 1:1 像素。
+ */
+export function getCanvasCssSizeForPixels(
+    pixelW: number,
+    pixelH: number,
+): { cssW: number; cssH: number } {
+    const safeW = Math.max(1, Math.round(pixelW));
+    const safeH = Math.max(1, Math.round(pixelH));
+    // #ifdef APP
+    const winInfo = uni.getWindowInfo ? uni.getWindowInfo() : ({} as any);
+    const dpr = Number(winInfo?.pixelRatio) || 1;
+    return {
+        cssW: Number((safeW / dpr).toFixed(4)),
+        cssH: Number((safeH / dpr).toFixed(4)),
+    };
+    // #endif
+    // #ifndef APP
+    return { cssW: safeW, cssH: safeH };
+    // #endif
+}
+
+/**
  * 获取图片本地可用路径与真实尺寸
- * 网络图在微信小程序下无法直接用于 drawImage，先 getImageInfo 本地化
+ * 网络图在微信小程序/App 下优先通过 getImageInfo 或 downloadFile 本地化并读取真实物理宽高
  */
 export function resolveLocalImagePath(url: string): Promise<ImageInfoResult> {
     if (!url) return Promise.resolve({ path: '', width: 0, height: 0 });
@@ -149,13 +173,13 @@ export function resolveLocalImagePath(url: string): Promise<ImageInfoResult> {
                 });
             },
             fail: () => {
-                // #ifdef MP
+                // #ifdef APP || MP
                 uni.downloadFile({
                     url,
                     success: (dl: any) => {
                         const localPath = dl?.tempFilePath || '';
                         if (!localPath) {
-                            resolve({ path: url, width: 800, height: 1000 });
+                            resolve({ path: url, width: 0, height: 0 });
                             return;
                         }
                         uni.getImageInfo({
@@ -163,35 +187,42 @@ export function resolveLocalImagePath(url: string): Promise<ImageInfoResult> {
                             success: (info: any) => {
                                 resolve({
                                     path: info?.path || localPath,
-                                    width: Number(info?.width) || 800,
-                                    height: Number(info?.height) || 1000,
+                                    width: Number(info?.width) || 0,
+                                    height: Number(info?.height) || 0,
                                 });
                             },
-                            fail: () => resolve({ path: localPath, width: 800, height: 1000 }),
+                            fail: () => resolve({ path: localPath, width: 0, height: 0 }),
                         });
                     },
-                    fail: () => resolve({ path: url, width: 800, height: 1000 }),
+                    fail: () => resolve({ path: url, width: 0, height: 0 }),
                 });
                 // #endif
-                // #ifndef MP
-                resolve({ path: url, width: 800, height: 1000 });
+                // #ifndef APP || MP
+                resolve({ path: url, width: 0, height: 0 });
                 // #endif
             },
         });
     });
 }
 
+/** 删除临时文件（失败静默） */
+export function removeTempFile(filePath: string): void {
+    if (!filePath || filePath.startsWith('data:')) return;
+    try {
+        (uni as any).getFileSystemManager().unlinkSync(filePath);
+    } catch (e) {}
+}
+
 /** dataURL 落盘为本地临时文件（App / 小程序） */
-function dataUrlToTempFile(dataUrl: string, fileNameKey?: string): string {
+export function dataUrlToTempFile(dataUrl: string, fileNameKey?: string): string {
     const commaIndex = dataUrl.indexOf(',');
     const base64 = commaIndex >= 0 ? dataUrl.slice(commaIndex + 1) : dataUrl;
     const ext = dataUrl.indexOf('image/png') >= 0 ? 'png' : 'jpg';
     const fs = (uni as any).getFileSystemManager();
     const env = (uni as any).env || {};
-    const dir = env.USER_DATA_PATH || env.CACHE_PATH || '';
-    // 同一画布反复导出时复用固定路径覆盖写，避免文件路径变化触发 <image> 重新加载
+    const rawDir = String(env.USER_DATA_PATH || env.CACHE_PATH || '').replace(/\/+$/, '');
     const name = fileNameKey ? String(fileNameKey).replace(/[^a-zA-Z0-9_-]/g, '_') : `canvas_${Date.now()}`;
-    const filePath = `${dir}/ego_canvas_${name}.${ext}`;
+    const filePath = `${rawDir}/ego_canvas_${name}.${ext}`;
     fs.writeFileSync(filePath, base64, 'base64');
     return filePath;
 }
@@ -199,19 +230,30 @@ function dataUrlToTempFile(dataUrl: string, fileNameKey?: string): string {
 export interface ExportCanvasOptions {
     canvasId: string;
     component?: any;
+    /** 复用已渲染好的画布上下文，避免 App 端二次创建上下文导致画面为空 */
+    bundle?: CanvasBundle;
     fileType?: string;
     quality?: number;
     /** 稳定文件名标识；同一画布反复导出时覆盖同一个文件 */
     fileNameKey?: string;
+    /** 小程序端导出目标物理像素尺寸（实现 1:1 原图尺寸导出） */
+    destWidth?: number;
+    destHeight?: number;
 }
 
 /**
- * 从 CanvasContext / Canvas 读取 dataURL（uni-app x App 端 toDataURL 挂载在 context 上，H5 挂载在 canvas 上）
+ * 从 CanvasContext / Canvas 读取 dataURL（uni-app x App 端 toDataURL 挂载在 context 上，原生导出 PNG）
  */
 export function readCanvasDataUrl(bundle: CanvasBundle, fileType: string = 'jpg', quality: number = 0.95): string {
     const mime = fileType === 'png' ? 'image/png' : 'image/jpeg';
     const tryCall = (owner: any): string => {
         if (!owner || typeof owner.toDataURL !== 'function') return '';
+        // #ifdef APP
+        try {
+            const res = owner.toDataURL();
+            if (typeof res === 'string' && res.startsWith('data:image/')) return res;
+        } catch (e) {}
+        // #endif
         try {
             const res = owner.toDataURL(mime, quality);
             if (typeof res === 'string' && res.startsWith('data:image/')) return res;
@@ -230,7 +272,7 @@ export function readCanvasDataUrl(bundle: CanvasBundle, fileType: string = 'jpg'
  */
 export async function exportCanvasDataUrl(options: ExportCanvasOptions): Promise<string> {
     const { canvasId, component, fileType = 'jpg', quality = 0.9 } = options;
-    const bundle = await getCanvasBundle(canvasId, component);
+    const bundle = options.bundle || (await getCanvasBundle(canvasId, component));
     const dataUrl = readCanvasDataUrl(bundle, fileType, quality);
     if (!dataUrl || dataUrl === 'data:,') {
         throw new Error('画布导出为空，请重试');
@@ -243,7 +285,7 @@ export async function exportCanvasDataUrl(options: ExportCanvasOptions): Promise
  */
 export async function exportCanvasFile(options: ExportCanvasOptions): Promise<string> {
     const { canvasId, component, fileType = 'jpg', quality = 0.95, fileNameKey } = options;
-    const bundle = await getCanvasBundle(canvasId, component);
+    const bundle = options.bundle || (await getCanvasBundle(canvasId, component));
 
     // #ifdef H5
     const h5DataUrl = readCanvasDataUrl(bundle, fileType, quality);
@@ -263,7 +305,7 @@ export async function exportCanvasFile(options: ExportCanvasOptions): Promise<st
 
     // #ifdef MP
     return new Promise<string>((resolve, reject) => {
-        uni.canvasToTempFilePath({
+        const exportParams: any = {
             canvasId,
             canvas: bundle.canvas,
             fileType,
@@ -276,7 +318,10 @@ export async function exportCanvasFile(options: ExportCanvasOptions): Promise<st
                 }
             },
             fail: (err: any) => reject(err),
-        } as any);
+        };
+        if (options.destWidth && options.destWidth > 0) exportParams.destWidth = Math.round(options.destWidth);
+        if (options.destHeight && options.destHeight > 0) exportParams.destHeight = Math.round(options.destHeight);
+        uni.canvasToTempFilePath(exportParams);
     });
     // #endif
 }

@@ -24,38 +24,45 @@
                                     <rotate-loading :size="88"></rotate-loading>
                                     <text class="preview-loading__text" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('message.loading') }}</text>
                                 </view>
-                                <image
-                                    v-if="readImgs.includes(index) && (item.smallPicurl || item.mediumPicurl)"
-                                    class="preview-slide__image preview-slide__image--thumb"
+                                <view
+                                    class="preview-slide__stage"
                                     :class="[
-                                        isLandscapeRotated ? 'is-landscape-rotated' : '',
-                                        isDesktopMode && hasModeSwitched ? 'is-mode-switched' : '',
-                                        isAvatarMode && isAvatarCardActive ? 'is-card-active' : '',
-                                        isAvatarMode ? 'is-avatar-image' : ''
+                                        index === initialHeroIndex && !hasModeSwitched && !isDesktopMode && !isAvatarMode ? 'is-hero-phone' : '',
+                                        index === initialHeroIndex && !hasModeSwitched && isDesktopMode && !isLandscapeRotated ? 'is-hero-desktop' : '',
+                                        index === initialHeroIndex && !hasModeSwitched && isDesktopMode && isLandscapeRotated ? 'is-hero-landscape' : '',
+                                        index === initialHeroIndex && !hasModeSwitched && isAvatarMode ? 'is-hero-avatar' : ''
                                     ]"
-                                    @click="maskChange"
-                                    :src="item.smallPicurl || item.mediumPicurl"
-                                    :mode="(isDesktopMode || isAvatarMode) ? 'aspectFit' : 'aspectFill'"
-                                    :style="modeTransformStyle"
-                                ></image>
-                                <image
-                                    v-if="readImgs.includes(index)"
-                                    class="preview-slide__image"
-                                    :class="[
-                                        isImageLoaded(index) ? 'is-loaded' : '',
-                                        isLandscapeRotated ? 'is-landscape-rotated' : '',
-                                        isDesktopMode && hasModeSwitched ? 'is-mode-switched' : '',
-                                        isHeroEntering && index === initialHeroIndex ? 'is-hero-active' : '',
-                                        isAvatarMode && isAvatarCardActive ? 'is-card-active' : '',
-                                        isAvatarMode ? 'is-avatar-image' : ''
-                                    ]"
-                                    @click="maskChange"
-                                    @load="handleImageLoad(index, $event)"
-                                    @error="handleImageLoad(index)"
-                                    :src="item.largePicurl || item.mediumPicurl"
-                                    :mode="(isDesktopMode || isAvatarMode) ? 'aspectFit' : 'aspectFill'"
-                                    :style="modeTransformStyle"
-                                ></image>
+                                >
+                                    <image
+                                        v-if="readImgs.includes(index) && (item.smallPicurl || item.mediumPicurl)"
+                                        class="preview-slide__image preview-slide__image--thumb"
+                                        :class="[
+                                            isDesktopMode && hasModeSwitched ? 'is-mode-switched' : '',
+                                            isAvatarMode && isAvatarCardActive ? 'is-card-active' : '',
+                                            isAvatarMode ? 'is-avatar-image' : ''
+                                        ]"
+                                        @click="maskChange"
+                                        :src="item.smallPicurl || item.mediumPicurl"
+                                        :mode="(isDesktopMode || isAvatarMode) ? 'aspectFit' : 'aspectFill'"
+                                        :style="modeTransformStyle"
+                                    ></image>
+                                    <image
+                                        v-if="readImgs.includes(index)"
+                                        class="preview-slide__image preview-slide__image--hd"
+                                        :class="[
+                                            isImageLoaded(index) ? 'is-loaded' : '',
+                                            isDesktopMode && hasModeSwitched ? 'is-mode-switched' : '',
+                                            isAvatarMode && isAvatarCardActive ? 'is-card-active' : '',
+                                            isAvatarMode ? 'is-avatar-image' : ''
+                                        ]"
+                                        @click="maskChange"
+                                        @load="handleImageLoad(index, $event)"
+                                        @error="handleImageLoad(index)"
+                                        :src="item.largePicurl || item.mediumPicurl"
+                                        :mode="(isDesktopMode || isAvatarMode) ? 'aspectFit' : 'aspectFill'"
+                                        :style="modeTransformStyle"
+                                    ></image>
+                                </view>
                             </view>
                         </swiper-item>
                     </swiper>
@@ -228,8 +235,10 @@
             </view>
         </view>
 
-        <!-- 壁纸信息弹窗 -->
-        <view v-if="infoPopupVisible" class="overlay-root" @click="closeInfo">
+        <!-- 常驻 fixed 弹窗承载层：避免 Vapor 下动态 v-if + position:fixed 挂载竞态导致 View 未 attach 进而隐形遮挡触摸 -->
+        <view class="preview-overlay-portal" :class="hasInlineOverlayOpen ? 'is-open' : ''">
+            <!-- 壁纸信息弹窗 -->
+            <view v-if="infoPopupVisible" class="overlay-root" @click="closeInfo">
             <view class="overlay-mask"></view>
             <view class="info-popup" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop="noop">
                 <view class="pop-header">
@@ -516,8 +525,44 @@
             </view>
         </view>
 
+            <!-- 管理员快捷控制面板 -->
+            <view v-if="adminMenuPopupVisible" class="overlay-root" @click="closeAdminMenu">
+                <view class="overlay-mask"></view>
+                <view class="admin-menu-sheet" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop="noop">
+                    <view class="admin-sheet-header">
+                        <text class="admin-sheet-header__title" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('previewPage.adminMenuTitle') || '管理员设置' }}</text>
+                        <view class="pop-header__close" @click="closeAdminMenu">
+                            <mdi-icon path="/static/icons/close-circle.svg" size="30px" :color="settingsStore.isDark ? '#a1a1aa' : '#888888'"></mdi-icon>
+                        </view>
+                    </view>
+                    <view class="admin-grid">
+                        <view class="admin-item" @click="handleAdminAction(toggleWatchLater)">
+                            <view class="icon-circle" :class="[isCurrentInWatchLater ? 'is-active' : '', settingsStore.isDark ? 'is-dark' : '']">
+                                <mdi-icon :path="isCurrentInWatchLater ? '/static/icons/check.svg' : '/static/icons/bookmark.svg'" size="30px" :color="settingsStore.isDark ? '#f3f4f6' : '#1f2937'"></mdi-icon>
+                            </view>
+                            <text class="item-label" :class="settingsStore.isDark ? 'is-dark' : ''">{{ isCurrentInWatchLater ? (t('previewPage.watchLaterAdded') || '已入待看') : (t('previewPage.watchLaterAdd') || '看后待看') }}</text>
+                        </view>
+                        <view class="admin-item" @click="handleAdminAction(openEdit)">
+                            <view class="icon-circle" :class="settingsStore.isDark ? 'is-dark' : ''">
+                                <mdi-icon path="/static/icons/pencil.svg" size="30px" :color="settingsStore.isDark ? '#f3f4f6' : '#1f2937'"></mdi-icon>
+                            </view>
+                            <text class="item-label" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('previewPage.editWallpaper') || '编辑信息' }}</text>
+                        </view>
+                        <view class="admin-item" @click="handleAdminAction(openAccessLevelPicker)">
+                            <view class="icon-circle" :class="[currentInfo.is_locked ? 'is-locked' : '', settingsStore.isDark ? 'is-dark' : '']">
+                                <mdi-icon :path="currentInfo.access_level === 2 ? '/static/icons/lock.svg' : '/static/icons/lock-open.svg'" size="30px" :color="settingsStore.isDark ? '#f3f4f6' : '#1f2937'"></mdi-icon>
+                            </view>
+                            <text class="item-label" :class="settingsStore.isDark ? 'is-dark' : ''">
+                                {{ currentInfo.access_level === 2 ? (t('previewPage.accessLevelVipOnly') || '权限: VIP专属') : ((currentInfo.access_level === 1 || currentInfo.is_locked) ? (t('previewPage.accessLevelAdOrVip') || '权限: 看广告/VIP') : (t('previewPage.accessLevelFree') || '权限: 免费壁纸')) }}
+                            </text>
+                        </view>
+                    </view>
+                </view>
+            </view>
+        </view>
+
         <!-- 磨砂伴侣 -->
-        <popup-frosted-maker ref="frostedMakerPopup" :picurl="currentInfo?.picurl" :preview-url="currentInfo?.largePicurl || currentInfo?.mediumPicurl" :id="currentInfo?.id" :safe-bottom="sheetPaddingBottom" @requireVip="onFrostedRequireVip"></popup-frosted-maker>
+        <popup-frosted-maker ref="frostedMakerPopup" :picurl="currentInfo?.picurl" :preview-url="currentInfo?.largePicurl || currentInfo?.mediumPicurl" :id="currentInfo?.id" :orig-width="currentImageSize.width" :orig-height="currentImageSize.height" :safe-bottom="sheetPaddingBottom" @requireVip="onFrostedRequireVip"></popup-frosted-maker>
 
         <!-- 分享弹窗 -->
         <share-sheet ref="shareSheetRef" :title="t('common.share')" :share-title="getLocalizedItem(currentInfo).description || t('common.appName')" :share-summary="t('about.introText')" :share-image="currentInfo?.mediumPicurl || currentInfo?.smallPicurl" :share-url="shareUrl"></share-sheet>
@@ -526,41 +571,6 @@
         <!-- #ifdef APP -->
         <wallpaper-action-sheet v-if="isAndroidApp"></wallpaper-action-sheet>
         <!-- #endif -->
-
-        <!-- 管理员快捷控制面板 -->
-        <view v-if="adminMenuPopupVisible" class="overlay-root" @click="closeAdminMenu">
-            <view class="overlay-mask"></view>
-            <view class="admin-menu-sheet" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop="noop">
-                <view class="admin-sheet-header">
-                    <text class="admin-sheet-header__title" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('previewPage.adminMenuTitle') || '管理员设置' }}</text>
-                    <view class="pop-header__close" @click="closeAdminMenu">
-                        <mdi-icon path="/static/icons/close-circle.svg" size="30px" :color="settingsStore.isDark ? '#a1a1aa' : '#888888'"></mdi-icon>
-                    </view>
-                </view>
-                <view class="admin-grid">
-                    <view class="admin-item" @click="handleAdminAction(toggleWatchLater)">
-                        <view class="icon-circle" :class="[isCurrentInWatchLater ? 'is-active' : '', settingsStore.isDark ? 'is-dark' : '']">
-                            <mdi-icon :path="isCurrentInWatchLater ? '/static/icons/check.svg' : '/static/icons/bookmark.svg'" size="30px" :color="settingsStore.isDark ? '#f3f4f6' : '#1f2937'"></mdi-icon>
-                        </view>
-                        <text class="item-label" :class="settingsStore.isDark ? 'is-dark' : ''">{{ isCurrentInWatchLater ? (t('previewPage.watchLaterAdded') || '已入待看') : (t('previewPage.watchLaterAdd') || '看后待看') }}</text>
-                    </view>
-                    <view class="admin-item" @click="handleAdminAction(openEdit)">
-                        <view class="icon-circle" :class="settingsStore.isDark ? 'is-dark' : ''">
-                            <mdi-icon path="/static/icons/pencil.svg" size="30px" :color="settingsStore.isDark ? '#f3f4f6' : '#1f2937'"></mdi-icon>
-                        </view>
-                        <text class="item-label" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('previewPage.editWallpaper') || '编辑信息' }}</text>
-                    </view>
-                    <view class="admin-item" @click="handleAdminAction(openAccessLevelPicker)">
-                        <view class="icon-circle" :class="[currentInfo.is_locked ? 'is-locked' : '', settingsStore.isDark ? 'is-dark' : '']">
-                            <mdi-icon :path="currentInfo.access_level === 2 ? '/static/icons/lock.svg' : '/static/icons/lock-open.svg'" size="30px" :color="settingsStore.isDark ? '#f3f4f6' : '#1f2937'"></mdi-icon>
-                        </view>
-                        <text class="item-label" :class="settingsStore.isDark ? 'is-dark' : ''">
-                            {{ currentInfo.access_level === 2 ? (t('previewPage.accessLevelVipOnly') || '权限: VIP专属') : ((currentInfo.access_level === 1 || currentInfo.is_locked) ? (t('previewPage.accessLevelAdOrVip') || '权限: 看广告/VIP') : (t('previewPage.accessLevelFree') || '权限: 免费壁纸')) }}
-                        </text>
-                    </view>
-                </view>
-            </view>
-        </view>
 
         <!-- 广告/解锁提示 -->
         <popup-ad-prompt ref="adPopup" :picurl="effectiveDownloadUrl" :id="currentInfo.id"></popup-ad-prompt>
@@ -571,14 +581,16 @@
         <!-- 存入画板弹窗 -->
         <popup-board-select ref="popupBoardSelectRef"></popup-board-select>
 
-        <!-- 下拉后悬浮快捷操作组 -->
-        <view v-if="showFabControls" class="floating-nav-capsule" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'">
-            <view class="fab-nav-btn" hover-class="fab-nav-btn--active" :hover-stay-time="100" @click="scrollToTop">
-                <mdi-icon path="/static/icons/arrow-up.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
-            </view>
-            <view class="fab-nav-divider" :class="settingsStore.isDark ? 'is-dark' : ''"></view>
-            <view class="fab-nav-btn" hover-class="fab-nav-btn--active" :hover-stay-time="100" @click="goBack">
-                <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
+        <!-- 下拉后悬浮快捷操作组（常驻 fixed 容器，避免动态 v-if + position:fixed 竞态） -->
+        <view class="floating-nav-portal" :class="showFabControls ? 'is-open' : ''">
+            <view v-if="showFabControls" class="floating-nav-capsule" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'">
+                <view class="fab-nav-btn" hover-class="fab-nav-btn--active" :hover-stay-time="100" @click="scrollToTop">
+                    <mdi-icon path="/static/icons/arrow-up.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
+                </view>
+                <view class="fab-nav-divider" :class="settingsStore.isDark ? 'is-dark' : ''"></view>
+                <view class="fab-nav-btn" hover-class="fab-nav-btn--active" :hover-stay-time="100" @click="goBack">
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
+                </view>
             </view>
         </view>
     </view>
@@ -696,6 +708,15 @@ const accessLevelPopupVisible = ref(false);
 const editPopupVisible = ref(false);
 const clockStylePopupVisible = ref(false);
 const adminMenuPopupVisible = ref(false);
+const hasInlineOverlayOpen = computed(
+    () =>
+        infoPopupVisible.value ||
+        scorePopupVisible.value ||
+        accessLevelPopupVisible.value ||
+        editPopupVisible.value ||
+        clockStylePopupVisible.value ||
+        adminMenuPopupVisible.value,
+);
 
 // 弹窗底部安全区：留出 Home Indicator 高度，避免内容贴底
 const safeAreaBottom = ref(getSafeAreaBottom() || 0);
@@ -1142,7 +1163,7 @@ const maskChange = () => {
             if (maskState.value && !tempClockStyle.value && !isAvatarMode.value) {
                 isSceneMounted.value = false;
             }
-        }, 850);
+        }, 480);
 
         if (maskTimer) clearTimeout(maskTimer);
         isMaskMounted.value = true;
@@ -1917,14 +1938,47 @@ const handleCopyWatermarkId = () => {
     overflow: hidden;
 }
 
+.preview-slide__stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 仅首次进入预览页的第 1 张播舞台入场动效，双图同步缩放零重影，左右翻页不重复缩放 */
+.preview-slide__stage.is-hero-phone {
+    animation-name: heroWallpaperEntrance;
+    animation-duration: 0.6s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
+}
+
+.preview-slide__stage.is-hero-desktop {
+    animation-name: heroDesktopEntrance;
+    animation-duration: 0.48s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
+}
+
+.preview-slide__stage.is-hero-landscape {
+    animation-name: heroLandscapeStageEntrance;
+    animation-duration: 0.52s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
+}
+
+.preview-slide__stage.is-hero-avatar {
+    animation-name: heroAvatarEntrance;
+    animation-duration: 0.48s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
+}
+
 .preview-slide__image {
     width: 100%;
     height: 100%;
-    opacity: 0;
-    animation-name: heroWallpaperEntrance;
-    animation-duration: 1.2s;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-    animation-fill-mode: forwards;
 }
 
 .preview-slide__image--thumb {
@@ -1934,32 +1988,36 @@ const handleCopyWatermarkId = () => {
     opacity: 1;
 }
 
-.preview-slide__image.is-loaded {
+.preview-slide__image--hd {
+    position: relative;
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.28s;
+    transition-timing-function: ease-out;
+}
+
+.preview-slide__image--hd.is-loaded {
     opacity: 1;
 }
 
-// 横屏沉浸改用专属入场动画：关键帧全程保持 rotate + scale 终态，
-// 避免通用 heroWallpaperEntrance 的 transform: scale(1) 终态把旋转覆盖掉。
-.preview-slide__image.is-landscape-rotated {
-    animation-name: heroWallpaperEntranceLandscape;
+// 手动切换过桌面模式后：使用 0.5s 利落旋转缩放过渡
+.preview-slide__image.is-mode-switched {
+    transition-property: transform, opacity;
+    transition-duration: 0.5s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-// 手动切换过模式后：彻底禁用入场动画，改用 transform 过渡。
-// 用 class 保证动画覆盖稳定，两个方向都能旋转+缩放，不会退回入场动画。
-.preview-slide__image.is-mode-switched {
+// 头像预览：切到社交名片时微缩平滑淡出，告别瞬黑
+.preview-slide__image.is-avatar-image {
     animation-name: none;
-    transition-property: transform;
-    transition-duration: 1.2s;
+    transition-property: opacity, transform;
+    transition-duration: 0.32s;
     transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .preview-slide__image.is-card-active {
     opacity: 0;
-}
-
-// 头像预览与原项目一致：不套用壁纸通用入场动画，圆角内图片正常显示
-.preview-slide__image.is-avatar-image {
-    animation-name: none;
+    transform: scale(0.92);
 }
 
 .preview-loading {
@@ -2068,16 +2126,16 @@ const handleCopyWatermarkId = () => {
 
 .scene-overlay-wrap.is-entering {
     opacity: 0;
-    transform: translateY(-160px) scale(0.92);
+    transform: translateY(-120px) scale(0.94);
     animation-name: sceneOverlayEntrance;
-    animation-duration: 1.2s;
+    animation-duration: 0.72s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
     animation-fill-mode: forwards;
 }
 
 .scene-overlay-wrap.is-leaving {
     animation-name: sceneOverlayExit;
-    animation-duration: 0.8s;
+    animation-duration: 0.45s;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
     pointer-events: none;
@@ -2569,13 +2627,27 @@ const handleCopyWatermarkId = () => {
     display: none;
 }
 
-.overlay-root {
+.preview-overlay-portal {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
     z-index: 1000;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.preview-overlay-portal.is-open {
+    pointer-events: auto;
+}
+
+.overlay-root {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -3497,17 +3569,28 @@ const handleCopyWatermarkId = () => {
     margin-left: 8px;
 }
 
-.floating-nav-capsule {
+.floating-nav-portal {
     position: fixed;
     right: 16px;
     bottom: 31px;
+    width: 42px;
+    z-index: 998;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.floating-nav-portal.is-open {
+    pointer-events: auto;
+}
+
+.floating-nav-capsule {
+    position: relative;
     width: 42px;
     border-radius: 21px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    z-index: 998;
     background-color: rgba(255, 255, 255, 0.9);
     border: 1px solid rgba(0, 0, 0, 0.08);
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
@@ -3589,11 +3672,8 @@ const handleCopyWatermarkId = () => {
 
 @keyframes heroWallpaperEntrance {
     0% {
-        opacity: 0.2;
-        transform: scale(1.08);
-    }
-    40% {
-        opacity: 0.95;
+        opacity: 0.35;
+        transform: scale(1.06);
     }
     100% {
         opacity: 1;
@@ -3601,19 +3681,35 @@ const handleCopyWatermarkId = () => {
     }
 }
 
-// 横屏沉浸专属入场：旋转与缩放贯穿始终，终态即为铺满状态，
-// 不再被通用入场的 transform: scale(1) 覆盖
-@keyframes heroWallpaperEntranceLandscape {
+@keyframes heroDesktopEntrance {
     0% {
-        opacity: 0.2;
-        transform: rotate(90deg) scale(var(--landscape-scale, 2.16));
-    }
-    40% {
-        opacity: 0.95;
+        opacity: 0.4;
+        transform: scale(0.95);
     }
     100% {
         opacity: 1;
-        transform: rotate(90deg) scale(var(--landscape-scale, 2.16));
+        transform: scale(1);
+    }
+}
+
+@keyframes heroAvatarEntrance {
+    0% {
+        opacity: 0.45;
+        transform: scale(1.05);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+// 横屏沉浸首次入场：由外层舞台淡入，内层双图已直接应用旋转缩放终态，避免覆盖高清图 opacity
+@keyframes heroLandscapeStageEntrance {
+    0% {
+        opacity: 0.35;
+    }
+    100% {
+        opacity: 1;
     }
 }
 
@@ -3632,7 +3728,7 @@ const handleCopyWatermarkId = () => {
 @keyframes sceneOverlayEntrance {
     0% {
         opacity: 0;
-        transform: translateY(-160px) scale(0.92);
+        transform: translateY(-120px) scale(0.94);
     }
     100% {
         opacity: 1;

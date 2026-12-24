@@ -9,6 +9,8 @@ import {
     exportCanvasFile,
     readCanvasDataUrl,
     getCanvasPixelSize,
+    dataUrlToTempFile,
+    removeTempFile,
 } from '@/utils/canvas';
 import type { CanvasBundle } from '@/utils/canvas';
 
@@ -280,11 +282,15 @@ export function stackBlurRGBA(imageData: any, width: number, height: number, rad
 
 export interface FrostedRenderOptions {
     canvasId: string;
+    /** 可选的低分辨率模糊工作画布 ID（两阶段渲染：先在工作画布做高速高斯模糊，再平滑输出到 1:1 原图尺寸导出画布） */
+    blurCanvasId?: string;
+    blurWidth?: number;
+    blurHeight?: number;
     component?: any;
     imagePath: string;
     /** 本地路径加载失败时的备用原图 URL */
     fallbackImagePath?: string;
-    /** 画布渲染尺寸（像素） */
+    /** 目标导出画布尺寸（与原壁纸 1:1 一致的像素宽高） */
     width: number;
     height: number;
     /** 原图尺寸，用于 aspectFill 裁剪 */
@@ -292,8 +298,144 @@ export interface FrostedRenderOptions {
     originalHeight?: number;
     blurRadius?: number;
     darkness?: number;
-    /** 模糊半径相对比例（导出用 0.75，预览可用更小值） */
+    /** 模糊半径相对比例（保留参数以兼容旧调用） */
     radiusScale?: number;
+}
+
+/** 等待 GCanvas 的 postOnAnimation 指令队列刷入帧缓冲（App 端必需） */
+function waitCanvasFlush(ms: number = 60): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * 将当前画布快照为可再次 drawImage 的图片（App 端落盘为唯一文件名，避免 Fresco 缓存命中旧图）
+ */
+async function snapshotCanvasImage(bundle: CanvasBundle, tempFiles: string[]): Promise<any> {
+    await waitCanvasFlush(60);
+    const dataUrl = readCanvasDataUrl(bundle, 'png', 1);
+    if (!dataUrl) throw new Error('画布快照失败');
+    let src = dataUrl;
+    // #ifdef APP
+    src = dataUrlToTempFile(dataUrl, `frosted_step_${Date.now()}_${tempFiles.length}`);
+    tempFiles.push(src);
+    // #endif
+    return loadCanvasImage(bundle, src, dataUrl);
+}
+
+// 5-tap 高斯卷积核 [0, +d, -d, +2d, -2d] 对应目标权重 [0.28, 0.24, 0.24, 0.12, 0.12]
+// 通过递增 globalAlpha 顺序叠绘精确合成，单次一维步长方差 = 1.44 * d^2（σ = 1.2 * d）
+// 首层 offset=0 以 alpha=1 铺满整幅画布，边界外侧自动保持不透明原图色（等效 TileMode.CLAMP，零黑边）
+const GAUSS_TAPS: Array<{ offset: number; alpha: number }> = [
+    { offset: 0, alpha: 1.0 },
+    { offset: 1, alpha: 0.461538 },
+    { offset: -1, alpha: 0.315789 },
+    { offset: 2, alpha: 0.136364 },
+    { offset: -2, alpha: 0.12 },
+];
+
+/**
+ * 计算与预览层 backdrop-filter 完全 1:1 对齐的目标高斯标准差 σ（按画布宽度等比缩放）
+ * 预览卡 160px 上 blurPx = blurRadius * 0.25 => σ / W = blurRadius / 640
+ */
+function calcTargetSigmaPx(blurRadius: number, renderW: number): number {
+    if (blurRadius <= 0 || renderW <= 0) return 0;
+    return (renderW * blurRadius) / 640;
+}
+
+/**
+ * App 端磨砂：基于纯 drawImage + globalAlpha 的可分离多级高斯卷积（Horizontal + Vertical）
+ * 避开 Vapor GCanvas 的 putImageData 失效问题，且全画幅等比采样：
+ * - 无黑边渗色（等效 CLAMP）
+ * - 无缩小重采样导致的锯齿/点状伪影
+ * - 模糊标准差 σ 与预览页 backdrop-filter 精确 1:1 匹配
+ */
+async function renderFrostedBySeparableGaussian(
+    bundle: CanvasBundle,
+    img: any,
+    crop: { sx: number; sy: number; sw: number; sh: number },
+    renderW: number,
+    renderH: number,
+    targetSigma: number,
+    darkness: number,
+): Promise<void> {
+    const { ctx } = bundle;
+    const tempFiles: string[] = [];
+    try {
+        try {
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+        } catch (e) {}
+
+        // 1. 先按 aspectFill 绘制完整底图铺满画布
+        ctx.globalAlpha = 1;
+        ctx.clearRect(0, 0, renderW, renderH);
+        ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, renderW, renderH);
+
+        if (targetSigma >= 0.8) {
+            // 按目标 σ 分配等比步长组，确保 Σ(1.2 * d_k)^2 = targetSigma^2 且无抽样断层
+            const nPairs =
+                targetSigma < 3 ? 1 :
+                targetSigma < 8 ? 2 :
+                targetSigma < 20 ? 3 :
+                targetSigma < 40 ? 4 : 5;
+            const ratio = 2.15;
+            const raw: number[] = [];
+            let normSq = 0;
+            for (let k = 0; k < nPairs; k++) {
+                const v = Math.pow(ratio, k);
+                raw.push(v);
+                normSq += (1.2 * v) * (1.2 * v);
+            }
+            const scale = targetSigma / Math.sqrt(normSq);
+            const steps = raw.map((v) => v * scale);
+
+            // 全画幅快照辅助函数：永远将整张快照 (0,0,sw,sh) 映射到整幅画布，杜绝 DPR 裁切偏差
+            let curSnap = await snapshotCanvasImage(bundle, tempFiles);
+            let snapW = Number(curSnap.width) || renderW;
+            let snapH = Number(curSnap.height) || renderH;
+
+            const runAxisPass = (d: number, horizontal: boolean) => {
+                for (let i = 0; i < GAUSS_TAPS.length; i++) {
+                    const tap = GAUSS_TAPS[i];
+                    const shift = tap.offset * d;
+                    const dx = horizontal ? shift : 0;
+                    const dy = horizontal ? 0 : shift;
+                    ctx.globalAlpha = tap.alpha;
+                    ctx.drawImage(curSnap, 0, 0, snapW, snapH, dx, dy, renderW, renderH);
+                }
+                ctx.globalAlpha = 1;
+            };
+
+            for (let i = 0; i < steps.length; i++) {
+                const d = steps[i];
+                // 水平卷积
+                runAxisPass(d, true);
+                curSnap = await snapshotCanvasImage(bundle, tempFiles);
+                snapW = Number(curSnap.width) || renderW;
+                snapH = Number(curSnap.height) || renderH;
+
+                // 垂直卷积（最后一遍无需再快照）
+                runAxisPass(d, false);
+                if (i < steps.length - 1) {
+                    curSnap = await snapshotCanvasImage(bundle, tempFiles);
+                    snapW = Number(curSnap.width) || renderW;
+                    snapH = Number(curSnap.height) || renderH;
+                }
+            }
+        }
+
+        // 2. 叠绘与预览完全一致的暗度遮罩层
+        ctx.globalAlpha = 1;
+        const dim = Math.max(0, Math.min(1, darkness));
+        if (dim > 0) {
+            ctx.fillStyle = `rgba(0, 0, 0, ${dim})`;
+            ctx.fillRect(0, 0, renderW, renderH);
+        }
+        await waitCanvasFlush(100);
+    } finally {
+        ctx.globalAlpha = 1;
+        tempFiles.forEach((p) => removeTempFile(p));
+    }
 }
 
 /**
@@ -331,13 +473,29 @@ export async function renderFrostedToCanvas(options: FrostedRenderOptions): Prom
     const renderH = pixel.height;
 
     const img = await loadCanvasImage(bundle, imagePath, fallbackImagePath);
-    const srcW = originalWidth || img.width || renderW;
-    const srcH = originalHeight || img.height || renderH;
+    const srcW = Number(img.width) || originalWidth || renderW;
+    const srcH = Number(img.height) || originalHeight || renderH;
     const crop = calcCoverCrop(srcW, srcH, renderW, renderH);
 
     try {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = 1;
     } catch (e) {}
+
+    // #ifdef APP
+    const targetSigma = calcTargetSigmaPx(blurRadius, renderW);
+    await renderFrostedBySeparableGaussian(
+        bundle,
+        img,
+        crop,
+        renderW,
+        renderH,
+        targetSigma,
+        darkness,
+    );
+    return bundle;
+    // #endif
+
     ctx.clearRect(0, 0, renderW, renderH);
     ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, renderW, renderH);
 
@@ -350,8 +508,9 @@ export async function renderFrostedToCanvas(options: FrostedRenderOptions): Prom
     const dataH = Number(imageData.height) || renderH;
 
     if (blurRadius > 0 && imageData.data.length >= dataW * dataH * 4) {
-        // 半径由调用方按画布尺寸通过 radiusScale 给出
-        const actualRadius = Math.max(1, Math.min(120, Math.round(blurRadius * radiusScale)));
+        // StackBlur 半径 r 与高斯标准差 σ 换算关系约为 σ ≈ 0.52 * r，与预览层保持 1:1 视觉一致
+        const targetSigma = calcTargetSigmaPx(blurRadius, dataW);
+        const actualRadius = Math.max(1, Math.min(180, Math.round(targetSigma / 0.52)));
         stackBlurRGBA(imageData, dataW, dataH, actualRadius);
     }
 
@@ -382,22 +541,173 @@ export async function renderFrostedPreviewSrc(options: FrostedRenderOptions): Pr
     return exportCanvasFile({
         canvasId: options.canvasId,
         component: options.component,
+        bundle,
         fileType: 'jpg',
         quality: 0.85,
     });
 }
 
 /**
- * 渲染磨砂壁纸并导出本地临时图片路径（用于保存到系统相册）
+ * 渲染磨砂壁纸并导出本地临时图片路径（尺寸严格保持与原壁纸 1:1 一致，用于保存到系统相册）
+ * 当提供 blurCanvasId 且原图宽度大于工作画布时，采用两阶段渲染：
+ * 1) 在中等分辨率工作画布执行高速高斯模糊；
+ * 2) 平滑绘制到原图 1:1 物理尺寸导出画布并叠加暗度后一次导出，兼顾极速性能与原图级分辨率。
  */
 export async function renderFrostedWallpaperToCanvas(options: FrostedRenderOptions & { fileNameKey?: string }): Promise<string> {
-    const { canvasId, component, fileNameKey } = options;
-    await renderFrostedToCanvas(options);
+    const {
+        canvasId,
+        blurCanvasId,
+        blurWidth,
+        blurHeight,
+        component,
+        width,
+        height,
+        blurRadius = 35,
+        darkness = 0.12,
+        fileNameKey,
+    } = options;
+
+    const useTwoStage = Boolean(
+        blurCanvasId &&
+        blurCanvasId !== canvasId &&
+        blurRadius > 0 &&
+        blurWidth &&
+        blurHeight &&
+        width > blurWidth,
+    );
+
+    // #ifdef APP
+    if (useTwoStage && blurCanvasId && blurWidth && blurHeight) {
+        const tempFiles: string[] = [];
+        try {
+            // 阶段 1：在工作画布上完成高质量可分离高斯模糊（先不叠暗度，留到全分辨率阶段叠加保证色阶细腻）
+            const blurBundle = await renderFrostedToCanvas({
+                ...options,
+                canvasId: blurCanvasId,
+                width: blurWidth,
+                height: blurHeight,
+                darkness: 0,
+            });
+            const blurDataUrl = readCanvasDataUrl(blurBundle, 'png', 1);
+            if (!blurDataUrl) throw new Error('模糊画布导出为空');
+            const blurSnapPath = dataUrlToTempFile(blurDataUrl, `frosted_upscale_${Date.now()}`);
+            tempFiles.push(blurSnapPath);
+
+            // 阶段 2：在 1:1 原图尺寸导出画布上平滑放大并叠加暗度
+            const exportBundle = await getCanvasBundle(canvasId, component);
+            const { ctx, canvas } = exportBundle;
+            try {
+                canvas.width = width;
+                canvas.height = height;
+            } catch (e) {}
+            const pixel = getCanvasPixelSize(exportBundle, width, height);
+            const exportW = pixel.width;
+            const exportH = pixel.height;
+
+            const blurImg = await loadCanvasImage(exportBundle, blurSnapPath, blurDataUrl);
+            const snapW = Number(blurImg.width) || blurWidth;
+            const snapH = Number(blurImg.height) || blurHeight;
+
+            try {
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.globalAlpha = 1;
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+            } catch (e) {}
+
+            ctx.clearRect(0, 0, exportW, exportH);
+            ctx.drawImage(blurImg, 0, 0, snapW, snapH, 0, 0, exportW, exportH);
+
+            const dim = Math.max(0, Math.min(1, darkness));
+            if (dim > 0) {
+                ctx.fillStyle = `rgba(0, 0, 0, ${dim})`;
+                ctx.fillRect(0, 0, exportW, exportH);
+            }
+            await waitCanvasFlush(100);
+
+            return exportCanvasFile({
+                canvasId,
+                component,
+                bundle: exportBundle,
+                fileType: 'jpg',
+                quality: 0.95,
+                fileNameKey,
+            });
+        } finally {
+            tempFiles.forEach((p) => removeTempFile(p));
+        }
+    }
+    // #endif
+
+    // #ifdef H5
+    if (useTwoStage && blurCanvasId && blurWidth && blurHeight) {
+        const blurBundle = await renderFrostedToCanvas({
+            ...options,
+            canvasId: blurCanvasId,
+            width: blurWidth,
+            height: blurHeight,
+            darkness: 0,
+        });
+        const exportBundle = await getCanvasBundle(canvasId, component);
+        const { ctx, canvas } = exportBundle;
+        try {
+            canvas.width = width;
+            canvas.height = height;
+        } catch (e) {}
+        try {
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.globalAlpha = 1;
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+        } catch (e) {}
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(blurBundle.canvas, 0, 0, blurWidth, blurHeight, 0, 0, width, height);
+        const dim = Math.max(0, Math.min(1, darkness));
+        if (dim > 0) {
+            ctx.fillStyle = `rgba(0, 0, 0, ${dim})`;
+            ctx.fillRect(0, 0, width, height);
+        }
+        return exportCanvasFile({
+            canvasId,
+            component,
+            bundle: exportBundle,
+            fileType: 'jpg',
+            quality: 0.95,
+            fileNameKey,
+        });
+    }
+    // #endif
+
+    // #ifdef MP
+    if (useTwoStage && blurCanvasId && blurWidth && blurHeight) {
+        const blurBundle = await renderFrostedToCanvas({
+            ...options,
+            canvasId: blurCanvasId,
+            width: blurWidth,
+            height: blurHeight,
+        });
+        return exportCanvasFile({
+            canvasId: blurCanvasId,
+            component,
+            bundle: blurBundle,
+            fileType: 'jpg',
+            quality: 0.95,
+            fileNameKey,
+            destWidth: width,
+            destHeight: height,
+        });
+    }
+    // #endif
+
+    const bundle = await renderFrostedToCanvas(options);
     return exportCanvasFile({
         canvasId,
         component,
+        bundle,
         fileType: 'jpg',
         quality: 0.95,
         fileNameKey,
+        destWidth: width,
+        destHeight: height,
     });
 }

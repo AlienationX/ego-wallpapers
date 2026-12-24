@@ -39,12 +39,14 @@ export const isPCWechat = (): boolean => {
 export const writeAccessLog = async (): Promise<void> => {
     const app: any = uni.getAppBaseInfo();
     const device: any = uni.getDeviceInfo();
-    console.log(app, 'app_info');
-    console.log(device, 'device_info');
-    console.log(uni.getWindowInfo(), 'window_info');
-    console.log(uni.getSystemInfoSync(), 'system_info');
-
-    if (isDevelopment()) return;
+    
+    if (isDevelopment()) {
+        console.log(app, 'app_info');
+        console.log(device, 'device_info');
+        console.log(uni.getWindowInfo(), 'window_info');
+        console.log(uni.getSystemInfoSync(), 'system_info');
+        return;
+    };
 
     const data = {
         platform: device.platform,
