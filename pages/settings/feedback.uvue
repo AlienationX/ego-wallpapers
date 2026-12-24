@@ -105,7 +105,7 @@
                     </view>
                     <input
                         class="input"
-                        type="text"
+                        type="email"
                         v-model="contact"
                         :placeholder="t('feedback.contactPlaceholder')"
                         placeholder-style="color: #71717a;"

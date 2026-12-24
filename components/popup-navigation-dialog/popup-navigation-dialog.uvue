@@ -1,59 +1,60 @@
 <template>
-    <view class="navigation-dialog-portal" :class="navigationDialogState.visible ? 'is-open' : ''">
-        <view
-            v-if="navigationDialogState.visible"
-            class="navigation-dialog-mask"
-            :class="themeClass"
-            @click="handleNavigationDialogMaskClick"
-        >
-        <view class="navigation-dialog" :class="themeClass" @click.stop>
-            <view class="navigation-dialog__content">
-                <text class="navigation-dialog__title" :class="themeClass">{{ navigationDialogState.title }}</text>
-                <text v-if="navigationDialogState.description" class="navigation-dialog__desc" :class="themeClass">{{
-                    navigationDialogState.description
-                }}</text>
-            </view>
+    <view class="navigation-dialog-portal" :class="isCurrentVisible ? 'is-open' : ''">
+        <view v-if="isCurrentVisible" class="navigation-dialog-root">
+            <view
+                class="navigation-dialog-mask"
+                :class="themeClass"
+                @click="handleNavigationDialogMaskClick"
+            ></view>
+            <view class="navigation-dialog" :class="themeClass" @click.stop="noop">
+                <view class="navigation-dialog__content">
+                    <text class="navigation-dialog__title" :class="themeClass">{{ navigationDialogState.title }}</text>
+                    <text v-if="navigationDialogState.description" class="navigation-dialog__desc" :class="themeClass">{{
+                        navigationDialogState.description
+                    }}</text>
+                </view>
 
-            <view class="navigation-dialog__actions">
-                <view
-                    v-if="navigationDialogState.showCancel"
-                    class="navigation-dialog__button navigation-dialog__button--cancel"
-                    hover-class="navigation-dialog__button--active"
-                    :hover-stay-time="80"
-                    @click="cancelNavigationDialog"
-                >
-                    <text
-                        class="navigation-dialog__button-text navigation-dialog__button-text--cancel"
-                        :class="themeClass"
+                <view class="navigation-dialog__actions">
+                    <view
+                        v-if="navigationDialogState.showCancel"
+                        class="navigation-dialog__button navigation-dialog__button--cancel"
+                        hover-class="navigation-dialog__button--active"
+                        :hover-stay-time="80"
+                        @click="cancelNavigationDialog"
                     >
-                        {{ navigationDialogState.cancelText || t('common.cancel') }}
-                    </text>
-                </view>
-                <view
-                    class="navigation-dialog__button navigation-dialog__button--confirm"
-                    hover-class="navigation-dialog__button--active"
-                    :hover-stay-time="80"
-                    @click="confirmNavigationDialog"
-                >
-                    <text
-                        class="navigation-dialog__button-text navigation-dialog__button-text--confirm"
-                        :class="themeClass"
+                        <text
+                            class="navigation-dialog__button-text navigation-dialog__button-text--cancel"
+                            :class="themeClass"
+                        >
+                            {{ navigationDialogState.cancelText || t('common.cancel') }}
+                        </text>
+                    </view>
+                    <view
+                        class="navigation-dialog__button navigation-dialog__button--confirm"
+                        hover-class="navigation-dialog__button--active"
+                        :hover-stay-time="80"
+                        @click="confirmNavigationDialog"
                     >
-                        {{ navigationDialogState.confirmText || t('common.confirm') }}
-                    </text>
+                        <text
+                            class="navigation-dialog__button-text navigation-dialog__button-text--confirm"
+                            :class="themeClass"
+                        >
+                            {{ navigationDialogState.confirmText || t('common.confirm') }}
+                        </text>
+                    </view>
                 </view>
             </view>
-        </view>
         </view>
     </view>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useSettingsStore } from '@/stores/settings';
 import {
     navigationDialogState,
+    getCurrentPageRoute,
     showNavigationDialog,
     closeNavigationDialog,
     confirmNavigationDialog,
@@ -98,6 +99,19 @@ const emit = defineEmits(['confirm', 'cancel']);
 const { t } = useI18n();
 const settingsStore = useSettingsStore();
 const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+const ownerRoute = getCurrentPageRoute();
+const isCurrentVisible = computed(
+    () =>
+        navigationDialogState.visible &&
+        (!navigationDialogState.targetRoute || !ownerRoute || navigationDialogState.targetRoute === ownerRoute),
+);
+const noop = () => {};
+
+onUnmounted(() => {
+    if (navigationDialogState.visible && ownerRoute && navigationDialogState.targetRoute === ownerRoute) {
+        closeNavigationDialog();
+    }
+});
 
 const open = (options?: NavigationDialogOptions) => {
     showNavigationDialog({
@@ -119,26 +133,6 @@ defineExpose({
 </script>
 
 <style lang="scss">
-@keyframes navigationDialogMaskIn {
-    0% {
-        opacity: 0;
-    }
-    100% {
-        opacity: 1;
-    }
-}
-
-@keyframes navigationDialogPop {
-    0% {
-        opacity: 0;
-        transform: scale(0.86) translateY(15px);
-    }
-    100% {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-    }
-}
-
 .navigation-dialog-portal {
     position: fixed;
     top: 0;
@@ -154,7 +148,7 @@ defineExpose({
     pointer-events: auto;
 }
 
-.navigation-dialog-mask {
+.navigation-dialog-root {
     position: absolute;
     top: 0;
     left: 0;
@@ -164,9 +158,17 @@ defineExpose({
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    opacity: 1;
+}
+
+.navigation-dialog-mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    opacity: 0;
     animation-name: navigationDialogMaskIn;
-    animation-duration: 0.28s;
+    animation-duration: 0.22s;
     animation-timing-function: ease-out;
     animation-fill-mode: forwards;
 }
@@ -180,14 +182,36 @@ defineExpose({
 }
 
 .navigation-dialog {
+    position: relative;
     width: 280px;
     padding: 26px 22px 15px;
     border-radius: 22px;
-    opacity: 1;
+    opacity: 0;
+    transform: scale(0.88) translateY(12px);
     animation-name: navigationDialogPop;
-    animation-duration: 0.34s;
+    animation-duration: 0.26s;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
+}
+
+@keyframes navigationDialogMaskIn {
+    0% {
+        opacity: 0;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+@keyframes navigationDialogPop {
+    0% {
+        opacity: 0;
+        transform: scale(0.88) translateY(12px);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
 }
 
 .navigation-dialog.theme-dark {

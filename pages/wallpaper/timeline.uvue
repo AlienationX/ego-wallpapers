@@ -3,6 +3,7 @@
         <popup-navigation-dialog />
         <glass-status-bar
             :is-scrolled="isScrolled"
+            :title="t('timeline.title')"
             :theme="settingsStore.isDark ? 'dark' : 'light'"
         ></glass-status-bar>
 
@@ -41,7 +42,7 @@
                 <view class="skeleton-grid">
                     <view class="skeleton-card skeleton-card--wide skel-shimmer" :class="themeClass"></view>
                     <view class="skeleton-grid-row">
-                        <view class="skeleton-card skeleton-card--small skel-shimmer" :class="themeClass"></view>
+                        <view class="skeleton-card skeleton-card--small skeleton-card--first skel-shimmer" :class="themeClass"></view>
                         <view class="skeleton-card skeleton-card--small skel-shimmer" :class="themeClass"></view>
                     </view>
                 </view>
@@ -52,7 +53,7 @@
                 </view>
                 <view class="skeleton-grid">
                     <view class="skeleton-grid-row">
-                        <view class="skeleton-card skeleton-card--small skel-shimmer" :class="themeClass"></view>
+                        <view class="skeleton-card skeleton-card--small skeleton-card--first skel-shimmer" :class="themeClass"></view>
                         <view class="skeleton-card skeleton-card--small skel-shimmer" :class="themeClass"></view>
                     </view>
                 </view>
@@ -101,7 +102,7 @@
                                         item._cardCol === 0 && item._wallIdx > 0 ? 'timeline-card--odd' : '',
                                         item._cardCol === 1 ? 'timeline-card--even' : '',
                                     ]"
-                                    :style="{ animationDelay: `${getCardDelay(idx)}s` }"
+                                    :style="getCardStyle(item, idx)"
                                     @click="goPreview(item.id)"
                                 >
                                     <image
@@ -158,20 +159,12 @@
             </view>
         </view>
 
-        <view
-            v-if="showScrollTop"
-            class="floating-nav-capsule"
-            :class="themeClass"
-            :style="{ bottom: fabBottom }"
-        >
-            <view class="fab-nav-btn" hover-class="fab-nav-btn--active" :hover-stay-time="100" @click="scrollToTop">
-                <mdi-icon path="/static/icons/arrow-up.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
-            </view>
-            <view class="fab-nav-divider"></view>
-            <view class="fab-nav-btn" hover-class="fab-nav-btn--active" :hover-stay-time="100" @click="goBack">
-                <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
-            </view>
-        </view>
+        <!-- 右下角统一悬浮回顶/返回竖排胶囊 -->
+        <floating-nav-capsule
+            :show="showScrollTop"
+            @scroll-top="scrollToTop"
+            @back="goBack"
+        />
     </view>
 </template>
 
@@ -185,6 +178,7 @@ import { getPageMinHeight, getSafeAreaBottom, getStatusBarHeight } from '@/utils
 import { useSettingsStore } from '@/stores/settings';
 import { useAppStore } from '@/stores/app';
 import { useStatusStore } from '@/stores/status';
+import FloatingNavCapsule from '@/components/floating-nav-capsule/floating-nav-capsule.uvue';
 
 interface TimelineWall {
     id: number | string;
@@ -239,9 +233,22 @@ const currentScrollTop = ref(0);
 const timelineWrapPaddingTop = computed(() => `${statusBarHeight.value + 10}px`);
 const timelineWrapPaddingBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 20)}px`);
 const pageMinHeight = computed(() => getPageMinHeight());
-const fabBottom = computed(() => `${Math.max(34, getSafeAreaBottom()) + 14}px`);
+
+// 动态计算双列小卡宽度，保证任意屏宽下左右间距恒定为 10px（与骨架屏 1:1 对齐）
+const winInfo = uni.getWindowInfo ? uni.getWindowInfo() : ({} as any);
+const timelineInnerWidth = Math.min(Number(winInfo?.windowWidth || 375), 430) - 24;
+const smallCardWidth = Math.floor((timelineInnerWidth - 10) / 2);
 
 const getCardDelay = (idx: number): number => (idx < 8 ? idx * 0.2 + 0.18 : 0);
+const getCardStyle = (item: TimelineWall, idx: number) => {
+    const base: Record<string, string> = {
+        animationDelay: `${getCardDelay(idx)}s`,
+    };
+    if (item._wallIdx !== 0) {
+        base.width = `${smallCardWidth}px`;
+    }
+    return base;
+};
 
 const unreadCount = ref(0);
 const isLoading = ref(false);
@@ -414,7 +421,7 @@ onMounted(() => {
 
 onPageScroll((e: any) => {
     const top = Number(e?.scrollTop || 0);
-    isScrolled.value = top > 8;
+    isScrolled.value = top > 76;
     currentScrollTop.value = top;
     const windowHeight = (uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 800) || 800;
     const nextVisible = top > windowHeight / 2;
@@ -1147,7 +1154,6 @@ onShow(() => {
 .skeleton-grid-row {
     display: flex;
     flex-direction: row;
-    justify-content: space-between;
     margin-top: 10px;
 }
 
@@ -1161,68 +1167,12 @@ onShow(() => {
 }
 
 .skeleton-card--small {
-    width: 170px;
+    flex: 1;
+    min-width: 0;
     height: 310px;
 }
 
-/* 悬浮回顶/返回胶囊 */
-@keyframes fabCapsulePop {
-    0% {
-        opacity: 0;
-        transform: scale(0.7) translateY(15px);
-    }
-    100% {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-    }
-}
-
-.floating-nav-capsule {
-    position: fixed;
-    right: 16px;
-    width: 42px;
-    border-radius: 21px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    z-index: 95;
-    opacity: 0;
-    animation-name: fabCapsulePop;
-    animation-duration: 0.28s;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-    animation-fill-mode: forwards;
-}
-
-.floating-nav-capsule.theme-dark {
-    background: rgba(28, 28, 34, 0.92);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-}
-
-.floating-nav-capsule.theme-light {
-    background: rgba(255, 255, 255, 0.92);
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
-}
-
-.fab-nav-btn {
-    width: 42px;
-    height: 42px;
-    border-radius: 21px;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-}
-
-.fab-nav-btn--active {
-    background: rgba(148, 163, 184, 0.18);
-}
-
-.fab-nav-divider {
-    width: 24px;
-    height: 1px;
-    background: rgba(148, 163, 184, 0.3);
+.skeleton-card--first {
+    margin-right: 10px;
 }
 </style>

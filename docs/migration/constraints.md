@@ -65,16 +65,25 @@
 - `#ifdef H5 || MP`：可使用完整 `backdrop-filter`（含 `saturate()`）。
 - `#ifdef APP`：可按需使用纯 `backdrop-filter: blur(Npx)` 或采用高不透明实底 + `linear-gradient` + 预模糊图（`utils/blur.ts` StackBlur）的轻量高质感方案。
 
-## 四、组件替换
+## 四、组件替换与内置组件约束
+
+> 完整内置组件兼容性矩阵与 `flatten` 拍平规则见 [docs/component-guide.md](../component-guide.md)。
 
 | 老组件 | 替代 |
 |---|---|
 | `uni-icons`（166 处） | uni-ui x 的 uni-icons（或本项目 `mdi-icon`） |
-| `uni-popup`（24 处） | 内置 `page-container` / uni-popup x |
-| `mp-html`（3 处） | `rich-text` / 自建富文本组件 |
-| `uni-load-more` / `uni-rate` / `uni-swipe-action` | uni-ui x 版本 |
-| `scroll-view` 长列表 | `list-view` + `list-item`（v-for 带 `:key`） |
+| `uni-popup`（24 处） | 常驻 `position: fixed` Portal 自绘弹层 / `page-container`（注意小程序同页同时仅限 1 个；iOS 左滑需配 `swipeBackAsBackPress: true`） |
+| `mp-html`（3 处） | `<rich-text mode="native">`（**必须显式写 `mode="native"`**，默认 `"web"` 会走重型 WebView）或原生分段渲染 |
+| `uni-load-more` / `uni-rate` / `uni-swipe-action` | uni-ui x 版本或轻量化自绘组件 |
+| `scroll-view` 长列表 / 瀑布流 | 长列表用 `list-view` + `list-item`（`v-for` 带 `:key`）；App 端瀑布流可用 `waterflow` + `flow-item`（非 App 保持双列 Flex） |
 | 自定义 tabBar（`custom: true`） | `pages.json` 声明 `tabBar`（`custom: true`）+ `uni.hideTabBar()` 隐藏原生栏 + `uni.switchTab` 切换，保持 4 个 Tab 页保活缓存 |
+
+- **组件选型与避坑**：
+  - `<share-element>` 在 App 蒸汽模式暂不支持，暂不替代自定义转场动画。
+  - `<picker mode="date">` 回调需将 `/` 替换为 `-` 兼容支付宝小程序。
+  - `<input>` 按语义使用 `type="search"` / `"email"` / `"tel"`（`inputmode` 5.0+ 已废弃）；`<slider>` 统一 kebab-case 属性且 iOS 不支持 `padding`。
+  - `<ad>` 官方支持 Android / iOS / 微信小程序（Web / 支付宝 / HarmonyOS 暂不支持）。
+  - `flatten` 拍平仅适用于无事件、无 `background-image`、无 `pointer-events`、无 `fixed`、无动画的纯展示 `view`/`text`/`image` 节点。
 
 ## 五、第三方库
 

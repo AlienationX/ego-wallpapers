@@ -215,26 +215,6 @@ defineExpose({
 </script>
 
 <style lang="scss">
-@keyframes adPromptMaskIn {
-    0% {
-        opacity: 0;
-    }
-    100% {
-        opacity: 1;
-    }
-}
-
-@keyframes adPromptPop {
-    0% {
-        opacity: 0;
-        transform: scale(0.9);
-    }
-    100% {
-        opacity: 1;
-        transform: scale(1);
-    }
-}
-
 .ad-prompt-portal {
     position: fixed;
     top: 0;
@@ -269,7 +249,7 @@ defineExpose({
     right: 0;
     bottom: 0;
     background: rgba(0, 0, 0, 0.5);
-    opacity: 1;
+    opacity: 0;
     animation-name: adPromptMaskIn;
     animation-duration: 0.2s;
     animation-timing-function: linear;
@@ -287,12 +267,32 @@ defineExpose({
     flex-direction: column;
     align-items: center;
     box-shadow: 0 24px 72px var(--popup-shadow);
-    opacity: 1;
-    transform: scale(1);
+    opacity: 0;
+    transform: scale(0.9);
     animation-name: adPromptPop;
     animation-duration: 0.24s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
     animation-fill-mode: forwards;
+}
+
+@keyframes adPromptMaskIn {
+    0% {
+        opacity: 0;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+@keyframes adPromptPop {
+    0% {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
 }
 
 .ad-prompt__close {

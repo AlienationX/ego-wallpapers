@@ -50,13 +50,13 @@
 ### 4. 渐变、阴影与动画
 - **渐变**：使用 `linear-gradient(to bottom right, ...)` 等方向关键字，**严禁 `135deg` 角度语法**；禁止 `radial-gradient` 及逗号分隔多层渐变；HarmonyOS 背景不绘制到 `border` 区域。
 - **阴影**：`box-shadow` 仅写 `x y blur color`（3 个长度值），**严禁 `inset` 与第 4 位扩散半径**（HarmonyOS 不支持）。
-- **动画与过渡**：`@keyframes` 统一写 `0%` / `100%`；`transition` 结束值不支持百分比。
+- **动画与过渡**：`@keyframes` 统一写 `0%` / `100%`；**入场动画必须将元素基础态与 `0%` 关键帧严格对齐（如 `opacity: 0; transform: translateY(180px);`），并配 `animation-fill-mode: forwards`**（Vapor 5.38 不支持 `both`/`backwards`，否则会首帧闪现终态再跳回上滑导致“弹出 2 次”抖动，或结束后回弹隐形）；`transition` 结束值不支持百分比。
 
 ### 5. `position: fixed` 与 `z-index`
 - `z-index` 仅在同层兄弟之间比较（`list-item` 不支持 `z-index`）；App 端 `position: fixed` 元素会被提升至页面根节点参与 `z-index` 比较（与 Web 局部层叠上下文不同）。
 - 不支持 `position: sticky`（改用 `<sticky>` 组件）。
 - **常驻 Portal 铁律**：禁止将 `v-if` / `v-show` 直接挂在 `position: fixed` 节点上（规避 Vapor 5.38 Android 线程竞态导致隐形遮罩拦截触摸）。弹窗/浮层统一写成：
-  - 外层常驻 `position: fixed; overflow: hidden; pointer-events: none;`（打开时加 `.is-open { pointer-events: auto; }`）；
+  - 外层常驻 `position: fixed; overflow: hidden; pointer-events: none;`（打开时必须给**外层 Portal 自身**加 `.is-open { pointer-events: auto; }`；注意 Vapor Android 端父节点 `pointer-events: none` 会跳过整棵子树，子节点的 `pointer-events: auto` 不生效，小悬浮按钮需按按钮实际尺寸限定外层 Portal 并在显示时开启 `.is-open`）；
   - 内层遮罩与面板使用 `position: absolute` + `v-if`。
 
 ### 6. 样式隔离 2.0 与 `externalClasses`

@@ -14,6 +14,7 @@ export interface NavigationDialogOptions {
 
 interface NavigationDialogState {
     visible: boolean;
+    targetRoute: string;
     title: string;
     description: string;
     confirmText: string;
@@ -24,8 +25,22 @@ interface NavigationDialogState {
     onCancel?: () => void;
 }
 
+export const getCurrentPageRoute = (): string => {
+    try {
+        const pages = getCurrentPages();
+        if (pages && pages.length > 0) {
+            const top = pages[pages.length - 1] as any;
+            return String(top?.route || top?.$page?.fullPath || '');
+        }
+    } catch {
+        // ignore
+    }
+    return '';
+};
+
 export const navigationDialogState = reactive<NavigationDialogState>({
     visible: false,
+    targetRoute: '',
     title: '提示',
     description: '',
     confirmText: '',
@@ -37,6 +52,7 @@ export const navigationDialogState = reactive<NavigationDialogState>({
 });
 
 export const showNavigationDialog = (options: NavigationDialogOptions = {}) => {
+    navigationDialogState.targetRoute = getCurrentPageRoute();
     navigationDialogState.title = options.title || '提示';
     navigationDialogState.description = options.description || options.content || '';
     navigationDialogState.confirmText = options.confirmText || '';
@@ -74,6 +90,7 @@ export const showConfirmDialog = (options: NavigationDialogOptions = {}): Promis
 
 export const closeNavigationDialog = () => {
     navigationDialogState.visible = false;
+    navigationDialogState.targetRoute = '';
     navigationDialogState.onConfirm = undefined;
     navigationDialogState.onCancel = undefined;
 };

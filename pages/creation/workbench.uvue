@@ -189,8 +189,8 @@
                         :min="adjustParamRanges[currentAdjustParam].min"
                         :max="adjustParamRanges[currentAdjustParam].max"
                         :step="1"
-                        activeColor="#6366f1"
-                        backgroundColor="rgba(120, 120, 128, 0.2)"
+                        active-color="#6366f1"
+                        background-color="rgba(120, 120, 128, 0.2)"
                         :block-size="20"
                         @changing="onAdjustSliderChanging"
                         @change="onAdjustSliderChange"
@@ -238,8 +238,8 @@
                             :min="0"
                             :max="100"
                             :step="1"
-                            activeColor="#6366f1"
-                            backgroundColor="rgba(120, 120, 128, 0.2)"
+                            active-color="#6366f1"
+                            background-color="rgba(120, 120, 128, 0.2)"
                             :block-size="18"
                             @changing="onFilterIntensityChanging"
                             @change="onFilterIntensityChange"
@@ -323,7 +323,6 @@
         <!-- 预览画布 -->
         <canvas
             id="workbenchPreviewCanvas"
-            canvas-id="workbenchPreviewCanvas"
             type="2d"
             class="hidden-canvas"
             :width="previewCanvasW"
@@ -334,7 +333,6 @@
         <!-- 导出画布 -->
         <canvas
             id="workbenchExportCanvas"
-            canvas-id="workbenchExportCanvas"
             type="2d"
             class="hidden-canvas"
             :width="exportCanvasW"

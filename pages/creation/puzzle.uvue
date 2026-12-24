@@ -192,7 +192,6 @@
         <!-- 导出画布 -->
         <canvas
             id="puzzleExportCanvas"
-            canvas-id="puzzleExportCanvas"
             type="2d"
             class="hidden-canvas"
             :width="exportCanvasW"

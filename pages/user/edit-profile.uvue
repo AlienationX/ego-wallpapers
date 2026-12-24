@@ -47,7 +47,7 @@
                     <text class="row-label">{{ t('editProfile.phone') }}</text>
                     <input
                         v-model="form.phone_number"
-                        type="number"
+                        type="tel"
                         class="row-input"
                         :placeholder="t('editProfile.placeholders.phone')"
                     />
@@ -162,7 +162,7 @@ const onGenderChange = (e: any) => {
 };
 
 const onBirthdayChange = (e: any) => {
-    form.birthday = String(e?.detail?.value || '');
+    form.birthday = String(e?.detail?.value || '').replace(/\//g, '-');
 };
 
 const showPermissionModal = () => {

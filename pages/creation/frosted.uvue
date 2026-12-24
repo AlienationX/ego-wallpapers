@@ -108,8 +108,8 @@
                         :min="0"
                         :max="100"
                         :step="1"
-                        activeColor="#6366f1"
-                        backgroundColor="rgba(120, 120, 128, 0.2)"
+                        active-color="#6366f1"
+                        background-color="rgba(120, 120, 128, 0.2)"
                         :block-size="20"
                         @changing="onBlurChanging"
                         @change="onBlurChange"
@@ -126,8 +126,8 @@
                         :min="0"
                         :max="50"
                         :step="1"
-                        activeColor="#6366f1"
-                        backgroundColor="rgba(120, 120, 128, 0.2)"
+                        active-color="#6366f1"
+                        background-color="rgba(120, 120, 128, 0.2)"
                         :block-size="20"
                         @changing="onDarknessChanging"
                         @change="onDarknessChange"
@@ -166,7 +166,6 @@
             <!-- 模糊工作画布 -->
             <canvas
                 id="frostedBlurCanvas"
-                canvas-id="frostedBlurCanvas"
                 type="2d"
                 class="hidden-canvas"
                 :width="blurCanvasW"
@@ -177,7 +176,6 @@
             <!-- 导出画布（严格 1:1 原图物理像素尺寸） -->
             <canvas
                 id="frostedExportCanvas"
-                canvas-id="frostedExportCanvas"
                 type="2d"
                 class="hidden-canvas"
                 :width="exportCanvasW"

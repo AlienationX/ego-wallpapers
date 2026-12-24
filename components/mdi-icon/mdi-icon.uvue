@@ -1,5 +1,5 @@
 <template>
-    <text :class="['mdi-icon', 'mdi-icon-font']" :style="iconStyle">{{ iconChar }}</text>
+    <text :class="['mdi-icon', 'mdi-icon-font', hasShadow ? 'mdi-icon--shadow' : '']" :style="iconStyle">{{ iconChar }}</text>
 </template>
 
 <script setup lang="ts">
@@ -19,12 +19,23 @@ const props = defineProps({
         type: String,
         default: 'currentColor',
     },
+    shadow: {
+        type: String,
+        default: '',
+    },
+});
+
+const sizeNum = computed(() => {
+    const m = String(props.size).match(/[\d.]+/);
+    return m ? Number(m[0]) : 24;
 });
 
 const sizeValue = computed(() => {
     const s = String(props.size);
     return isNaN(Number(s)) ? s : `${s}px`;
 });
+
+const hasShadow = computed(() => Boolean(props.shadow));
 
 const iconName = computed(() => {
     const source = String(props.path || '');
@@ -36,13 +47,17 @@ const iconName = computed(() => {
 // uni-app x 不支持伪元素，改为 unicode 直显
 const iconChar = computed(() => ICON_MAP[iconName.value] ?? '');
 
-const iconStyle = computed(() => ({
-    color: props.color || 'inherit',
-    fontSize: sizeValue.value,
-    width: sizeValue.value,
-    height: sizeValue.value,
-    lineHeight: sizeValue.value,
-}));
+const iconStyle = computed(() => {
+    const boxSize = hasShadow.value ? `${sizeNum.value + 12}px` : sizeValue.value;
+    const style: Record<string, string> = {
+        color: props.color || 'inherit',
+        fontSize: sizeValue.value,
+        width: boxSize,
+        height: boxSize,
+        lineHeight: boxSize,
+    };
+    return style;
+});
 </script>
 
 <style>
@@ -57,5 +72,9 @@ const iconStyle = computed(() => ({
     font-family: 'appicons';
     text-align: center;
     flex-shrink: 0;
+}
+
+.mdi-icon--shadow {
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.58);
 }
 </style>

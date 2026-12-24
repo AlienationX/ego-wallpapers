@@ -20,11 +20,13 @@
         <view class="history-content" :style="{ paddingBottom: `${safeAreaBottom + 10}px` }">
             <!-- 空状态 -->
             <view v-if="libraryStore.recentViewed.length === 0" class="history-empty">
-                <image class="history-empty__icon" src="/static/images/photos_empty.svg" mode="aspectFit"></image>
-                <text class="history-empty__title">{{ t('historyPage.empty') }}</text>
-                <text class="history-empty__desc">{{ t('historyPage.emptyDesc') }}</text>
-                <view class="history-empty__btn" hover-class="history-empty__btn--active" :hover-stay-time="80" @click="goHome">
-                    <text class="history-empty__btn-text">{{ t('historyPage.goBrowse') }}</text>
+                <view class="history-empty__inner">
+                    <image class="history-empty__icon" src="/static/images/photos_empty.svg" mode="aspectFit"></image>
+                    <text class="history-empty__title">{{ t('historyPage.empty') }}</text>
+                    <text class="history-empty__desc">{{ t('historyPage.emptyDesc') }}</text>
+                    <view class="history-empty__btn" hover-class="history-empty__btn--active" :hover-stay-time="80" @click="goHome">
+                        <text class="history-empty__btn-text">{{ t('historyPage.goBrowse') }}</text>
+                    </view>
                 </view>
             </view>
 
@@ -58,17 +60,26 @@
                     </view>
 
                     <view class="day-grid">
-                        <view
-                            v-for="(item, idx) in day.items"
-                            :key="item.id"
-                            class="history-card"
-                            hover-class="history-card--active"
-                            :hover-stay-time="80"
-                            :style="getCardStyle(idx)"
-                            @click="goPreview(item.id, day.items)"
-                        >
-                            <image class="history-card__img" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
-                            <view class="history-card__overlay"></view>
+                        <view v-for="(row, rowIdx) in chunkRows(day.items, 3)" :key="`${day.dateStr}-r-${rowIdx}`" class="day-grid-row">
+                            <template v-for="(cell, colIdx) in row" :key="cell ? cell.id : `empty-${rowIdx}-${colIdx}`">
+                                <view
+                                    v-if="cell"
+                                    class="history-card"
+                                    :class="colIdx === 2 ? 'history-card--last' : ''"
+                                    hover-class="history-card--active"
+                                    :hover-stay-time="80"
+                                    :style="{ height: `${cardHeight}px` }"
+                                    @click="goPreview(cell.id, day.items)"
+                                >
+                                    <image class="history-card__img" :src="cell.smallPicurl || cell.mediumPicurl" mode="aspectFill" lazy-load></image>
+                                    <view class="history-card__overlay"></view>
+                                </view>
+                                <view
+                                    v-else
+                                    class="history-card-spacer"
+                                    :class="colIdx === 2 ? 'history-card--last' : ''"
+                                ></view>
+                            </template>
                         </view>
                     </view>
                 </view>
@@ -79,19 +90,23 @@
             </view>
         </view>
 
-        <!-- 底部悬浮全部清空按钮（常驻 fixed portal，规避 Vapor 动态 fixed 挂载竞态） -->
-        <view class="history-bottom-portal" :style="{ paddingBottom: `${safeAreaBottom + 18}px` }">
+        <!-- 底部悬浮全部清空按钮（常驻 fixed portal，按按钮精确宽度居中，避免父 pointer-events:none 屏蔽子节点点击） -->
+        <view
+            class="history-bottom-portal"
+            :class="libraryStore.recentViewed.length > 0 ? 'is-open' : ''"
+            :style="bottomPortalStyle"
+        >
             <view
                 v-if="libraryStore.recentViewed.length > 0"
                 class="clear-floating-btn"
                 :class="settingsStore.isDark ? 'is-dark' : ''"
                 hover-class="clear-floating-btn--active"
                 :hover-stay-time="80"
-                @click="clearAllHistory"
+                @click.stop="clearAllHistory"
             >
                 <mdi-icon
                     path="/static/icons/delete-empty.svg"
-                    size="18px"
+                    size="14px"
                     :color="settingsStore.isDark ? '#f87171' : '#ef4444'"
                 ></mdi-icon>
                 <text class="clear-floating-btn__text" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('historyPage.clearAll') }}</text>
@@ -133,20 +148,28 @@ const titleBarHeight = ref(getTitleBarHeight() || 44);
 const safeAreaBottom = ref(getSafeAreaBottom() || 0);
 const pageMinHeight = computed(() => getPageMinHeight());
 
-// 计算 3 列 9:16 竖屏卡片尺寸，消除跨屏宽比例误差与换行偏差
+// 计算 3 列 9:16 竖屏卡片高度；行内采用 flex: 1 三等分，彻底免疫非整数 DPI 折行误差
 const winInfo = uni.getWindowInfo ? uni.getWindowInfo() : ({} as any);
 const screenWidth = Number(winInfo?.windowWidth || 375);
+const bottomPortalStyle = computed(() => ({
+    bottom: `${safeAreaBottom.value + 20}px`,
+}));
 const GRID_GAP = 8;
 const GRID_SIDE_PADDING = 15;
 const cardWidth = Math.floor((screenWidth - GRID_SIDE_PADDING * 2 - GRID_GAP * 2) / 3);
 const cardHeight = Math.round((cardWidth * 16) / 9);
 
-const getCardStyle = (idx: number) => ({
-    width: `${cardWidth}px`,
-    height: `${cardHeight}px`,
-    marginRight: (idx + 1) % 3 === 0 ? '0px' : `${GRID_GAP}px`,
-    marginBottom: `${GRID_GAP}px`,
-});
+const chunkRows = (items: LibraryWall[], cols = 3): (LibraryWall | null)[][] => {
+    const rows: (LibraryWall | null)[][] = [];
+    for (let i = 0; i < items.length; i += cols) {
+        const row: (LibraryWall | null)[] = items.slice(i, i + cols);
+        while (row.length < cols) {
+            row.push(null);
+        }
+        rows.push(row);
+    }
+    return rows;
+};
 
 const titlebarPaddingRight = computed(() => {
     // #ifdef MP-WEIXIN
@@ -242,6 +265,7 @@ const clearDayHistory = (dateStr: string) => {
             uni.showToast({
                 title: t('historyPage.clearDaySuccess') || '已清除该天记录',
                 icon: 'none',
+                position: 'bottom',
             });
         },
     });
@@ -258,6 +282,7 @@ const clearAllHistory = () => {
             uni.showToast({
                 title: t('historyPage.clearAllSuccess') || '已清空浏览记录',
                 icon: 'none',
+                position: 'bottom',
             });
         },
     });
@@ -295,22 +320,23 @@ const clearAllHistory = () => {
     justify-content: space-between;
     padding-left: 16px;
     background-color: var(--page-background);
-    border-bottom: 1px solid var(--panel-border);
     box-sizing: border-box;
 }
 
 .history-back-btn {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
     border-radius: 999px;
+    background-color: var(--panel-background);
 }
 
 .history-back-btn--active {
-    background-color: var(--panel-border);
+    opacity: 0.72;
+    transform: scale(0.92);
 }
 
 .history-header__title {
@@ -318,12 +344,13 @@ const clearAllHistory = () => {
     text-align: center;
     font-size: 17px;
     font-weight: 700;
+    letter-spacing: 0.3px;
     color: var(--text-primary);
 }
 
 .history-header__spacer {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
 }
 
 .history-nav-placeholder {
@@ -400,36 +427,57 @@ const clearAllHistory = () => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 4px 10px;
-    background-color: var(--page-background-secondary);
-    border: 1px solid var(--panel-border);
-    border-radius: 15px;
+    justify-content: center;
+    height: 28px;
+    padding: 0 11px;
+    background-color: var(--panel-background);
+    border-radius: 999px;
 }
 
 .day-clear--active {
-    opacity: 0.75;
-    transform: scale(0.95);
+    opacity: 0.72;
+    transform: scale(0.94);
 }
 
 .day-clear__text {
     font-size: 11px;
-    color: var(--text-tertiary);
+    font-weight: 500;
+    color: var(--text-secondary);
     margin-left: 4px;
 }
 
 .day-grid {
     width: 100%;
     display: flex;
+    flex-direction: column;
+}
+
+.day-grid-row {
+    width: 100%;
+    display: flex;
     flex-direction: row;
-    flex-wrap: wrap;
+    margin-bottom: 8px;
 }
 
 .history-card {
+    flex: 1;
+    min-width: 0;
+    margin-right: 8px;
     position: relative;
     border-radius: 10px;
     overflow: hidden;
     background-color: var(--page-background-secondary);
     box-shadow: 0 2px 6px var(--shadow-color);
+}
+
+.history-card-spacer {
+    flex: 1;
+    min-width: 0;
+    margin-right: 8px;
+}
+
+.history-card--last {
+    margin-right: 0;
 }
 
 .history-card--active {
@@ -467,9 +515,9 @@ const clearAllHistory = () => {
 
 .history-bottom-portal {
     position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
+    left: 50%;
+    width: 112px;
+    margin-left: -56px;
     z-index: 99;
     display: flex;
     flex-direction: row;
@@ -478,36 +526,35 @@ const clearAllHistory = () => {
     pointer-events: none;
 }
 
-.clear-floating-btn {
+.history-bottom-portal.is-open {
     pointer-events: auto;
+}
+
+.clear-floating-btn {
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    height: 38px;
-    padding: 0 20px;
+    width: 112px;
+    height: 34px;
     border-radius: 999px;
-    background-color: rgba(255, 255, 255, 0.9);
-    border: 1px solid rgba(239, 68, 68, 0.22);
-    box-shadow: 0 5px 16px rgba(0, 0, 0, 0.1);
+    background-color: rgba(255, 245, 245, 0.96);
 }
 
 .clear-floating-btn.is-dark {
-    background-color: rgba(28, 28, 34, 0.88);
-    border-color: rgba(248, 113, 113, 0.28);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    background-color: rgba(34, 34, 42, 0.94);
 }
 
 .clear-floating-btn--active {
-    opacity: 0.85;
+    opacity: 0.82;
     transform: scale(0.94);
 }
 
 .clear-floating-btn__text {
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 600;
     color: #ef4444;
-    margin-left: 6px;
+    margin-left: 5px;
 }
 
 .clear-floating-btn__text.is-dark {
@@ -520,6 +567,31 @@ const clearAllHistory = () => {
     align-items: center;
     justify-content: center;
     padding: 90px 30px;
+}
+
+.history-empty__inner {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transform: translateY(14px);
+    animation-name: historyEmptyIn;
+    animation-duration: 0.28s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+@keyframes historyEmptyIn {
+    0% {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .history-empty__icon {

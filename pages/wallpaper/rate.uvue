@@ -324,6 +324,7 @@ const confirmDelete = (item: RatingItem, index: number) => {
                 uni.showToast({
                     title: t('rating.deleteSuccess'),
                     icon: 'none',
+                    position: 'bottom',
                 });
             } catch (error) {
                 ratingList.value.splice(index, 0, prevItem);

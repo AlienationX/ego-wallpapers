@@ -966,7 +966,7 @@ const handleSingleRemove = (item: FavWallItem) => {
                     wallpaperList.value = wallpaperList.value.filter((w) => w.id !== item.id);
                     if (totalCount.value > 0) totalCount.value -= 1;
                     redistributeColumns();
-                    uni.showToast({ title: t('board.removeSuccess'), icon: 'none' });
+                    uni.showToast({ title: t('board.removeSuccess'), icon: 'none', position: 'bottom' });
                 } catch (e) {
                     uni.showToast({ title: t('common.failed'), icon: 'none' });
                 }
@@ -984,7 +984,7 @@ const handleSingleRemove = (item: FavWallItem) => {
                     wallpaperList.value = wallpaperList.value.filter((w) => w.id !== item.id);
                     if (totalCount.value > 0) totalCount.value -= 1;
                     redistributeColumns();
-                    uni.showToast({ title: t('favorite.unfavoriteSuccess'), icon: 'none' });
+                    uni.showToast({ title: t('favorite.unfavoriteSuccess'), icon: 'none', position: 'bottom' });
                 } catch (e) {
                     uni.showToast({ title: t('common.failed'), icon: 'none' });
                 }
@@ -1023,7 +1023,7 @@ const handleBatchAction = () => {
                     redistributeColumns();
                     selectedIds.value = [];
                     isSelectMode.value = false;
-                    uni.showToast({ title: t('board.removeSuccess'), icon: 'none' });
+                    uni.showToast({ title: t('board.removeSuccess'), icon: 'none', position: 'bottom' });
                 } catch (e) {
                     uni.showToast({ title: t('common.failed'), icon: 'none' });
                 }
@@ -1045,7 +1045,7 @@ const handleBatchAction = () => {
                     redistributeColumns();
                     selectedIds.value = [];
                     isSelectMode.value = false;
-                    uni.showToast({ title: t('favorite.batchUnfavoriteSuccess'), icon: 'none' });
+                    uni.showToast({ title: t('favorite.batchUnfavoriteSuccess'), icon: 'none', position: 'bottom' });
                 } catch (e) {
                     uni.showToast({ title: t('common.failed'), icon: 'none' });
                 }

@@ -19,7 +19,7 @@
                     ></mdi-icon>
                     <input
                         class="search-input"
-                        type="text"
+                        type="search"
                         v-model="keyword"
                         :placeholder="t('search.placeholder')"
                         confirm-type="search"

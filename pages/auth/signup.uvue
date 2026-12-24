@@ -13,7 +13,7 @@
 
             <view class="form-section">
                 <view class="form-item">
-                    <input class="form-input" type="text" :placeholder="t('login.emailPlaceholder')" v-model="form.email" />
+                    <input class="form-input" type="email" :placeholder="t('login.emailPlaceholder')" v-model="form.email" />
                 </view>
 
                 <view class="form-item">

@@ -149,19 +149,39 @@
                             <view class="stream-bottom-shadow" :class="maskAnimClass"></view>
                             <view class="right-actions" :class="maskAnimClass" @click.stop="noop">
                                 <view class="action-item" hover-class="action-item--active" :hover-stay-time="80" @click.stop="openInfo">
-                                    <mdi-icon path="/static/icons/information.svg" size="36px" color="#ffffff"></mdi-icon>
+                                    <mdi-icon
+                                        path="/static/icons/information.svg"
+                                        size="36px"
+                                        color="#ffffff"
+                                        shadow="0 0 2px rgba(0, 0, 0, 0.62), 0 2px 6px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.35)"
+                                    ></mdi-icon>
                                     <text class="action-text">{{ t('previewPage.info') }}</text>
                                 </view>
                                 <view class="action-item" hover-class="action-item--active" :hover-stay-time="80" @click.stop="openScore">
-                                    <mdi-icon path="/static/icons/star.svg" size="36px" color="#ffffff"></mdi-icon>
+                                    <mdi-icon
+                                        path="/static/icons/star.svg"
+                                        size="36px"
+                                        color="#ffffff"
+                                        shadow="0 0 2px rgba(0, 0, 0, 0.62), 0 2px 6px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.35)"
+                                    ></mdi-icon>
                                     <text class="action-text">{{ t('previewPage.rate') }}</text>
                                 </view>
                                 <view class="action-item" hover-class="action-item--active" :hover-stay-time="80" @click.stop="toggleCollect" @longpress="openBoardSelect">
-                                    <mdi-icon path="/static/icons/heart.svg" size="36px" color="#ffffff"></mdi-icon>
+                                    <mdi-icon
+                                        path="/static/icons/heart.svg"
+                                        size="36px"
+                                        :color="currentInfo.is_favorited ? '#ff4d6d' : '#ffffff'"
+                                        shadow="0 0 2px rgba(0, 0, 0, 0.62), 0 2px 6px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.35)"
+                                    ></mdi-icon>
                                     <text class="action-text">{{ currentInfo.is_favorited ? t('previewPage.favorited') : t('previewPage.favorite') }}</text>
                                 </view>
                                 <view class="action-item" hover-class="action-item--active" :hover-stay-time="80" @click.stop="handleApplyWallpaper">
-                                    <mdi-icon :path="currentInfo.is_locked ? '/static/icons/lock.svg' : '/static/icons/download.svg'" size="36px" color="#ffffff"></mdi-icon>
+                                    <mdi-icon
+                                        :path="currentInfo.is_locked ? '/static/icons/lock.svg' : '/static/icons/download.svg'"
+                                        size="36px"
+                                        color="#ffffff"
+                                        shadow="0 0 2px rgba(0, 0, 0, 0.62), 0 2px 6px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.35)"
+                                    ></mdi-icon>
                                     <text class="action-text">{{ t('common.download') }}</text>
                                 </view>
                             </view>
@@ -332,45 +352,56 @@
                 </view>
                 <text class="pop-sub">请选择该壁纸在全站的下载与变现规则：</text>
                 <view class="level-options">
-                    <view class="level-card" :class="[selectedAccessLevel === 0 ? 'is-selected' : '', settingsStore.isDark ? 'is-dark' : '']" @click="selectedAccessLevel = 0">
-                        <view class="level-icon">
-                            <mdi-icon path="/static/icons/lock-open.svg" size="30px" :color="settingsStore.isDark ? '#cbd5e1' : '#475569'"></mdi-icon>
+                    <view class="level-card" :class="[settingsStore.isDark ? 'is-dark' : '', selectedAccessLevel === 0 ? 'is-selected' : '']" @click="selectedAccessLevel = 0">
+                        <view class="level-icon level-icon--free">
+                            <mdi-icon path="/static/icons/lock-open.svg" size="22px" :color="settingsStore.isDark ? '#e2e8f0' : '#475569'"></mdi-icon>
                         </view>
                         <view class="level-info">
                             <text class="level-name" :class="[settingsStore.isDark ? 'is-dark' : '', selectedAccessLevel === 0 ? 'is-selected' : '']">0. 免费壁纸</text>
-                            <text class="level-desc">所有人均可直接免费下载</text>
+                            <text class="level-desc" :class="selectedAccessLevel === 0 ? 'is-selected' : ''">所有人均可直接免费下载</text>
                         </view>
-                        <view v-if="selectedAccessLevel === 0" class="level-check">
-                            <mdi-icon path="/static/icons/check.svg" size="30px" color="#3b82f6"></mdi-icon>
+                        <view class="level-check">
+                            <view v-if="selectedAccessLevel === 0" class="level-check__badge">
+                                <mdi-icon path="/static/icons/check.svg" size="14px" color="#ffffff"></mdi-icon>
+                            </view>
+                            <view v-else class="level-check__ring"></view>
                         </view>
                     </view>
-                    <view class="level-card" :class="[selectedAccessLevel === 1 ? 'is-selected' : '', settingsStore.isDark ? 'is-dark' : '']" @click="selectedAccessLevel = 1">
-                        <view class="level-icon">
-                            <mdi-icon path="/static/icons/advertisements.svg" size="30px" color="#10b981"></mdi-icon>
+                    <view class="level-card" :class="[settingsStore.isDark ? 'is-dark' : '', selectedAccessLevel === 1 ? 'is-selected' : '']" @click="selectedAccessLevel = 1">
+                        <view class="level-icon level-icon--ad">
+                            <mdi-icon path="/static/icons/advertisements.svg" size="22px" color="#10b981"></mdi-icon>
                         </view>
                         <view class="level-info">
                             <text class="level-name" :class="[settingsStore.isDark ? 'is-dark' : '', selectedAccessLevel === 1 ? 'is-selected' : '']">1. 看广告</text>
-                            <text class="level-desc">非VIP看视频解锁，VIP免广告</text>
+                            <text class="level-desc" :class="selectedAccessLevel === 1 ? 'is-selected' : ''">非VIP看视频解锁，VIP免广告</text>
                         </view>
-                        <view v-if="selectedAccessLevel === 1" class="level-check">
-                            <mdi-icon path="/static/icons/check.svg" size="30px" color="#3b82f6"></mdi-icon>
+                        <view class="level-check">
+                            <view v-if="selectedAccessLevel === 1" class="level-check__badge">
+                                <mdi-icon path="/static/icons/check.svg" size="14px" color="#ffffff"></mdi-icon>
+                            </view>
+                            <view v-else class="level-check__ring"></view>
                         </view>
                     </view>
-                    <view class="level-card" :class="[selectedAccessLevel === 2 ? 'is-selected' : '', settingsStore.isDark ? 'is-dark' : '']" @click="selectedAccessLevel = 2">
-                        <view class="level-icon">
-                            <mdi-icon path="/static/icons/crown-circle.svg" size="30px" color="#f59e0b"></mdi-icon>
+                    <view class="level-card level-card--last" :class="[settingsStore.isDark ? 'is-dark' : '', selectedAccessLevel === 2 ? 'is-selected' : '']" @click="selectedAccessLevel = 2">
+                        <view class="level-icon level-icon--vip">
+                            <mdi-icon path="/static/icons/crown-circle.svg" size="22px" color="#f59e0b"></mdi-icon>
                         </view>
                         <view class="level-info">
                             <text class="level-name" :class="[settingsStore.isDark ? 'is-dark' : '', selectedAccessLevel === 2 ? 'is-selected' : '']">2. VIP 专属壁纸</text>
-                            <text class="level-desc">看广告不可绕过，强制开通VIP</text>
+                            <text class="level-desc" :class="selectedAccessLevel === 2 ? 'is-selected' : ''">看广告不可绕过，强制开通VIP</text>
                         </view>
-                        <view v-if="selectedAccessLevel === 2" class="level-check">
-                            <mdi-icon path="/static/icons/check.svg" size="30px" color="#3b82f6"></mdi-icon>
+                        <view class="level-check">
+                            <view v-if="selectedAccessLevel === 2" class="level-check__badge">
+                                <mdi-icon path="/static/icons/check.svg" size="14px" color="#ffffff"></mdi-icon>
+                            </view>
+                            <view v-else class="level-check__ring"></view>
                         </view>
                     </view>
                 </view>
                 <view class="pop-footer">
-                    <view class="save-level-btn" @click="saveAccessLevel"><text class="save-level-btn__text">保存修改</text></view>
+                    <view class="save-level-btn" hover-class="save-level-btn--active" @click="saveAccessLevel">
+                        <text class="save-level-btn__text">保存修改</text>
+                    </view>
                 </view>
             </view>
         </view>
@@ -385,61 +416,100 @@
                         <mdi-icon path="/static/icons/close-circle.svg" size="30px" :color="settingsStore.isDark ? '#a1a1aa' : '#888888'"></mdi-icon>
                     </view>
                 </view>
-                <scroll-view class="info-scroll-view" direction="vertical" :show-scrollbar="false">
+                <scroll-view class="edit-scroll-view" direction="vertical" :show-scrollbar="false">
                     <view class="edit-content">
                         <view class="edit-row">
-                            <text class="info-label">{{ t('previewPage.description') }}</text>
-                            <textarea v-model="editForm.description" class="input-textarea" :class="settingsStore.isDark ? 'is-dark' : ''" :auto-height="true" :focus="false"></textarea>
+                            <text class="edit-field__label">{{ t('previewPage.description') }}</text>
+                            <textarea
+                                v-model="editForm.description"
+                                class="input-textarea"
+                                :class="settingsStore.isDark ? 'is-dark' : ''"
+                                placeholder-style="color: #71717a;"
+                                :auto-height="true"
+                                :focus="false"
+                            ></textarea>
                         </view>
                         <view class="edit-row">
-                            <text class="info-label">{{ t('previewPage.tags') }}</text>
-                            <input v-model="editForm.tags" class="input" :class="settingsStore.isDark ? 'is-dark' : ''" :focus="false" />
+                            <text class="edit-field__label">{{ t('previewPage.tags') }}</text>
+                            <input
+                                v-model="editForm.tags"
+                                class="input"
+                                :class="settingsStore.isDark ? 'is-dark' : ''"
+                                placeholder-style="color: #71717a;"
+                                :focus="false"
+                            />
                         </view>
                         <view class="edit-row">
-                            <text class="info-label">{{ t('previewPage.category') }}</text>
+                            <text class="edit-field__label">{{ t('previewPage.category') }}</text>
                             <picker :range="classifyList" range-key="classify_name" @change="onClassifyChange" :value="getClassifyIndex()">
-                                <view class="input picker-input" :class="settingsStore.isDark ? 'is-dark' : ''"><text>{{ getClassifyName() || t('previewPage.selectCategory') }}</text></view>
+                                <view class="input picker-input" :class="settingsStore.isDark ? 'is-dark' : ''">
+                                    <text class="picker-input__text" :class="getClassifyName() ? '' : 'is-placeholder'" max-lines="1">{{ getClassifyName() || t('previewPage.selectCategory') }}</text>
+                                    <mdi-icon path="/static/icons/chevron-right.svg" size="18px" :color="settingsStore.isDark ? '#71717a' : '#94a3b8'"></mdi-icon>
+                                </view>
                             </picker>
                         </view>
                         <view class="edit-row">
-                            <text class="info-label">{{ t('previewPage.publisher') }}</text>
-                            <input v-model="editForm.publisher" class="input" :class="settingsStore.isDark ? 'is-dark' : ''" :focus="false" />
+                            <text class="edit-field__label">{{ t('previewPage.publisher') }}</text>
+                            <input
+                                v-model="editForm.publisher"
+                                class="input"
+                                :class="settingsStore.isDark ? 'is-dark' : ''"
+                                placeholder-style="color: #71717a;"
+                                :focus="false"
+                            />
                         </view>
-                        <view class="edit-row edit-row--field">
-                            <text class="info-label">{{ t('previewPage.score') }}</text>
-                            <view class="rate-input" :class="settingsStore.isDark ? 'is-dark' : ''">
-                                <view class="star-row">
-                                    <mdi-icon v-for="n in 5" :key="n" path="/static/icons/star.svg" size="24px" :color="n <= Math.round(editForm.score || 0) ? '#ffca3e' : 'rgba(150,150,150,0.4)'" @click="editForm.score = n"></mdi-icon>
+                        <view class="edit-row">
+                            <view class="edit-card-row" :class="settingsStore.isDark ? 'is-dark' : ''">
+                                <text class="edit-card-row__label">{{ t('previewPage.score') }}</text>
+                                <view class="rate-input">
+                                    <view class="star-row">
+                                        <view v-for="n in 5" :key="n" class="rate-star-hit" @click="editForm.score = n">
+                                            <mdi-icon path="/static/icons/star.svg" size="24px" :color="n <= Math.round(editForm.score || 0) ? '#fbbf24' : 'rgba(148,163,184,0.35)'"></mdi-icon>
+                                        </view>
+                                    </view>
+                                    <view class="rate-score-pill">
+                                        <text class="rate-score-pill__text">{{ editForm.score || 0 }}</text>
+                                    </view>
                                 </view>
-                                <text class="rate-input__text">{{ editForm.score || 0 }}</text>
                             </view>
                         </view>
                         <view class="edit-row edit-row--inline">
                             <view class="inline-item" :class="settingsStore.isDark ? 'is-dark' : ''">
-                                <text class="info-label">{{ t('previewPage.views') }}</text>
-                                <input v-model="editForm.views" class="input stat-input" :class="settingsStore.isDark ? 'is-dark' : ''" type="number" :focus="false" />
+                                <text class="inline-item__label">{{ t('previewPage.views') }}</text>
+                                <input v-model="editForm.views" class="stat-input" :class="settingsStore.isDark ? 'is-dark' : ''" type="number" :focus="false" />
                             </view>
-                            <view class="inline-item" :class="settingsStore.isDark ? 'is-dark' : ''">
-                                <text class="info-label">{{ t('previewPage.downloads') }}</text>
-                                <input v-model="editForm.downloads" class="input stat-input" :class="settingsStore.isDark ? 'is-dark' : ''" type="number" :focus="false" />
+                            <view class="inline-item inline-item--last" :class="settingsStore.isDark ? 'is-dark' : ''">
+                                <text class="inline-item__label">{{ t('previewPage.downloads') }}</text>
+                                <input v-model="editForm.downloads" class="stat-input" :class="settingsStore.isDark ? 'is-dark' : ''" type="number" :focus="false" />
                             </view>
                         </view>
                         <view class="edit-row edit-row--inline">
                             <view class="inline-item" :class="settingsStore.isDark ? 'is-dark' : ''">
-                                <text class="info-label">{{ t('previewPage.active') }}</text>
-                                <switch color="#3b82f6" :checked="Boolean(editForm.is_active)" @change="onEditActiveChange"></switch>
+                                <text class="inline-item__label">{{ t('previewPage.active') }}</text>
+                                <view
+                                    class="edit-switch"
+                                    :class="editForm.is_active ? 'is-on' : ''"
+                                    @click="editForm.is_active = !editForm.is_active"
+                                >
+                                    <view class="edit-switch__thumb" :class="editForm.is_active ? 'is-on' : ''"></view>
+                                </view>
                             </view>
-                            <view class="inline-item" :class="settingsStore.isDark ? 'is-dark' : ''">
-                                <text class="info-label">权限</text>
+                            <view class="inline-item inline-item--last" :class="settingsStore.isDark ? 'is-dark' : ''">
+                                <text class="inline-item__label">权限</text>
                                 <picker :range="accessLevelOptions" range-key="label" @change="onAccessLevelChange" :value="getAccessLevelIndex()">
-                                    <text class="picker-short-text">{{ getAccessLevelShortLabel(editForm.access_level) }}</text>
+                                    <view class="picker-short-pill">
+                                        <text class="picker-short-text">{{ getAccessLevelShortLabel(editForm.access_level) }}</text>
+                                        <mdi-icon path="/static/icons/chevron-right.svg" size="14px" color="#28b389"></mdi-icon>
+                                    </view>
                                 </picker>
                             </view>
                         </view>
                     </view>
                 </scroll-view>
                 <view class="pop-footer">
-                    <view class="save-level-btn" @click="saveEdit"><text class="save-level-btn__text">{{ t('previewPage.adminSave') }}</text></view>
+                    <view class="save-level-btn" hover-class="save-level-btn--active" @click="saveEdit">
+                        <text class="save-level-btn__text">{{ t('previewPage.adminSave') }}</text>
+                    </view>
                 </view>
             </view>
         </view>
@@ -459,50 +529,29 @@
                         <view class="style-item" v-for="item in clockStyles" :key="item.value" :class="tempClockStyle === item.value ? 'active' : ''" @click="selectClockStyle(item)">
                             <view class="style-preview" :class="[item.value, tempClockStyle === item.value ? 'is-active' : '', settingsStore.isDark ? 'is-dark' : '']">
                                 <view v-if="tempClockStyle === item.value" class="style-preview__active-border"></view>
-                                <view v-if="item.isVip" class="vip-tag"><text>VIP</text></view>
-                                <view class="mini-clock-layout" :class="[settingsStore.isDark ? 'is-dark' : '', (item.value === 'none' || item.value === 'pixel-nine') ? 'is-center' : '']">
+                                <view v-if="item.isVip" class="vip-tag"><text class="vip-tag__text">VIP</text></view>
+                                <view class="mini-clock-layout" :class="(item.value === 'none' || item.value === 'pixel-nine') ? 'is-center' : ''">
                                     <template v-if="item.value === 'default'">
-                                        <text class="mc-time default-time">09:41</text>
-                                        <text class="mc-date default-date">10/24</text>
+                                        <text class="mc-date default-date" :class="settingsStore.isDark ? 'is-dark' : ''">10/24</text>
+                                        <text class="mc-time default-time" :class="settingsStore.isDark ? 'is-dark' : ''">09:41</text>
                                     </template>
                                     <template v-else-if="item.value === 'ios-classic'">
-                                        <text class="mc-date">10/24</text>
-                                        <text class="mc-time ios-time">09:41</text>
-                                    </template>
-                                    <template v-else-if="item.value === 'ios-poster'">
-                                        <text class="mc-date ios-poster-date">10/24</text>
-                                        <text class="mc-time ios-poster-time">09:41</text>
+                                        <text class="mc-date ios-classic-date">10/24</text>
+                                        <text class="mc-time ios-classic-time">09:41</text>
                                     </template>
                                     <template v-else-if="item.value === 'android-stock'">
-                                        <text class="mc-time android-time">09:41</text>
-                                        <text class="mc-date android-date">Tue, Oct 24</text>
+                                        <text class="mc-time android-time" :class="settingsStore.isDark ? 'is-dark' : ''">09:41</text>
+                                        <text class="mc-date android-date" :class="settingsStore.isDark ? 'is-dark' : ''">Tue, Oct 24</text>
                                     </template>
                                     <template v-else-if="item.value === 'none'">
                                         <view class="mc-none"><mdi-icon path="/static/icons/cancel.svg" size="24px" :color="settingsStore.isDark ? '#71717a' : '#9ca3af'"></mdi-icon></view>
                                     </template>
                                     <template v-else-if="item.value === 'pixel-nine'">
-                                        <view class="mc-time pixel-nine-time"><text>09</text><text>41</text></view>
-                                        <text class="mc-date pixel-nine-date">Tue, Oct 24</text>
-                                    </template>
-                                    <template v-else-if="item.value === 'hyperos-magazine'">
-                                        <text class="mc-date hyper-date">OCT 24</text>
-                                        <view class="mc-time hyper-time"><text>09</text><text class="hyper-time__muted">41</text></view>
-                                    </template>
-                                    <template v-else-if="item.value === 'harmonyos'">
-                                        <text class="mc-date harmony-date" :class="settingsStore.isDark ? 'is-dark' : ''">10/24</text>
-                                        <text class="mc-time harmony-time">09:41</text>
-                                    </template>
-                                    <template v-else-if="item.value === 'modern-left'">
-                                        <view class="mc-time modern-time"><text>09</text><text>41</text></view>
-                                        <text class="mc-date modern-date">10/24</text>
-                                    </template>
-                                    <template v-else-if="item.value === 'elegant-serif'">
-                                        <text class="mc-time elegant-time">09:41</text>
-                                        <text class="mc-date elegant-date">10/24</text>
-                                    </template>
-                                    <template v-else-if="item.value === 'tech-digital'">
-                                        <text class="mc-time tech-time">09:41</text>
-                                        <text class="mc-date tech-date">OCT 24</text>
+                                        <view class="pixel-nine-time">
+                                            <text class="pixel-nine-digit">09</text>
+                                            <text class="pixel-nine-digit pixel-nine-digit--bottom">41</text>
+                                        </view>
+                                        <text class="mc-date pixel-nine-date" :class="settingsStore.isDark ? 'is-dark' : ''">Tue, Oct 24</text>
                                     </template>
                                 </view>
                                 <text class="style-name" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('previewPage.styleNames.' + item.value) }}</text>
@@ -742,20 +791,14 @@ const clockStyles = computed(() => [
     { value: 'ios-classic', name: 'iOS', isVip: false },
     { value: 'android-stock', name: 'Android', isVip: false },
     { value: 'none', name: 'None', isVip: false },
-    { value: 'ios-poster', name: 'iOS Poster', isVip: true },
     { value: 'pixel-nine', name: 'Pixel 9', isVip: true },
-    { value: 'hyperos-magazine', name: 'HyperOS', isVip: true },
-    { value: 'harmonyos', name: 'HarmonyOS', isVip: true },
-    { value: 'modern-left', name: 'Modern Left', isVip: true },
-    { value: 'elegant-serif', name: 'Elegant Serif', isVip: true },
-    { value: 'tech-digital', name: 'Tech Digital', isVip: true },
 ]);
 
 const getInitialClockStyle = (): string => {
-    let savedStyle = settingsStore.options.clockStyle || 'default';
+    let savedStyle = settingsStore.options.clockStyle || 'ios-classic';
     const savedItem = clockStyles.value.find((s) => s.value === savedStyle);
-    if (savedItem?.isVip && !userStore.isVip) {
-        savedStyle = 'default';
+    if (!savedItem || (savedItem.isVip && !userStore.isVip)) {
+        savedStyle = 'ios-classic';
         settingsStore.options.clockStyle = savedStyle;
     }
     return savedStyle;
@@ -1311,26 +1354,33 @@ const editForm = ref({
     access_level: 0,
 });
 
+let isOpeningEdit = false;
 const openEdit = async () => {
-    const res: any = await apiGetClassify();
-    classifyList.value = (res.data || []).map((item: any) => ({
-        classify_id: item.id,
-        classify_name: item.name,
-    }));
-    const currentClassify = classifyList.value.find((item) => item.classify_name === currentInfo.value.classify_name);
-    editForm.value = {
-        description: currentInfo.value.description || '',
-        tags: currentInfo.value.tags || (currentInfo.value.tags_list || []).join(','),
-        classify_id: currentClassify ? currentClassify.classify_id : '',
-        publisher: currentInfo.value.publisher || '',
-        score: currentInfo.value.score || 0,
-        views: currentInfo.value.views || 0,
-        downloads: currentInfo.value.downloads || 0,
-        is_active: currentInfo.value.is_active === true || currentInfo.value.is_active === 1,
-        access_level: currentInfo.value.access_level ?? (currentInfo.value.is_locked ? 1 : 0),
-    };
-    showEditPopup.value = true;
-    editPopupVisible.value = true;
+    if (editPopupVisible.value || isOpeningEdit) return;
+    isOpeningEdit = true;
+    try {
+        const res: any = await apiGetClassify();
+        classifyList.value = (res.data || []).map((item: any) => ({
+            classify_id: item.id,
+            classify_name: item.name,
+        }));
+        const currentClassify = classifyList.value.find((item) => item.classify_name === currentInfo.value.classify_name);
+        editForm.value = {
+            description: currentInfo.value.description || '',
+            tags: currentInfo.value.tags || (currentInfo.value.tags_list || []).join(','),
+            classify_id: currentClassify ? currentClassify.classify_id : '',
+            publisher: currentInfo.value.publisher || '',
+            score: currentInfo.value.score || 0,
+            views: currentInfo.value.views || 0,
+            downloads: currentInfo.value.downloads || 0,
+            is_active: currentInfo.value.is_active === true || currentInfo.value.is_active === 1,
+            access_level: currentInfo.value.access_level ?? (currentInfo.value.is_locked ? 1 : 0),
+        };
+        showEditPopup.value = true;
+        editPopupVisible.value = true;
+    } finally {
+        isOpeningEdit = false;
+    }
 };
 
 const closeEdit = () => {
@@ -1563,7 +1613,7 @@ const submitScore = async () => {
 
 function handleApplyWallpaper(itemInfo: any = null) {
     // #ifdef APP
-    if ((isAndroidApp && appStore.versionConfig?.set_wallpaper_enabled) || userStore.isDeveloper) {
+    if (isAndroidApp && (appStore.versionConfig?.set_wallpaper_enabled || userStore.isDeveloper)) {
         // @ts-ignore uni 全局事件
         uni.$emit('showWallpaperSheet', { picUrl: effectiveDownloadUrl.value, itemInfo });
         return;
@@ -2445,9 +2495,10 @@ const handleCopyWatermarkId = () => {
     font-weight: 500;
     text-align: center;
     white-space: nowrap;
-    color: rgba(255, 255, 255, 0.95);
+    color: rgba(255, 255, 255, 0.96);
     margin-top: 4px;
     pointer-events: none;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65), 0 1px 4px rgba(0, 0, 0, 0.55), 0 3px 10px rgba(0, 0, 0, 0.42);
 }
 
 .stream-bottom-shadow {
@@ -2675,19 +2726,41 @@ const handleCopyWatermarkId = () => {
     right: 0;
     bottom: 0;
     background-color: rgba(0, 0, 0, 0.5);
-    opacity: 1;
+    opacity: 0;
+    animation-name: sheetMaskFadeIn;
+    animation-duration: 0.22s;
+    animation-timing-function: ease-out;
+    animation-fill-mode: forwards;
 }
 
-/* 弹窗直接挂载即播放入场动画，基础态保持 opacity: 1 防止动画异常导致隐形或卡死 */
+@keyframes sheetMaskFadeIn {
+    0% {
+        opacity: 0;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+/* 基础态与 0% 关键帧严格对齐，杜绝 Vapor 首帧闪现终态后再跳回上滑（弹出 2 次/抖动） */
 .info-popup,
-.score-popup,
 .access-level-pop,
 .edit-popup,
 .clock-style-popup,
 .admin-menu-sheet {
-    opacity: 1;
+    opacity: 0;
+    transform: translateY(180px);
     animation-name: sheetSlideUpIn;
     animation-duration: 0.28s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.score-popup {
+    opacity: 0;
+    transform: scale(0.9);
+    animation-name: scoreDialogPopIn;
+    animation-duration: 0.24s;
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
 }
@@ -2700,6 +2773,17 @@ const handleCopyWatermarkId = () => {
     100% {
         opacity: 1;
         transform: translateY(0);
+    }
+}
+
+@keyframes scoreDialogPopIn {
+    0% {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
     }
 }
 
@@ -2920,32 +3004,35 @@ const handleCopyWatermarkId = () => {
 .edit-popup {
     position: relative;
     width: 100%;
-    background-color: #ffffff;
-    padding: 15px;
+    background-color: var(--popup-background);
+    padding-top: 15px;
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-bottom: 0;
     border-radius: 22px 22px 0 0;
     overflow: hidden;
     z-index: 100;
     box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 -8px 24px var(--popup-shadow);
 }
 
-.edit-popup.theme-dark {
-    background-color: #1c222b;
+.edit-scroll-view {
+    max-height: 460px;
 }
 
 .edit-content {
     display: flex;
     flex-direction: column;
+    padding-top: 6px;
+    padding-bottom: 6px;
 }
 
 .edit-row {
     display: flex;
     flex-direction: column;
-    padding: 6px 0;
-}
-
-.edit-row--field {
-    flex-direction: row;
-    align-items: center;
+    margin-bottom: 12px;
 }
 
 .edit-row--inline {
@@ -2953,55 +3040,159 @@ const handleCopyWatermarkId = () => {
     align-items: center;
 }
 
+.edit-field__label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+    margin-left: 2px;
+    text-align: left;
+}
+
+.edit-card-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    background-color: transparent;
+    padding: 0 2px;
+    box-sizing: border-box;
+    height: 34px;
+}
+
+.edit-card-row__label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
 .inline-item {
     flex: 1;
     display: flex;
     flex-direction: row;
     align-items: center;
-    background-color: #f7f7f9;
-    border-radius: 8px;
-    padding: 8px 10px;
+    justify-content: space-between;
+    background-color: var(--popup-option-background);
+    border-radius: 12px;
+    padding: 0 12px;
     box-sizing: border-box;
-    min-height: 44px;
-    margin-right: 6px;
+    height: 44px;
+    margin-right: 10px;
 }
 
-.inline-item.is-dark {
-    background-color: rgba(255, 255, 255, 0.06);
+.inline-item--last {
+    margin-right: 0;
+}
+
+.inline-item__label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+    margin-right: 8px;
+}
+
+.edit-switch {
+    width: 38px;
+    height: 22px;
+    border-radius: 999px;
+    padding: 2px;
+    box-sizing: border-box;
+    background-color: rgba(148, 163, 184, 0.32);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    transition-property: background-color;
+    transition-duration: 0.2s;
+}
+
+.edit-switch.is-on {
+    background-color: #28b389;
+}
+
+.edit-switch__thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background-color: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+    transform: translateX(0);
+    transition-property: transform;
+    transition-duration: 0.2s;
+}
+
+.edit-switch__thumb.is-on {
+    transform: translateX(16px);
+}
+
+.picker-input {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    height: 44px;
+    padding: 0 12px;
+}
+
+.picker-input__text {
+    flex: 1;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.picker-input__text.is-placeholder {
+    color: var(--text-tertiary);
+}
+
+.picker-short-pill {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    background-color: rgba(40, 179, 137, 0.14);
+    border-radius: 999px;
+    padding: 4px 10px;
 }
 
 .picker-short-text {
-    font-size: 13px;
-    color: #3b82f6;
-    font-weight: 600;
+    font-size: 12px;
+    color: #28b389;
+    font-weight: 700;
+    margin-right: 2px;
 }
 
 .input,
 .input-textarea {
     width: 100%;
-    background-color: #f7f7f9;
-    border-radius: 8px;
-    padding: 8px 10px;
+    background-color: var(--popup-option-background);
+    border-radius: 12px;
+    padding: 0 12px;
     font-size: 14px;
-    color: #333333;
+    color: var(--text-primary);
     box-sizing: border-box;
-    min-height: 40px;
+    height: 44px;
     line-height: 1.5;
 }
 
-.input.is-dark,
-.input-textarea.is-dark {
-    background-color: rgba(255, 255, 255, 0.06);
-    color: #f1f5f9;
+.input-textarea {
+    height: auto;
+    min-height: 64px;
+    padding: 10px 12px;
 }
 
 .stat-input {
     flex: 1;
     width: auto;
-    height: 20px;
-    min-height: 20px;
+    height: 24px;
+    min-height: 24px;
     padding: 0;
     background-color: transparent;
+    border-width: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
     text-align: right;
 }
 
@@ -3009,37 +3200,57 @@ const handleCopyWatermarkId = () => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    min-height: 40px;
-    flex: 1;
 }
 
-.rate-input__text {
-    font-size: 14px;
-    color: #18181b;
+.rate-star-hit {
+    padding: 2px 3px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.rate-score-pill {
     margin-left: 8px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background-color: rgba(251, 191, 36, 0.16);
+}
+
+.rate-score-pill__text {
+    font-size: 12px;
+    font-weight: 700;
+    color: #fbbf24;
 }
 
 .pop-footer {
-    margin: 10px 0;
+    margin-top: 10px;
+    margin-bottom: 12px;
 }
 
 .save-level-btn {
     width: 100%;
     height: 46px;
-    border-radius: 14px;
-    background-color: #3b82f6;
+    border-radius: 999px;
+    background-image: linear-gradient(to right, #28b389, #10b981);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+    box-shadow: 0 6px 18px rgba(40, 179, 137, 0.28);
+}
+
+.save-level-btn--active {
+    opacity: 0.88;
+    transform: scale(0.985);
 }
 
 .save-level-btn__text {
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 700;
     color: #ffffff;
+    letter-spacing: 0.5px;
 }
 
 .clock-style-popup {
@@ -3144,27 +3355,25 @@ const handleCopyWatermarkId = () => {
     top: 4px;
     right: 4px;
     background-color: #fecfef;
-    color: #e91e63;
-    font-size: 7px;
-    font-weight: 700;
-    line-height: 10px;
-    padding: 1px 3px;
-    border-radius: 4px;
+    padding: 2px 5px;
+    border-radius: 5px;
     z-index: 4;
+}
+
+.vip-tag__text {
+    color: #e91e63;
+    font-size: 8px;
+    font-weight: 800;
+    line-height: 10px;
 }
 
 .mini-clock-layout {
     position: absolute;
-    top: 20px;
+    top: 22px;
     width: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
-    color: #333333;
-}
-
-.mini-clock-layout.is-dark {
-    color: #ffffff;
 }
 
 .mini-clock-layout.is-center {
@@ -3174,12 +3383,22 @@ const handleCopyWatermarkId = () => {
 
 .mc-date {
     font-size: 9px;
+    color: #475569;
+}
+
+.mc-date.is-dark {
+    color: rgba(255, 255, 255, 0.78);
 }
 
 .mc-time {
     font-size: 24px;
     font-weight: 700;
     line-height: 1;
+    color: #1f2937;
+}
+
+.mc-time.is-dark {
+    color: rgba(255, 255, 255, 0.94);
 }
 
 .mc-none {
@@ -3190,43 +3409,35 @@ const handleCopyWatermarkId = () => {
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background-color: rgba(120, 120, 128, 0.08);
-}
-
-.default-time {
-    font-weight: 400;
-    font-size: 28px;
-    letter-spacing: 1px;
-    margin-top: 3px;
+    background-color: rgba(120, 120, 128, 0.12);
 }
 
 .default-date {
+    font-size: 9px;
     font-weight: 500;
-    font-size: 8px;
-    letter-spacing: 1px;
-    margin-top: 5px;
-    opacity: 0.9;
-}
-
-.ios-time {
-    font-weight: 800;
-    font-size: 26px;
-    margin-top: 2px;
-}
-
-.ios-poster-date {
-    font-size: 7px;
-    font-weight: 600;
     margin-bottom: 3px;
 }
 
-.ios-poster-time {
-    font-weight: 700;
-    font-size: 33px;
-    letter-spacing: -1px;
-    line-height: 0.8;
-    transform: scaleY(1.58) scaleX(0.86);
-    margin-top: 3px;
+.default-time {
+    font-weight: 800;
+    font-size: 26px;
+    letter-spacing: -0.5px;
+}
+
+.ios-classic-date {
+    font-size: 9px;
+    font-weight: 600;
+    margin-bottom: 3px;
+    color: #ffffff;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.7), 0 1px 4px rgba(0, 0, 0, 0.58);
+}
+
+.ios-classic-time {
+    font-weight: 800;
+    font-size: 26px;
+    letter-spacing: -0.5px;
+    color: #ffffff;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.72), 0 2px 6px rgba(0, 0, 0, 0.58);
 }
 
 .android-time {
@@ -3235,116 +3446,33 @@ const handleCopyWatermarkId = () => {
 }
 
 .android-date {
-    opacity: 0.9;
-    margin-top: 2px;
+    margin-top: 3px;
     font-size: 8px;
 }
 
 .pixel-nine-time {
     display: flex;
     flex-direction: column;
+    align-items: center;
+}
+
+.pixel-nine-digit {
     font-weight: 800;
     font-size: 28px;
-    line-height: 0.82;
-    color: #e09f7a;
+    line-height: 30px;
+    color: #ffd8be;
     letter-spacing: -1px;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+.pixel-nine-digit--bottom {
+    margin-top: -6px;
 }
 
 .pixel-nine-date {
     font-size: 7px;
     font-weight: 500;
-    margin-top: 4px;
-    opacity: 0.9;
-}
-
-.hyper-date {
-    font-weight: 800;
-    letter-spacing: 1px;
-    font-size: 8px;
-    margin-bottom: -2px;
-}
-
-.hyper-time {
-    display: flex;
-    flex-direction: row;
-    font-weight: 900;
-    line-height: 0.85;
-    font-size: 27px;
-    margin-left: 10px;
-}
-
-.hyper-time__muted {
-    color: rgba(255, 255, 255, 0.6);
-    margin-left: 10px;
-}
-
-.harmony-date {
-    background-color: rgba(0, 0, 0, 0.05);
-    padding: 1px 6px;
-    border-radius: 10px;
-    margin-top: 4px;
-}
-
-.harmony-date.is-dark {
-    background-color: rgba(255, 255, 255, 0.1);
-}
-
-.harmony-time {
-    font-weight: 500;
-    font-size: 25px;
-}
-
-.modern-time {
-    display: flex;
-    flex-direction: column;
-    font-weight: 600;
-    font-size: 24px;
-    line-height: 0.85;
-    align-items: flex-start;
-    left: 12px;
-    position: absolute;
     margin-top: 5px;
-}
-
-.modern-date {
-    font-size: 7px;
-    font-weight: 600;
-    letter-spacing: 1px;
-    position: absolute;
-    left: 39px;
-    top: 6px;
-}
-
-.elegant-time {
-    font-family: serif;
-    font-weight: 500;
-    font-size: 26px;
-    margin-top: 5px;
-}
-
-.elegant-date {
-    font-family: serif;
-    font-style: italic;
-    font-size: 8px;
-    margin-top: 2px;
-}
-
-.tech-time {
-    font-family: monospace;
-    font-weight: 300;
-    font-size: 23px;
-    letter-spacing: -1px;
-    margin-top: 5px;
-}
-
-.tech-date {
-    font-family: monospace;
-    font-size: 7px;
-    letter-spacing: 1px;
-    margin-top: 3px;
-    background-color: rgba(128, 128, 128, 0.1);
-    padding: 1px 3px;
-    border: 1px solid rgba(128, 128, 128, 0.2);
 }
 
 .style-name {
@@ -3492,21 +3620,24 @@ const handleCopyWatermarkId = () => {
 .access-level-pop {
     position: relative;
     width: 100%;
-    padding: 15px;
+    padding-top: 15px;
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-bottom: 0;
     border-radius: 22px 22px 0 0;
     box-sizing: border-box;
-    background-color: #ffffff;
-}
-
-.access-level-pop.theme-dark {
-    background-color: #1e293b;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--popup-background);
+    box-shadow: 0 -8px 24px var(--popup-shadow);
 }
 
 .pop-sub {
     font-size: 12px;
-    opacity: 0.6;
-    margin-top: 5px;
-    margin-bottom: 16px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    margin-top: 4px;
+    margin-bottom: 14px;
 }
 
 .level-options {
@@ -3520,27 +3651,31 @@ const handleCopyWatermarkId = () => {
     align-items: center;
     padding: 13px 14px;
     border-radius: 14px;
-    border: 2px solid transparent;
-    margin-bottom: 11px;
+    border: 1.5px solid transparent;
+    margin-bottom: 10px;
     overflow: hidden;
     box-sizing: border-box;
-    background-color: #f8fafc;
+    background-color: var(--popup-option-background);
 }
 
-.level-card.is-dark {
-    background-color: #0f172a;
+.level-card--last {
+    margin-bottom: 4px;
 }
 
 .level-card.is-selected {
-    border-color: #3b82f6;
-    background-color: #eff6ff;
+    border-color: #28b389;
+    background-color: rgba(40, 179, 137, 0.1);
 }
 
-.level-card.is-selected.is-dark {
-    background-color: rgba(59, 130, 246, 0.16);
+.level-card.is-dark.is-selected {
+    border-color: #28b389;
+    background-color: rgba(40, 179, 137, 0.14);
 }
 
 .level-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -3549,34 +3684,78 @@ const handleCopyWatermarkId = () => {
     flex-shrink: 0;
 }
 
+.level-icon--free {
+    background-color: rgba(148, 163, 184, 0.16);
+}
+
+.level-icon--ad {
+    background-color: rgba(16, 185, 129, 0.16);
+}
+
+.level-icon--vip {
+    background-color: rgba(245, 158, 11, 0.16);
+}
+
 .level-info {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
 }
 
 .level-name {
     font-size: 14px;
-    font-weight: 600;
-    color: #1f2937;
+    font-weight: 700;
+    color: var(--text-primary);
 }
 
 .level-name.is-dark {
-    color: #f3f4f6;
+    color: var(--text-primary);
 }
 
 .level-name.is-selected {
-    color: #3b82f6;
+    color: #28b389;
 }
 
 .level-desc {
-    font-size: 11px;
-    opacity: 0.65;
+    font-size: 12px;
+    color: var(--text-tertiary);
     margin-top: 3px;
+    line-height: 1.4;
+}
+
+.level-desc.is-selected {
+    color: var(--text-secondary);
 }
 
 .level-check {
-    margin-left: 8px;
+    width: 24px;
+    height: 24px;
+    margin-left: 10px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.level-check__badge {
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background-color: #28b389;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.level-check__ring {
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    border: 1.5px solid var(--popup-option-border);
+    box-sizing: border-box;
 }
 
 .floating-nav-portal {

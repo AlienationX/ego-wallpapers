@@ -84,7 +84,7 @@ const removeItem = (item: LaterItem) => {
         title: t('historyPage.clearSaved'),
         onConfirm: () => {
             libraryStore.toggleWatchLater(item);
-            uni.showToast({ title: t('historyPage.savedCleared'), icon: 'none' });
+            uni.showToast({ title: t('historyPage.savedCleared'), icon: 'none', position: 'bottom' });
         },
     });
 };

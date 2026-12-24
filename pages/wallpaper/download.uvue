@@ -77,36 +77,45 @@
                         </view>
                     </view>
 
-                    <!-- 原生 3 列 1:1 相册网格（点击预览 + 长按震动进入多选） -->
+                    <!-- 原生 3 列 1:1 相册网格（每行 3 列 flex: 1，彻底避免非整数 DPI 折行错位） -->
                     <view class="dl-album-grid">
-                        <view
-                            v-for="(item, index) in wallpaperList"
-                            :key="`${item.id}-${index}`"
-                            class="dl-album-card"
-                            :class="[
-                                item.is_deleting ? 'is-deleting' : '',
-                                isSelectMode && isSelected(item.id) ? 'is-selected' : '',
-                            ]"
-                            hover-class="dl-album-card--active"
-                            :hover-stay-time="80"
-                            :style="getAlbumCardStyle(index)"
-                            @click="handleCardClick(item)"
-                            @longpress="handleCardLongPress(item)"
-                        >
-                            <image
-                                class="dl-album-img"
-                                :class="item.loaded ? 'is-loaded' : ''"
-                                :src="item.smallPicurl || item.mediumPicurl"
-                                mode="aspectFill"
-                                lazy-load
-                                @load="item.loaded = true"
-                                @error="item.loaded = true"
-                            ></image>
+                        <view v-for="(row, rowIdx) in albumRows" :key="`dl-r-${rowIdx}`" class="dl-album-row">
+                            <template v-for="(item, colIdx) in row" :key="item ? `${item.id}-${rowIdx}-${colIdx}` : `dl-empty-${rowIdx}-${colIdx}`">
+                                <view
+                                    v-if="item"
+                                    class="dl-album-card"
+                                    :class="[
+                                        colIdx === 2 ? 'dl-album-card--last' : '',
+                                        item.is_deleting ? 'is-deleting' : '',
+                                        isSelectMode && isSelected(item.id) ? 'is-selected' : '',
+                                    ]"
+                                    hover-class="dl-album-card--active"
+                                    :hover-stay-time="80"
+                                    :style="{ height: `${albumCardSize}px` }"
+                                    @click="handleCardClick(item)"
+                                    @longpress="handleCardLongPress(item)"
+                                >
+                                    <image
+                                        class="dl-album-img"
+                                        :class="item.loaded ? 'is-loaded' : ''"
+                                        :src="item.smallPicurl || item.mediumPicurl"
+                                        mode="aspectFill"
+                                        lazy-load
+                                        @load="item.loaded = true"
+                                        @error="item.loaded = true"
+                                    ></image>
 
-                            <!-- 多选模式：右上角勾选复选圆圈 -->
-                            <view v-if="isSelectMode" class="dl-select-badge" :class="isSelected(item.id) ? 'is-checked' : ''">
-                                <mdi-icon v-if="isSelected(item.id)" path="/static/icons/check.svg" size="14px" color="#ffffff"></mdi-icon>
-                            </view>
+                                    <!-- 多选模式：右上角勾选复选圆圈 -->
+                                    <view v-if="isSelectMode" class="dl-select-badge" :class="isSelected(item.id) ? 'is-checked' : ''">
+                                        <mdi-icon v-if="isSelected(item.id)" path="/static/icons/check.svg" size="14px" color="#ffffff"></mdi-icon>
+                                    </view>
+                                </view>
+                                <view
+                                    v-else
+                                    class="dl-album-spacer"
+                                    :class="colIdx === 2 ? 'dl-album-card--last' : ''"
+                                ></view>
+                            </template>
                         </view>
                     </view>
 
@@ -185,12 +194,12 @@ const statusBarHeight = ref(getStatusBarHeight() || 0);
 const safeAreaBottom = ref(getSafeAreaBottom() || 0);
 const pageMinHeight = computed(() => getPageMinHeight());
 
-// 3 列 1:1 正方形相册网格尺寸（两侧 10px 内边距，列间距 8px）
+// 3 列 1:1 正方形相册网格尺寸（两侧 10px 内边距，列间距 8px；骨架屏留 2px DPI 安全余量，真实列表按行 flex: 1 三等分）
 const winInfo = uni.getWindowInfo ? uni.getWindowInfo() : ({} as any);
 const screenWidth = Number(winInfo?.windowWidth || 375);
 const ALBUM_GAP = 8;
 const ALBUM_SIDE_PADDING = 10;
-const albumCardSize = Math.floor((screenWidth - ALBUM_SIDE_PADDING * 2 - ALBUM_GAP * 2) / 3);
+const albumCardSize = Math.floor((screenWidth - ALBUM_SIDE_PADDING * 2 - ALBUM_GAP * 2 - 2) / 3);
 
 const getAlbumCardStyle = (idx: number) => ({
     width: `${albumCardSize}px`,
@@ -200,6 +209,18 @@ const getAlbumCardStyle = (idx: number) => ({
 });
 
 const wallpaperList = ref<DownloadWallItem[]>([]);
+const albumRows = computed<(DownloadWallItem | null)[][]>(() => {
+    const list = wallpaperList.value;
+    const rows: (DownloadWallItem | null)[][] = [];
+    for (let i = 0; i < list.length; i += 3) {
+        const row: (DownloadWallItem | null)[] = list.slice(i, i + 3);
+        while (row.length < 3) {
+            row.push(null);
+        }
+        rows.push(row);
+    }
+    return rows;
+});
 const pageNum = ref(1);
 const pageSize = 24;
 const totalPages = ref(1);
@@ -360,7 +381,7 @@ const onConfirmRemove = async () => {
         await Promise.allSettled(
             idsToDelete.map((id) => apiPostActions({ wall_id: id, action_key: 'download', action_value: 0 })),
         );
-        uni.showToast({ title: t('download.batchDeleteSuccess'), icon: 'none' });
+        uni.showToast({ title: t('download.batchDeleteSuccess'), icon: 'none', position: 'bottom' });
     } catch (e) {
         uni.showToast({ title: t('user.profile.operationFailed'), icon: 'none' });
     }
@@ -551,11 +572,20 @@ onMounted(() => {
 .dl-album-grid {
     width: 100%;
     display: flex;
+    flex-direction: column;
+}
+
+.dl-album-row {
+    width: 100%;
+    display: flex;
     flex-direction: row;
-    flex-wrap: wrap;
+    margin-bottom: 8px;
 }
 
 .dl-album-card {
+    flex: 1;
+    min-width: 0;
+    margin-right: 8px;
     position: relative;
     border-radius: 6px;
     overflow: hidden;
@@ -564,6 +594,16 @@ onMounted(() => {
     box-sizing: border-box;
     transition-property: transform, opacity;
     transition-duration: 0.25s;
+}
+
+.dl-album-spacer {
+    flex: 1;
+    min-width: 0;
+    margin-right: 8px;
+}
+
+.dl-album-card--last {
+    margin-right: 0;
 }
 
 .dl-album-card--active {

@@ -3,21 +3,20 @@
         <popup-navigation-dialog />
         <glass-status-bar
             :is-scrolled="isScrolled"
+            :title="t('subjects.title')"
             :theme="settingsStore.isDark ? 'dark' : 'light'"
         ></glass-status-bar>
 
         <view class="subjects-container" :style="{ paddingTop: `${statusBarHeight + 8}px`, paddingBottom: pagePaddingBottom }">
-            <!-- 顶部返回栏 -->
+            <!-- 顶部返回栏（随页面滚动离开） -->
             <view class="page-topbar">
-                <view class="back-btn" @click="goBack">
+                <view class="back-btn" hover-class="back-btn--active" :hover-stay-time="80" @click="goBack">
                     <mdi-icon
                         path="/static/icons/arrow-left.svg"
                         size="18px"
                         :color="settingsStore.isDark ? '#f4f8ff' : '#1f2937'"
                     ></mdi-icon>
                 </view>
-                <text v-if="isScrolled" class="topbar-title">{{ t('subjects.title') }}</text>
-                <view class="topbar-placeholder"></view>
             </view>
 
             <!-- Editorial 杂志感大标题区 -->
@@ -59,7 +58,12 @@
                     <view class="skeleton-title skel-shimmer" :class="themeClass"></view>
                     <view class="skeleton-desc skel-shimmer" :class="themeClass"></view>
                     <view class="skeleton-previews">
-                        <view v-for="j in 3" :key="j" class="skeleton-preview skel-shimmer" :class="themeClass"></view>
+                        <view
+                            v-for="j in 3"
+                            :key="j"
+                            class="skeleton-preview skel-shimmer"
+                            :class="[themeClass, j === 3 ? 'skeleton-preview--last' : '']"
+                        ></view>
                     </view>
                 </view>
             </view>
@@ -113,6 +117,7 @@
                     <view class="subject-card__previews" v-if="item.preview_walls && item.preview_walls.length">
                         <view
                             class="preview-item"
+                            :class="imgIdx === 2 ? 'preview-item--last' : ''"
                             v-for="(img, imgIdx) in item.preview_walls.slice(0, 3)"
                             :key="imgIdx"
                             :style="{
@@ -126,6 +131,12 @@
                                 lazy-load
                             ></image>
                         </view>
+                        <view
+                            v-for="padIdx in Math.max(0, 3 - item.preview_walls.slice(0, 3).length)"
+                            :key="`pad-${padIdx}`"
+                            class="preview-item-spacer"
+                            :class="item.preview_walls.slice(0, 3).length + padIdx === 3 ? 'preview-item--last' : ''"
+                        ></view>
                     </view>
                     <view class="subject-card__previews-placeholder" v-else>
                         <view class="placeholder-mesh"></view>
@@ -144,26 +155,12 @@
             </view>
         </view>
 
-        <!-- 悬浮回顶/返回胶囊（常驻 fixed Portal） -->
-        <view
-            class="floating-nav-portal"
-            :class="{ 'is-open': showScrollTop }"
-            :style="{ bottom: fabBottom }"
-        >
-            <view
-                v-if="showScrollTop"
-                class="floating-nav-capsule"
-                :class="themeClass"
-            >
-                <view class="fab-nav-btn" @click="scrollToTop">
-                    <mdi-icon path="/static/icons/arrow-up.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
-                </view>
-                <view class="fab-nav-divider"></view>
-                <view class="fab-nav-btn" @click="goBack">
-                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
-                </view>
-            </view>
-        </view>
+        <!-- 右下角统一悬浮回顶/返回竖排胶囊 -->
+        <floating-nav-capsule
+            :show="showScrollTop"
+            @scroll-top="scrollToTop"
+            @back="goBack"
+        />
     </view>
 </template>
 
@@ -174,6 +171,7 @@ import { apiGetSubjects } from '@/api/wallpaper';
 import { useSettingsStore } from '@/stores/settings';
 import { getPageMinHeight, getSafeAreaBottom, getStatusBarHeight } from '@/utils/layout';
 import { handlePicUrl } from '@/utils/common';
+import FloatingNavCapsule from '@/components/floating-nav-capsule/floating-nav-capsule.uvue';
 
 interface SubjectItem {
     id: number | string;
@@ -202,7 +200,6 @@ const currentScrollTop = ref(0);
 
 const pagePaddingBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 20)}px`);
 const pageMinHeight = computed(() => getPageMinHeight());
-const fabBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 16)}px`);
 
 const subjectsList = ref<SubjectItem[]>([]);
 const isLoading = ref(false);
@@ -285,7 +282,7 @@ onLoad((options: any) => {
 
 onPageScroll((e: any) => {
     const top = Number(e?.scrollTop || 0);
-    isScrolled.value = top > 16;
+    isScrolled.value = top > 76;
     currentScrollTop.value = top;
     const windowHeight = (uni.getWindowInfo ? uni.getWindowInfo().windowHeight : 800) || 800;
     const nextVisible = top > windowHeight / 2;
@@ -331,7 +328,6 @@ onShow(() => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    justify-content: space-between;
 }
 
 .back-btn {
@@ -345,14 +341,9 @@ onShow(() => {
     justify-content: center;
 }
 
-.topbar-title {
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--text-primary);
-}
-
-.topbar-placeholder {
-    width: 36px;
+.back-btn--active {
+    opacity: 0.78;
+    transform: scale(0.92);
 }
 
 @keyframes starSparkle {
@@ -606,7 +597,6 @@ onShow(() => {
 .subject-card__previews {
     display: flex;
     flex-direction: row;
-    justify-content: space-between;
 }
 
 @keyframes previewTrioReveal {
@@ -621,8 +611,10 @@ onShow(() => {
 }
 
 .preview-item {
-    width: 102px;
-    height: 140px;
+    flex: 1;
+    min-width: 0;
+    height: 146px;
+    margin-right: 8px;
     border-radius: 10px;
     overflow: hidden;
     background: var(--page-background-secondary);
@@ -631,6 +623,16 @@ onShow(() => {
     animation-duration: 0.95s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
     animation-fill-mode: forwards;
+}
+
+.preview-item-spacer {
+    flex: 1;
+    min-width: 0;
+    margin-right: 8px;
+}
+
+.preview-item--last {
+    margin-right: 0;
 }
 
 .preview-img {
@@ -779,67 +781,18 @@ onShow(() => {
 .skeleton-previews {
     display: flex;
     flex-direction: row;
-    justify-content: space-between;
 }
 
 .skeleton-preview {
-    width: 102px;
-    height: 140px;
+    flex: 1;
+    min-width: 0;
+    height: 146px;
+    margin-right: 8px;
     border-radius: 10px;
     background: var(--panel-background-strong);
 }
 
-/* 悬浮回顶/返回胶囊 */
-@keyframes fabCapsulePop {
-    0% {
-        opacity: 0;
-        transform: scale(0.7) translateY(15px);
-    }
-    100% {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-    }
-}
-
-.floating-nav-portal {
-    position: fixed;
-    right: 14px;
-    z-index: 95;
-    pointer-events: none;
-}
-
-.floating-nav-portal.is-open {
-    pointer-events: auto;
-}
-
-.floating-nav-capsule {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    padding: 3px;
-    border-radius: 999px;
-    background: var(--chrome-background);
-    box-shadow: 0 5px 14px var(--shadow-color);
-    opacity: 0;
-    animation-name: fabCapsulePop;
-    animation-duration: 0.28s;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-    animation-fill-mode: forwards;
-}
-
-.fab-nav-btn {
-    width: 36px;
-    height: 36px;
-    border-radius: 999px;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-}
-
-.fab-nav-divider {
-    width: 1px;
-    height: 16px;
-    background: var(--panel-border);
+.skeleton-preview--last {
+    margin-right: 0;
 }
 </style>

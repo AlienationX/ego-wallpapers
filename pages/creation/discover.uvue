@@ -27,7 +27,7 @@
                             <image class="msg-avatar" :src="msg.avatar" mode="aspectFill"></image>
                             <text class="msg-label">{{ msg.name }}</text>
                         </view>
-                        <rich-text class="msg-rich" :nodes="msg.html"></rich-text>
+                        <rich-text class="msg-rich" mode="native" :nodes="msg.html"></rich-text>
                     </template>
                     <template v-else>
                         <view class="msg-user">

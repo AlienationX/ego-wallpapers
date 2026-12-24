@@ -32,7 +32,7 @@
             <view v-if="currentLoading && !currentList.length" class="skeleton-wrap">
                 <view class="skeleton-hero-first skel-shimmer" :class="themeClass"></view>
                 <view class="skeleton-hero-grid">
-                    <view class="skeleton-hero-secondary skel-shimmer" :class="themeClass"></view>
+                    <view class="skeleton-hero-secondary skeleton-hero-secondary--first skel-shimmer" :class="themeClass"></view>
                     <view class="skeleton-hero-secondary skel-shimmer" :class="themeClass"></view>
                 </view>
                 <view class="skeleton-rank-list">
@@ -155,13 +155,19 @@
             <empty-state v-else :title="t('common.empty')" :description="t('top10.descViews')" />
         </view>
 
-        <!-- 底部悬浮切换胶囊 -->
+        <!-- 底部悬浮切换灵动岛（毛玻璃视觉与悬浮胶囊体系统一） -->
         <view
             class="bottom-dock"
             :class="[themeClass, showScrollTop ? 'is-expanded' : '']"
             :style="{ bottom: dockBottom }"
         >
-            <view class="capsule-item" :class="{ 'is-active': activeMetric === 'views' }" @click="switchMetric('views')">
+            <view
+                class="capsule-item"
+                :class="{ 'is-active': activeMetric === 'views' }"
+                hover-class="capsule-item--active"
+                :hover-stay-time="80"
+                @click="switchMetric('views')"
+            >
                 <mdi-icon
                     path="/static/icons/fire.svg"
                     size="15px"
@@ -170,7 +176,13 @@
                 <text class="capsule-label" :class="{ 'is-active': activeMetric === 'views' }">{{ t('top10.tabs.views') }}</text>
             </view>
 
-            <view class="capsule-item" :class="{ 'is-active': activeMetric === 'downloads' }" @click="switchMetric('downloads')">
+            <view
+                class="capsule-item"
+                :class="{ 'is-active': activeMetric === 'downloads' }"
+                hover-class="capsule-item--active"
+                :hover-stay-time="80"
+                @click="switchMetric('downloads')"
+            >
                 <mdi-icon
                     path="/static/icons/download.svg"
                     size="15px"
@@ -180,13 +192,23 @@
             </view>
 
             <template v-if="showScrollTop">
-                <view class="capsule-divider"></view>
-                <view class="capsule-item capsule-item--icon" @click="scrollToTop">
-                    <mdi-icon path="/static/icons/arrow-up.svg" size="17px" :color="settingsStore.isDark ? '#cbd5e1' : '#334155'"></mdi-icon>
+                <view class="capsule-divider" :class="themeClass"></view>
+                <view
+                    class="capsule-item capsule-item--icon"
+                    hover-class="capsule-item--active"
+                    :hover-stay-time="80"
+                    @click="scrollToTop"
+                >
+                    <mdi-icon path="/static/icons/arrow-up.svg" size="18px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
                 </view>
-                <view class="capsule-divider"></view>
-                <view class="capsule-item capsule-item--icon" @click="goBack">
-                    <mdi-icon path="/static/icons/arrow-left.svg" size="17px" :color="settingsStore.isDark ? '#cbd5e1' : '#334155'"></mdi-icon>
+                <view class="capsule-divider" :class="themeClass"></view>
+                <view
+                    class="capsule-item capsule-item--icon"
+                    hover-class="capsule-item--active"
+                    :hover-stay-time="80"
+                    @click="goBack"
+                >
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="18px" :color="settingsStore.isDark ? '#f7f7fb' : '#1e293b'"></mdi-icon>
                 </view>
             </template>
         </view>
@@ -547,15 +569,16 @@ onShow(() => {
 .hero-grid {
     display: flex;
     flex-direction: row;
-    justify-content: space-between;
 }
 
 .hero-card--secondary {
-    width: 171px;
-    height: 160px;
+    flex: 1;
+    min-width: 0;
+    height: 168px;
 }
 
 .hero-card--second {
+    margin-right: 10px;
     animation-name: heroSecondFlank;
     animation-duration: 1.02s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
@@ -886,15 +909,19 @@ onShow(() => {
 .skeleton-hero-grid {
     display: flex;
     flex-direction: row;
-    justify-content: space-between;
     margin-bottom: 16px;
 }
 
 .skeleton-hero-secondary {
-    width: 171px;
-    height: 160px;
+    flex: 1;
+    min-width: 0;
+    height: 168px;
     border-radius: 16px;
     background: var(--panel-background);
+}
+
+.skeleton-hero-secondary--first {
+    margin-right: 10px;
 }
 
 .skeleton-rank-list {
@@ -945,49 +972,48 @@ onShow(() => {
     background: var(--panel-background-strong);
 }
 
-/* 底部悬浮切换胶囊 */
-@keyframes fabCapsulePop {
-    0% {
-        opacity: 0;
-        transform: scale(0.7) translateY(15px);
-    }
-    100% {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-    }
-}
-
+/* 底部悬浮切换灵动岛 */
 .bottom-dock {
     position: fixed;
-    left: 55px;
-    right: 55px;
+    left: 50%;
+    width: 224px;
+    margin-left: -112px;
     z-index: 90;
-    height: 39px;
-    padding: 3px;
+    height: 42px;
+    padding: 4px;
     box-sizing: border-box;
     border-radius: 999px;
-    background: var(--chrome-background);
-    border: 1px solid var(--panel-border);
-    box-shadow: 0 6px 16px var(--shadow-color);
+    backdrop-filter: blur(18px);
+    /* #ifdef H5 || MP */
+    -webkit-backdrop-filter: blur(18px);
+    /* #endif */
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    opacity: 0;
-    animation-name: fabCapsulePop;
-    animation-duration: 0.28s;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-    animation-fill-mode: forwards;
+    transition-property: width, margin-left;
+    transition-duration: 0.26s;
+    transition-timing-function: ease-out;
+}
+
+.bottom-dock.theme-dark {
+    background: rgba(28, 28, 34, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.bottom-dock.theme-light {
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 .bottom-dock.is-expanded {
-    left: 30px;
-    right: 30px;
+    width: 306px;
+    margin-left: -153px;
 }
 
 .capsule-item {
     flex: 1;
-    height: 32px;
+    height: 34px;
     border-radius: 999px;
     display: flex;
     flex-direction: row;
@@ -1001,10 +1027,14 @@ onShow(() => {
 
 .capsule-item--icon {
     flex: none;
-    width: 30px;
-    height: 30px;
+    width: 34px;
+    height: 34px;
     border-radius: 999px;
-    background: rgba(148, 163, 184, 0.14);
+}
+
+.capsule-item--active {
+    opacity: 0.78;
+    transform: scale(0.92);
 }
 
 .capsule-label {
@@ -1021,7 +1051,14 @@ onShow(() => {
 .capsule-divider {
     width: 1px;
     height: 18px;
-    background: var(--panel-border);
     margin: 0 3px;
+}
+
+.capsule-divider.theme-dark {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.capsule-divider.theme-light {
+    background: rgba(15, 23, 42, 0.08);
 }
 </style>

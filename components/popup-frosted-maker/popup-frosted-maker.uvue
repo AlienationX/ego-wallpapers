@@ -87,8 +87,8 @@
                             <text class="label-name">{{ t('frostedMaker.blurLevel') }}</text>
                             <text class="label-val">{{ blurRadius }}px</text>
                         </view>
-                        <slider :value="blurRadius" :min="0" :max="100" :step="1" activeColor="#6366f1"
-                            backgroundColor="rgba(120, 120, 128, 0.2)" :block-size="20" @changing="onBlurChanging"
+                        <slider :value="blurRadius" :min="0" :max="100" :step="1" active-color="#6366f1"
+                            background-color="rgba(120, 120, 128, 0.2)" :block-size="20" @changing="onBlurChanging"
                             @change="onBlurChange"></slider>
                     </view>
 
@@ -97,8 +97,8 @@
                             <text class="label-name">{{ t('frostedMaker.dimLevel') }}</text>
                             <text class="label-val">{{ Math.round(darkness * 100) }}%</text>
                         </view>
-                        <slider :value="Math.round(darkness * 100)" :min="0" :max="50" :step="1" activeColor="#6366f1"
-                            backgroundColor="rgba(120, 120, 128, 0.2)" :block-size="20" @changing="onDarknessChanging"
+                        <slider :value="Math.round(darkness * 100)" :min="0" :max="50" :step="1" active-color="#6366f1"
+                            background-color="rgba(120, 120, 128, 0.2)" :block-size="20" @changing="onDarknessChanging"
                             @change="onDarknessChange"></slider>
                     </view>
                 </view>
@@ -120,12 +120,12 @@
         <!-- 仅在点击保存导出时按需挂载 Canvas，避免打开弹窗时同步创建两个大型 Android TextureView 导致卡顿与动画重播 -->
         <template v-if="isExportingCanvas">
             <!-- 模糊工作画布（中等分辨率加速多级高斯卷积） -->
-            <canvas id="frostedBlurCanvas" canvas-id="frostedBlurCanvas" type="2d"
+            <canvas id="frostedBlurCanvas" type="2d"
                 class="frosted-maker-hidden-canvas" :width="blurCanvasW" :height="blurCanvasH"
                 :style="{ width: blurCanvasCssW + 'px', height: blurCanvasCssH + 'px' }"></canvas>
 
             <!-- 导出画布（1:1 原壁纸物理像素尺寸，位于视口内确保 Android TextureView 正常初始化） -->
-            <canvas id="frostedCanvas" canvas-id="frostedCanvas" type="2d"
+            <canvas id="frostedCanvas" type="2d"
                 class="frosted-maker-hidden-canvas" :width="canvasW" :height="canvasH"
                 :style="{ width: canvasCssW + 'px', height: canvasCssH + 'px' }"></canvas>
         </template>

@@ -1,24 +1,25 @@
 <template>
-    <view v-if="styleType !== 'none'" class="lock-screen-wrapper" :class="[styleType]">
-        <template v-if="styleType === 'default'">
-            <text class="lock-time-default">{{ timeStr }}</text>
+    <view v-if="resolvedStyle !== 'none'" class="lock-screen-wrapper" :class="[resolvedStyle]">
+        <!-- 默认样式（原平滑大粗体 iOS 样式） -->
+        <template v-if="resolvedStyle === 'default'">
             <text v-if="dateStr" class="lock-date-default">{{ dateStr }}</text>
+            <text class="lock-time-default">{{ timeStr }}</text>
         </template>
 
-        <template v-else-if="styleType === 'hyperos-magazine'">
-            <text v-if="dateStr" class="lock-date-hyperos">{{ dateStr }}</text>
-            <view class="lock-time-hyperos">
-                <text class="lock-time-hyperos-h">{{ hours }}</text>
-                <text class="lock-time-hyperos-m">{{ minutes }}</text>
-            </view>
+        <!-- iOS 经典（1:1 还原原项目纯白立体描边阴影风格） -->
+        <template v-else-if="resolvedStyle === 'ios-classic'">
+            <text v-if="dateStr" class="lock-date-ios-classic">{{ dateStr }}</text>
+            <text class="lock-time-ios-classic">{{ timeStr }}</text>
         </template>
 
-        <template v-else-if="styleType === 'android-stock'">
+        <!-- 安卓原生 -->
+        <template v-else-if="resolvedStyle === 'android-stock'">
             <text class="lock-time-android">{{ timeStr }}</text>
             <text v-if="dateStr" class="lock-date-android">{{ dateStr }}</text>
         </template>
 
-        <template v-else-if="styleType === 'pixel-nine'">
+        <!-- Pixel 9 巨幕 -->
+        <template v-else-if="resolvedStyle === 'pixel-nine'">
             <view class="lock-pixel-body">
                 <view class="lock-pixel-digits">
                     <text class="lock-pixel-h">{{ hours }}</text>
@@ -29,62 +30,14 @@
 
             <view class="lock-pixel-unlock">
                 <view class="lock-pixel-unlock-box">
-                    <mdi-icon path="/static/icons/lock-open.svg" size="24px" color="rgba(255,255,255,0.85)"></mdi-icon>
+                    <mdi-icon
+                        path="/static/icons/lock-open.svg"
+                        size="24px"
+                        color="rgba(255,255,255,0.9)"
+                        shadow="0 2px 6px rgba(0, 0, 0, 0.5)"
+                    ></mdi-icon>
                 </view>
             </view>
-        </template>
-
-        <template v-else-if="styleType === 'ios-poster'">
-            <view class="lock-ios-poster">
-                <text class="lock-ios-date">{{ dateStr }}</text>
-                <view class="lock-ios-clock">
-                    <text class="lock-ios-digit">{{ hours }}</text>
-                    <view class="lock-ios-colon">
-                        <view class="lock-ios-colon-dot lock-ios-colon-dot--first"></view>
-                        <view class="lock-ios-colon-dot"></view>
-                    </view>
-                    <text class="lock-ios-digit">{{ minutes }}</text>
-                </view>
-            </view>
-        </template>
-
-        <template v-else-if="styleType === 'modern-left'">
-            <view class="lock-modern-time">
-                <text class="lock-modern-h">{{ hours }}</text>
-                <text class="lock-modern-m">{{ minutes }}</text>
-            </view>
-            <view v-if="dateStr" class="lock-modern-date">
-                <text class="lock-modern-date__text">{{ dateStr }}</text>
-            </view>
-        </template>
-
-        <template v-else-if="styleType === 'elegant-serif'">
-            <text class="lock-time-serif">{{ timeStr }}</text>
-            <text v-if="dateStr" class="lock-date-serif">{{ dateStr }}</text>
-        </template>
-
-        <template v-else-if="styleType === 'tech-digital'">
-            <text class="lock-time-tech">{{ timeStr }}</text>
-            <view v-if="dateStr" class="lock-date-tech">
-                <text class="lock-date-tech-text">{{ dateStr }}</text>
-            </view>
-        </template>
-
-        <template v-else-if="styleType === 'ios-classic'">
-            <text v-if="dateStr" class="lock-date-ios-classic">{{ dateStr }}</text>
-            <text class="lock-time-ios-classic">{{ timeStr }}</text>
-        </template>
-
-        <template v-else-if="styleType === 'harmonyos'">
-            <view v-if="dateStr" class="lock-date-harmonyos">
-                <text class="lock-date-harmonyos-text">{{ dateStr }}</text>
-            </view>
-            <text class="lock-time-harmonyos">{{ timeStr }}</text>
-        </template>
-
-        <template v-else>
-            <text v-if="dateStr" class="lock-date-fallback">{{ dateStr }}</text>
-            <text class="lock-time-fallback">{{ timeStr }}</text>
         </template>
     </view>
 </template>
@@ -93,6 +46,8 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useSettingsStore } from '@/stores/settings';
+
+const VALID_STYLES = ['default', 'ios-classic', 'android-stock', 'none', 'pixel-nine'];
 
 const props = defineProps({
     clockStyle: {
@@ -104,7 +59,10 @@ const props = defineProps({
 const settingsStore = useSettingsStore();
 const { locale } = useI18n();
 
-const styleType = computed(() => props.clockStyle || settingsStore.options.clockStyle || 'default');
+const resolvedStyle = computed(() => {
+    const raw = props.clockStyle || settingsStore.options.clockStyle || 'ios-classic';
+    return VALID_STYLES.includes(raw) ? raw : 'ios-classic';
+});
 
 const currentTime = ref(new Date());
 let timer: ReturnType<typeof setInterval> | null = null;
@@ -149,38 +107,16 @@ const dateStr = computed(() => {
     display: flex;
     flex-direction: column;
     align-items: center;
-    color: rgba(255, 255, 255, 0.95);
     z-index: 5;
     pointer-events: none;
 }
 
-/* 0. default */
+/* 0. default（原无强影 iOS 粗体样式迁移为默认） */
 .lock-screen-wrapper.default {
     top: 98px;
 }
 
-.lock-time-default {
-    font-size: 84px;
-    font-weight: 400;
-    letter-spacing: 1px;
-    color: rgba(255, 255, 255, 0.95);
-    line-height: 1em;
-}
-
 .lock-date-default {
-    font-size: 15px;
-    font-weight: 500;
-    letter-spacing: 1px;
-    color: rgba(255, 255, 255, 0.9);
-    margin-top: 16px;
-}
-
-/* 1. ios-classic */
-.lock-screen-wrapper.ios-classic {
-    top: 98px;
-}
-
-.lock-date-ios-classic {
     font-size: 18px;
     font-weight: 500;
     margin-bottom: 4px;
@@ -188,12 +124,35 @@ const dateStr = computed(() => {
     color: rgba(255, 255, 255, 0.95);
 }
 
-.lock-time-ios-classic {
+.lock-time-default {
     font-size: 90px;
     font-weight: 800;
     line-height: 1;
     letter-spacing: -1px;
     color: rgba(255, 255, 255, 0.95);
+}
+
+/* 1. ios-classic（1:1 还原原项目纯白轮廓描边 + 立体阴影） */
+.lock-screen-wrapper.ios-classic {
+    top: 98px;
+}
+
+.lock-date-ios-classic {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    letter-spacing: 1px;
+    color: #ffffff;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65), 0 1px 4px rgba(0, 0, 0, 0.55), 0 3px 10px rgba(0, 0, 0, 0.42);
+}
+
+.lock-time-ios-classic {
+    font-size: 90px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -1px;
+    color: #ffffff;
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.55), 0 5px 16px rgba(0, 0, 0, 0.4);
 }
 
 /* 2. android-stock */
@@ -205,83 +164,19 @@ const dateStr = computed(() => {
     font-size: 80px;
     font-weight: 300;
     line-height: 1.1;
-    color: rgba(255, 255, 255, 0.95);
+    color: rgba(255, 255, 255, 0.96);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.52), 0 4px 12px rgba(0, 0, 0, 0.36);
 }
 
 .lock-date-android {
     font-size: 16px;
     font-weight: 400;
-    opacity: 0.9;
     margin-top: 5px;
-    color: rgba(255, 255, 255, 0.95);
+    color: rgba(255, 255, 255, 0.92);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), 0 3px 8px rgba(0, 0, 0, 0.36);
 }
 
-/* 3. hyperos-magazine */
-.lock-screen-wrapper.hyperos-magazine {
-    top: 98px;
-    align-items: center;
-    padding-left: 0;
-}
-
-.lock-date-hyperos {
-    font-size: 15px;
-    font-weight: 800;
-    letter-spacing: 2px;
-    margin-bottom: 4px;
-    z-index: 2;
-    text-align: center;
-    color: rgba(255, 255, 255, 0.95);
-}
-
-.lock-time-hyperos {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    margin-left: -16px;
-}
-
-.lock-time-hyperos-h {
-    font-size: 90px;
-    font-weight: 900;
-    line-height: 0.85;
-    color: rgba(255, 255, 255, 0.95);
-}
-
-.lock-time-hyperos-m {
-    font-size: 90px;
-    font-weight: 900;
-    line-height: 0.85;
-    color: rgba(255, 255, 255, 0.5);
-    margin-left: 33px;
-}
-
-/* 4. harmonyos */
-.lock-screen-wrapper.harmonyos {
-    top: 98px;
-}
-
-.lock-date-harmonyos {
-    margin-top: 8px;
-    background: rgba(0, 0, 0, 0.2);
-    padding: 3px 12px;
-    border-radius: 15px;
-}
-
-.lock-date-harmonyos-text {
-    font-size: 16px;
-    font-weight: 400;
-    color: rgba(255, 255, 255, 0.95);
-}
-
-.lock-time-harmonyos {
-    font-size: 85px;
-    font-weight: 500;
-    line-height: 1;
-    letter-spacing: 1px;
-    color: rgba(255, 255, 255, 0.95);
-}
-
-/* 5. pixel-nine (Pixel 9 双行大时钟，居中屏幕) */
+/* 3. pixel-nine（Pixel 9 双行大时钟，居中屏幕） */
 .lock-screen-wrapper.pixel-nine {
     top: 0;
     bottom: 0;
@@ -306,23 +201,30 @@ const dateStr = computed(() => {
     display: flex;
     flex-direction: column;
     align-items: center;
-    line-height: 0.82;
+    overflow: visible;
 }
 
 .lock-pixel-h,
 .lock-pixel-m {
     font-size: 130px;
+    line-height: 126px;
     font-weight: 700;
     color: #ffd8be;
     letter-spacing: -1px;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.38);
+}
+
+.lock-pixel-m {
+    margin-top: -12px;
 }
 
 .lock-pixel-date {
     font-size: 15px;
     font-weight: 500;
-    color: rgba(255, 255, 255, 0.94);
-    margin-top: 14px;
+    color: rgba(255, 255, 255, 0.95);
+    margin-top: 10px;
     letter-spacing: 1px;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
 .lock-pixel-unlock {
@@ -338,181 +240,5 @@ const dateStr = computed(() => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-}
-
-/* 6. ios-poster (iOS 18/26 巨型超高修长大数字海报时钟) */
-.lock-screen-wrapper.ios-poster {
-    top: 0;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    padding: 70px 12px 0;
-    box-sizing: border-box;
-}
-
-.lock-ios-poster {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 100%;
-}
-
-.lock-ios-date {
-    font-size: 16px;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.95);
-    letter-spacing: 1px;
-    margin-bottom: 8px;
-    z-index: 2;
-}
-
-.lock-ios-clock {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    margin-top: 10px;
-}
-
-.lock-ios-digit {
-    font-size: 180px;
-    font-weight: 600;
-    letter-spacing: -1px;
-    line-height: 0.8;
-    color: rgba(255, 255, 255, 0.95);
-    transform: scaleY(1.58) scaleX(0.88);
-    transform-origin: center top;
-    font-family: ui-rounded, 'SF Pro Rounded', 'Comfortaa', 'Arial Rounded MT Bold', 'Quicksand', 'Nunito', 'Hiragino Maru Gothic ProN', 'Yuanti SC', '幼圆', sans-serif;
-}
-
-.lock-ios-colon {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    margin: 0 7px;
-    transform: scaleY(1.58);
-    transform-origin: center top;
-}
-
-.lock-ios-colon-dot {
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.95);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-}
-
-.lock-ios-colon-dot--first {
-    margin-bottom: 23px;
-}
-
-/* 7. modern-left */
-.lock-screen-wrapper.modern-left {
-    top: 98px;
-    margin: 0;
-    left: 20px;
-    right: auto;
-    width: auto;
-    align-items: flex-start;
-}
-
-.lock-modern-time {
-    display: flex;
-    flex-direction: column;
-    text-align: left;
-}
-
-.lock-modern-h,
-.lock-modern-m {
-    font-size: 90px;
-    font-weight: 600;
-    line-height: 0.85;
-    color: rgba(255, 255, 255, 0.95);
-}
-
-.lock-modern-date {
-    position: absolute;
-    left: 105px;
-    top: 10px;
-    width: 20px;
-    height: 90px;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-}
-
-.lock-modern-date__text {
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: 3px;
-    white-space: nowrap;
-    color: rgba(255, 255, 255, 0.95);
-    transform: rotate(90deg);
-}
-
-/* 8. elegant-serif */
-.lock-screen-wrapper.elegant-serif {
-    top: 128px;
-}
-
-.lock-time-serif {
-    font-family: serif;
-    font-size: 95px;
-    font-weight: 500;
-    line-height: 1;
-    color: rgba(255, 255, 255, 0.95);
-}
-
-.lock-date-serif {
-    font-family: serif;
-    font-size: 18px;
-    font-style: italic;
-    margin-top: 6px;
-    font-weight: 400;
-    color: rgba(255, 255, 255, 0.95);
-}
-
-/* 9. tech-digital */
-.lock-screen-wrapper.tech-digital {
-    top: 128px;
-}
-
-.lock-time-tech {
-    font-family: monospace;
-    font-size: 85px;
-    font-weight: 300;
-    letter-spacing: -4px;
-    line-height: 1;
-    color: rgba(255, 255, 255, 0.95);
-}
-
-.lock-date-tech {
-    margin-top: 10px;
-    background: rgba(255, 255, 255, 0.15);
-    padding: 2px 8px;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-}
-
-.lock-date-tech-text {
-    font-family: monospace;
-    font-size: 14px;
-    letter-spacing: 3px;
-    color: rgba(255, 255, 255, 0.95);
-}
-
-/* fallback（未知样式兜底） */
-.lock-date-fallback {
-    font-size: 16px;
-    color: rgba(255, 255, 255, 0.9);
-}
-
-.lock-time-fallback {
-    font-size: 80px;
-    color: rgba(255, 255, 255, 0.95);
 }
 </style>

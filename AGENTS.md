@@ -27,7 +27,12 @@
    - **样式不继承与文本规范**：`<view>` 上写 `color`/`font-size`/`font-weight`/`text-align` 不会继承给子 `<text>`，所有文字样式必须写在 `<text>` 自身 class 上；`<button>` 内不允许包含子元素，复杂按钮请使用 `<view>` + `<text>`。`lines` CSS 属性已废弃，多行省略使用 `<text max-lines="N">` + `text-overflow: ellipsis`，单行省略配合 `white-space: nowrap` 或 `max-lines="1"`。
    - **单位、函数与版本边界（统一使用 `px`）**：全面使用 **`px` + `flex: 1` / `%`**，不再使用 `rpx`（设计 Token 见 `uni.scss`）。当前 **5.38** 已支持 `calc()`（5.31+，`+`/`-` 两侧须空格且带单位）、`@keyframes`（5.31+，统一用 `0%`/`100%`）、`word-break`（5.31+）、`gap`（5.33+）、`border-radius: 50%`（5.0+）、`backdrop-filter: blur()`（5.25+，不支持 `saturate()`）；**5.41+ 特性**（`display: grid`、`:root`、`::selection`、`@media (min-width)`）在升级基座前暂不使用。禁止 `100vh`/`vw`、`linear-gradient(135deg, ...)`（须用 `to bottom right` 等方向关键字）、`--a: var(--b)` 或 `var(--a, var(--b))` 嵌套变量、`box-shadow` 的 `inset` 与第 4 位扩散半径（HarmonyOS 不支持）。安全区优先用 `--uni-safe-area-inset-*` / `--status-bar-height`，页面铺满首屏使用 `getPageMinHeight()` 动态绑定 `:style="{ minHeight: pageMinHeight }"`。
    - **定位与 `fixed` 弹层规范**：App 端 `position: fixed` 会提升到页面根节点比较 `z-index`；禁止在 `position: fixed` 元素上直接写 `v-if`/`v-show`（规避 Vapor 5.38 Android 线程竞态导致隐形遮罩锁死点击），弹层/浮层统一采用「常驻 `position: fixed` Portal（`pointer-events: none` / `.is-open` 切 `auto`）+ 内层 `v-if`」。
-   - **滚动与样式隔离**：`<scroll-view>` 使用 `direction="vertical"` 或 `direction="horizontal"`，禁止 `scroll-y` / `scroll-x`；禁止 `<style scoped>`，使用样式隔离 2.0（`defineOptions({ styleIsolation, externalClasses })`，5.36+ 外部类属性值为空格分隔字符串）。
+   - **滚动、表单与内置组件（详见 `docs/component-guide.md`）**：
+     - `<scroll-view>` 使用 `direction="vertical"` / `"horizontal"` 与 `bounces`，禁止废弃的 `scroll-y` / `scroll-x` / `rebound` / `type="nested"`；`<text>` 禁止废弃的 `space` / `decode`。
+     - `<rich-text>` 在 App 蒸汽模式必须显式指定 `mode="native"`（默认 `"web"` 会创建重型 WebView）；`<picker mode="date">` 需做 `.replace(/\//g, '-')` 兼容支付宝斜杠日期。
+     - `<input>` 按语义使用 `type="search"` / `"email"` / `"tel"`；`<slider>` 统一用 kebab-case 属性（`active-color`/`background-color`）且不在 iOS 上设 `padding`。
+     - `<share-element>` 在 App 蒸汽模式暂不支持；`<waterflow>` 仅 App 蒸汽模式支持；纯静态高频展示节点可按 `docs/component-guide.md` 限制评估启用 `flatten` 拍平优化。
+   - **样式隔离**：禁止 `<style scoped>`，使用样式隔离 2.0（`defineOptions({ styleIsolation, externalClasses })`，5.36+ 外部类属性值为空格分隔字符串）。
 
 4. **隐私合规与安全**
    - App 启动时在 `App.uvue` `onLaunch` 通过 `uni.getPrivacySetting` 检查授权，未授权时通过 `uni.openDialogPage({ url: '/pages/privacy/index' })` 弹出隐私指引，用户同意前禁止调用 `uni.getDeviceInfo`、广告 SDK 等涉及隐私的接口。

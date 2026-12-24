@@ -1,0 +1,145 @@
+<template>
+    <view
+        class="floating-nav-portal"
+        :class="show ? 'is-open' : ''"
+        :style="{ bottom: resolvedBottom }"
+    >
+        <view v-if="show" class="floating-nav-wrap">
+            <view class="floating-nav-capsule" :class="themeClass">
+                <view
+                    class="fab-nav-btn"
+                    hover-class="fab-nav-btn--active"
+                    :hover-stay-time="100"
+                    @click="emit('scroll-top')"
+                >
+                    <mdi-icon path="/static/icons/arrow-up.svg" size="20px" :color="iconColor"></mdi-icon>
+                </view>
+                <view class="fab-nav-divider" :class="themeClass"></view>
+                <view
+                    class="fab-nav-btn"
+                    hover-class="fab-nav-btn--active"
+                    :hover-stay-time="100"
+                    @click="emit('back')"
+                >
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="iconColor"></mdi-icon>
+                </view>
+            </view>
+        </view>
+    </view>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useSettingsStore } from '@/stores/settings';
+import { getSafeAreaBottom } from '@/utils/layout';
+
+defineOptions({
+    name: 'FloatingNavCapsule',
+});
+
+const props = defineProps({
+    show: {
+        type: Boolean,
+        default: false,
+    },
+    bottom: {
+        type: String,
+        default: '',
+    },
+});
+
+const emit = defineEmits(['scroll-top', 'back']);
+
+const settingsStore = useSettingsStore();
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+const iconColor = computed(() => (settingsStore.isDark ? '#f7f7fb' : '#1e293b'));
+const resolvedBottom = computed(() => props.bottom || `${Math.max(34, getSafeAreaBottom()) + 14}px`);
+</script>
+
+<style lang="scss">
+.floating-nav-portal {
+    position: fixed;
+    right: 16px;
+    width: 42px;
+    z-index: 95;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.floating-nav-portal.is-open {
+    pointer-events: auto;
+}
+
+.floating-nav-wrap {
+    width: 42px;
+    overflow: visible;
+}
+
+.floating-nav-capsule {
+    width: 42px;
+    border-radius: 21px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(18px);
+    /* #ifdef H5 || MP */
+    -webkit-backdrop-filter: blur(18px);
+    /* #endif */
+    opacity: 0;
+    transform: scale(0.78) translateY(14px);
+    animation-name: fabCapsulePop;
+    animation-duration: 0.28s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
+}
+
+.floating-nav-capsule.theme-dark {
+    background: rgba(28, 28, 34, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.floating-nav-capsule.theme-light {
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.fab-nav-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 21px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.fab-nav-btn--active {
+    background: rgba(148, 163, 184, 0.2);
+    transform: scale(0.9);
+}
+
+.fab-nav-divider {
+    width: 22px;
+    height: 1px;
+}
+
+.fab-nav-divider.theme-dark {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.fab-nav-divider.theme-light {
+    background: rgba(15, 23, 42, 0.08);
+}
+
+@keyframes fabCapsulePop {
+    0% {
+        opacity: 0;
+        transform: scale(0.78) translateY(14px);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+</style>
