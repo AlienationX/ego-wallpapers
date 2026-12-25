@@ -355,91 +355,111 @@
 
                 <view v-else class="feed-waterfall">
                     <view class="waterfall-col">
-                        <view
-                            v-for="(item, idx) in recommendLeftCol"
-                            :key="'l-' + item.id + '-' + idx"
-                            :id="`home-rec-${item.id}`"
-                            class="waterfall-card"
-                            :class="{
-                                'is-loading': !item.loaded && !item.loadError,
-                                'is-error': item.loadError
-                            }"
-                            :style="{ height: item.displayHeight + 'px' }"
-                            @click="goPreview(item.id, recommendWallpapers, `#home-rec-${item.id}`)"
-                        >
-                            <image
-                                class="waterfall-card__img"
-                                :src="item.smallPicurl"
-                                mode="aspectFill"
-                                lazy-load
-                                @load="onImageLoad(item)"
-                                @error="onImageError(item)"
-                                :class="{ 'is-loaded': item.loaded }"
-                            ></image>
-                            <view class="waterfall-card__overlay"></view>
-                            <view class="waterfall-card__meta">
-                                <text class="meta-title" max-lines="2">{{ getWallTitle(item) }}</text>
-                                <view class="meta-footer">
-                                    <text class="meta-tag">{{ getWallTag(item) }}</text>
-                                    <view class="meta-score" v-if="item.score">
-                                        <mdi-icon path="/static/icons/star.svg" size="14px" color="#ffbf66"></mdi-icon>
-                                        <text class="score-num">{{ item.score }}</text>
+                        <template v-for="(item, idx) in recommendLeftCol" :key="item.is_ad ? item.id : ('l-' + item.id + '-' + idx)">
+                            <view v-if="item.is_ad" class="waterfall-card waterfall-card--ad">
+                                <custom-ad
+                                    direction="vertical"
+                                    height="310px"
+                                    border-radius="14px"
+                                    @error="onWaterfallAdError(String(item.id))"
+                                    @close="onWaterfallAdError(String(item.id))"
+                                />
+                            </view>
+                            <view
+                                v-else
+                                :id="`home-rec-${item.id}`"
+                                class="waterfall-card"
+                                :class="{
+                                    'is-loading': !item.loaded && !item.loadError,
+                                    'is-error': item.loadError
+                                }"
+                                :style="{ height: item.displayHeight + 'px' }"
+                                @click="goPreview(item.id, recommendWallpapers, `#home-rec-${item.id}`)"
+                            >
+                                <image
+                                    class="waterfall-card__img"
+                                    :src="item.smallPicurl"
+                                    mode="aspectFill"
+                                    lazy-load
+                                    @load="onImageLoad(item)"
+                                    @error="onImageError(item)"
+                                    :class="{ 'is-loaded': item.loaded }"
+                                ></image>
+                                <view class="waterfall-card__overlay"></view>
+                                <view class="waterfall-card__meta">
+                                    <text class="meta-title" max-lines="2">{{ getWallTitle(item) }}</text>
+                                    <view class="meta-footer">
+                                        <text class="meta-tag">{{ getWallTag(item) }}</text>
+                                        <view class="meta-score" v-if="item.score">
+                                            <mdi-icon path="/static/icons/star.svg" size="14px" color="#ffbf66"></mdi-icon>
+                                            <text class="score-num">{{ item.score }}</text>
+                                        </view>
                                     </view>
                                 </view>
+                                <view class="waterfall-card__lock" v-if="item.is_locked">
+                                    <mdi-icon
+                                        :path="(item.effective_access_level === 2 || item.unlock_type === 'vip_only' || item.access_level === 2) ? '/static/icons/crown-circle.svg' : '/static/icons/lock.svg'"
+                                        size="16px" color="#f9e9b5"></mdi-icon>
+                                </view>
+                                <view class="waterfall-card__err" v-if="item.loadError">
+                                    <mdi-icon path="/static/icons/image.svg" size="26px" color="var(--text-tertiary)"></mdi-icon>
+                                </view>
                             </view>
-                            <view class="waterfall-card__lock" v-if="item.is_locked">
-                                <mdi-icon
-                                    :path="(item.effective_access_level === 2 || item.unlock_type === 'vip_only' || item.access_level === 2) ? '/static/icons/crown-circle.svg' : '/static/icons/lock.svg'"
-                                    size="16px" color="#f9e9b5"></mdi-icon>
-                            </view>
-                            <view class="waterfall-card__err" v-if="item.loadError">
-                                <mdi-icon path="/static/icons/image.svg" size="26px" color="var(--text-tertiary)"></mdi-icon>
-                            </view>
-                        </view>
+                        </template>
                     </view>
 
                     <view class="waterfall-col">
-                        <view
-                            v-for="(item, idx) in recommendRightCol"
-                            :key="'r-' + item.id + '-' + idx"
-                            :id="`home-rec-${item.id}`"
-                            class="waterfall-card"
-                            :class="{
-                                'is-loading': !item.loaded && !item.loadError,
-                                'is-error': item.loadError
-                            }"
-                            :style="{ height: item.displayHeight + 'px' }"
-                            @click="goPreview(item.id, recommendWallpapers, `#home-rec-${item.id}`)"
-                        >
-                            <image
-                                class="waterfall-card__img"
-                                :src="item.smallPicurl"
-                                mode="aspectFill"
-                                lazy-load
-                                @load="onImageLoad(item)"
-                                @error="onImageError(item)"
-                                :class="{ 'is-loaded': item.loaded }"
-                            ></image>
-                            <view class="waterfall-card__overlay"></view>
-                            <view class="waterfall-card__meta">
-                                <text class="meta-title" max-lines="2">{{ getWallTitle(item) }}</text>
-                                <view class="meta-footer">
-                                    <text class="meta-tag">{{ getWallTag(item) }}</text>
-                                    <view class="meta-score" v-if="item.score">
-                                        <mdi-icon path="/static/icons/star.svg" size="14px" color="#ffbf66"></mdi-icon>
-                                        <text class="score-num">{{ item.score }}</text>
+                        <template v-for="(item, idx) in recommendRightCol" :key="item.is_ad ? item.id : ('r-' + item.id + '-' + idx)">
+                            <view v-if="item.is_ad" class="waterfall-card waterfall-card--ad">
+                                <custom-ad
+                                    direction="vertical"
+                                    height="310px"
+                                    border-radius="14px"
+                                    @error="onWaterfallAdError(String(item.id))"
+                                    @close="onWaterfallAdError(String(item.id))"
+                                />
+                            </view>
+                            <view
+                                v-else
+                                :id="`home-rec-${item.id}`"
+                                class="waterfall-card"
+                                :class="{
+                                    'is-loading': !item.loaded && !item.loadError,
+                                    'is-error': item.loadError
+                                }"
+                                :style="{ height: item.displayHeight + 'px' }"
+                                @click="goPreview(item.id, recommendWallpapers, `#home-rec-${item.id}`)"
+                            >
+                                <image
+                                    class="waterfall-card__img"
+                                    :src="item.smallPicurl"
+                                    mode="aspectFill"
+                                    lazy-load
+                                    @load="onImageLoad(item)"
+                                    @error="onImageError(item)"
+                                    :class="{ 'is-loaded': item.loaded }"
+                                ></image>
+                                <view class="waterfall-card__overlay"></view>
+                                <view class="waterfall-card__meta">
+                                    <text class="meta-title" max-lines="2">{{ getWallTitle(item) }}</text>
+                                    <view class="meta-footer">
+                                        <text class="meta-tag">{{ getWallTag(item) }}</text>
+                                        <view class="meta-score" v-if="item.score">
+                                            <mdi-icon path="/static/icons/star.svg" size="14px" color="#ffbf66"></mdi-icon>
+                                            <text class="score-num">{{ item.score }}</text>
+                                        </view>
                                     </view>
                                 </view>
+                                <view class="waterfall-card__lock" v-if="item.is_locked">
+                                    <mdi-icon
+                                        :path="(item.effective_access_level === 2 || item.unlock_type === 'vip_only' || item.access_level === 2) ? '/static/icons/crown-circle.svg' : '/static/icons/lock.svg'"
+                                        size="16px" color="#f9e9b5"></mdi-icon>
+                                </view>
+                                <view class="waterfall-card__err" v-if="item.loadError">
+                                    <mdi-icon path="/static/icons/image.svg" size="26px" color="var(--text-tertiary)"></mdi-icon>
+                                </view>
                             </view>
-                            <view class="waterfall-card__lock" v-if="item.is_locked">
-                                <mdi-icon
-                                    :path="(item.effective_access_level === 2 || item.unlock_type === 'vip_only' || item.access_level === 2) ? '/static/icons/crown-circle.svg' : '/static/icons/lock.svg'"
-                                    size="16px" color="#f9e9b5"></mdi-icon>
-                            </view>
-                            <view class="waterfall-card__err" v-if="item.loadError">
-                                <mdi-icon path="/static/icons/image.svg" size="26px" color="var(--text-tertiary)"></mdi-icon>
-                            </view>
-                        </view>
+                        </template>
                     </view>
                 </view>
 
@@ -519,6 +539,7 @@ import { useUserStore } from '@/stores/user';
 import { useSettingsStore } from '@/stores/settings';
 import { useAppStore } from '@/stores/app';
 import { useStatusStore } from '@/stores/status';
+import { AD_CONFIG } from '@/constants';
 
 interface WallItem {
     id: number | string;
@@ -596,11 +617,17 @@ const recommendPageNum = ref(1);
 const recommendLoading = ref(false);
 const recommendNoMore = ref(false);
 
-// TODO(S6): 首页信息流/瀑布流原生广告待 custom-ad 组件迁移后启用
-const ENABLE_WATERFALL_ADS = false;
+// 首页双列瀑布流竖屏原生广告（每 8 张壁纸穿插 1 个，与原项目一致）
+const ENABLE_WATERFALL_ADS = true;
 const AD_INTERVAL = 8;
 const loadedAdIds = new Set<string>();
 const failedAdIds = new Set<string>();
+
+const onWaterfallAdError = (adId: string) => {
+    if (!adId || failedAdIds.has(adId)) return;
+    failedAdIds.add(adId);
+    updateRecommendCols();
+};
 
 const switchFeedTab = (tab: 'recommend' | 'classify') => {
     if (activeFeedTab.value === tab) return;
@@ -627,7 +654,14 @@ const updateRecommendCols = () => {
     let leftH = 0;
     let rightH = 0;
     let count = 0;
-    const canShowAd = ENABLE_WATERFALL_ADS && !userStore.isVip && appStore.versionConfig?.ad_enabled !== false;
+    let hasVerticalAdConfig = false;
+    // #ifdef MP-WEIXIN
+    hasVerticalAdConfig = Boolean(AD_CONFIG.weixin?.customVerticalUnitId);
+    // #endif
+    // #ifdef APP
+    hasVerticalAdConfig = Boolean(AD_CONFIG.app?.customVerticalAdpid);
+    // #endif
+    const canShowAd = ENABLE_WATERFALL_ADS && !userStore.isVip && appStore.versionConfig?.ad_enabled !== false && hasVerticalAdConfig;
 
     const list = recommendWallpapers.value || [];
     for (let i = 0; i < list.length; i++) {
@@ -652,19 +686,21 @@ const updateRecommendCols = () => {
         if (shouldInsertAd) {
             const adIndex = Math.floor(count / AD_INTERVAL);
             const adId = `home_rec_ad_${adIndex}`;
-            const adItem: WallItem = {
-                id: adId,
-                is_ad: true,
-                adLoaded: loadedAdIds.has(adId),
-                adError: failedAdIds.has(adId),
-            };
-            const adVirtualHeight = 150;
-            if (leftH <= rightH) {
-                left.push(adItem);
-                leftH += adVirtualHeight;
-            } else {
-                right.push(adItem);
-                rightH += adVirtualHeight;
+            if (!failedAdIds.has(adId)) {
+                const adItem: WallItem = {
+                    id: adId,
+                    is_ad: true,
+                    adLoaded: loadedAdIds.has(adId),
+                    adError: false,
+                };
+                const adVirtualHeight = 150;
+                if (leftH <= rightH) {
+                    left.push(adItem);
+                    leftH += adVirtualHeight;
+                } else {
+                    right.push(adItem);
+                    rightH += adVirtualHeight;
+                }
             }
         }
     }
@@ -1274,7 +1310,7 @@ onShareTimeline(() => ({
 
 <style lang="scss">
 .home-ad-wrap {
-    padding: 0 10px;
+    padding: 0 12px;
     margin: 0 0 12px;
 }
 
@@ -1317,14 +1353,14 @@ onShareTimeline(() => ({
 }
 
 .banner-swiper-item {
-    padding: 0 10px;
+    padding: 0 12px;
     box-sizing: border-box;
 }
 
 .banner-indicators {
     position: absolute;
     bottom: 15px;
-    right: 22px;
+    right: 24px;
     z-index: 10;
     display: flex;
     flex-direction: row;
@@ -1479,7 +1515,7 @@ onShareTimeline(() => ({
 }
 
 .signal-callout-new {
-    margin: 8px 10px 16px;
+    margin: 8px 12px 16px;
     padding: 14px;
     border-radius: 18px;
     background: linear-gradient(to bottom, rgba(40, 179, 137, 0.04) 0%, rgba(97, 154, 239, 0.04) 100%);
@@ -1720,8 +1756,8 @@ onShareTimeline(() => ({
     flex-direction: row;
     align-items: flex-start;
     flex-shrink: 0;
-    padding-left: 10px;
-    padding-right: 10px;
+    padding-left: 12px;
+    padding-right: 12px;
 }
 
 .box {
@@ -1828,7 +1864,7 @@ onShareTimeline(() => ({
     display: flex;
     flex-direction: row;
     align-items: center;
-    margin: 0 10px 5px;
+    margin: 0 12px 5px;
 }
 
 .tags-title {
@@ -1887,7 +1923,7 @@ onShareTimeline(() => ({
     flex-direction: row;
     align-items: center;
     flex-shrink: 0;
-    padding: 5px 10px;
+    padding: 5px 12px;
     box-sizing: border-box;
 }
 
@@ -2022,6 +2058,15 @@ onShareTimeline(() => ({
     background: var(--panel-background);
     box-shadow: 0 3px 10px var(--shadow-color);
     margin-bottom: 10px;
+}
+
+.waterfall-card--ad {
+    height: 310px;
+    background: transparent;
+    box-shadow: none;
+    /* #ifdef APP */
+    border-radius: 0;
+    /* #endif */
 }
 
 .waterfall-card__img {
@@ -2268,7 +2313,7 @@ onShareTimeline(() => ({
 
 /* 骨架屏 */
 .sk-banner {
-    margin: 0 10px;
+    margin: 0 12px;
     height: 100%;
     border-radius: 14px;
     overflow: hidden;
@@ -2337,7 +2382,7 @@ onShareTimeline(() => ({
     flex-direction: row;
     align-items: flex-start;
     height: 277px;
-    padding: 10px;
+    padding: 10px 12px;
     width: 100%;
     box-sizing: border-box;
     overflow: hidden;

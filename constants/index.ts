@@ -20,24 +20,24 @@ export const SERVICE_EMAIL = 'le7yi_ss@163.com';
 export const VIDEO_REWARD_ENERGY = 3;
 
 // ─────────────────────────────────────────────────────────────
-// 渠道标识
-// TODO(S2): uni-app x 下 Android/iOS 渠道包标识获取方式待确认（老项目用 plus.runtime.channel）
+// 渠道标识（uni-app x Android 通过 uni.getAppBaseInfo().channel 获取渠道包标识）
 let _channel = 'unknown';
+// #ifdef APP
+_channel = uni.getAppBaseInfo().channel || 'app';
+// #endif
 // #ifdef APP-HARMONY
 _channel = 'huawei';
 // #endif
 // #ifdef MP-WEIXIN
 _channel = 'wechat';
 // #endif
-// #ifdef APP-ANDROID || APP-IOS
-_channel = 'app';
-// #endif
 export const CHANNEL = _channel;
 
 /**
  * 国际版/海外版标识（目前主要指 Google Play 渠道包）
  */
-export const IS_INTERNATIONAL = _channel === 'google';
+// export const IS_INTERNATIONAL = _channel.toLowerCase() === 'google';
+export const IS_INTERNATIONAL = true;
 // ─────────────────────────────────────────────────────────────
 
 // ─────────────────────────────────────────────────────────────

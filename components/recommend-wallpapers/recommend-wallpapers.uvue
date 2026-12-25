@@ -36,7 +36,7 @@
 
                 <!-- 推荐列表流横版原生广告卡片 -->
                 <view v-if="(idx + 1) % 6 === 0" class="recommend-ad-wrap">
-                    <custom-ad border-radius="10px" />
+                    <custom-ad border-radius="14px" />
                 </view>
             </template>
         </view>
@@ -215,7 +215,7 @@ watch(
 }
 
 .recommend-ad-wrap {
-    margin-bottom: 9px;
+    margin-bottom: 15px;
 }
 
 .recommend-card {

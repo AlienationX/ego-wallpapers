@@ -221,7 +221,7 @@ onShow(() => {
 
 .hero-section {
     position: relative;
-    padding: 0 10px;
+    padding: 0 12px;
     z-index: 10;
     overflow: hidden;
 }
@@ -378,7 +378,7 @@ onShow(() => {
 }
 
 .classify-ad-wrap {
-    padding: 0 14px;
+    padding: 0 12px;
     margin-bottom: 10px;
     opacity: 0;
     animation-name: classifyFadeSlide;
@@ -389,7 +389,7 @@ onShow(() => {
 }
 
 .classify-grid-padding {
-    padding: 5px 10px;
+    padding: 5px 7px;
 }
 
 .sk-bento {
@@ -405,16 +405,12 @@ onShow(() => {
 .sk-bento__row {
     display: flex;
     flex-direction: row;
-    margin-left: -5px;
-    margin-right: -5px;
 }
 
 .sk-bento__mid {
     display: flex;
     flex-direction: row;
     align-items: flex-start;
-    margin-left: -5px;
-    margin-right: -5px;
 }
 
 .sk-bento__col {
@@ -447,7 +443,9 @@ onShow(() => {
 }
 
 .sk-card--wide {
-    width: 100%;
+    flex: 1;
+    margin-left: 5px;
+    margin-right: 5px;
     height: 105px;
 }
 

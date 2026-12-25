@@ -33,7 +33,7 @@
 
             <!-- #ifdef APP -->
             <ad
-                v-if="effectiveAdpid && active"
+                v-if="effectiveAdpid && active && !isNativeUnmounted"
                 class="custom-ad-content"
                 :class="contentModifierClass"
                 :adpid="effectiveAdpid"
@@ -109,6 +109,8 @@ const isClosed = ref(false);
 const isSkeletonRemoved = ref(false);
 // 容器彻底销毁标志（在折叠动画结束后完全销毁 DOM）
 const isDestroyed = ref(false);
+// 原生 <ad> 视图卸载标志（关闭或失败折叠完成后释放原生 NativeAdView 与 AdMob OMID 会话）
+const isNativeUnmounted = ref(false);
 
 // 微信端生效 unitId
 const effectiveUnitId = computed(() => {
@@ -149,7 +151,12 @@ const containerHeight = computed(() => {
     if (props.height) return props.height;
     if (props.direction === 'vertical') return '310px';
     if (IS_INTERNATIONAL) return '106px';
+    // #ifdef APP
+    return '120px';
+    // #endif
+    // #ifndef APP
     return '190px';
+    // #endif
 });
 
 const containerStyle = computed(() => {
@@ -171,16 +178,29 @@ const containerStyle = computed(() => {
         };
     }
     const h = containerHeight.value;
+    // #ifdef APP
+    if (props.direction === 'vertical') {
+        return { height: h, minHeight: h, maxHeight: h, borderRadius: '0px' };
+    }
+    return { minHeight: isLoaded.value ? '0px' : h, borderRadius: '0px' };
+    // #endif
+    // #ifndef APP
     if (props.direction === 'vertical') {
         return { height: h, minHeight: h, maxHeight: h };
     }
     return { minHeight: isLoaded.value ? 'auto' : h };
+    // #endif
 });
 
 const skeletonStyle = computed(() => ({
     width: '100%',
     height: containerHeight.value,
+    // #ifdef APP
+    borderRadius: '0px',
+    // #endif
+    // #ifndef APP
     borderRadius: props.borderRadius || '14px',
+    // #endif
 }));
 
 const cardStyle = computed(() => {
@@ -188,7 +208,13 @@ const cardStyle = computed(() => {
         return { display: 'none', height: '0px' };
     }
     const style: Record<string, string> = {
+        width: '100%',
+        // #ifdef APP
+        borderRadius: '0px',
+        // #endif
+        // #ifndef APP
         borderRadius: props.borderRadius || '14px',
+        // #endif
     };
     // #ifndef APP
     if (props.background) {
@@ -198,27 +224,6 @@ const cardStyle = computed(() => {
     if (props.direction === 'vertical') {
         style.height = containerHeight.value;
     }
-    // #ifdef APP
-    if (props.direction === 'horizontal') {
-        if (IS_INTERNATIONAL) {
-            // 国际版 Google AdMob 自适应横版模板无内边距，100% 居中贴合宿主容器
-            style.width = '100%';
-            style.marginLeft = '0';
-            style.marginRight = '0';
-        } else {
-            // 国内原生广告模板自带内边距（不同创意 14~20px 不等）：卡片直接通栏铺满屏幕（0~375px），
-            // 让模板内边距成为广告内容唯一的左右留白，最大限度贴近页面 10px 栅格
-            try {
-                const w = Number(uni.getWindowInfo().windowWidth || 375);
-                style.width = `${w}px`;
-            } catch (e) {
-                style.width = '100%';
-            }
-            style.marginLeft = '-10px';
-            style.marginRight = '-10px';
-        }
-    }
-    // #endif
     return style;
 });
 
@@ -228,7 +233,7 @@ const appAdStyle = computed(() => {
     if (props.direction === 'vertical') {
         style.height = containerHeight.value;
     } else {
-        style.minHeight = isLoaded.value ? 'auto' : containerHeight.value;
+        style.minHeight = isLoaded.value ? '0px' : containerHeight.value;
     }
     return style;
 });
@@ -253,14 +258,24 @@ const skeletonClass = computed(() => {
 
 const cardClass = computed(() => {
     const list = [`custom-ad-card--${props.direction}`];
+    if (isLoaded.value) list.push('is-loaded');
     if (!isLoaded.value) list.push('is-hidden');
     return list;
 });
 
-const contentModifierClass = computed(() => (props.direction === 'vertical' ? 'is-vertical' : ''));
+const contentModifierClass = computed(() => {
+    const list: string[] = [];
+    if (props.direction === 'vertical') {
+        list.push('is-vertical');
+    } else if (isLoaded.value) {
+        list.push('is-horizontal-loaded');
+    }
+    return list;
+});
 
 let timeoutTimer: ReturnType<typeof setTimeout> | null = null;
 let skeletonTimer: ReturnType<typeof setTimeout> | null = null;
+let unmountTimer: ReturnType<typeof setTimeout> | null = null;
 
 const clearTimers = () => {
     if (timeoutTimer) {
@@ -270,6 +285,10 @@ const clearTimers = () => {
     if (skeletonTimer) {
         clearTimeout(skeletonTimer);
         skeletonTimer = null;
+    }
+    if (unmountTimer) {
+        clearTimeout(unmountTimer);
+        unmountTimer = null;
     }
 };
 
@@ -288,7 +307,13 @@ const handleError = (e: any) => {
     clearTimers();
     isFailed.value = true;
     isLoaded.value = false;
-    // 容器与卡片已通过 0 尺寸折叠隐藏与事件穿透，避免直接拔除原生节点引发视图层异常
+    // #ifdef APP
+    // App 端先以 0 尺寸折叠隐藏，再延时卸载原生 <ad> 节点释放 NativeAdView 与 AdMob OMID 会话
+    unmountTimer = setTimeout(() => {
+        isNativeUnmounted.value = true;
+        isDestroyed.value = true;
+    }, 350);
+    // #endif
     emit('error', e);
 };
 
@@ -296,6 +321,10 @@ const handleClose = (e: any) => {
     clearTimers();
     isClosed.value = true;
     isLoaded.value = false;
+    // #ifdef APP
+    isNativeUnmounted.value = true;
+    isDestroyed.value = true;
+    // #endif
     emit('close', e);
 };
 
@@ -307,12 +336,12 @@ onMounted(() => {
     }
 
     // #ifdef APP
-    // 超时强制熔断器：APP 端若 3 秒内未触发 @load，视为加载失败/未填充
+    // 超时强制熔断器：APP 端多广告位并发加载时适当放宽至 6 秒，避免列表下方广告被提前熔断
     timeoutTimer = setTimeout(() => {
         if (!isLoaded.value && !isFailed.value && !isClosed.value) {
-            handleError({ detail: { errMsg: 'timeout 3000ms' } });
+            handleError({ detail: { errMsg: 'timeout 6000ms' } });
         }
-    }, 3000);
+    }, 6000);
     // #endif
 });
 
@@ -336,8 +365,13 @@ defineExpose({
     line-height: 1;
     position: relative;
     max-height: 600px;
-    /* 国内模板广告卡片需向左右各外扩 7px，容器不能裁切 */
+    /* #ifdef APP */
+    /* 严格贴合宿主容器宽度与圆角，防止原生广告溢出屏幕或裁切角标 */
+    overflow: hidden;
+    /* #endif */
+    /* #ifndef APP */
     overflow: visible;
+    /* #endif */
 }
 
 .custom-ad-container--vertical {
@@ -348,9 +382,16 @@ defineExpose({
 
 .custom-ad-skeleton {
     width: 100%;
+    /* #ifdef APP */
+    height: 120px;
+    min-height: 106px;
+    border-radius: 0;
+    /* #endif */
+    /* #ifndef APP */
     height: 190px;
     min-height: 190px;
     border-radius: 14px;
+    /* #endif */
     box-sizing: border-box;
     display: flex;
     flex-direction: row;
@@ -392,7 +433,12 @@ defineExpose({
     line-height: 1;
     position: relative;
     z-index: 2;
+    /* #ifdef APP */
+    border-radius: 0;
+    /* #endif */
+    /* #ifndef APP */
     border-radius: 14px;
+    /* #endif */
     box-sizing: border-box;
     overflow: hidden;
 }
@@ -417,6 +463,11 @@ defineExpose({
     background: transparent;
     box-shadow: none;
     border: none;
+}
+
+/* DCloud AdContainerFrameLayout 底部比原生模板多出约 20px (~7.6dp) 空白，微调 -7px 消除多余空白同时完整保留模板底边框 */
+.custom-ad-content.is-horizontal-loaded {
+    margin-bottom: -7px;
 }
 /* #endif */
 

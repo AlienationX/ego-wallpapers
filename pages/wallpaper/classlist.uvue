@@ -61,83 +61,112 @@
         </view>
 
         <view class="content">
-            <!-- 模式一：双列网格（对应原项目 window 模式） -->
+            <!-- 模式一：双列网格（对应原项目 window 模式，每 8 张穿插 1 个横版通栏广告） -->
             <view v-if="isWindowMode && wallList.length" class="result-grid">
-                <view
-                    v-for="item in wallList"
-                    :key="item.id"
-                    :id="`class-card-${item.id}`"
-                    class="wall-card"
-                    @click="openPreview(item)"
-                >
-                    <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
-                    <view class="wall-card__mask">
-                        <text class="wall-card__title" max-lines="2">{{ getItemTitle(item) }}</text>
-                        <view class="wall-card__meta">
-                            <text class="wall-card__tag">{{ getItemTag(item) }}</text>
-                            <view class="wall-card__score">
-                                <mdi-icon path="/static/icons/star.svg" size="12px" color="#ffbf66"></mdi-icon>
-                                <text class="wall-card__score-text">{{ item.score || '--' }}</text>
+                <template v-for="item in gridDisplayItems" :key="item.is_ad ? item.id : `grid-${item.id}`">
+                    <view v-if="item.is_ad" class="wall-ad-grid">
+                        <custom-ad
+                            direction="horizontal"
+                            border-radius="14px"
+                            @error="onAdFail(String(item.id))"
+                            @close="onAdFail(String(item.id))"
+                        />
+                    </view>
+                    <view
+                        v-else
+                        :id="`class-card-${item.id}`"
+                        class="wall-card"
+                        @click="openPreview(item)"
+                    >
+                        <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
+                        <view class="wall-card__mask">
+                            <text class="wall-card__title" max-lines="2">{{ getItemTitle(item) }}</text>
+                            <view class="wall-card__meta">
+                                <text class="wall-card__tag">{{ getItemTag(item) }}</text>
+                                <view class="wall-card__score">
+                                    <mdi-icon path="/static/icons/star.svg" size="12px" color="#ffbf66"></mdi-icon>
+                                    <text class="wall-card__score-text">{{ item.score || '--' }}</text>
+                                </view>
                             </view>
                         </view>
+                        <view v-if="item.is_locked" class="wall-card__lock">
+                            <mdi-icon path="/static/icons/lock.svg" size="14px" color="#F9E9B5"></mdi-icon>
+                        </view>
                     </view>
-                    <view v-if="item.is_locked" class="wall-card__lock">
-                        <mdi-icon path="/static/icons/lock.svg" size="14px" color="#F9E9B5"></mdi-icon>
-                    </view>
-                </view>
+                </template>
             </view>
 
-            <!-- 模式二：双列瀑布流（对应原项目 waterfall 模式） -->
+            <!-- 模式二：双列瀑布流（对应原项目 waterfall 模式，每 8 张穿插 1 个竖屏单列广告） -->
             <view v-else-if="!isWindowMode && wallList.length" class="waterfall-layout">
                 <view class="waterfall-col">
-                    <view
-                        v-for="item in waterfallColumns.left"
-                        :key="`left-${item.id}`"
-                        :id="`class-card-${item.id}`"
-                        class="wall-card wall-card--wf"
-                        :style="{ height: Math.round(getCardHeight(item) / 2) + 'px' }"
-                        @click="openPreview(item)"
-                    >
-                        <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
-                        <view class="wall-card__mask">
-                            <text class="wall-card__title" max-lines="2">{{ getItemTitle(item) }}</text>
-                            <view class="wall-card__meta">
-                                <text class="wall-card__tag">{{ getItemTag(item) }}</text>
-                                <view class="wall-card__score">
-                                    <mdi-icon path="/static/icons/star.svg" size="12px" color="#ffbf66"></mdi-icon>
-                                    <text class="wall-card__score-text">{{ item.score || '--' }}</text>
+                    <template v-for="item in waterfallColumns.left" :key="item.is_ad ? item.id : `left-${item.id}`">
+                        <view v-if="item.is_ad" class="wall-card wall-card--wf wall-card--ad">
+                            <custom-ad
+                                direction="vertical"
+                                height="310px"
+                                border-radius="14px"
+                                @error="onAdFail(String(item.id))"
+                                @close="onAdFail(String(item.id))"
+                            />
+                        </view>
+                        <view
+                            v-else
+                            :id="`class-card-${item.id}`"
+                            class="wall-card wall-card--wf"
+                            :style="{ height: Math.round(getCardHeight(item) / 2) + 'px' }"
+                            @click="openPreview(item)"
+                        >
+                            <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
+                            <view class="wall-card__mask">
+                                <text class="wall-card__title" max-lines="2">{{ getItemTitle(item) }}</text>
+                                <view class="wall-card__meta">
+                                    <text class="wall-card__tag">{{ getItemTag(item) }}</text>
+                                    <view class="wall-card__score">
+                                        <mdi-icon path="/static/icons/star.svg" size="12px" color="#ffbf66"></mdi-icon>
+                                        <text class="wall-card__score-text">{{ item.score || '--' }}</text>
+                                    </view>
                                 </view>
                             </view>
+                            <view v-if="item.is_locked" class="wall-card__lock">
+                                <mdi-icon path="/static/icons/lock.svg" size="14px" color="#F9E9B5"></mdi-icon>
+                            </view>
                         </view>
-                        <view v-if="item.is_locked" class="wall-card__lock">
-                            <mdi-icon path="/static/icons/lock.svg" size="14px" color="#F9E9B5"></mdi-icon>
-                        </view>
-                    </view>
+                    </template>
                 </view>
                 <view class="waterfall-col waterfall-col--right">
-                    <view
-                        v-for="item in waterfallColumns.right"
-                        :key="`right-${item.id}`"
-                        :id="`class-card-${item.id}`"
-                        class="wall-card wall-card--wf"
-                        :style="{ height: Math.round(getCardHeight(item) / 2) + 'px' }"
-                        @click="openPreview(item)"
-                    >
-                        <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
-                        <view class="wall-card__mask">
-                            <text class="wall-card__title" max-lines="2">{{ getItemTitle(item) }}</text>
-                            <view class="wall-card__meta">
-                                <text class="wall-card__tag">{{ getItemTag(item) }}</text>
-                                <view class="wall-card__score">
-                                    <mdi-icon path="/static/icons/star.svg" size="12px" color="#ffbf66"></mdi-icon>
-                                    <text class="wall-card__score-text">{{ item.score || '--' }}</text>
+                    <template v-for="item in waterfallColumns.right" :key="item.is_ad ? item.id : `right-${item.id}`">
+                        <view v-if="item.is_ad" class="wall-card wall-card--wf wall-card--ad">
+                            <custom-ad
+                                direction="vertical"
+                                height="310px"
+                                border-radius="14px"
+                                @error="onAdFail(String(item.id))"
+                                @close="onAdFail(String(item.id))"
+                            />
+                        </view>
+                        <view
+                            v-else
+                            :id="`class-card-${item.id}`"
+                            class="wall-card wall-card--wf"
+                            :style="{ height: Math.round(getCardHeight(item) / 2) + 'px' }"
+                            @click="openPreview(item)"
+                        >
+                            <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
+                            <view class="wall-card__mask">
+                                <text class="wall-card__title" max-lines="2">{{ getItemTitle(item) }}</text>
+                                <view class="wall-card__meta">
+                                    <text class="wall-card__tag">{{ getItemTag(item) }}</text>
+                                    <view class="wall-card__score">
+                                        <mdi-icon path="/static/icons/star.svg" size="12px" color="#ffbf66"></mdi-icon>
+                                        <text class="wall-card__score-text">{{ item.score || '--' }}</text>
+                                    </view>
                                 </view>
                             </view>
+                            <view v-if="item.is_locked" class="wall-card__lock">
+                                <mdi-icon path="/static/icons/lock.svg" size="14px" color="#F9E9B5"></mdi-icon>
+                            </view>
                         </view>
-                        <view v-if="item.is_locked" class="wall-card__lock">
-                            <mdi-icon path="/static/icons/lock.svg" size="14px" color="#F9E9B5"></mdi-icon>
-                        </view>
-                    </view>
+                    </template>
                 </view>
             </view>
 
@@ -182,6 +211,8 @@ import { useI18n } from 'vue-i18n';
 import { apiGetClassList, apiGetClassify } from '@/api/wallpaper';
 import { useSettingsStore } from '@/stores/settings';
 import { useAppStore } from '@/stores/app';
+import { useUserStore } from '@/stores/user';
+import { AD_CONFIG } from '@/constants';
 import { getPageMinHeight, getSafeAreaBottom, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
 import { handlePicUrl } from '@/utils/common';
 import { openWallpaperPreview } from '@/utils/preview';
@@ -189,6 +220,7 @@ import { showNoticeDialog } from '@/utils/navigation-dialog';
 
 interface ClassWall {
     id: number | string;
+    is_ad?: boolean;
     description?: string;
     description_en?: string;
     classify_name?: string;
@@ -210,8 +242,41 @@ interface ClassifyItem {
 const { t, locale } = useI18n();
 const settingsStore = useSettingsStore();
 const appStore = useAppStore();
+const userStore = useUserStore();
 const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
 const isEn = computed(() => locale.value === 'en');
+
+const AD_INTERVAL = 8;
+const failedAdMap = reactive<Record<string, boolean>>({});
+const onAdFail = (adId: string) => {
+    if (adId) failedAdMap[adId] = true;
+};
+
+const hasHorizontalAdConfig = computed(() => {
+    if (appStore.versionConfig?.ad_enabled === false) return false;
+    // #ifdef MP-WEIXIN
+    return Boolean(AD_CONFIG.weixin?.customHorizontalUnitId);
+    // #endif
+    // #ifdef APP
+    return Boolean(AD_CONFIG.app?.customHorizontalAdpid);
+    // #endif
+    // #ifndef MP-WEIXIN || APP
+    return false;
+    // #endif
+});
+
+const hasVerticalAdConfig = computed(() => {
+    if (appStore.versionConfig?.ad_enabled === false) return false;
+    // #ifdef MP-WEIXIN
+    return Boolean(AD_CONFIG.weixin?.customVerticalUnitId);
+    // #endif
+    // #ifdef APP
+    return Boolean(AD_CONFIG.app?.customVerticalAdpid);
+    // #endif
+    // #ifndef MP-WEIXIN || APP
+    return false;
+    // #endif
+});
 let isMpWeixin = false;
 // #ifdef MP-WEIXIN
 isMpWeixin = true;
@@ -365,14 +430,40 @@ const getCardHeight = (item: ClassWall) => {
     return Math.round(Math.max(360, Math.min(760, 341 * ratio)));
 };
 
-/** 双列瀑布流动态平衡分配 */
+const isDesktopOrAvatarClassify = computed(() => {
+    const type = Number(currentClassify.value?.classify_type || wallList.value[0]?.classify_type || 0);
+    return type === 2 || type === 4;
+});
+
+/** 网格视图展示列表：每 8 张壁纸穿插 1 个横版通栏广告（参考原 modern-pics-view.vue） */
+const gridDisplayItems = computed<ClassWall[]>(() => {
+    const canShowGridAd = !userStore.isVip && hasHorizontalAdConfig.value;
+    const result: ClassWall[] = [];
+    let adCount = 0;
+    for (let i = 0; i < wallList.value.length; i++) {
+        result.push(wallList.value[i]);
+        const count = i + 1;
+        if (canShowGridAd && count % AD_INTERVAL === 0) {
+            adCount++;
+            const adId = `cls_grid_ad_${sortord.value}_${adCount}`;
+            if (!failedAdMap[adId]) {
+                result.push({ id: adId, is_ad: true });
+            }
+        }
+    }
+    return result;
+});
+
+/** 双列瀑布流动态平衡分配：每 8 张壁纸穿插 1 个竖屏单列广告（参考原 modern-pics-view.vue） */
 const waterfallColumns = computed(() => {
     const left: ClassWall[] = [];
     const right: ClassWall[] = [];
     let leftHeight = 0;
     let rightHeight = 0;
+    const canShowWfAd = !userStore.isVip && hasVerticalAdConfig.value && !isDesktopOrAvatarClassify.value;
+    let adCount = 0;
 
-    wallList.value.forEach((item) => {
+    wallList.value.forEach((item, idx) => {
         const itemHeight = getCardHeight(item) + 20;
         if (leftHeight <= rightHeight) {
             left.push(item);
@@ -380,6 +471,23 @@ const waterfallColumns = computed(() => {
         } else {
             right.push(item);
             rightHeight += itemHeight;
+        }
+
+        const count = idx + 1;
+        if (canShowWfAd && count % AD_INTERVAL === 0) {
+            adCount++;
+            const adId = `cls_wf_ad_${sortord.value}_${adCount}`;
+            if (!failedAdMap[adId]) {
+                const adItem: ClassWall = { id: adId, is_ad: true };
+                const adHeight = 640;
+                if (leftHeight <= rightHeight) {
+                    left.push(adItem);
+                    leftHeight += adHeight;
+                } else {
+                    right.push(adItem);
+                    rightHeight += adHeight;
+                }
+            }
         }
     });
 
@@ -720,6 +828,19 @@ onPageScroll((e: any) => {
 .wall-card--wf {
     width: 100%;
     height: auto;
+}
+
+.wall-ad-grid {
+    width: 100%;
+    margin-bottom: 10px;
+}
+
+.wall-card--ad {
+    height: 310px;
+    background: transparent;
+    /* #ifdef APP */
+    border-radius: 0;
+    /* #endif */
 }
 
 .wall-card__image {

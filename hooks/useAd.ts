@@ -85,6 +85,7 @@ export const useAdIntersititial = () => {
     };
 
     const createInterstitialAd = () => {
+        if (shouldBypassAd()) return;
         const ad = ensureInterstitialAd();
         if (!ad) return;
 
@@ -98,6 +99,11 @@ export const useAdIntersititial = () => {
             // 广告加载成功
         });
         ad.onClose(() => {
+            if (pendingDestroy) {
+                clearPending();
+                tryDestroyIfNeeded();
+                return;
+            }
             if (pendingOnSuccess) {
                 pendingOnSuccess(pendingPicurl);
             } else {
@@ -109,6 +115,11 @@ export const useAdIntersititial = () => {
         });
         ad.onError((err: any) => {
             console.warn('Interstitial ad error:', err);
+            if (pendingDestroy) {
+                clearPending();
+                tryDestroyIfNeeded();
+                return;
+            }
             if (pendingOnFallback) {
                 pendingOnFallback(pendingPicurl);
             } else {
@@ -171,6 +182,9 @@ export const useAdIntersititial = () => {
 
     const destroyInterstitialAd = () => {
         pendingDestroy = true;
+        pendingPicurl = '';
+        pendingOnSuccess = null;
+        pendingOnFallback = null;
         tryDestroyIfNeeded();
     };
 
@@ -278,6 +292,7 @@ export const useAdRewardedVideo = () => {
     };
 
     const createRewardedVideoAd = () => {
+        if (shouldBypassAd()) return;
         const ad = ensureRewardedAd();
         if (!ad) return;
 
@@ -291,6 +306,11 @@ export const useAdRewardedVideo = () => {
             // 广告加载成功
         });
         ad.onClose((e: any) => {
+            if (pendingDestroy) {
+                clearPending();
+                tryDestroyIfNeeded();
+                return;
+            }
             if (e?.isEnded) {
                 if (pendingOnSuccess) {
                     pendingOnSuccess(pendingPicurl);
@@ -309,6 +329,11 @@ export const useAdRewardedVideo = () => {
         });
         ad.onError((err: any) => {
             console.warn('Rewarded video ad error:', err);
+            if (pendingDestroy) {
+                clearPending();
+                tryDestroyIfNeeded();
+                return;
+            }
             adminToast({
                 title: 'Ad loading failed. Download directly.',
                 icon: 'none',
@@ -381,6 +406,9 @@ export const useAdRewardedVideo = () => {
 
     const destroyRewardedVideoAd = () => {
         pendingDestroy = true;
+        pendingPicurl = '';
+        pendingOnSuccess = null;
+        pendingOnFallback = null;
         tryDestroyIfNeeded();
     };
 

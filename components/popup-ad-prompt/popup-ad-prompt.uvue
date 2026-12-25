@@ -128,6 +128,12 @@ const open = (options: OpenOptions = {}) => {
     customOnAdSuccess.value = typeof config.onAdSuccess === 'function' ? config.onAdSuccess : null;
     customOnVipSuccess.value = typeof config.onVipSuccess === 'function' ? config.onVipSuccess : null;
     visible.value = true;
+    // #ifdef APP
+    // App 端仅在弹窗实际展示需要看广告时按需预加载激励视频，避免单纯浏览预览页触发 AdMob 持有 Activity
+    if (showAdBtn.value) {
+        createRewardedVideoAd();
+    }
+    // #endif
 };
 
 const close = () => {
@@ -200,11 +206,15 @@ const toMembership = () => {
     uni.navigateTo({ url: '/pages/member/payment' });
 };
 
+// #ifdef MP-WEIXIN
 onMounted(() => {
-    createRewardedVideoAd(); // 创建激励视频广告
+    createRewardedVideoAd(); // 微信端保持挂载预加载激励视频广告
 });
+// #endif
 
 onUnmounted(() => {
+    customOnAdSuccess.value = null;
+    customOnVipSuccess.value = null;
     destroyRewardedVideoAd(); // 销毁激励视频广告
 });
 

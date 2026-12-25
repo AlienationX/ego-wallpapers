@@ -86,7 +86,7 @@ const goRotate = () => uni.navigateTo({ url: '/pages/settings/rotate' });
     align-items: center;
     justify-content: flex-start;
     flex-shrink: 0;
-    padding: 12px 10px 13px;
+    padding: 12px 12px 13px;
     box-sizing: border-box;
 }
 

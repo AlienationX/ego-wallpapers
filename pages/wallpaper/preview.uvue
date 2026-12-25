@@ -240,13 +240,15 @@
                     </view>
                 </view>
 
-                <!-- 横版卡片广告 -->
+                <!-- 横版卡片广告（仅用户上滑查看详情区时延迟挂载，避免单纯全屏看图退出时触发 AdMob 滞留 Activity） -->
                 <view
+                    v-if="previewAdMounted"
                     class="preview-meta-ad-wrap"
                     :class="[previewAdLoaded ? 'is-loaded' : '', previewAdFailed ? 'is-error' : '', IS_INTERNATIONAL ? 'is-international' : '']"
                 >
                     <custom-ad
                         direction="horizontal"
+                        :active="previewAdActive"
                         @load="previewAdLoaded = true"
                         @error="previewAdFailed = true"
                         @close="previewAdFailed = true"
@@ -1077,6 +1079,9 @@ onPageScroll((e) => {
     const scrollTop = Number(e?.scrollTop || 0);
     isScrolled.value = scrollTop > 20;
     showFabControls.value = scrollTop > 240;
+    if (scrollTop > 120 && !previewAdMounted.value && previewAdActive.value) {
+        previewAdMounted.value = true;
+    }
     if (scrollTop > 40 && statusStore.appStatus && !statusStore.appStatus.hasSeenPreviewHint) {
         statusStore.appStatus.hasSeenPreviewHint = true;
     }
@@ -1230,6 +1235,13 @@ const maskChange = () => {
 };
 
 const currentInfo = ref<any>(null);
+// App 端延迟到上滑详情区再挂载广告避免 AdMob 滞留 Activity；微信端保持原有直接挂载
+let defaultPreviewAdMounted = true;
+// #ifdef APP
+defaultPreviewAdMounted = false;
+// #endif
+const previewAdMounted = ref(defaultPreviewAdMounted);
+const previewAdActive = ref(true);
 const previewAdLoaded = ref(false);
 const previewAdFailed = ref(false);
 
@@ -1837,6 +1849,8 @@ onUnload(() => {
         clearTimeout(modeTipTimer);
         modeTipTimer = null;
     }
+    previewAdActive.value = false;
+    previewAdMounted.value = false;
     resetAllOverlays();
     destroyInterstitialAd();
 });

@@ -108,8 +108,13 @@
                 </view>
 
                 <!-- TOP 3 后横版原生卡片广告 -->
-                <view class="top-ad-wrap">
-                    <custom-ad border-radius="12px" />
+                <view v-if="!isHeroAdFailed" class="top-ad-wrap">
+                    <custom-ad
+                        :key="`${activeMetric}-hero-ad`"
+                        border-radius="14px"
+                        @error="onHeroAdError"
+                        @close="onHeroAdError"
+                    />
                 </view>
 
                 <!-- TOP 4+ 列表 -->
@@ -120,33 +125,46 @@
                     </view>
 
                     <view class="rank-list">
-                        <view
-                            v-for="(item, idx) in currentList.slice(3)"
-                            :key="`${activeMetric}-${item.id}`"
-                            :id="`top-rank-${item.id}`"
-                            class="rank-item"
-                            :style="{ animationDelay: `${0.78 + idx * 0.14}s` }"
-                            @click="goPreview(item.id, currentList, `#top-rank-${item.id}`)"
-                        >
-                            <view class="rank-item__media">
-                                <image class="rank-item__thumb" :src="item.smallPicurl" mode="aspectFill"></image>
-                                <view class="rank-item__index">
-                                    <text class="rank-item__index-text">{{ idx + 4 }}</text>
+                        <template v-for="(item, idx) in currentList.slice(3)" :key="`${activeMetric}-${item.id}`">
+                            <view
+                                :id="`top-rank-${item.id}`"
+                                class="rank-item"
+                                :style="{ animationDelay: `${0.78 + idx * 0.14}s` }"
+                                @click="goPreview(item.id, currentList, `#top-rank-${item.id}`)"
+                            >
+                                <view class="rank-item__media">
+                                    <image class="rank-item__thumb" :src="item.smallPicurl" mode="aspectFill"></image>
+                                    <view class="rank-item__index">
+                                        <text class="rank-item__index-text">{{ idx + 4 }}</text>
+                                    </view>
+                                </view>
+                                <view class="rank-item__body">
+                                    <text class="rank-item__title" max-lines="1">{{ getItemTitle(item) }}</text>
+                                    <view class="rank-item__meta">
+                                        <text class="rank-item__category">{{
+                                            getLocalizedItem(item).classify_name || t('top10.wallpaper')
+                                        }}</text>
+                                        <text class="rank-item__metric">{{ formatMetric(item, activeMetric) }}</text>
+                                    </view>
+                                </view>
+                                <view class="rank-item__action">
+                                    <mdi-icon path="/static/icons/chevron-right.svg" size="16px" color="#9fb4d1"></mdi-icon>
                                 </view>
                             </view>
-                            <view class="rank-item__body">
-                                <text class="rank-item__title" max-lines="1">{{ getItemTitle(item) }}</text>
-                                <view class="rank-item__meta">
-                                    <text class="rank-item__category">{{
-                                        getLocalizedItem(item).classify_name || t('top10.wallpaper')
-                                    }}</text>
-                                    <text class="rank-item__metric">{{ formatMetric(item, activeMetric) }}</text>
-                                </view>
+
+                            <!-- 榜单次级展位：每 8 项穿插一个原生卡片广告（与原项目保持一致） -->
+                            <view
+                                v-if="(idx + 1) % 8 === 0 && !isInlineAdFailed(idx)"
+                                class="top-ad-wrap top-ad-wrap--inline"
+                            >
+                                <custom-ad
+                                    :key="`${activeMetric}-inline-ad-${idx}`"
+                                    border-radius="14px"
+                                    @error="onInlineAdError(idx)"
+                                    @close="onInlineAdError(idx)"
+                                />
                             </view>
-                            <view class="rank-item__action">
-                                <mdi-icon path="/static/icons/chevron-right.svg" size="16px" color="#9fb4d1"></mdi-icon>
-                            </view>
-                        </view>
+                        </template>
                     </view>
                 </view>
             </template>
@@ -216,7 +234,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, ref } from 'vue';
+import { computed, getCurrentInstance, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { apiGetTopWall } from '@/api/wallpaper';
 import { handlePicUrl } from '@/utils/common';
@@ -260,6 +278,18 @@ const viewsList = ref<WallItem[]>([]);
 const viewsLoading = ref(false);
 const downloadsList = ref<WallItem[]>([]);
 const downloadsLoading = ref(false);
+
+const heroAdFailedMap = reactive<Record<string, boolean>>({});
+const inlineAdFailedMap = reactive<Record<string, boolean>>({});
+
+const isHeroAdFailed = computed(() => Boolean(heroAdFailedMap[activeMetric.value]));
+const onHeroAdError = () => {
+    heroAdFailedMap[activeMetric.value] = true;
+};
+const isInlineAdFailed = (idx: number) => Boolean(inlineAdFailedMap[`${activeMetric.value}-${idx}`]);
+const onInlineAdError = (idx: number) => {
+    inlineAdFailedMap[`${activeMetric.value}-${idx}`] = true;
+};
 
 const currentList = computed(() => (activeMetric.value === 'views' ? viewsList.value : downloadsList.value));
 const currentLoading = computed(() => (activeMetric.value === 'views' ? viewsLoading.value : downloadsLoading.value));
@@ -726,7 +756,11 @@ onShow(() => {
 }
 
 .top-ad-wrap {
-    margin: 12px 14px 4px;
+    margin: 12px 0 4px;
+}
+
+.top-ad-wrap--inline {
+    margin: 0 0 14px;
 }
 
 .rank-section {

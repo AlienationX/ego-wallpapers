@@ -119,8 +119,8 @@
                 <text class="total-num">{{ String(wallpaperList.length).padStart(2, '0') }}</text>
             </view>
 
-            <!-- 专题详细描述区 -->
-            <view class="detail-section" :style="{ paddingBottom: adBottomSpace > 0 ? `${adBottomSpace + 24}px` : '24px' }">
+            <!-- 专题详细描述区（底部 Banner 广告加载成功后自动隐藏，避免被广告遮挡裁切） -->
+            <view v-if="!isAdActive" class="detail-section">
                 <view class="desc-container" v-if="heroDesc">
                     <text class="desc-text">{{ heroDesc }}</text>
                 </view>
@@ -136,6 +136,9 @@
         <!-- 吸底 Banner 广告 -->
         <custom-ad-banner
             background="transparent"
+            @load="isAdBannerLoaded = true"
+            @close="onAdDismiss"
+            @error="onAdDismiss"
             @height-change="onAdHeightChange"
         ></custom-ad-banner>
     </view>
@@ -154,8 +157,14 @@ import { PICS_BASE_URL } from '@/constants';
 
 const { t, locale } = useI18n();
 const adBottomSpace = ref(0);
+const isAdBannerLoaded = ref(false);
+const isAdActive = computed(() => isAdBannerLoaded.value || adBottomSpace.value > 0);
 const onAdHeightChange = (h: number) => {
     adBottomSpace.value = Math.max(0, Number(h || 0));
+};
+const onAdDismiss = () => {
+    isAdBannerLoaded.value = false;
+    adBottomSpace.value = 0;
 };
 const settingsStore = useSettingsStore();
 const appStore = useAppStore();

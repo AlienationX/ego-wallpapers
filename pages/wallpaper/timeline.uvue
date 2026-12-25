@@ -89,11 +89,25 @@
 
                         <view class="editorial-grid">
                             <template v-for="(item, idx) in day.items" :key="item.id">
-                                <!-- 时间线卡片广告 -->
-                                <view v-if="idx > 0 && idx % 6 === 0" class="timeline-ad-wrap">
-                                    <custom-ad border-radius="12px" />
-                                </view>
+                                <!-- A. 跨天每 8 张穿插卡片广告：左侧横版占通栏，右侧竖版单列并排（与原项目一致） -->
                                 <view
+                                    v-if="item.is_ad && !failedAdMap[String(item.id)]"
+                                    class="timeline-ad-card"
+                                    :class="item.is_horizontal ? 'timeline-ad-card--horizontal' : 'timeline-ad-card--vertical'"
+                                    :style="getAdCardStyle(item)"
+                                >
+                                    <custom-ad
+                                        :direction="item.is_horizontal ? 'horizontal' : 'vertical'"
+                                        :height="item.is_horizontal ? '' : '310px'"
+                                        border-radius="14px"
+                                        @error="onCustomAdFail(String(item.id))"
+                                        @close="onCustomAdFail(String(item.id))"
+                                    />
+                                </view>
+
+                                <!-- B. 壁纸卡片 -->
+                                <view
+                                    v-else-if="!item.is_ad"
                                     :id="`timeline-card-${item.id}`"
                                     class="timeline-card"
                                     :class="[
@@ -139,7 +153,7 @@
                                     </view>
                                 </view>
 
-                                <view v-if="item.isLastViewedBoundary" class="last-viewed-divider" :class="themeClass">
+                                <view v-if="!item.is_ad && item.isLastViewedBoundary" class="last-viewed-divider" :class="themeClass">
                                     <view class="last-viewed-divider__line" :class="themeClass"></view>
                                     <text class="last-viewed-divider__text" :class="themeClass">{{ t('timeline.aboveNewWallpapers') }}</text>
                                     <view class="last-viewed-divider__line" :class="themeClass"></view>
@@ -169,7 +183,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, onMounted, ref } from 'vue';
+import { computed, getCurrentInstance, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { apiGetClassList } from '@/api/wallpaper';
 import { handlePicUrl, getDayLabel as commonGetDayLabel, MONTH_NAMES_UPPER_EN } from '@/utils/common';
@@ -177,11 +191,15 @@ import { openWallpaperPreview } from '@/utils/preview';
 import { getPageMinHeight, getSafeAreaBottom, getStatusBarHeight } from '@/utils/layout';
 import { useSettingsStore } from '@/stores/settings';
 import { useAppStore } from '@/stores/app';
+import { useUserStore } from '@/stores/user';
 import { useStatusStore } from '@/stores/status';
+import { AD_CONFIG } from '@/constants';
 import FloatingNavCapsule from '@/components/floating-nav-capsule/floating-nav-capsule.uvue';
 
 interface TimelineWall {
     id: number | string;
+    is_ad?: boolean;
+    is_horizontal?: boolean;
     created_at?: string;
     updated_at?: string;
     description?: string;
@@ -220,7 +238,14 @@ interface MonthGroup {
 const { t, locale } = useI18n();
 const settingsStore = useSettingsStore();
 const appStore = useAppStore();
+const userStore = useUserStore();
 const statusStore = useStatusStore();
+
+const AD_INTERVAL = 8;
+const failedAdMap = reactive<Record<string, boolean>>({});
+const onCustomAdFail = (adId: string) => {
+    if (adId) failedAdMap[adId] = true;
+};
 
 const isEn = computed(() => locale.value === 'en');
 const isZh = computed(() => String(locale.value || '').startsWith('zh'));
@@ -248,6 +273,16 @@ const getCardStyle = (item: TimelineWall, idx: number) => {
         base.width = `${smallCardWidth}px`;
     }
     return base;
+};
+
+const getAdCardStyle = (item: TimelineWall) => {
+    if (item.is_horizontal) {
+        return { width: '100%' };
+    }
+    return {
+        width: `${smallCardWidth}px`,
+        height: '310px',
+    };
 };
 
 const unreadCount = ref(0);
@@ -294,6 +329,15 @@ const formatRecentTag = (count: number) => (isZh.value ? `最新 ${count} 张` :
 const monthGroups = computed<MonthGroup[]>(() => {
     const list: MonthGroup[] = [];
     const monthMap = new Map<string, MonthGroup>();
+    let hasAdConfig = false;
+    // #ifdef MP-WEIXIN
+    hasAdConfig = Boolean(AD_CONFIG.weixin?.customHorizontalUnitId || AD_CONFIG.weixin?.customVerticalUnitId);
+    // #endif
+    // #ifdef APP
+    hasAdConfig = Boolean(AD_CONFIG.app?.customHorizontalAdpid || AD_CONFIG.app?.customVerticalAdpid);
+    // #endif
+    const canShowAd = !userStore.isVip && appStore.versionConfig?.ad_enabled !== false && hasAdConfig;
+    let globalWallCount = 0;
 
     latestList.value.forEach((item, index) => {
         const date = toDate(item);
@@ -337,11 +381,29 @@ const monthGroups = computed<MonthGroup[]>(() => {
             _cardCol: targetDay.currentCol,
         };
         targetDay.items.push(markedItem);
+        globalWallCount++;
 
-        if (markedItem._wallIdx === 0) {
+        if (markedItem._wallIdx === 0 || markedItem.isLastViewedBoundary) {
             targetDay.currentCol = 0;
         } else {
             targetDay.currentCol = targetDay.currentCol === 0 ? 1 : 0;
+        }
+
+        // 跨天每 AD_INTERVAL (8) 张壁纸后穿插 1 个卡片广告（无上限限制）
+        // 若该竖屏/横屏广告加载失败被排除，则不占用列位置，避免后续双列奇偶错位留下空白槽
+        const shouldInsertAd = canShowAd && globalWallCount > 0 && globalWallCount % AD_INTERVAL === 0;
+        if (shouldInsertAd) {
+            const adIndex = Math.floor(globalWallCount / AD_INTERVAL);
+            const adId = `timeline_ad_${adIndex}`;
+            if (!failedAdMap[adId]) {
+                const isHorizontal = targetDay.currentCol === 0;
+                targetDay.items.push({
+                    is_ad: true,
+                    is_horizontal: isHorizontal,
+                    id: adId,
+                });
+                targetDay.currentCol = 0;
+            }
         }
     });
 
@@ -823,9 +885,19 @@ onShow(() => {
     }
 }
 
-.timeline-ad-wrap {
+.timeline-ad-card {
+    position: relative;
+    margin-bottom: 10px;
+    box-sizing: border-box;
+}
+
+.timeline-ad-card--horizontal {
     width: 100%;
-    margin: 8px 0 12px;
+}
+
+.timeline-ad-card--vertical {
+    height: 310px;
+    overflow: hidden;
 }
 
 .timeline-card {

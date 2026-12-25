@@ -80,73 +80,105 @@
 
             <!-- 专题卡片列表 -->
             <view v-else class="subjects-list">
-                <view
-                    v-for="(item, index) in subjectsList"
-                    :key="item.id"
-                    class="subject-card"
-                    :style="{ animationDelay: `${index < 8 ? index * 0.16 + 0.06 : 0}s` }"
-                    @click="goDetail(item)"
-                >
-                    <view class="subject-card__header">
-                        <view class="subject-card__badge-row">
-                            <view class="subject-card__badges-group">
-                                <view class="subject-card__badge subject-card__badge--featured" v-if="item.select">
-                                    <text class="badge-icon">✦</text>
-                                    <text class="badge-text">{{ isEn ? 'FEATURED' : t('subjects.featuredBadge') }}</text>
+                <template v-for="(item, index) in displaySubjectsList" :key="item.is_ad ? item.id : `sub-${item.id}`">
+                    <!-- A. 每 5 个专题穿插 1 个横版原生卡片广告（与原项目保持一致） -->
+                    <view
+                        v-if="item.is_ad && !failedAdMap[String(item.id)]"
+                        class="subject-card subject-card--ad"
+                    >
+                        <view class="subject-card__header subject-card__header--ad">
+                            <view class="subject-card__badge-row subject-card__badge-row--ad">
+                                <view class="subject-card__badges-group">
+                                    <view class="subject-card__badge subject-card__badge--featured">
+                                        <text class="badge-icon">✦</text>
+                                        <text class="badge-text">{{ isEn ? 'SPONSORED' : '精选推荐' }}</text>
+                                    </view>
+                                    <view class="subject-card__badge subject-card__badge--ad">
+                                        <mdi-icon
+                                            path="/static/icons/advertisements.svg"
+                                            size="12px"
+                                            :color="settingsStore.isDark ? '#94a3b8' : '#64748b'"
+                                        ></mdi-icon>
+                                        <text class="badge-text badge-text--ad">{{ isEn ? 'AD' : '广告' }}</text>
+                                    </view>
                                 </view>
-                                <view class="subject-card__badge subject-card__badge--vip" v-if="item.is_locked">
-                                    <mdi-icon path="/static/icons/crown-circle.svg" size="11px" color="#fbbf24"></mdi-icon>
-                                    <text class="badge-text badge-text--vip">PREMIUM</text>
-                                </view>
-                                <view class="subject-card__badge subject-card__badge--neutral" v-else-if="item.tags">
-                                    <text class="badge-text badge-text--neutral">{{ String(item.tags).split(',')[0] }}</text>
+                                <view class="subject-card__meta">
+                                    <text class="meta-item">{{ isEn ? 'Official Sponsor' : '官方赞助推荐' }}</text>
                                 </view>
                             </view>
-                            <view class="subject-card__meta">
-                                <text class="meta-item">{{ item.wall_count || 0 }} {{ isEn ? 'Walls' : t('subjects.walls') }}</text>
-                                <text class="meta-separator">·</text>
-                                <text class="meta-item">{{ formatUpdateDate(item.updated_at) }}</text>
+                        </view>
+                        <view class="subject-card__ad-container">
+                            <custom-ad
+                                border-radius="10px"
+                                @error="onCustomAdFail(String(item.id))"
+                                @close="onCustomAdFail(String(item.id))"
+                            />
+                        </view>
+                    </view>
+
+                    <!-- B. 正常专题卡片 -->
+                    <view
+                        v-else-if="!item.is_ad"
+                        class="subject-card"
+                        :style="{ animationDelay: `${index < 8 ? index * 0.16 + 0.06 : 0}s` }"
+                        @click="goDetail(item)"
+                    >
+                        <view class="subject-card__header">
+                            <view class="subject-card__badge-row">
+                                <view class="subject-card__badges-group">
+                                    <view class="subject-card__badge subject-card__badge--featured" v-if="item.select">
+                                        <text class="badge-icon">✦</text>
+                                        <text class="badge-text">{{ isEn ? 'FEATURED' : t('subjects.featuredBadge') }}</text>
+                                    </view>
+                                    <view class="subject-card__badge subject-card__badge--vip" v-if="item.is_locked">
+                                        <mdi-icon path="/static/icons/crown-circle.svg" size="11px" color="#fbbf24"></mdi-icon>
+                                        <text class="badge-text badge-text--vip">PREMIUM</text>
+                                    </view>
+                                    <view class="subject-card__badge subject-card__badge--neutral" v-else-if="item.tags">
+                                        <text class="badge-text badge-text--neutral">{{ String(item.tags).split(',')[0] }}</text>
+                                    </view>
+                                </view>
+                                <view class="subject-card__meta">
+                                    <text class="meta-item">{{ item.wall_count || 0 }} {{ isEn ? 'Walls' : t('subjects.walls') }}</text>
+                                    <text class="meta-separator">·</text>
+                                    <text class="meta-item">{{ formatUpdateDate(item.updated_at) }}</text>
+                                </view>
                             </view>
+
+                            <text class="subject-card__title">{{ isEn ? (item.name_en || item.name) : item.name }}</text>
+                            <text class="subject-card__desc" max-lines="2">{{ isEn ? (item.content_en || item.content) : item.content }}</text>
                         </view>
 
-                        <text class="subject-card__title">{{ isEn ? (item.name_en || item.name) : item.name }}</text>
-                        <text class="subject-card__desc" max-lines="2">{{ isEn ? (item.content_en || item.content) : item.content }}</text>
-                    </view>
-
-                    <!-- 预览图三宫格 -->
-                    <view class="subject-card__previews" v-if="item.preview_walls && item.preview_walls.length">
-                        <view
-                            class="preview-item"
-                            :class="imgIdx === 2 ? 'preview-item--last' : ''"
-                            v-for="(img, imgIdx) in item.preview_walls.slice(0, 3)"
-                            :key="imgIdx"
-                            :style="{
-                                animationDelay: `${(index < 8 ? index * 0.16 + 0.06 : 0) + imgIdx * 0.1 + 0.15}s`,
-                            }"
-                        >
-                            <image
-                                class="preview-img"
-                                :src="String(img).includes('.jpg') ? String(img).replace('.jpg', '_small.webp') : img"
-                                mode="aspectFill"
-                                lazy-load
-                            ></image>
+                        <!-- 预览图三宫格 -->
+                        <view class="subject-card__previews" v-if="item.preview_walls && item.preview_walls.length">
+                            <view
+                                class="preview-item"
+                                :class="imgIdx === 2 ? 'preview-item--last' : ''"
+                                v-for="(img, imgIdx) in item.preview_walls.slice(0, 3)"
+                                :key="imgIdx"
+                                :style="{
+                                    animationDelay: `${(index < 8 ? index * 0.16 + 0.06 : 0) + imgIdx * 0.1 + 0.15}s`,
+                                }"
+                            >
+                                <image
+                                    class="preview-img"
+                                    :src="String(img).includes('.jpg') ? String(img).replace('.jpg', '_small.webp') : img"
+                                    mode="aspectFill"
+                                    lazy-load
+                                ></image>
+                            </view>
+                            <view
+                                v-for="padIdx in Math.max(0, 3 - item.preview_walls.slice(0, 3).length)"
+                                :key="`pad-${padIdx}`"
+                                class="preview-item-spacer"
+                                :class="item.preview_walls.slice(0, 3).length + padIdx === 3 ? 'preview-item--last' : ''"
+                            ></view>
                         </view>
-                        <view
-                            v-for="padIdx in Math.max(0, 3 - item.preview_walls.slice(0, 3).length)"
-                            :key="`pad-${padIdx}`"
-                            class="preview-item-spacer"
-                            :class="item.preview_walls.slice(0, 3).length + padIdx === 3 ? 'preview-item--last' : ''"
-                        ></view>
+                        <view class="subject-card__previews-placeholder" v-else>
+                            <view class="placeholder-mesh"></view>
+                        </view>
                     </view>
-                    <view class="subject-card__previews-placeholder" v-else>
-                        <view class="placeholder-mesh"></view>
-                    </view>
-                </view>
-
-                <!-- 专题列表横版原生广告 -->
-                <view v-if="subjectsList.length > 0" class="subjects-ad-wrap">
-                    <custom-ad border-radius="12px" />
-                </view>
+                </template>
 
                 <view class="loading-more">
                     <text v-if="isLoading" class="loading-more__text">{{ t('common.loading') }}</text>
@@ -165,16 +197,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { apiGetSubjects } from '@/api/wallpaper';
 import { useSettingsStore } from '@/stores/settings';
+import { useUserStore } from '@/stores/user';
+import { useAppStore } from '@/stores/app';
+import { AD_CONFIG } from '@/constants';
 import { getPageMinHeight, getSafeAreaBottom, getStatusBarHeight } from '@/utils/layout';
 import { handlePicUrl } from '@/utils/common';
 import FloatingNavCapsule from '@/components/floating-nav-capsule/floating-nav-capsule.uvue';
 
 interface SubjectItem {
     id: number | string;
+    is_ad?: boolean;
     name?: string;
     name_en?: string;
     content?: string;
@@ -190,8 +226,16 @@ interface SubjectItem {
 
 const { t, locale } = useI18n();
 const settingsStore = useSettingsStore();
+const userStore = useUserStore();
+const appStore = useAppStore();
 const isEn = computed(() => locale.value === 'en');
 const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+
+const AD_INTERVAL = 5;
+const failedAdMap = reactive<Record<string, boolean>>({});
+const onCustomAdFail = (adId: string) => {
+    if (adId) failedAdMap[adId] = true;
+};
 
 const statusBarHeight = ref(getStatusBarHeight() || 0);
 const isScrolled = ref(false);
@@ -206,6 +250,33 @@ const isLoading = ref(false);
 const pageNum = ref(1);
 const noMore = ref(false);
 const isFeaturedOnly = ref(false);
+
+// 每 AD_INTERVAL (5) 个专题穿插 1 个横版原生广告卡片（与原项目保持一致）
+const displaySubjectsList = computed<SubjectItem[]>(() => {
+    const list: SubjectItem[] = [];
+    let hasAdConfig = false;
+    // #ifdef MP-WEIXIN
+    hasAdConfig = Boolean(AD_CONFIG.weixin?.customHorizontalUnitId);
+    // #endif
+    // #ifdef APP
+    hasAdConfig = Boolean(AD_CONFIG.app?.customHorizontalAdpid);
+    // #endif
+    const canShowAd = !userStore.isVip && appStore.versionConfig?.ad_enabled !== false && hasAdConfig;
+    let count = 0;
+
+    for (let i = 0; i < subjectsList.value.length; i++) {
+        list.push(subjectsList.value[i]);
+        count++;
+        if (canShowAd && count > 0 && count % AD_INTERVAL === 0) {
+            const adIndex = Math.floor(count / AD_INTERVAL);
+            list.push({
+                is_ad: true,
+                id: `subject_ad_${adIndex}`,
+            });
+        }
+    }
+    return list;
+});
 
 const fetchSubjects = async (isAppend = false) => {
     try {
@@ -537,6 +608,32 @@ onShow(() => {
 
 .subject-card__badge--neutral {
     background: var(--page-background-secondary);
+}
+
+.subject-card__badge--ad {
+    background: var(--page-background-secondary);
+}
+
+.subject-card--ad {
+    padding: 13px;
+}
+
+.subject-card__header--ad {
+    margin-bottom: 0;
+}
+
+.subject-card__badge-row--ad {
+    margin-bottom: 0;
+}
+
+.badge-text--ad {
+    color: var(--text-secondary);
+    margin-left: 3px;
+}
+
+.subject-card__ad-container {
+    width: 100%;
+    margin-top: 10px;
 }
 
 .badge-icon {
