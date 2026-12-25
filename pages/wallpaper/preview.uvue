@@ -1184,7 +1184,6 @@ watch(expectedModeTip, (next: string) => {
         modeTipLeaving.value = true;
         modeTipTimer = setTimeout(() => {
             modeTipMounted.value = false;
-            modeTipLeaving.value = false;
             modeTipTimer = null;
         }, 300);
     }
@@ -1224,7 +1223,6 @@ const maskChange = () => {
         maskTimer = setTimeout(() => {
             if (!maskState.value) {
                 isMaskMounted.value = false;
-                maskAnimClass.value = '';
             }
         }, 1050);
 

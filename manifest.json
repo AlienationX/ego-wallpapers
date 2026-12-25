@@ -17,27 +17,7 @@
         "distribute" : {
             "icons" : {},
             "modules" : {
-                "uni-ad" : {
-                    "applovin" : {},
-                    "bd" : {},
-                    "bz" : {},
-                    "fl" : {},
-                    "gdt" : {},
-                    "gg" : {},
-                    "inmobi" : {},
-                    "ironsource" : {},
-                    "jt" : {},
-                    "ks" : {},
-                    "liftoff" : {},
-                    "mintegral" : {},
-                    "ms" : {},
-                    "pg" : {},
-                    "sigmob" : {},
-                    "unity" : {},
-                    "wa" : {},
-                    "yt" : {},
-                    "zy" : {}
-                }
+                "uni-ad" : {}
             }
         }
     },

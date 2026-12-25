@@ -7,23 +7,13 @@
             :class="[themeClass, isScrolled ? 'is-scrolled' : '']"
             :style="{ paddingTop: `${statusBarHeight + 12}px` }"
         >
-            <!-- 滚动后浮现的渐进羽化毛玻璃底（与 subjects/timeline/classlist 顶栏体系统一） -->
+            <!-- 滚动后浮现的平滑多段渐隐顶栏（与 glass-status-bar 统一，消除 iOS 多层 blur 百叶窗横纹） -->
             <view
                 class="search-header__glass"
                 :class="[themeClass, isScrolled ? 'is-visible' : '']"
                 :style="{ height: `${headerGlassHeight}px` }"
             >
                 <!-- #ifdef APP -->
-                <view class="search-blur-stack">
-                    <view
-                        class="search-blur-slice search-blur-slice--base"
-                        :style="{ height: `${headerBaseBlurHeight}px` }"
-                    ></view>
-                    <view class="search-blur-slice search-blur-slice--s1"></view>
-                    <view class="search-blur-slice search-blur-slice--s2"></view>
-                    <view class="search-blur-slice search-blur-slice--s3"></view>
-                    <view class="search-blur-slice search-blur-slice--s4"></view>
-                </view>
                 <view class="search-glass-scrim" :class="themeClass"></view>
                 <!-- #endif -->
                 <!-- #ifndef APP -->
@@ -414,8 +404,7 @@ const showSortBar = computed(() => hasSearched.value && (wallList.value.length >
 /** fixed 吸顶头部高度（px）：状态栏 + 顶部留白(12) + 搜索框(40) + 底部留白(8) */
 const headerHeightPx = computed(() => Math.round(statusBarHeight.value + 12 + 40 + 8));
 const headerHeight = computed(() => `${headerHeightPx.value}px`);
-const headerBaseBlurHeight = computed(() => Math.round(statusBarHeight.value + 44));
-const headerGlassHeight = computed(() => headerHeightPx.value + 16);
+const headerGlassHeight = computed(() => headerHeightPx.value + 22);
 
 const HISTORY_KEY = 'searchHistory';
 const history = ref<string[]>([]);
@@ -756,50 +745,6 @@ onPageScroll((e: any) => {
     opacity: 1;
 }
 
-.search-blur-stack {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    display: flex;
-    flex-direction: column;
-    pointer-events: none;
-}
-
-.search-blur-slice {
-    width: 100%;
-    pointer-events: none;
-}
-
-.search-blur-slice--base {
-    backdrop-filter: blur(20px);
-    opacity: 1;
-}
-
-.search-blur-slice--s1 {
-    height: 7px;
-    backdrop-filter: blur(13px);
-    opacity: 0.78;
-}
-
-.search-blur-slice--s2 {
-    height: 7px;
-    backdrop-filter: blur(8px);
-    opacity: 0.52;
-}
-
-.search-blur-slice--s3 {
-    height: 7px;
-    backdrop-filter: blur(4px);
-    opacity: 0.28;
-}
-
-.search-blur-slice--s4 {
-    height: 7px;
-    backdrop-filter: blur(1.5px);
-    opacity: 0.12;
-}
-
 .search-glass-scrim {
     position: absolute;
     top: 0;
@@ -812,9 +757,11 @@ onPageScroll((e: any) => {
 .search-glass-scrim.theme-light {
     background: linear-gradient(
         to bottom,
-        rgba(248, 250, 252, 0.92) 0%,
-        rgba(248, 250, 252, 0.78) 54%,
-        rgba(248, 250, 252, 0.34) 82%,
+        rgba(248, 250, 252, 0.96) 0%,
+        rgba(248, 250, 252, 0.88) 42%,
+        rgba(248, 250, 252, 0.68) 64%,
+        rgba(248, 250, 252, 0.34) 80%,
+        rgba(248, 250, 252, 0.10) 92%,
         rgba(248, 250, 252, 0) 100%
     );
 }
@@ -822,9 +769,11 @@ onPageScroll((e: any) => {
 .search-glass-scrim.theme-dark {
     background: linear-gradient(
         to bottom,
-        rgba(18, 18, 20, 0.92) 0%,
-        rgba(18, 18, 20, 0.78) 54%,
-        rgba(18, 18, 20, 0.34) 82%,
+        rgba(18, 18, 20, 0.96) 0%,
+        rgba(18, 18, 20, 0.88) 42%,
+        rgba(18, 18, 20, 0.68) 64%,
+        rgba(18, 18, 20, 0.34) 80%,
+        rgba(18, 18, 20, 0.10) 92%,
         rgba(18, 18, 20, 0) 100%
     );
 }

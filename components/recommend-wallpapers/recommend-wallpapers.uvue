@@ -227,7 +227,6 @@ watch(
     flex-direction: row;
     align-items: stretch;
     overflow: hidden;
-    box-shadow: 0 5px 12px rgba(0, 0, 0, 0.2);
     margin-bottom: 15px;
 }
 

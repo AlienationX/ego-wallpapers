@@ -757,7 +757,6 @@ onUnmounted(() => {
 
 .avatar-preview-radius-bar {
     box-sizing: border-box;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -892,7 +891,6 @@ onUnmounted(() => {
     padding: 4px;
     border-radius: 999px;
     background-color: rgba(44, 46, 54, 0.92);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 .avatar-preview-pill {
@@ -915,7 +913,6 @@ onUnmounted(() => {
 
 .avatar-preview-pill.is-active {
     background-color: #f4f4f6;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
 }
 
 @keyframes focusRingPulse {

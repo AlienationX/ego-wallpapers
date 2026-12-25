@@ -36,8 +36,8 @@ export const CHANNEL = _channel;
 /**
  * 国际版/海外版标识（目前主要指 Google Play 渠道包）
  */
-// export const IS_INTERNATIONAL = _channel.toLowerCase() === 'google';
-export const IS_INTERNATIONAL = true;
+export const IS_INTERNATIONAL = _channel.toLowerCase() === 'google';
+// export const IS_INTERNATIONAL = true;
 // ─────────────────────────────────────────────────────────────
 
 // ─────────────────────────────────────────────────────────────

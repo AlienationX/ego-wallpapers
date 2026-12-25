@@ -105,11 +105,21 @@ const currentHeight = ref(0);
 const defaultBannerHeight = 90;
 
 let timeoutTimer: ReturnType<typeof setTimeout> | null = null;
+let removeTimer: ReturnType<typeof setTimeout> | null = null;
+let emitTimer: ReturnType<typeof setTimeout> | null = null;
 
 const clearTimers = () => {
     if (timeoutTimer) {
         clearTimeout(timeoutTimer);
         timeoutTimer = null;
+    }
+    if (removeTimer) {
+        clearTimeout(removeTimer);
+        removeTimer = null;
+    }
+    if (emitTimer) {
+        clearTimeout(emitTimer);
+        emitTimer = null;
     }
 };
 
@@ -161,8 +171,19 @@ const onclose = (e: any) => {
     updateHeight(0);
     isError.value = true;
     isLoaded.value = false;
+    // #ifdef APP
+    // 分帧错开状态样式更新与 v-if 卸载，规避 iOS Vapor 引擎跨线程竞态崩溃
+    removeTimer = setTimeout(() => {
+        isRemoved.value = true;
+        emitTimer = setTimeout(() => {
+            emit('close', e);
+        }, 80);
+    }, 80);
+    // #endif
+    // #ifndef APP
     isRemoved.value = true;
     emit('close', e);
+    // #endif
 };
 
 const onerror = (e: any) => {
@@ -170,8 +191,18 @@ const onerror = (e: any) => {
     updateHeight(0);
     isError.value = true;
     isLoaded.value = false;
+    // #ifdef APP
+    removeTimer = setTimeout(() => {
+        isRemoved.value = true;
+        emitTimer = setTimeout(() => {
+            emit('error', e);
+        }, 80);
+    }, 80);
+    // #endif
+    // #ifndef APP
     isRemoved.value = true;
     emit('error', e);
+    // #endif
 };
 
 onMounted(() => {

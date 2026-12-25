@@ -198,13 +198,37 @@
                     </view>
                     <scroll-view v-else direction="horizontal" class="home-scroll" :show-scrollbar="false">
                         <view class="home-scroll__inner">
-                            <view class="desktop-box" v-for="item in desktopList" :key="item.id" :id="`home-desktop-${item.id}`" @click="goPreview(item.id, desktopList, `#home-desktop-${item.id}`)">
-                                <image class="desktop-image" :src="item.smallPicurl" mode="aspectFill" lazy-load></image>
-                                <view class="desktop-badge">
-                                    <text class="desktop-badge__icon">4K</text>
-                                    <text class="desktop-badge__text">ULTRA HD</text>
+                            <view
+                                class="desktop-box"
+                                :class="{ 'is-dark': settingsStore.isDark }"
+                                v-for="item in desktopList"
+                                :key="item.id"
+                                @click="goPreview(item.id, desktopList, `#home-desktop-${item.id}`)"
+                            >
+                                <view :id="`home-desktop-${item.id}`" class="desktop-box__media">
+                                    <image class="desktop-image" :src="item.smallPicurl" mode="aspectFill" lazy-load></image>
+                                    <view class="desktop-badge">
+                                        <text class="desktop-badge__icon">4K</text>
+                                        <text class="desktop-badge__text">ULTRA HD</text>
+                                    </view>
+                                    <view class="waterfall-card__lock" v-if="item.is_locked">
+                                        <mdi-icon
+                                            :path="isVipOnlyItem(item) ? '/static/icons/crown-circle.svg' : '/static/icons/lock.svg'"
+                                            :size="isVipOnlyItem(item) ? '15px' : '13px'"
+                                            color="#f9e9b5"
+                                        ></mdi-icon>
+                                    </view>
                                 </view>
-                                <view class="desktop-overlay"></view>
+                                <view class="desktop-box__info">
+                                    <text class="meta-title" max-lines="1">{{ getWallTitle(item) }}</text>
+                                    <view class="meta-footer">
+                                        <text class="meta-tag" max-lines="1">{{ getWallTag(item) }}</text>
+                                        <view class="meta-score" v-if="item.score">
+                                            <mdi-icon path="/static/icons/star.svg" size="12px" color="#f59e0b"></mdi-icon>
+                                            <text class="score-num">{{ item.score }}</text>
+                                        </view>
+                                    </view>
+                                </view>
                             </view>
                         </view>
                     </scroll-view>
@@ -367,42 +391,53 @@
                             </view>
                             <view
                                 v-else
-                                :id="`home-rec-${item.id}`"
                                 class="waterfall-card"
                                 :class="{
+                                    'is-dark': settingsStore.isDark,
                                     'is-loading': !item.loaded && !item.loadError,
                                     'is-error': item.loadError
                                 }"
-                                :style="{ height: item.displayHeight + 'px' }"
                                 @click="goPreview(item.id, recommendWallpapers, `#home-rec-${item.id}`)"
                             >
-                                <image
-                                    class="waterfall-card__img"
-                                    :src="item.smallPicurl"
-                                    mode="aspectFill"
-                                    lazy-load
-                                    @load="onImageLoad(item)"
-                                    @error="onImageError(item)"
-                                    :class="{ 'is-loaded': item.loaded }"
-                                ></image>
-                                <view class="waterfall-card__overlay"></view>
-                                <view class="waterfall-card__meta">
-                                    <text class="meta-title" max-lines="2">{{ getWallTitle(item) }}</text>
+                                <view
+                                    :id="`home-rec-${item.id}`"
+                                    class="waterfall-card__media"
+                                    :style="{ height: item.displayHeight + 'px' }"
+                                >
+                                    <image
+                                        class="waterfall-card__img"
+                                        :src="item.smallPicurl"
+                                        mode="aspectFill"
+                                        lazy-load
+                                        @load="onImageLoad(item)"
+                                        @error="onImageError(item)"
+                                        :class="{ 'is-loaded': item.loaded }"
+                                    ></image>
+                                    <!-- 仅桌面/头像展示左上角类型微标，与右上角锁图标分置两侧不冲突 -->
+                                    <view v-if="getWallTypeLabel(item)" class="waterfall-card__type">
+                                        <text class="waterfall-card__type-text">{{ getWallTypeLabel(item) }}</text>
+                                    </view>
+                                    <view class="waterfall-card__lock" v-if="item.is_locked">
+                                        <mdi-icon
+                                            :path="isVipOnlyItem(item) ? '/static/icons/crown-circle.svg' : '/static/icons/lock.svg'"
+                                            :size="isVipOnlyItem(item) ? '15px' : '13px'"
+                                            color="#f9e9b5"
+                                        ></mdi-icon>
+                                    </view>
+                                    <view class="waterfall-card__err" v-if="item.loadError">
+                                        <mdi-icon path="/static/icons/image.svg" size="26px" color="var(--text-tertiary)"></mdi-icon>
+                                    </view>
+                                </view>
+                                <!-- 上图下文：底部外置精简信息区，完全不遮挡画面 -->
+                                <view class="waterfall-card__info">
+                                    <text class="meta-title" max-lines="1">{{ getWallTitle(item) }}</text>
                                     <view class="meta-footer">
-                                        <text class="meta-tag">{{ getWallTag(item) }}</text>
+                                        <text class="meta-tag" max-lines="1">{{ getWallTag(item) }}</text>
                                         <view class="meta-score" v-if="item.score">
-                                            <mdi-icon path="/static/icons/star.svg" size="14px" color="#ffbf66"></mdi-icon>
+                                            <mdi-icon path="/static/icons/star.svg" size="12px" color="#f59e0b"></mdi-icon>
                                             <text class="score-num">{{ item.score }}</text>
                                         </view>
                                     </view>
-                                </view>
-                                <view class="waterfall-card__lock" v-if="item.is_locked">
-                                    <mdi-icon
-                                        :path="(item.effective_access_level === 2 || item.unlock_type === 'vip_only' || item.access_level === 2) ? '/static/icons/crown-circle.svg' : '/static/icons/lock.svg'"
-                                        size="16px" color="#f9e9b5"></mdi-icon>
-                                </view>
-                                <view class="waterfall-card__err" v-if="item.loadError">
-                                    <mdi-icon path="/static/icons/image.svg" size="26px" color="var(--text-tertiary)"></mdi-icon>
                                 </view>
                             </view>
                         </template>
@@ -421,42 +456,51 @@
                             </view>
                             <view
                                 v-else
-                                :id="`home-rec-${item.id}`"
                                 class="waterfall-card"
                                 :class="{
+                                    'is-dark': settingsStore.isDark,
                                     'is-loading': !item.loaded && !item.loadError,
                                     'is-error': item.loadError
                                 }"
-                                :style="{ height: item.displayHeight + 'px' }"
                                 @click="goPreview(item.id, recommendWallpapers, `#home-rec-${item.id}`)"
                             >
-                                <image
-                                    class="waterfall-card__img"
-                                    :src="item.smallPicurl"
-                                    mode="aspectFill"
-                                    lazy-load
-                                    @load="onImageLoad(item)"
-                                    @error="onImageError(item)"
-                                    :class="{ 'is-loaded': item.loaded }"
-                                ></image>
-                                <view class="waterfall-card__overlay"></view>
-                                <view class="waterfall-card__meta">
-                                    <text class="meta-title" max-lines="2">{{ getWallTitle(item) }}</text>
+                                <view
+                                    :id="`home-rec-${item.id}`"
+                                    class="waterfall-card__media"
+                                    :style="{ height: item.displayHeight + 'px' }"
+                                >
+                                    <image
+                                        class="waterfall-card__img"
+                                        :src="item.smallPicurl"
+                                        mode="aspectFill"
+                                        lazy-load
+                                        @load="onImageLoad(item)"
+                                        @error="onImageError(item)"
+                                        :class="{ 'is-loaded': item.loaded }"
+                                    ></image>
+                                    <view v-if="getWallTypeLabel(item)" class="waterfall-card__type">
+                                        <text class="waterfall-card__type-text">{{ getWallTypeLabel(item) }}</text>
+                                    </view>
+                                    <view class="waterfall-card__lock" v-if="item.is_locked">
+                                        <mdi-icon
+                                            :path="isVipOnlyItem(item) ? '/static/icons/crown-circle.svg' : '/static/icons/lock.svg'"
+                                            :size="isVipOnlyItem(item) ? '15px' : '13px'"
+                                            color="#f9e9b5"
+                                        ></mdi-icon>
+                                    </view>
+                                    <view class="waterfall-card__err" v-if="item.loadError">
+                                        <mdi-icon path="/static/icons/image.svg" size="26px" color="var(--text-tertiary)"></mdi-icon>
+                                    </view>
+                                </view>
+                                <view class="waterfall-card__info">
+                                    <text class="meta-title" max-lines="1">{{ getWallTitle(item) }}</text>
                                     <view class="meta-footer">
-                                        <text class="meta-tag">{{ getWallTag(item) }}</text>
+                                        <text class="meta-tag" max-lines="1">{{ getWallTag(item) }}</text>
                                         <view class="meta-score" v-if="item.score">
-                                            <mdi-icon path="/static/icons/star.svg" size="14px" color="#ffbf66"></mdi-icon>
+                                            <mdi-icon path="/static/icons/star.svg" size="12px" color="#f59e0b"></mdi-icon>
                                             <text class="score-num">{{ item.score }}</text>
                                         </view>
                                     </view>
-                                </view>
-                                <view class="waterfall-card__lock" v-if="item.is_locked">
-                                    <mdi-icon
-                                        :path="(item.effective_access_level === 2 || item.unlock_type === 'vip_only' || item.access_level === 2) ? '/static/icons/crown-circle.svg' : '/static/icons/lock.svg'"
-                                        size="16px" color="#f9e9b5"></mdi-icon>
-                                </view>
-                                <view class="waterfall-card__err" v-if="item.loadError">
-                                    <mdi-icon path="/static/icons/image.svg" size="26px" color="var(--text-tertiary)"></mdi-icon>
                                 </view>
                             </view>
                         </template>
@@ -671,7 +715,7 @@ const updateRecommendCols = () => {
         if (!item.aspectRatio) {
             item.aspectRatio = `${w} / ${h}`;
         }
-        const virtualHeight = (h / w) * 100;
+        const virtualHeight = (h / w) * 100 + 34;
 
         if (leftH <= rightH) {
             left.push(item);
@@ -712,6 +756,16 @@ watch(() => [userStore.isVip, appStore.versionConfig?.ad_enabled], () => {
     updateRecommendCols();
 });
 
+// 按实际屏幕宽度动态计算双列瀑布流单卡宽度（容器左右 7px*2 + 双列左右 5px*4 = 34px）
+const getWaterfallColWidth = (): number => {
+    try {
+        const winW = Number((uni.getWindowInfo ? uni.getWindowInfo().windowWidth : 375) || 375);
+        return Math.max(140, (winW - 34) / 2);
+    } catch (e) {
+        return 172;
+    }
+};
+
 const getRecommendWallpapers = async (isAppend = false) => {
     if (recommendLoading.value) return;
     if (!isAppend) {
@@ -733,14 +787,18 @@ const getRecommendWallpapers = async (isAppend = false) => {
         }
         const res = await apiPostRecommend(params);
         if (res.code === 200 && res.data) {
+            const colW = getWaterfallColWidth();
             const mapped = (res.data as any[]).map((item) => {
                 const normalized = handlePicUrl(item);
-                const w = Number(normalized.width) || 1080;
-                const h = Number(normalized.height) || 1920;
+                const cType = Number(normalized.classify_type || 0);
+                const fallbackW = cType === 2 ? 1920 : 1080;
+                const fallbackH = cType === 2 ? 1080 : cType === 4 ? 1080 : 1920;
+                const w = Number(normalized.width) || fallbackW;
+                const h = Number(normalized.height) || fallbackH;
                 return {
                     ...normalized,
                     aspectRatio: `${w} / ${h}`,
-                    displayHeight: Math.round((h / w) * 172),
+                    displayHeight: Math.round((h / w) * colW),
                     loaded: false,
                     loadError: false,
                 } as WallItem;
@@ -777,6 +835,17 @@ const getWallTag = (item: WallItem) => {
     if (!item) return '';
     if (isEn.value && item.classify_name_en) return item.classify_name_en;
     return item.classify_name || t('top10.wallpaper') || '壁纸';
+};
+
+const isVipOnlyItem = (item: WallItem): boolean =>
+    item?.effective_access_level === 2 || item?.unlock_type === 'vip_only' || item?.access_level === 2;
+
+// 差异化纯文字微标：手机壁纸为默认主品类不打标，仅桌面(2)与头像(4)在左上角轻标示
+const getWallTypeLabel = (item: WallItem): string => {
+    const type = Number(item?.classify_type || 0);
+    if (type === 2) return isEn.value ? 'Desktop' : '桌面';
+    if (type === 4) return isEn.value ? 'Avatar' : '头像';
+    return '';
 };
 
 const currentBanner = ref(0);
@@ -2053,20 +2122,33 @@ onShareTimeline(() => ({
 .waterfall-card {
     position: relative;
     width: 100%;
+    display: flex;
+    flex-direction: column;
     border-radius: 14px;
     overflow: hidden;
-    background: var(--panel-background);
-    box-shadow: 0 3px 10px var(--shadow-color);
+    background-color: #ffffff;
+    box-shadow: 0 3px 12px var(--shadow-color);
     margin-bottom: 10px;
+}
+
+.waterfall-card.is-dark {
+    background-color: #1c1e26;
 }
 
 .waterfall-card--ad {
     height: 310px;
-    background: transparent;
+    background-color: transparent;
     box-shadow: none;
     /* #ifdef APP */
     border-radius: 0;
     /* #endif */
+}
+
+.waterfall-card__media {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    background-color: var(--panel-background-strong);
 }
 
 .waterfall-card__img {
@@ -2077,6 +2159,26 @@ onShareTimeline(() => ({
 
 .waterfall-card__img.is-loaded {
     opacity: 1;
+}
+
+.waterfall-card__type {
+    position: absolute;
+    top: 7px;
+    left: 7px;
+    z-index: 3;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background-color: rgba(15, 23, 42, 0.56);
+}
+
+.waterfall-card__type-text {
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 12px;
+    color: #f8fafc;
 }
 
 .waterfall-card__err {
@@ -2093,31 +2195,20 @@ onShareTimeline(() => ({
     pointer-events: none;
 }
 
-.waterfall-card__overlay {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 90px;
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.22) 60%, rgba(0, 0, 0, 0) 100%);
-    pointer-events: none;
-}
-
-.waterfall-card__meta {
-    position: absolute;
-    left: 8px;
-    right: 8px;
-    bottom: 8px;
-    z-index: 2;
+.waterfall-card__info {
+    width: 100%;
+    padding: 8px 9px 9px;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
 }
 
 .meta-title {
     font-size: 12px;
-    font-weight: 700;
-    color: #ffffff;
-    line-height: 1.34;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 17px;
+    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -2127,27 +2218,33 @@ onShareTimeline(() => ({
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-top: 4px;
+    margin-top: 5px;
 }
 
 .meta-tag {
-    font-size: 9px;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.85);
-    background: rgba(0, 0, 0, 0.35);
-    padding: 1px 5px;
-    border-radius: 999px;
+    flex: 1;
+    min-width: 0;
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 14px;
+    color: var(--text-tertiary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-right: 6px;
 }
 
 .meta-score {
     display: flex;
     flex-direction: row;
     align-items: center;
+    flex-shrink: 0;
 }
 
 .score-num {
     font-size: 10px;
-    color: rgba(203, 213, 225, 0.76);
+    font-weight: 600;
+    color: var(--text-secondary);
     margin-left: 3px;
 }
 
@@ -2156,11 +2253,10 @@ onShareTimeline(() => ({
     top: 7px;
     right: 7px;
     z-index: 3;
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
     border-radius: 999px;
-    background: rgba(0, 0, 0, 0.5);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background-color: rgba(15, 23, 42, 0.56);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -2218,29 +2314,46 @@ onShareTimeline(() => ({
 }
 
 .desktop-content {
-    height: 190px;
+    height: 234px;
 }
 
 .desktop-box {
-    width: 280px;
-    height: 158px;
+    width: 272px;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    align-items: flex-start;
-    margin: 10px 10px 22px 0;
+    margin: 10px 10px 18px 0;
     position: relative;
     overflow: hidden;
     border-radius: 14px;
+    background-color: #ffffff;
     box-sizing: border-box;
-    box-shadow: 0 5px 14px rgba(15, 23, 42, 0.12);
+    box-shadow: 0 4px 14px var(--shadow-color);
     flex-shrink: 0;
+}
+
+.desktop-box.is-dark {
+    background-color: #1c1e26;
+}
+
+.desktop-box__media {
+    position: relative;
+    width: 100%;
+    height: 153px;
+    overflow: hidden;
+    background-color: var(--panel-background-strong);
 }
 
 .desktop-image {
     width: 100%;
     height: 100%;
-    border-radius: 14px;
+}
+
+.desktop-box__info {
+    width: 100%;
+    padding: 9px 11px 10px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
 }
 
 .desktop-badge {
@@ -2253,8 +2366,7 @@ onShareTimeline(() => ({
     align-items: center;
     padding: 3px 7px;
     border-radius: 999px;
-    background: rgba(15, 23, 42, 0.55);
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    background-color: rgba(15, 23, 42, 0.56);
     pointer-events: none;
 }
 
@@ -2287,12 +2399,12 @@ onShareTimeline(() => ({
 }
 
 .avatar-content {
-    height: 120px;
+    height: 142px;
 }
 
 .avatar-box {
-    width: 90px;
-    height: 90px;
+    width: 112px;
+    height: 112px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -2389,11 +2501,11 @@ onShareTimeline(() => ({
 }
 
 .sk-scroll-row--desktop {
-    height: 178px;
+    height: 222px;
 }
 
 .sk-scroll-row--avatar {
-    height: 110px;
+    height: 132px;
 }
 
 .sk-card {
@@ -2410,13 +2522,13 @@ onShareTimeline(() => ({
 }
 
 .sk-card--avatar {
-    width: 90px;
-    height: 90px;
-    border-radius: 50%;
+    width: 112px;
+    height: 112px;
+    border-radius: 999px;
 }
 
 .sk-card--desktop {
-    width: 280px;
-    height: 158px;
+    width: 272px;
+    height: 206px;
 }
 </style>

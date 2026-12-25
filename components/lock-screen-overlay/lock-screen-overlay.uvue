@@ -107,40 +107,45 @@ const dateStr = computed(() => {
     display: flex;
     flex-direction: column;
     align-items: center;
+    overflow: visible;
     z-index: 5;
     pointer-events: none;
 }
 
 /* 0. default（原无强影 iOS 粗体样式迁移为默认） */
 .lock-screen-wrapper.default {
-    top: 98px;
+    top: 94px;
 }
 
 .lock-date-default {
     font-size: 18px;
+    line-height: 26px;
     font-weight: 500;
-    margin-bottom: 4px;
+    padding: 2px 6px;
     letter-spacing: 1px;
     color: rgba(255, 255, 255, 0.95);
 }
 
 .lock-time-default {
     font-size: 90px;
+    line-height: 112px;
     font-weight: 800;
-    line-height: 1;
+    margin-top: -6px;
+    padding: 2px 10px;
     letter-spacing: -1px;
     color: rgba(255, 255, 255, 0.95);
 }
 
 /* 1. ios-classic（1:1 还原原项目纯白轮廓描边 + 立体阴影） */
 .lock-screen-wrapper.ios-classic {
-    top: 98px;
+    top: 94px;
 }
 
 .lock-date-ios-classic {
     font-size: 18px;
+    line-height: 26px;
     font-weight: 600;
-    margin-bottom: 4px;
+    padding: 2px 6px;
     letter-spacing: 1px;
     color: #ffffff;
     text-shadow: 0 0 2px rgba(0, 0, 0, 0.65), 0 1px 4px rgba(0, 0, 0, 0.55), 0 3px 10px rgba(0, 0, 0, 0.42);
@@ -148,8 +153,10 @@ const dateStr = computed(() => {
 
 .lock-time-ios-classic {
     font-size: 90px;
+    line-height: 112px;
     font-weight: 800;
-    line-height: 1;
+    margin-top: -6px;
+    padding: 2px 10px;
     letter-spacing: -1px;
     color: #ffffff;
     text-shadow: 0 0 2px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.55), 0 5px 16px rgba(0, 0, 0, 0.4);
@@ -157,21 +164,24 @@ const dateStr = computed(() => {
 
 /* 2. android-stock */
 .lock-screen-wrapper.android-stock {
-    top: 98px;
+    top: 94px;
 }
 
 .lock-time-android {
     font-size: 80px;
+    line-height: 100px;
     font-weight: 300;
-    line-height: 1.1;
+    padding: 2px 10px;
     color: rgba(255, 255, 255, 0.96);
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.52), 0 4px 12px rgba(0, 0, 0, 0.36);
 }
 
 .lock-date-android {
     font-size: 16px;
+    line-height: 24px;
     font-weight: 400;
-    margin-top: 5px;
+    margin-top: 0px;
+    padding: 2px 6px;
     color: rgba(255, 255, 255, 0.92);
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), 0 3px 8px rgba(0, 0, 0, 0.36);
 }
@@ -207,22 +217,25 @@ const dateStr = computed(() => {
 .lock-pixel-h,
 .lock-pixel-m {
     font-size: 130px;
-    line-height: 126px;
+    line-height: 156px;
     font-weight: 700;
+    padding: 0 10px;
     color: #ffd8be;
     letter-spacing: -1px;
     text-shadow: 0 2px 10px rgba(0, 0, 0, 0.38);
 }
 
 .lock-pixel-m {
-    margin-top: -12px;
+    margin-top: -36px;
 }
 
 .lock-pixel-date {
     font-size: 15px;
+    line-height: 22px;
     font-weight: 500;
     color: rgba(255, 255, 255, 0.95);
-    margin-top: 10px;
+    margin-top: 4px;
+    padding: 2px 6px;
     letter-spacing: 1px;
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }

@@ -12,19 +12,9 @@
             :style="{ height: `${totalHeight}px` }"
         ></view>
 
-        <!-- 模式 2：带滚动标题（如 subjects / timeline / top），还原原项目渐进羽化毛玻璃 -->
+        <!-- 模式 2：带滚动标题（如 subjects / timeline / classlist），App 端采用与首页/预览页同款平滑多段渐隐遮罩，彻底消除 iOS 端 blur 分层横纹与硬切线 -->
         <template v-else>
             <!-- #ifdef APP -->
-            <view class="glass-status-bar__blur-stack">
-                <view
-                    class="glass-blur-slice glass-blur-slice--base"
-                    :style="{ height: `${baseBlurHeight}px` }"
-                ></view>
-                <view class="glass-blur-slice glass-blur-slice--s1"></view>
-                <view class="glass-blur-slice glass-blur-slice--s2"></view>
-                <view class="glass-blur-slice glass-blur-slice--s3"></view>
-                <view class="glass-blur-slice glass-blur-slice--s4"></view>
-            </view>
             <view
                 class="glass-status-bar__scrim"
                 :class="`theme-${currentTheme}`"
@@ -78,11 +68,10 @@ const settingsStore = useSettingsStore();
 const currentTheme = computed(() => props.theme || (settingsStore.isDark ? 'dark' : 'light'));
 const statusBarHeight = computed(() => getStatusBarHeight() || 0);
 const hasTitle = computed(() => Boolean(props.title && props.title.length > 0));
-const compactTitleHeight = 36;
-const baseBlurHeight = computed(() => statusBarHeight.value + 16);
-// baseBlurHeight + 4 阶 7px 渐进羽化层(28px) + 10px 纯色渐隐余量
+const compactTitleHeight = 38;
+// 状态栏 + 标题区 + 24px 底部缓动羽化余量，使渐变丝滑消隐至完全透明
 const totalHeight = computed(() =>
-    hasTitle.value ? statusBarHeight.value + compactTitleHeight + 18 : statusBarHeight.value + 36,
+    hasTitle.value ? statusBarHeight.value + compactTitleHeight + 24 : statusBarHeight.value + 36,
 );
 </script>
 
@@ -129,52 +118,7 @@ const totalHeight = computed(() =>
     );
 }
 
-/* App 端渐进羽化毛玻璃栈（无 mask-image 时的 4 阶细腻降模糊 + 降透明度消隐） */
-.glass-status-bar__blur-stack {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    display: flex;
-    flex-direction: column;
-    pointer-events: none;
-}
-
-.glass-blur-slice {
-    width: 100%;
-    pointer-events: none;
-}
-
-.glass-blur-slice--base {
-    backdrop-filter: blur(20px);
-    opacity: 1;
-}
-
-.glass-blur-slice--s1 {
-    height: 7px;
-    backdrop-filter: blur(13px);
-    opacity: 0.78;
-}
-
-.glass-blur-slice--s2 {
-    height: 7px;
-    backdrop-filter: blur(8px);
-    opacity: 0.52;
-}
-
-.glass-blur-slice--s3 {
-    height: 7px;
-    backdrop-filter: blur(4px);
-    opacity: 0.28;
-}
-
-.glass-blur-slice--s4 {
-    height: 7px;
-    backdrop-filter: blur(1.5px);
-    opacity: 0.12;
-}
-
-/* 覆盖整段的统一平滑色调渐变，彻底消除分层亮度差 */
+/* App 端有标题模式：采用与首页/预览页同款的 6 段平滑缓动渐变遮罩，无 blur 横纹与硬切线 */
 .glass-status-bar__scrim {
     position: absolute;
     top: 0;
@@ -186,9 +130,11 @@ const totalHeight = computed(() =>
 .glass-status-bar__scrim.theme-light {
     background: linear-gradient(
         to bottom,
-        rgba(255, 255, 255, 0.92) 0%,
-        rgba(255, 255, 255, 0.78) 48%,
-        rgba(255, 255, 255, 0.36) 78%,
+        rgba(255, 255, 255, 0.94) 0%,
+        rgba(255, 255, 255, 0.86) 36%,
+        rgba(255, 255, 255, 0.68) 58%,
+        rgba(255, 255, 255, 0.36) 76%,
+        rgba(255, 255, 255, 0.12) 90%,
         rgba(255, 255, 255, 0) 100%
     );
 }
@@ -196,9 +142,11 @@ const totalHeight = computed(() =>
 .glass-status-bar__scrim.theme-dark {
     background: linear-gradient(
         to bottom,
-        rgba(18, 18, 20, 0.92) 0%,
-        rgba(18, 18, 20, 0.78) 48%,
-        rgba(18, 18, 20, 0.36) 78%,
+        rgba(18, 18, 20, 0.94) 0%,
+        rgba(18, 18, 20, 0.86) 36%,
+        rgba(18, 18, 20, 0.68) 58%,
+        rgba(18, 18, 20, 0.36) 76%,
+        rgba(18, 18, 20, 0.12) 90%,
         rgba(18, 18, 20, 0) 100%
     );
 }

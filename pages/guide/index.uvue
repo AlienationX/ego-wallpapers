@@ -1,434 +1,2004 @@
 <template>
-	<view class="guide-page" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ height: pageHeight }">
-		<popup-navigation-dialog />
-		<!-- 顶部跳过按钮 -->
-		<view class="guide-header" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
-			<view class="guide-brand">
-				<image class="guide-brand__logo" src="/static/logo.png" mode="aspectFit"></image>
-				<text class="guide-brand__name">{{ isEn ? 'Ego Wallpapers' : '本我壁纸' }}</text>
-			</view>
-			<view v-if="currentSlide < slides.length - 1" class="skip-btn" @click="finishGuide">
-				<text class="skip-btn__text">{{ isEn ? 'Skip' : '跳过' }}</text>
-			</view>
-		</view>
+    <view
+        class="guide-page"
+        :class="[themeClass, `guide-page--slide-${currentSlide}`]"
+        :style="{ height: pageHeight }"
+    >
+        <popup-navigation-dialog />
 
-		<!-- 轮播引导内容 -->
-		<swiper
-			class="guide-swiper"
-			:current="currentSlide"
-			:indicator-dots="false"
-			:duration="360"
-			@change="onSwiperChange"
-		>
-			<swiper-item v-for="(item, index) in slides" :key="item.key" class="guide-swiper-item">
-				<view class="slide-body">
-					<!-- 视觉主卡片 -->
-					<view class="visual-stage" :class="`visual-stage--${item.key}`">
-						<view class="visual-glow"></view>
-						<view class="visual-card">
-							<view class="visual-badge">
-								<text class="visual-badge__text">{{ item.badge }}</text>
-							</view>
-							<image
-								v-if="index === 0"
-								class="visual-logo"
-								src="/static/logo.png"
-								mode="aspectFit"
-							></image>
-							<view v-else-if="index === 1" class="visual-preview-grid">
-								<view class="preview-pill preview-pill--primary"></view>
-								<view class="preview-pill preview-pill--accent"></view>
-								<view class="preview-pill preview-pill--mint"></view>
-							</view>
-							<view v-else class="visual-theme-dual">
-								<view class="theme-chip theme-chip--light">
-									<text class="theme-chip__label">Light</text>
-								</view>
-								<view class="theme-chip theme-chip--dark">
-									<text class="theme-chip__label theme-chip__label--dark">Dark</text>
-								</view>
-							</view>
-							<text class="visual-card__caption">{{ isEn ? item.captionEn : item.captionZh }}</text>
-						</view>
-					</view>
+        <!-- 背景动态流光氛围层（随当前页签平滑变幻色调） -->
+        <view class="ambient-layer">
+            <view
+                class="ambient-orb ambient-orb--top"
+                :class="[themeClass, `ambient-orb--s${currentSlide}`]"
+            ></view>
+            <view
+                class="ambient-orb ambient-orb--bottom"
+                :class="[themeClass, `ambient-orb--b${currentSlide}`]"
+            ></view>
+            <view class="ambient-ring ambient-ring--outer" :class="themeClass"></view>
+            <view class="ambient-ring ambient-ring--inner" :class="themeClass"></view>
+        </view>
 
-					<!-- 文案区 -->
-					<view class="copy-block">
-						<text class="copy-block__title">{{ isEn ? item.titleEn : item.titleZh }}</text>
-						<text class="copy-block__desc">{{ isEn ? item.descEn : item.descZh }}</text>
-					</view>
-				</view>
-			</swiper-item>
-		</swiper>
+        <!-- 顶部品牌栏与跳过 / 就绪胶囊 -->
+        <view class="guide-header" :style="{ paddingTop: `${statusBarHeight + 12}px` }">
+            <view class="guide-brand">
+                <view class="guide-brand__logo-wrap" :class="themeClass">
+                    <image class="guide-brand__logo" src="/static/logo.png" mode="aspectFill"></image>
+                </view>
+                <view class="guide-brand__meta">
+                    <text class="guide-brand__name" :class="themeClass">{{ isEn ? 'Ego Wallpapers' : '本我壁纸' }}</text>
+                    <text class="guide-brand__sub" :class="themeClass">EGO WALLPAPERS</text>
+                </view>
+            </view>
 
-		<!-- 底部指示器与操作按钮 -->
-		<view class="guide-footer" :style="{ paddingBottom: footerPaddingBottom }">
-			<view class="dots-row">
-				<view
-					v-for="(item, idx) in slides"
-					:key="item.key"
-					class="dot"
-					:class="{ 'dot--active': currentSlide === idx }"
-				></view>
-			</view>
+            <view
+                v-if="currentSlide < slides.length - 1"
+                class="skip-btn"
+                :class="themeClass"
+                hover-class="skip-btn--hover"
+                :hover-stay-time="80"
+                @click="finishGuide"
+            >
+                <text class="skip-btn__text" :class="themeClass">{{ t('guide.skip') }}</text>
+                <view class="skip-btn__icon-wrap" :class="themeClass">
+                    <mdi-icon
+                        path="/static/icons/chevron-right.svg"
+                        size="13px"
+                        :color="settingsStore.isDark ? '#e2e8f0' : '#334155'"
+                    ></mdi-icon>
+                </view>
+            </view>
 
-			<view class="action-btn" @click="handleNext">
-				<text class="action-btn__text">
-					{{
-						currentSlide === slides.length - 1
-							? (isEn ? 'Get Started' : '立即体验')
-							: (isEn ? 'Next' : '下一步')
-					}}
-				</text>
-			</view>
-		</view>
-	</view>
+            <view v-else class="ready-pill" :class="themeClass">
+                <view class="ready-pill__pulse">
+                    <view class="ready-pill__halo"></view>
+                    <view class="ready-pill__dot"></view>
+                </view>
+                <text class="ready-pill__text" :class="themeClass">{{ t('guide.ready') }}</text>
+            </view>
+        </view>
+
+        <!-- 沉浸式轮播主体 -->
+        <swiper
+            class="guide-swiper"
+            :current="currentSlide"
+            :indicator-dots="false"
+            :duration="420"
+            @change="onSwiperChange"
+        >
+            <swiper-item v-for="(item, index) in slides" :key="item.key" class="guide-swiper-item">
+                <view class="slide-body">
+                    <!-- 视觉主舞台 -->
+                    <view class="visual-stage">
+                        <!-- Slide 0: 扇形叠层画廊卡组 -->
+                        <view v-if="index === 0" class="stage-deck">
+                            <view class="stage-halo stage-halo--discover" :class="themeClass"></view>
+
+                            <!-- 左侧后景卡 -->
+                            <view class="deck-slot deck-slot--left" :class="{ 'is-entered': activeAnimSlide === 0 }">
+                                <view class="deck-card deck-card--side">
+                                    <view class="deck-card__art deck-card__art--indigo">
+                                        <view class="art-circle art-circle--sm"></view>
+                                        <view class="art-wave art-wave--indigo"></view>
+                                    </view>
+                                    <view class="deck-card__tag">
+                                        <text class="deck-card__tag-text">4K</text>
+                                    </view>
+                                </view>
+                            </view>
+
+                            <!-- 右侧后景卡 -->
+                            <view class="deck-slot deck-slot--right" :class="{ 'is-entered': activeAnimSlide === 0 }">
+                                <view class="deck-card deck-card--side">
+                                    <view class="deck-card__art deck-card__art--sunset">
+                                        <view class="art-circle art-circle--warm"></view>
+                                        <view class="art-wave art-wave--sunset"></view>
+                                    </view>
+                                    <view class="deck-card__tag deck-card__tag--right">
+                                        <text class="deck-card__tag-text">DAILY</text>
+                                    </view>
+                                </view>
+                            </view>
+
+                            <!-- 中心主视觉玻璃卡 -->
+                            <view class="deck-slot deck-slot--center" :class="{ 'is-entered': activeAnimSlide === 0 }">
+                                <view class="deck-card deck-card--center" :class="themeClass">
+                                    <view class="hero-card-inner">
+                                        <view class="hero-crest" :class="themeClass">
+                                            <image class="hero-crest__logo" src="/static/logo.png" mode="aspectFill"></image>
+                                        </view>
+                                        <text class="hero-card-title" :class="themeClass">{{ isEn ? 'Pure Aesthetics' : '本我美学' }}</text>
+                                        <text class="hero-card-sub" :class="themeClass">{{ isEn ? item.captionEn : item.captionZh }}</text>
+                                        <view class="hero-card-bars">
+                                            <view class="hero-bar hero-bar--1"></view>
+                                            <view class="hero-bar hero-bar--2"></view>
+                                            <view class="hero-bar hero-bar--3"></view>
+                                        </view>
+                                    </view>
+                                </view>
+                            </view>
+
+                            <!-- 悬浮微粒胶囊：右上 & 左下 -->
+                            <view class="chip-slot chip-slot--top-right" :class="{ 'is-entered': activeAnimSlide === 0 }">
+                                <view class="float-chip" :class="themeClass">
+                                    <mdi-icon path="/static/icons/creation.svg" size="13px" color="#a78bfa"></mdi-icon>
+                                    <text class="float-chip__text" :class="themeClass">{{ isEn ? 'Daily Curated' : '每日灵感' }}</text>
+                                </view>
+                            </view>
+                            <view class="chip-slot chip-slot--bottom-left" :class="{ 'is-entered': activeAnimSlide === 0 }">
+                                <view class="float-chip" :class="themeClass">
+                                    <mdi-icon path="/static/icons/star.svg" size="13px" color="#fbbf24"></mdi-icon>
+                                    <text class="float-chip__text" :class="themeClass">{{ isEn ? 'Ultra HD' : '超清精选' }}</text>
+                                </view>
+                            </view>
+                        </view>
+
+                        <!-- Slide 1: 悬浮旗舰锁屏样机 -->
+                        <view v-else-if="index === 1" class="stage-mockup">
+                            <view class="stage-halo stage-halo--preview" :class="themeClass"></view>
+
+                            <view class="mockup-slot" :class="{ 'is-entered': activeAnimSlide === 1 }">
+                                <view class="phone-frame" :class="themeClass">
+                                    <view class="phone-screen">
+                                        <!-- 锁屏极光壁纸模拟层 -->
+                                        <view class="phone-bg-orb phone-bg-orb--1"></view>
+                                        <view class="phone-bg-orb phone-bg-orb--2"></view>
+
+                                        <view class="phone-top">
+                                            <!-- 灵动岛 -->
+                                            <view class="phone-island"></view>
+
+                                            <!-- 锁屏时间 -->
+                                            <view class="phone-clock" :class="{ 'is-entered': activeAnimSlide === 1 }">
+                                                <text class="phone-clock__date">{{ isEn ? 'Friday, Dec 25' : '12月25日 星期五' }}</text>
+                                                <text class="phone-clock__time">09:41</text>
+                                            </view>
+                                        </view>
+
+                                        <view class="phone-bottom">
+                                            <!-- 底部锁屏快捷毛玻璃栏 -->
+                                            <view class="phone-dock">
+                                                <view class="phone-dock__btn">
+                                                    <mdi-icon path="/static/icons/lock.svg" size="12px" color="#ffffff"></mdi-icon>
+                                                </view>
+                                                <view class="phone-dock__pill">
+                                                    <mdi-icon path="/static/icons/eye.svg" size="11px" color="#ffffff"></mdi-icon>
+                                                    <text class="phone-dock__text">{{ isEn ? 'Live' : '实时预览' }}</text>
+                                                </view>
+                                                <view class="phone-dock__btn">
+                                                    <mdi-icon path="/static/icons/arrow-down.svg" size="12px" color="#ffffff"></mdi-icon>
+                                                </view>
+                                            </view>
+                                            <view class="phone-indicator"></view>
+                                        </view>
+                                    </view>
+                                </view>
+                            </view>
+
+                            <!-- 两侧悬浮功能徽章 -->
+                            <view class="chip-slot chip-slot--mockup-left" :class="{ 'is-entered': activeAnimSlide === 1 }">
+                                <view class="float-chip" :class="themeClass">
+                                    <mdi-icon path="/static/icons/clock.svg" size="13px" color="#f472b6"></mdi-icon>
+                                    <text class="float-chip__text" :class="themeClass">{{ isEn ? 'Lock Clock' : '锁屏时钟' }}</text>
+                                </view>
+                            </view>
+                            <view class="chip-slot chip-slot--mockup-right" :class="{ 'is-entered': activeAnimSlide === 1 }">
+                                <view class="float-chip" :class="themeClass">
+                                    <mdi-icon path="/static/icons/blur.svg" size="13px" color="#38bdf8"></mdi-icon>
+                                    <text class="float-chip__text" :class="themeClass">{{ isEn ? 'Frosted Kit' : '磨砂伴侣' }}</text>
+                                </view>
+                            </view>
+                        </view>
+
+                        <!-- Slide 2: 可交互双主题实时切换舞台 -->
+                        <view v-else class="stage-theme">
+                            <view class="stage-halo stage-halo--theme" :class="themeClass"></view>
+
+                            <!-- 浅色卡（真实布局定位，确保整张卡片 100% 区域可响应点击） -->
+                            <view class="theme-z theme-z--light" :class="{ 'is-front': !settingsStore.isDark }">
+                                <view class="theme-slot theme-slot--light" :class="{ 'is-entered': activeAnimSlide === 2 }">
+                                    <view
+                                        class="theme-card theme-card--light"
+                                        hover-class="theme-card--hover"
+                                        :hover-stay-time="80"
+                                        @click.stop="previewTheme('light')"
+                                    >
+                                        <view class="theme-card__icon theme-card__icon--light">
+                                            <mdi-icon path="/static/icons/weather-sunny.svg" size="22px" color="#f59e0b"></mdi-icon>
+                                        </view>
+                                        <view class="theme-card__lines">
+                                            <view class="theme-line theme-line--light-lg"></view>
+                                            <view class="theme-line theme-line--light-sm"></view>
+                                        </view>
+                                        <view class="theme-card__foot">
+                                            <text class="theme-card__title theme-card__title--light">Light</text>
+                                            <text class="theme-card__desc theme-card__desc--light">{{ isEn ? 'Crisp' : '清透' }}</text>
+                                        </view>
+                                    </view>
+                                </view>
+                            </view>
+
+                            <!-- 深色卡（真实布局定位 + 镜像右对齐，无边框且全区域可点击） -->
+                            <view class="theme-z theme-z--dark" :class="{ 'is-front': settingsStore.isDark }">
+                                <view class="theme-slot theme-slot--dark" :class="{ 'is-entered': activeAnimSlide === 2 }">
+                                    <view
+                                        class="theme-card theme-card--dark"
+                                        hover-class="theme-card--hover"
+                                        :hover-stay-time="80"
+                                        @click.stop="previewTheme('dark')"
+                                    >
+                                        <view class="theme-card__icon theme-card__icon--dark">
+                                            <mdi-icon path="/static/icons/weather-night.svg" size="22px" color="#a78bfa"></mdi-icon>
+                                        </view>
+                                        <view class="theme-card__lines theme-card__lines--right">
+                                            <view class="theme-line theme-line--dark-lg"></view>
+                                            <view class="theme-line theme-line--dark-sm"></view>
+                                        </view>
+                                        <view class="theme-card__foot theme-card__foot--right">
+                                            <text class="theme-card__title theme-card__title--dark">Dark</text>
+                                            <text class="theme-card__desc theme-card__desc--dark">{{ isEn ? 'Serene' : '沉静' }}</text>
+                                        </view>
+                                    </view>
+                                </view>
+                            </view>
+
+                            <!-- 中央悬浮一键切换核心球（无外框阴影，避免在卡片叠层处产生矩形裁切影） -->
+                            <view class="orb-slot" :class="{ 'is-entered': activeAnimSlide === 2 }">
+                                <view
+                                    class="theme-orb"
+                                    :class="themeClass"
+                                    hover-class="theme-orb--hover"
+                                    :hover-stay-time="80"
+                                    @click="toggleThemePreview"
+                                >
+                                    <mdi-icon
+                                        path="/static/icons/theme-light-dark.svg"
+                                        size="22px"
+                                        :color="settingsStore.isDark ? '#f8fafc' : '#1e293b'"
+                                    ></mdi-icon>
+                                </view>
+                            </view>
+
+                            <!-- 轻提示标签：点击试切 -->
+                            <view class="chip-slot chip-slot--theme-hint" :class="{ 'is-entered': activeAnimSlide === 2 }">
+                                <view class="float-chip" :class="themeClass">
+                                    <text class="float-chip__text float-chip__text--solo" :class="themeClass">
+                                        {{ isEn ? 'Tap cards to preview theme' : '轻触卡片实时体验主题切换' }}
+                                    </text>
+                                </view>
+                            </view>
+                        </view>
+                    </view>
+
+                    <!-- 文案与特性胶囊区（基于 CSS transition 阶梯入场，切主题不重播） -->
+                    <view class="copy-block">
+                        <view class="copy-slot copy-slot--1" :class="{ 'is-entered': activeAnimSlide === index }">
+                            <view class="eyebrow-pill" :class="`eyebrow-pill--s${index}`">
+                                <text class="eyebrow-pill__text" :class="`eyebrow-pill__text--s${index}`">{{ item.badge }}</text>
+                            </view>
+                        </view>
+
+                        <view class="copy-slot copy-slot--2" :class="{ 'is-entered': activeAnimSlide === index }">
+                            <text class="copy-block__title" :class="themeClass">
+                                {{ isEn ? item.titleEn : item.titleZh }}
+                            </text>
+                        </view>
+
+                        <view class="copy-slot copy-slot--3" :class="{ 'is-entered': activeAnimSlide === index }">
+                            <text class="copy-block__desc" :class="themeClass">
+                                {{ isEn ? item.descEn : item.descZh }}
+                            </text>
+                        </view>
+
+                        <view class="copy-slot copy-slot--4" :class="{ 'is-entered': activeAnimSlide === index }">
+                            <view class="feature-row">
+                                <view
+                                    v-for="feat in item.features"
+                                    :key="feat"
+                                    class="feature-chip"
+                                    :class="themeClass"
+                                >
+                                    <view class="feature-chip__dot" :class="`feature-chip__dot--s${index}`"></view>
+                                    <text class="feature-chip__text" :class="themeClass">{{ feat }}</text>
+                                </view>
+                            </view>
+                        </view>
+                    </view>
+                </view>
+            </swiper-item>
+        </swiper>
+
+        <!-- 底部指示器与旗舰主操作按钮 -->
+        <view class="guide-footer" :style="{ paddingBottom: footerPaddingBottom }">
+            <view class="dots-row">
+                <view
+                    v-for="(item, idx) in slides"
+                    :key="item.key"
+                    class="dot"
+                    :class="[
+                        themeClass,
+                        currentSlide === idx ? `dot--active dot--active-s${idx}` : '',
+                    ]"
+                    @click="goToSlide(idx)"
+                ></view>
+            </view>
+
+            <view
+                class="action-btn"
+                :class="[
+                    `action-btn--s${currentSlide}`,
+                    currentSlide === slides.length - 1 ? 'action-btn--final' : '',
+                ]"
+                hover-class="action-btn--hover"
+                :hover-stay-time="80"
+                @click="handleNext"
+            >
+                <text class="action-btn__text">
+                    {{
+                        currentSlide === slides.length - 1
+                            ? (isEn ? 'Enter Ego Wallpapers' : '立即开启本我美学')
+                            : (isEn ? 'Continue' : '下一步')
+                    }}
+                </text>
+                <view class="action-btn__arrow">
+                    <mdi-icon path="/static/icons/arrow-right.svg" size="18px" color="#ffffff"></mdi-icon>
+                </view>
+            </view>
+        </view>
+    </view>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useSettingsStore } from '@/stores/settings';
+import { useStatusStore } from '@/stores/status';
 import { getPageMinHeight, getStatusBarHeight, getSafeAreaBottom } from '@/utils/layout';
 
 const GUIDE_SEEN_KEY = 'ego_guide_seen_v1';
 
 interface GuideSlide {
-	key: string;
-	badge: string;
-	titleZh: string;
-	titleEn: string;
-	descZh: string;
-	descEn: string;
-	captionZh: string;
-	captionEn: string;
+    key: string;
+    badge: string;
+    titleZh: string;
+    titleEn: string;
+    descZh: string;
+    descEn: string;
+    captionZh: string;
+    captionEn: string;
+    features: string[];
 }
 
-const { locale } = useI18n();
+const { t, locale } = useI18n();
 const settingsStore = useSettingsStore();
+const statusStore = useStatusStore();
 
 const isEn = computed(() => locale.value === 'en');
+const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
 const pageHeight = computed(() => getPageMinHeight());
 const statusBarHeight = ref(getStatusBarHeight() || 24);
 const safeAreaBottom = ref(getSafeAreaBottom() || 0);
-// 底部按钮垫高：叠加系统安全区，避免贴住 Home Indicator
-const footerPaddingBottom = computed(() => `${safeAreaBottom.value + 36}px`);
+const footerPaddingBottom = computed(() => `${safeAreaBottom.value + 30}px`);
 const currentSlide = ref(0);
+// 当前正在展示入场过渡的页签（-1 表示首帧全隐藏，确保零首帧闪现，且仅在切换页签时流畅播放一次）
+const activeAnimSlide = ref(-1);
+let pendingAnimSlide = -1;
+let animTimer: ReturnType<typeof setTimeout> | null = null;
 
-const slides: GuideSlide[] = [
-	{
-		key: 'discover',
-		badge: '01 · CURATED',
-		titleZh: '探索壁纸，亦探索自我',
-		titleEn: 'Explore Wallpapers, Explore Yourself',
-		descZh: '每日精选高清手机壁纸、专题合集与随机灵感，让每一次点亮屏幕都充满惊喜。',
-		descEn: 'Daily curated HD wallpapers, themed collections, and random inspiration for every screen wake.',
-		captionZh: '超清画质 · 每日上新',
-		captionEn: 'Ultra HD · Daily Picks',
-	},
-	{
-		key: 'preview',
-		badge: '02 · IMMERSIVE',
-		titleZh: '沉浸预览，一键即用',
-		titleEn: 'Immersive Preview, Ready in One Tap',
-		descZh: '支持锁屏与桌面效果实时预览、分类检索与主题收藏，轻松找到属于你的风格。',
-		descEn: 'Preview lock & home screen effects in real time, browse categories, and save your favorites.',
-		captionZh: '锁屏预览 · 分类精选',
-		captionEn: 'Live Preview · Smart Categories',
-	},
-	{
-		key: 'theme',
-		badge: '03 · ADAPTIVE',
-		titleZh: '浅色清透，深色沉静',
-		titleEn: 'Crisp Light, Serene Dark',
-		descZh: '原生适配系统浅色与深色模式，兼顾日间通透质感与夜间护眼体验。',
-		descEn: 'Native light & dark mode adaptation for crisp daytime clarity and comfortable night browsing.',
-		captionZh: '随心切换 · 本我美学',
-		captionEn: 'Adaptive Theme · Pure Ego',
-	},
-];
+const triggerSlideAnim = (idx: number, delayMs: number) => {
+    if (activeAnimSlide.value === idx || pendingAnimSlide === idx) return;
+    if (animTimer) {
+        clearTimeout(animTimer);
+        animTimer = null;
+    }
+    pendingAnimSlide = idx;
+    activeAnimSlide.value = -1;
+    animTimer = setTimeout(() => {
+        activeAnimSlide.value = idx;
+        pendingAnimSlide = -1;
+        animTimer = null;
+    }, delayMs);
+};
+
+onMounted(() => {
+    // 稍等开屏转场稳定后再触发首屏入场过渡，让用户完整看到流畅编排
+    triggerSlideAnim(0, 180);
+});
+
+onUnmounted(() => {
+    if (animTimer) {
+        clearTimeout(animTimer);
+        animTimer = null;
+    }
+});
+
+const slides = computed<GuideSlide[]>(() => [
+    {
+        key: 'discover',
+        badge: '01 · CURATED',
+        titleZh: '探索壁纸，亦探索自我',
+        titleEn: 'Explore Wallpapers, Explore Yourself',
+        descZh: '每日精选超清手机壁纸、专题策划与随机灵感，让每一次点亮屏幕都成为审美享受。',
+        descEn: 'Daily curated HD wallpapers, editorial collections, and fresh inspiration for every wake.',
+        captionZh: '超清画质 · 每日上新',
+        captionEn: 'Ultra HD · Daily Picks',
+        features: [t('guide.page1.feature1'), t('guide.page1.feature2'), t('guide.page1.feature3')],
+    },
+    {
+        key: 'preview',
+        badge: '02 · IMMERSIVE',
+        titleZh: '沉浸预览，一键即用',
+        titleEn: 'Immersive Preview, Ready in One Tap',
+        descZh: '内置多风格锁屏时钟实时预览、磨砂伴侣与智能分类筛选，所见即所得。',
+        descEn: 'Live lock-screen clock preview, frosted wallpaper companion, and smart filters.',
+        captionZh: '锁屏预览 · 磨砂伴侣',
+        captionEn: 'Live Preview · Frosted Kit',
+        features: [t('guide.page2.feature1'), t('guide.page2.feature2'), t('guide.page2.feature3')],
+    },
+    {
+        key: 'theme',
+        badge: '03 · ADAPTIVE',
+        titleZh: '浅色清透，深色沉静',
+        titleEn: 'Crisp Light, Serene Dark',
+        descZh: '原生双主题与液态毛玻璃美学，兼顾日间通透质感与夜间沉静护眼体验。',
+        descEn: 'Native dual-theme glass aesthetics balancing daytime clarity and serene night comfort.',
+        captionZh: '随心切换 · 本我美学',
+        captionEn: 'Adaptive Theme · Pure Ego',
+        features: [t('guide.page3.feature1'), t('guide.page3.feature2'), t('guide.page3.feature3')],
+    },
+]);
 
 const onSwiperChange = (e: any) => {
-	const idx = e?.detail?.current;
-	if (typeof idx === 'number') {
-		currentSlide.value = idx;
-	}
+    const idx = e?.detail?.current;
+    if (typeof idx === 'number') {
+        currentSlide.value = idx;
+        triggerSlideAnim(idx, 60);
+    }
+};
+
+const goToSlide = (idx: number) => {
+    if (idx === currentSlide.value && idx === slides.value.length - 1) {
+        finishGuide();
+        return;
+    }
+    currentSlide.value = idx;
+    triggerSlideAnim(idx, 100);
+};
+
+const previewTheme = (mode: 'light' | 'dark') => {
+    settingsStore.applyTheme(mode);
+};
+
+const toggleThemePreview = () => {
+    settingsStore.applyTheme(settingsStore.isDark ? 'light' : 'dark');
 };
 
 const finishGuide = () => {
-	try {
-		uni.setStorageSync(GUIDE_SEEN_KEY, '1');
-	} catch (err) {}
-	uni.switchTab({ url: '/pages/index/index' });
+    try {
+        uni.setStorageSync(GUIDE_SEEN_KEY, '1');
+        if (statusStore.appStatus) {
+            (statusStore.appStatus as any).hasSeenGuide = true;
+        }
+    } catch (err) {}
+    uni.switchTab({ url: '/pages/index/index' });
 };
 
 const handleNext = () => {
-	if (currentSlide.value < slides.length - 1) {
-		currentSlide.value += 1;
-	} else {
-		finishGuide();
-	}
+    if (currentSlide.value < slides.value.length - 1) {
+        const nextIdx = currentSlide.value + 1;
+        currentSlide.value = nextIdx;
+        triggerSlideAnim(nextIdx, 100);
+    } else {
+        finishGuide();
+    }
 };
 </script>
 
 <style lang="scss">
 .guide-page {
-	display: flex;
-	flex-direction: column;
-	width: 100%;
-	background-color: var(--page-background);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    overflow: hidden;
+    transition-property: background-color;
+    transition-duration: 0.35s;
+    transition-timing-function: ease-out;
 }
 
+.guide-page.theme-dark {
+    background-color: #0b0d13;
+}
+
+.guide-page.theme-light {
+    background-color: #f4f6fb;
+}
+
+/* ── 背景动态流光氛围层 ── */
+.ambient-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.ambient-orb {
+    position: absolute;
+    border-radius: 999px;
+    transition-property: opacity;
+    transition-duration: 0.45s;
+}
+
+.ambient-orb--top {
+    top: -90px;
+    left: -80px;
+    width: 320px;
+    height: 320px;
+    animation-name: guideOrbDriftTop;
+    animation-duration: 9s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+.ambient-orb--bottom {
+    bottom: 80px;
+    right: -110px;
+    width: 340px;
+    height: 340px;
+    animation-name: guideOrbDriftBottom;
+    animation-duration: 11s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+.ambient-orb--s0.theme-dark {
+    background: linear-gradient(to bottom right, rgba(79, 70, 229, 0.34), rgba(6, 182, 212, 0.16));
+}
+
+.ambient-orb--s0.theme-light {
+    background: linear-gradient(to bottom right, rgba(99, 102, 241, 0.18), rgba(56, 189, 248, 0.12));
+}
+
+.ambient-orb--s1.theme-dark {
+    background: linear-gradient(to bottom right, rgba(236, 72, 153, 0.3), rgba(245, 158, 11, 0.16));
+}
+
+.ambient-orb--s1.theme-light {
+    background: linear-gradient(to bottom right, rgba(244, 114, 182, 0.18), rgba(251, 191, 36, 0.12));
+}
+
+.ambient-orb--s2.theme-dark {
+    background: linear-gradient(to bottom right, rgba(16, 185, 129, 0.28), rgba(139, 92, 246, 0.18));
+}
+
+.ambient-orb--s2.theme-light {
+    background: linear-gradient(to bottom right, rgba(16, 185, 129, 0.16), rgba(139, 92, 246, 0.12));
+}
+
+.ambient-orb--b0.theme-dark {
+    background: linear-gradient(to top left, rgba(139, 92, 246, 0.24), rgba(14, 165, 233, 0.1));
+}
+
+.ambient-orb--b0.theme-light {
+    background: linear-gradient(to top left, rgba(139, 92, 246, 0.13), rgba(14, 165, 233, 0.08));
+}
+
+.ambient-orb--b1.theme-dark {
+    background: linear-gradient(to top left, rgba(99, 102, 241, 0.24), rgba(244, 63, 94, 0.12));
+}
+
+.ambient-orb--b1.theme-light {
+    background: linear-gradient(to top left, rgba(99, 102, 241, 0.12), rgba(244, 63, 94, 0.09));
+}
+
+.ambient-orb--b2.theme-dark {
+    background: linear-gradient(to top left, rgba(56, 189, 248, 0.24), rgba(16, 185, 129, 0.12));
+}
+
+.ambient-orb--b2.theme-light {
+    background: linear-gradient(to top left, rgba(56, 189, 248, 0.13), rgba(16, 185, 129, 0.09));
+}
+
+.ambient-ring {
+    position: absolute;
+    border-radius: 999px;
+    animation-name: guideRingPulse;
+    animation-duration: 7s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+.ambient-ring--outer {
+    top: 120px;
+    left: -70px;
+    width: 360px;
+    height: 360px;
+}
+
+.ambient-ring--inner {
+    bottom: 180px;
+    right: -90px;
+    width: 300px;
+    height: 300px;
+    animation-delay: 2.5s;
+}
+
+.ambient-ring.theme-dark {
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.ambient-ring.theme-light {
+    border: 1px solid rgba(15, 23, 42, 0.05);
+}
+
+/* ── 顶部品牌栏 ── */
 .guide-header {
-	display: flex;
-	flex-direction: row;
-	align-items: center;
-	justify-content: space-between;
-	padding-left: 20px;
-	padding-right: 20px;
-	padding-bottom: 8px;
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 20px;
+    padding-right: 20px;
+    padding-bottom: 6px;
 }
 
 .guide-brand {
-	display: flex;
-	flex-direction: row;
-	align-items: center;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.guide-brand__logo-wrap {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 10px;
+    overflow: hidden;
+}
+
+.guide-brand__logo-wrap.theme-dark {
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.guide-brand__logo-wrap.theme-light {
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
 }
 
 .guide-brand__logo {
-	width: 26px;
-	height: 26px;
-	border-radius: 7px;
-	margin-right: 8px;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+}
+
+.guide-brand__meta {
+    display: flex;
+    flex-direction: column;
 }
 
 .guide-brand__name {
-	font-size: 15px;
-	font-weight: 600;
-	color: var(--text-primary);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 18px;
+}
+
+.guide-brand__name.theme-dark {
+    color: #f8fafc;
+}
+
+.guide-brand__name.theme-light {
+    color: #0f172a;
+}
+
+.guide-brand__sub {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    margin-top: 2px;
+}
+
+.guide-brand__sub.theme-dark {
+    color: rgba(148, 163, 184, 0.72);
+}
+
+.guide-brand__sub.theme-light {
+    color: rgba(71, 85, 105, 0.7);
 }
 
 .skip-btn {
-	padding: 6px 14px;
-	border-radius: 999px;
-	background-color: var(--panel-background);
-	border: 1px solid var(--panel-border);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 6px 8px 6px 14px;
+    border-radius: 999px;
+    backdrop-filter: blur(16px);
+    /* #ifdef H5 || MP */
+    -webkit-backdrop-filter: blur(16px);
+    /* #endif */
+}
+
+.skip-btn.theme-dark {
+    background-color: rgba(255, 255, 255, 0.09);
+}
+
+.skip-btn.theme-light {
+    background-color: rgba(255, 255, 255, 0.78);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+.skip-btn--hover {
+    opacity: 0.75;
+    transform: scale(0.95);
 }
 
 .skip-btn__text {
-	font-size: 13px;
-	color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    margin-right: 4px;
 }
 
+.skip-btn__text.theme-dark {
+    color: rgba(241, 245, 249, 0.88);
+}
+
+.skip-btn__text.theme-light {
+    color: #334155;
+}
+
+.skip-btn__icon-wrap {
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.skip-btn__icon-wrap.theme-dark {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.skip-btn__icon-wrap.theme-light {
+    background-color: rgba(15, 23, 42, 0.06);
+}
+
+.ready-pill {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 6px 13px;
+    border-radius: 999px;
+    backdrop-filter: blur(16px);
+    /* #ifdef H5 || MP */
+    -webkit-backdrop-filter: blur(16px);
+    /* #endif */
+}
+
+.ready-pill.theme-dark {
+    background-color: rgba(16, 185, 129, 0.16);
+}
+
+.ready-pill.theme-light {
+    background-color: rgba(16, 185, 129, 0.12);
+}
+
+.ready-pill__pulse {
+    position: relative;
+    width: 12px;
+    height: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 6px;
+    overflow: visible;
+}
+
+.ready-pill__halo {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background-color: rgba(52, 211, 153, 0.55);
+    animation-name: guideReadyPulse;
+    animation-duration: 1.8s;
+    animation-timing-function: ease-out;
+    animation-iteration-count: infinite;
+}
+
+.ready-pill__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background-color: #34d399;
+}
+
+.ready-pill__text {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.ready-pill__text.theme-dark {
+    color: #6ee7b7;
+}
+
+.ready-pill__text.theme-light {
+    color: #059669;
+}
+
+/* ── 轮播主体 ── */
 .guide-swiper {
-	flex: 1;
-	width: 100%;
+    position: relative;
+    z-index: 5;
+    flex: 1;
+    width: 100%;
 }
 
 .guide-swiper-item {
-	width: 100%;
-	height: 100%;
+    width: 100%;
+    height: 100%;
 }
 
 .slide-body {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	width: 100%;
-	height: 100%;
-	padding: 12px 24px;
-	box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: 0 24px 8px;
+    box-sizing: border-box;
 }
 
 .visual-stage {
-	position: relative;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 280px;
-	height: 280px;
-	margin-bottom: 32px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 310px;
+    height: 310px;
+    margin-bottom: 24px;
+    overflow: visible;
 }
 
-.visual-glow {
-	position: absolute;
-	width: 220px;
-	height: 220px;
-	border-radius: 110px;
-	background: linear-gradient(to bottom right, rgba(74, 109, 255, 0.22), rgba(46, 185, 255, 0.2));
+.stage-halo {
+    position: absolute;
+    width: 224px;
+    height: 224px;
+    border-radius: 999px;
+    pointer-events: none;
 }
 
-.visual-card {
-	position: relative;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: space-between;
-	width: 230px;
-	height: 230px;
-	padding: 22px 18px;
-	box-sizing: border-box;
-	border-radius: 24px;
-	background-color: var(--panel-background-strong);
-	border: 1px solid var(--panel-border);
-	box-shadow: 0 12px 32px var(--shadow-color);
+.stage-halo--discover.theme-dark {
+    background: linear-gradient(to bottom right, rgba(99, 102, 241, 0.34), rgba(6, 182, 212, 0.22));
 }
 
-.visual-badge {
-	padding: 4px 11px;
-	border-radius: 999px;
-	background-color: rgba(74, 109, 255, 0.12);
+.stage-halo--discover.theme-light {
+    background: linear-gradient(to bottom right, rgba(99, 102, 241, 0.16), rgba(56, 189, 248, 0.14));
 }
 
-.visual-badge__text {
-	font-size: 11px;
-	font-weight: 600;
-	letter-spacing: 1px;
-	color: #4a6dff;
+.stage-halo--preview.theme-dark {
+    background: linear-gradient(to bottom right, rgba(236, 72, 153, 0.3), rgba(245, 158, 11, 0.22));
 }
 
-.visual-logo {
-	width: 90px;
-	height: 90px;
-	border-radius: 20px;
+.stage-halo--preview.theme-light {
+    background: linear-gradient(to bottom right, rgba(244, 114, 182, 0.16), rgba(251, 191, 36, 0.14));
 }
 
-.visual-preview-grid {
-	display: flex;
-	flex-direction: row;
-	align-items: center;
-	justify-content: center;
+.stage-halo--theme.theme-dark {
+    background: linear-gradient(to bottom right, rgba(16, 185, 129, 0.28), rgba(139, 92, 246, 0.24));
 }
 
-.preview-pill {
-	width: 38px;
-	height: 78px;
-	border-radius: 12px;
-	margin: 0 5px;
+.stage-halo--theme.theme-light {
+    background: linear-gradient(to bottom right, rgba(16, 185, 129, 0.15), rgba(139, 92, 246, 0.14));
 }
 
-.preview-pill--primary {
-	background: linear-gradient(to bottom, #4a6dff, #2eb9ff);
+/* ── Slide 0: 扇形叠层画廊卡组（纯 CSS transition，零首帧闪现、切主题绝不重播） ── */
+.stage-deck {
+    position: relative;
+    width: 310px;
+    height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: visible;
 }
 
-.preview-pill--accent {
-	height: 94px;
-	background: linear-gradient(to bottom, #ff8db3, #ffd38f);
+.deck-slot {
+    position: absolute;
+    overflow: visible;
+    opacity: 0;
+    transition-property: transform, opacity;
+    transition-duration: 0s;
+    transition-delay: 0s;
 }
 
-.preview-pill--mint {
-	background: linear-gradient(to bottom, #28b389, #7df7c4);
+.deck-slot--left {
+    z-index: 2;
+    transform: translate(22px, 28px) rotate(0deg) scale(0.84);
 }
 
-.visual-theme-dual {
-	display: flex;
-	flex-direction: row;
-	align-items: center;
-	justify-content: center;
+.deck-slot--left.is-entered {
+    opacity: 1;
+    transform: translate(-64px, 10px) rotate(-11deg) scale(0.92);
+    transition-duration: 0.78s;
+    transition-delay: 0.14s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.theme-chip {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 74px;
-	height: 74px;
-	border-radius: 18px;
-	margin: 0 6px;
+.deck-slot--right {
+    z-index: 2;
+    transform: translate(-22px, 28px) rotate(0deg) scale(0.84);
 }
 
-.theme-chip--light {
-	background-color: #eef1f4;
-	border: 1px solid rgba(21, 23, 28, 0.1);
+.deck-slot--right.is-entered {
+    opacity: 1;
+    transform: translate(64px, 14px) rotate(11deg) scale(0.92);
+    transition-duration: 0.78s;
+    transition-delay: 0.22s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.theme-chip--dark {
-	background-color: #181818;
-	border: 1px solid rgba(255, 255, 255, 0.16);
+.deck-slot--center {
+    z-index: 4;
+    transform: translateY(38px) scale(0.86);
 }
 
-.theme-chip__label {
-	font-size: 13px;
-	font-weight: 600;
-	color: #15171c;
+.deck-slot--center.is-entered {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+    transition-duration: 0.72s;
+    transition-delay: 0s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.theme-chip__label--dark {
-	color: #f7f7fb;
+.deck-card {
+    border-radius: 24px;
+    overflow: hidden;
 }
 
-.visual-card__caption {
-	font-size: 12px;
-	color: var(--text-tertiary);
+.deck-card--side {
+    width: 138px;
+    height: 204px;
+    box-shadow: 0 14px 28px rgba(15, 23, 42, 0.28);
 }
 
+.deck-card__art {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+.deck-card__art--indigo {
+    background: linear-gradient(to bottom right, #4f46e5, #0ea5e9);
+}
+
+.deck-card__art--sunset {
+    background: linear-gradient(to bottom right, #f43f5e, #f59e0b);
+}
+
+.art-circle {
+    position: absolute;
+    border-radius: 999px;
+}
+
+.art-circle--sm {
+    top: 22px;
+    right: 18px;
+    width: 44px;
+    height: 44px;
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.08));
+}
+
+.art-circle--warm {
+    top: 28px;
+    left: 20px;
+    width: 52px;
+    height: 52px;
+    background: linear-gradient(to bottom, rgba(254, 240, 138, 0.65), rgba(251, 146, 60, 0.15));
+}
+
+.art-wave {
+    position: absolute;
+    left: -20px;
+    right: -20px;
+    bottom: -28px;
+    height: 112px;
+    border-radius: 60px;
+}
+
+.art-wave--indigo {
+    background: linear-gradient(to top, rgba(15, 23, 42, 0.45), rgba(56, 189, 248, 0.18));
+    transform: rotate(-8deg);
+}
+
+.art-wave--sunset {
+    background: linear-gradient(to top, rgba(124, 45, 18, 0.42), rgba(251, 191, 36, 0.18));
+    transform: rotate(9deg);
+}
+
+.deck-card__tag {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background-color: rgba(0, 0, 0, 0.34);
+}
+
+.deck-card__tag--right {
+    left: auto;
+    right: 12px;
+}
+
+.deck-card__tag-text {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    color: #ffffff;
+}
+
+.deck-card--center {
+    width: 174px;
+    height: 234px;
+    border-radius: 26px;
+    backdrop-filter: blur(22px);
+    /* #ifdef H5 || MP */
+    -webkit-backdrop-filter: blur(22px);
+    /* #endif */
+}
+
+.deck-card--center.theme-dark {
+    background-color: rgba(24, 28, 42, 0.88);
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
+}
+
+.deck-card--center.theme-light {
+    background-color: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 18px 40px rgba(79, 70, 229, 0.16);
+}
+
+.hero-card-inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: 20px 16px;
+    box-sizing: border-box;
+}
+
+.hero-crest {
+    width: 68px;
+    height: 68px;
+    border-radius: 18px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    animation-name: guideGentleFloat;
+    animation-duration: 4.2s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+.hero-crest.theme-dark {
+    box-shadow: 0 10px 24px rgba(14, 165, 233, 0.24);
+}
+
+.hero-crest.theme-light {
+    box-shadow: 0 10px 22px rgba(79, 70, 229, 0.2);
+}
+
+.hero-crest__logo {
+    width: 68px;
+    height: 68px;
+    border-radius: 18px;
+}
+
+.hero-card-title {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+}
+
+.hero-card-title.theme-dark {
+    color: #f8fafc;
+}
+
+.hero-card-title.theme-light {
+    color: #0f172a;
+}
+
+.hero-card-sub {
+    font-size: 11px;
+    margin-top: 4px;
+}
+
+.hero-card-sub.theme-dark {
+    color: rgba(148, 163, 184, 0.86);
+}
+
+.hero-card-sub.theme-light {
+    color: #64748b;
+}
+
+.hero-card-bars {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-top: 16px;
+}
+
+.hero-bar {
+    height: 5px;
+    border-radius: 999px;
+    margin: 0 3px;
+}
+
+.hero-bar--1 {
+    width: 28px;
+    background: linear-gradient(to right, #6366f1, #38bdf8);
+}
+
+.hero-bar--2 {
+    width: 14px;
+    background-color: rgba(148, 163, 184, 0.35);
+}
+
+.hero-bar--3 {
+    width: 8px;
+    background-color: rgba(148, 163, 184, 0.25);
+}
+
+/* ── 悬浮毛玻璃徽章（纯 transition 入场） ── */
+.chip-slot {
+    position: absolute;
+    z-index: 8;
+    opacity: 0;
+    transform: translateY(18px) scale(0.84);
+    overflow: visible;
+    transition-property: transform, opacity;
+    transition-duration: 0s;
+    transition-delay: 0s;
+}
+
+.chip-slot.is-entered {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+    transition-duration: 0.65s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.chip-slot--top-right {
+    top: 14px;
+    right: 6px;
+}
+
+.chip-slot--top-right.is-entered {
+    transition-delay: 0.3s;
+}
+
+.chip-slot--bottom-left {
+    bottom: 18px;
+    left: 6px;
+}
+
+.chip-slot--bottom-left.is-entered {
+    transition-delay: 0.38s;
+}
+
+.chip-slot--mockup-left {
+    top: 48px;
+    left: 0px;
+}
+
+.chip-slot--mockup-left.is-entered {
+    transition-delay: 0.28s;
+}
+
+.chip-slot--mockup-right {
+    bottom: 52px;
+    right: 0px;
+}
+
+.chip-slot--mockup-right.is-entered {
+    transition-delay: 0.36s;
+}
+
+.chip-slot--theme-hint {
+    bottom: 6px;
+}
+
+.chip-slot--theme-hint.is-entered {
+    transition-delay: 0.34s;
+}
+
+.float-chip {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 7px 12px;
+    border-radius: 999px;
+    backdrop-filter: blur(18px);
+    /* #ifdef H5 || MP */
+    -webkit-backdrop-filter: blur(18px);
+    /* #endif */
+}
+
+.float-chip.theme-dark {
+    background-color: rgba(20, 24, 36, 0.86);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+}
+
+.float-chip.theme-light {
+    background-color: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
+}
+
+.float-chip__text {
+    font-size: 11px;
+    font-weight: 600;
+    margin-left: 5px;
+}
+
+.float-chip__text--solo {
+    margin-left: 0;
+}
+
+.float-chip__text.theme-dark {
+    color: #f1f5f9;
+}
+
+.float-chip__text.theme-light {
+    color: #1e293b;
+}
+
+/* ── Slide 1: 悬浮旗舰锁屏样机 ── */
+.stage-mockup {
+    position: relative;
+    width: 310px;
+    height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: visible;
+}
+
+.mockup-slot {
+    position: relative;
+    z-index: 4;
+    opacity: 0;
+    transform: translateY(40px) scale(0.86);
+    overflow: visible;
+    transition-property: transform, opacity;
+    transition-duration: 0s;
+    transition-delay: 0s;
+}
+
+.mockup-slot.is-entered {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+    transition-duration: 0.76s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.phone-frame {
+    width: 162px;
+    height: 286px;
+    padding: 7px;
+    border-radius: 34px;
+    box-sizing: border-box;
+}
+
+.phone-frame.theme-dark {
+    background-color: #1c202c;
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.58);
+}
+
+.phone-frame.theme-light {
+    background-color: #1e293b;
+    box-shadow: 0 22px 44px rgba(15, 23, 42, 0.24);
+}
+
+.phone-screen {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 26px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 10px 8px;
+    box-sizing: border-box;
+    background: linear-gradient(to bottom, #1e1b4b 0%, #9d174d 55%, #f59e0b 100%);
+}
+
+.phone-bg-orb {
+    position: absolute;
+    border-radius: 999px;
+}
+
+.phone-bg-orb--1 {
+    top: -18px;
+    right: -24px;
+    width: 110px;
+    height: 110px;
+    background: linear-gradient(to bottom left, rgba(244, 114, 182, 0.55), rgba(99, 102, 241, 0.1));
+}
+
+.phone-bg-orb--2 {
+    bottom: 36px;
+    left: -26px;
+    width: 120px;
+    height: 120px;
+    background: linear-gradient(to top right, rgba(253, 224, 71, 0.45), rgba(236, 72, 153, 0.08));
+}
+
+.phone-top {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.phone-bottom {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.phone-island {
+    width: 46px;
+    height: 13px;
+    border-radius: 999px;
+    background-color: #090a0f;
+}
+
+.phone-clock {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 22px;
+    opacity: 0;
+    transform: translateY(-12px);
+    transition-property: transform, opacity;
+    transition-duration: 0s;
+    transition-delay: 0s;
+}
+
+.phone-clock.is-entered {
+    opacity: 1;
+    transform: translateY(0px);
+    transition-duration: 0.62s;
+    transition-delay: 0.24s;
+    transition-timing-function: ease-out;
+}
+
+.phone-clock__date {
+    font-size: 9px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.88);
+    letter-spacing: 0.5px;
+}
+
+.phone-clock__time {
+    font-size: 38px;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 44px;
+    letter-spacing: 1px;
+}
+
+.phone-dock {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px;
+    box-sizing: border-box;
+}
+
+.phone-dock__btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background-color: rgba(15, 23, 42, 0.42);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.phone-dock__pill {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background-color: rgba(15, 23, 42, 0.46);
+}
+
+.phone-dock__text {
+    font-size: 9px;
+    font-weight: 600;
+    color: #ffffff;
+    margin-left: 3px;
+}
+
+.phone-indicator {
+    width: 52px;
+    height: 3px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.72);
+    margin-top: 6px;
+}
+
+/* ── Slide 2: 可交互双主题实时切换舞台 ── */
+.stage-theme {
+    position: relative;
+    width: 310px;
+    height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: visible;
+}
+
+.theme-z {
+    position: absolute;
+    z-index: 3;
+    overflow: visible;
+}
+
+.theme-z--light {
+    left: 16px;
+    top: 48px;
+}
+
+.theme-z--dark {
+    right: 16px;
+    top: 64px;
+}
+
+.theme-z.is-front {
+    z-index: 4;
+}
+
+.theme-slot {
+    opacity: 0;
+    overflow: visible;
+    transition-property: transform, opacity;
+    transition-duration: 0s;
+    transition-delay: 0s;
+}
+
+.theme-slot--light {
+    transform: translate(40px, 24px) rotate(0deg) scale(0.88);
+}
+
+.theme-slot--light.is-entered {
+    opacity: 1;
+    transform: translate(0px, 0px) rotate(-7deg) scale(1);
+    transition-duration: 0.78s;
+    transition-delay: 0s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.theme-slot--dark {
+    transform: translate(-40px, 24px) rotate(0deg) scale(0.88);
+}
+
+.theme-slot--dark.is-entered {
+    opacity: 1;
+    transform: translate(0px, 0px) rotate(7deg) scale(1);
+    transition-duration: 0.78s;
+    transition-delay: 0.1s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.theme-card {
+    width: 146px;
+    height: 192px;
+    border-radius: 24px;
+    padding: 18px 16px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.theme-card--light {
+    background-color: #ffffff;
+    box-shadow: 0 18px 36px rgba(15, 23, 42, 0.14);
+}
+
+.theme-card--dark {
+    align-items: flex-end;
+    background: linear-gradient(to bottom right, #2b3248 0%, #1c2233 100%);
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.58);
+}
+
+.theme-card--hover {
+    opacity: 0.9;
+}
+
+.theme-card__icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.theme-card__icon--light {
+    background-color: rgba(245, 158, 11, 0.14);
+}
+
+.theme-card__icon--dark {
+    background-color: rgba(167, 139, 250, 0.18);
+}
+
+.theme-card__lines {
+    display: flex;
+    flex-direction: column;
+}
+
+.theme-card__lines--right {
+    align-items: flex-end;
+}
+
+.theme-line {
+    height: 7px;
+    border-radius: 999px;
+    margin-bottom: 7px;
+}
+
+.theme-line--light-lg {
+    width: 82px;
+    background-color: #e2e8f0;
+}
+
+.theme-line--light-sm {
+    width: 52px;
+    background-color: #f1f5f9;
+}
+
+.theme-line--dark-lg {
+    width: 82px;
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+.theme-line--dark-sm {
+    width: 52px;
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.theme-card__foot {
+    display: flex;
+    flex-direction: column;
+}
+
+.theme-card__foot--right {
+    align-items: flex-end;
+}
+
+.theme-card__title {
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.theme-card__title--light {
+    color: #0f172a;
+}
+
+.theme-card__title--dark {
+    color: #f8fafc;
+}
+
+.theme-card__desc {
+    font-size: 11px;
+    margin-top: 2px;
+}
+
+.theme-card__desc--light {
+    color: #64748b;
+}
+
+.theme-card__desc--dark {
+    color: rgba(148, 163, 184, 0.85);
+}
+
+.orb-slot {
+    position: absolute;
+    z-index: 7;
+    opacity: 0;
+    transform: scale(0.55);
+    overflow: visible;
+    transition-property: transform, opacity;
+    transition-duration: 0s;
+    transition-delay: 0s;
+}
+
+.orb-slot.is-entered {
+    opacity: 1;
+    transform: scale(1);
+    transition-duration: 0.6s;
+    transition-delay: 0.24s;
+    transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.theme-orb {
+    width: 50px;
+    height: 50px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.theme-orb.theme-dark {
+    background-color: #1e2434;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.theme-orb.theme-light {
+    background-color: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.theme-orb--hover {
+    transform: scale(0.92);
+}
+
+/* ── 文案与特性胶囊区（纯 transition 阶梯入场） ── */
 .copy-block {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	width: 100%;
-	padding: 0 12px;
-	box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    padding: 0 6px;
+    box-sizing: border-box;
+    overflow: visible;
+}
+
+.copy-slot {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    opacity: 0;
+    transform: translateY(24px);
+    overflow: visible;
+    transition-property: transform, opacity;
+    transition-duration: 0s;
+    transition-delay: 0s;
+}
+
+.copy-slot.is-entered {
+    opacity: 1;
+    transform: translateY(0px);
+    transition-duration: 0.65s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.copy-slot--1.is-entered {
+    transition-delay: 0.08s;
+}
+
+.copy-slot--2.is-entered {
+    transition-delay: 0.16s;
+}
+
+.copy-slot--3.is-entered {
+    transition-delay: 0.24s;
+}
+
+.copy-slot--4.is-entered {
+    transition-delay: 0.32s;
+}
+
+.eyebrow-pill {
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+}
+
+.eyebrow-pill--s0 {
+    background-color: rgba(99, 102, 241, 0.15);
+}
+
+.eyebrow-pill--s1 {
+    background-color: rgba(236, 72, 153, 0.15);
+}
+
+.eyebrow-pill--s2 {
+    background-color: rgba(16, 185, 129, 0.15);
+}
+
+.eyebrow-pill__text {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.6px;
+}
+
+.eyebrow-pill__text--s0 {
+    color: #818cf8;
+}
+
+.eyebrow-pill__text--s1 {
+    color: #f472b6;
+}
+
+.eyebrow-pill__text--s2 {
+    color: #34d399;
 }
 
 .copy-block__title {
-	font-size: 22px;
-	font-weight: 700;
-	color: var(--text-primary);
-	text-align: center;
-	margin-bottom: 12px;
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 34px;
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.copy-block__title.theme-dark {
+    color: #f8fafc;
+}
+
+.copy-block__title.theme-light {
+    color: #0f172a;
 }
 
 .copy-block__desc {
-	font-size: 14px;
-	line-height: 22px;
-	color: var(--text-secondary);
-	text-align: center;
+    font-size: 14px;
+    line-height: 22px;
+    text-align: center;
+    margin-bottom: 18px;
 }
 
+.copy-block__desc.theme-dark {
+    color: rgba(203, 213, 225, 0.78);
+}
+
+.copy-block__desc.theme-light {
+    color: #475569;
+}
+
+.feature-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+}
+
+.feature-chip {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 999px;
+    margin: 0 4px 6px;
+}
+
+.feature-chip.theme-dark {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.feature-chip.theme-light {
+    background-color: rgba(255, 255, 255, 0.82);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.feature-chip__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    margin-right: 6px;
+}
+
+.feature-chip__dot--s0 {
+    background-color: #6366f1;
+}
+
+.feature-chip__dot--s1 {
+    background-color: #ec4899;
+}
+
+.feature-chip__dot--s2 {
+    background-color: #10b981;
+}
+
+.feature-chip__text {
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.feature-chip__text.theme-dark {
+    color: rgba(241, 245, 249, 0.88);
+}
+
+.feature-chip__text.theme-light {
+    color: #334155;
+}
+
+/* ── 底部控制区 ── */
 .guide-footer {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	padding: 12px 24px 0 24px;
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 24px 0;
 }
 
 .dots-row {
-	display: flex;
-	flex-direction: row;
-	align-items: center;
-	justify-content: center;
-	margin-bottom: 20px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
 }
 
 .dot {
-	width: 8px;
-	height: 8px;
-	border-radius: 4px;
-	margin: 0 4px;
-	background-color: var(--panel-border);
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    margin: 0 5px;
+    transition-property: width, background-color;
+    transition-duration: 0.28s;
+    transition-timing-function: ease-out;
 }
 
-.dot--active {
-	width: 22px;
-	background-color: #4a6dff;
+.dot.theme-dark {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+.dot.theme-light {
+    background-color: rgba(15, 23, 42, 0.16);
+}
+
+.dot.dot--active {
+    width: 28px;
+}
+
+.dot.dot--active-s0 {
+    background-color: #6366f1;
+}
+
+.dot.dot--active-s1 {
+    background-color: #ec4899;
+}
+
+.dot.dot--active-s2 {
+    background-color: #10b981;
 }
 
 .action-btn {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 100%;
-	height: 48px;
-	border-radius: 24px;
-	background: linear-gradient(to right, #4a6dff, #2eb9ff);
-	box-shadow: 0 6px 16px rgba(74, 109, 255, 0.32);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 52px;
+    border-radius: 999px;
+    transition-property: transform, opacity;
+    transition-duration: 0.2s;
+}
+
+.action-btn--s0 {
+    background: linear-gradient(to right, #4f46e5, #0ea5e9);
+    box-shadow: 0 10px 26px rgba(79, 70, 229, 0.38);
+}
+
+.action-btn--s1 {
+    background: linear-gradient(to right, #ec4899, #f59e0b);
+    box-shadow: 0 10px 26px rgba(236, 72, 153, 0.36);
+}
+
+.action-btn--s2 {
+    background: linear-gradient(to right, #059669, #0ea5e9);
+    box-shadow: 0 10px 28px rgba(16, 185, 129, 0.38);
+}
+
+.action-btn--hover {
+    transform: scale(0.97);
+    opacity: 0.92;
 }
 
 .action-btn__text {
-	font-size: 16px;
-	font-weight: 600;
-	color: #ffffff;
+    font-size: 16px;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: 0.6px;
+}
+
+.action-btn__arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 6px;
+    background-color: transparent;
+}
+
+/* ── 仅保留循环氛围关键帧，所有入场动效均使用 CSS transition ── */
+@keyframes guideOrbDriftTop {
+    0% {
+        transform: translate(0px, 0px) scale(1);
+    }
+    50% {
+        transform: translate(22px, 18px) scale(1.08);
+    }
+    100% {
+        transform: translate(0px, 0px) scale(1);
+    }
+}
+
+@keyframes guideOrbDriftBottom {
+    0% {
+        transform: translate(0px, 0px) scale(1);
+    }
+    50% {
+        transform: translate(-24px, -16px) scale(1.1);
+    }
+    100% {
+        transform: translate(0px, 0px) scale(1);
+    }
+}
+
+@keyframes guideRingPulse {
+    0% {
+        transform: scale(0.97);
+        opacity: 0.45;
+    }
+    50% {
+        transform: scale(1.03);
+        opacity: 0.85;
+    }
+    100% {
+        transform: scale(0.97);
+        opacity: 0.45;
+    }
+}
+
+@keyframes guideReadyPulse {
+    0% {
+        transform: scale(0.8);
+        opacity: 0.8;
+    }
+    100% {
+        transform: scale(2.2);
+        opacity: 0;
+    }
+}
+
+@keyframes guideGentleFloat {
+    0% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-7px);
+    }
+    100% {
+        transform: translateY(0px);
+    }
 }
 </style>

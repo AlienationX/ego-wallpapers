@@ -26,7 +26,7 @@
             </view>
 
             <!-- #ifndef APP-HARMONY -->
-            <view class="pill-item pill-item--rotate" @click="goRotate">
+            <view v-if="userStore.isDeveloper" class="pill-item pill-item--rotate" @click="goRotate">
                 <view class="pill-item__icon">
                     <mdi-icon path="/static/icons/view-carousel.svg" size="16px" :color="settingsStore.isDark ? '#f8fafc' : '#ffffff'"></mdi-icon>
                 </view>
@@ -46,11 +46,13 @@ import { useI18n } from 'vue-i18n';
 import { useStatusStore } from '@/stores/status';
 import { useSettingsStore } from '@/stores/settings';
 import { useAppStore } from '@/stores/app';
+import { useUserStore } from '@/stores/user';
 
 const { locale } = useI18n();
 const statusStore = useStatusStore();
 const settingsStore = useSettingsStore();
 const appStore = useAppStore();
+const userStore = useUserStore();
 
 const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
 const isEn = computed(() => locale.value === 'en');

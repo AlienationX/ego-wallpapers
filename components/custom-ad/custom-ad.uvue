@@ -145,19 +145,26 @@ const canShowAd = computed(() => {
 
 // 计算容器与占位高度：
 // - 竖屏默认 310px
-// - 横屏：微信小程序端与国内 App 端大卡片标准为 190px；
-//   国际版（Google AdMob 自适应横版模板）精准匹配 106px
+// - 横屏：
+//   · App 国际版（IS_INTERNATIONAL，Google AdMob 自适应横版模板）：固定 106px
+//   · App 国内版（!IS_INTERNATIONAL，穿山甲/优量汇/快手/小米信息流模板）：占位 190px，加载后按原生模板真实高度自适应
+//   · 微信小程序端（#ifndef APP）：保持 190px 不变
 const containerHeight = computed(() => {
     if (props.height) return props.height;
     if (props.direction === 'vertical') return '310px';
-    if (IS_INTERNATIONAL) return '106px';
     // #ifdef APP
-    return '120px';
+    if (IS_INTERNATIONAL) return '106px';
+    return '190px';
     // #endif
     // #ifndef APP
     return '190px';
     // #endif
 });
+
+// App 端圆角策略：
+// - 国际版（Google AdMob 自带四边细框）：保持 0px 直角，防止圆角截断广告外框
+// - 国内版（穿山甲/优量汇/小米等实底大卡）：使用 8px 轻量圆角，既柔化深色模式下的尖锐直角，又不裁切左上角标题与右下角「广告」标
+const appBorderRadius = computed(() => (IS_INTERNATIONAL ? '0px' : '8px'));
 
 const containerStyle = computed(() => {
     if (isDestroyed.value) {
@@ -179,10 +186,11 @@ const containerStyle = computed(() => {
     }
     const h = containerHeight.value;
     // #ifdef APP
+    const radius = appBorderRadius.value;
     if (props.direction === 'vertical') {
-        return { height: h, minHeight: h, maxHeight: h, borderRadius: '0px' };
+        return { height: h, minHeight: h, maxHeight: h, borderRadius: radius };
     }
-    return { minHeight: isLoaded.value ? '0px' : h, borderRadius: '0px' };
+    return { minHeight: isLoaded.value ? '0px' : h, borderRadius: radius };
     // #endif
     // #ifndef APP
     if (props.direction === 'vertical') {
@@ -196,7 +204,7 @@ const skeletonStyle = computed(() => ({
     width: '100%',
     height: containerHeight.value,
     // #ifdef APP
-    borderRadius: '0px',
+    borderRadius: appBorderRadius.value,
     // #endif
     // #ifndef APP
     borderRadius: props.borderRadius || '14px',
@@ -210,7 +218,7 @@ const cardStyle = computed(() => {
     const style: Record<string, string> = {
         width: '100%',
         // #ifdef APP
-        borderRadius: '0px',
+        borderRadius: appBorderRadius.value,
         // #endif
         // #ifndef APP
         borderRadius: props.borderRadius || '14px',
@@ -246,13 +254,21 @@ const containerClass = computed(() => {
     if (isLoaded.value) list.push('is-loaded');
     if (isFailed.value) list.push('is-failed');
     if (isClosed.value) list.push('is-closed');
+    // #ifdef APP
+    list.push(IS_INTERNATIONAL ? 'is-international' : 'is-domestic');
+    // #endif
+    // #ifndef APP
     if (IS_INTERNATIONAL) list.push('is-international');
+    // #endif
     return list;
 });
 
 const skeletonClass = computed(() => {
     const list = ['custom-ad-skeleton'];
     if (isLoaded.value) list.push('custom-ad-skeleton--covered');
+    // #ifdef APP
+    list.push(IS_INTERNATIONAL ? 'is-international' : 'is-domestic');
+    // #endif
     return list;
 });
 
@@ -260,6 +276,9 @@ const cardClass = computed(() => {
     const list = [`custom-ad-card--${props.direction}`];
     if (isLoaded.value) list.push('is-loaded');
     if (!isLoaded.value) list.push('is-hidden');
+    // #ifdef APP
+    list.push(IS_INTERNATIONAL ? 'is-international' : 'is-domestic');
+    // #endif
     return list;
 });
 
@@ -269,6 +288,9 @@ const contentModifierClass = computed(() => {
         list.push('is-vertical');
     } else if (isLoaded.value) {
         list.push('is-horizontal-loaded');
+        // #ifdef APP
+        list.push(IS_INTERNATIONAL ? 'is-international' : 'is-domestic');
+        // #endif
     }
     return list;
 });
@@ -276,6 +298,7 @@ const contentModifierClass = computed(() => {
 let timeoutTimer: ReturnType<typeof setTimeout> | null = null;
 let skeletonTimer: ReturnType<typeof setTimeout> | null = null;
 let unmountTimer: ReturnType<typeof setTimeout> | null = null;
+let emitTimer: ReturnType<typeof setTimeout> | null = null;
 
 const clearTimers = () => {
     if (timeoutTimer) {
@@ -289,6 +312,10 @@ const clearTimers = () => {
     if (unmountTimer) {
         clearTimeout(unmountTimer);
         unmountTimer = null;
+    }
+    if (emitTimer) {
+        clearTimeout(emitTimer);
+        emitTimer = null;
     }
 };
 
@@ -308,13 +335,18 @@ const handleError = (e: any) => {
     isFailed.value = true;
     isLoaded.value = false;
     // #ifdef APP
-    // App 端先以 0 尺寸折叠隐藏，再延时卸载原生 <ad> 节点释放 NativeAdView 与 AdMob OMID 会话
+    // 分帧错开「:style 折叠」→「v-if 卸载原生 <ad>」→「emit 通知父级移除」，
+    // 规避 iOS Vapor DCloudUniappRuntime 主线程 createIf 销毁 EffectScope 与 UNIAPP_DOM 线程更新 :style 的并发竞态崩溃
     unmountTimer = setTimeout(() => {
         isNativeUnmounted.value = true;
-        isDestroyed.value = true;
-    }, 350);
+        emitTimer = setTimeout(() => {
+            emit('error', e);
+        }, 120);
+    }, 180);
     // #endif
+    // #ifndef APP
     emit('error', e);
+    // #endif
 };
 
 const handleClose = (e: any) => {
@@ -322,10 +354,16 @@ const handleClose = (e: any) => {
     isClosed.value = true;
     isLoaded.value = false;
     // #ifdef APP
-    isNativeUnmounted.value = true;
-    isDestroyed.value = true;
+    unmountTimer = setTimeout(() => {
+        isNativeUnmounted.value = true;
+        emitTimer = setTimeout(() => {
+            emit('close', e);
+        }, 80);
+    }, 80);
     // #endif
+    // #ifndef APP
     emit('close', e);
+    // #endif
 };
 
 onMounted(() => {
@@ -380,12 +418,18 @@ defineExpose({
     min-height: 310px;
 }
 
+/* #ifdef APP */
+.custom-ad-container--horizontal.is-domestic {
+    max-height: 360px;
+}
+/* #endif */
+
 .custom-ad-skeleton {
     width: 100%;
     /* #ifdef APP */
-    height: 120px;
+    height: 190px;
     min-height: 106px;
-    border-radius: 0;
+    border-radius: 8px;
     /* #endif */
     /* #ifndef APP */
     height: 190px;
@@ -405,6 +449,20 @@ defineExpose({
     animation-timing-function: ease-in-out;
     animation-iteration-count: infinite;
 }
+
+/* #ifdef APP */
+.custom-ad-skeleton.is-international {
+    height: 106px;
+    min-height: 106px;
+    border-radius: 0;
+}
+
+.custom-ad-skeleton.is-domestic {
+    height: 190px;
+    min-height: 190px;
+    border-radius: 8px;
+}
+/* #endif */
 
 .custom-ad-skeleton--covered {
     position: absolute;
@@ -465,9 +523,22 @@ defineExpose({
     border: none;
 }
 
-/* DCloud AdContainerFrameLayout 底部比原生模板多出约 20px (~7.6dp) 空白，微调 -7px 消除多余空白同时完整保留模板底边框 */
-.custom-ad-content.is-horizontal-loaded {
+.custom-ad-card.is-international {
+    border-radius: 0;
+}
+
+.custom-ad-card.is-domestic {
+    border-radius: 8px;
+}
+
+/* 仅国际版（Google AdMob）：DCloud AdContainerFrameLayout 底部比原生模板多出约 20px (~7.6dp) 空白，微调 -7px 消除多余空白同时完整保留模板底边框 */
+.custom-ad-content.is-horizontal-loaded.is-international {
     margin-bottom: -7px;
+}
+
+/* 国内版（穿山甲/优量汇/快手/小米）：底部紧贴文案与角标，禁止使用负边距裁切 */
+.custom-ad-content.is-horizontal-loaded.is-domestic {
+    margin-bottom: 0;
 }
 /* #endif */
 

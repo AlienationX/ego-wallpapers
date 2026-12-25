@@ -176,37 +176,37 @@
         <!-- 底部悬浮切换灵动岛（毛玻璃视觉与悬浮胶囊体系统一） -->
         <view
             class="bottom-dock"
-            :class="[themeClass, showScrollTop ? 'is-expanded' : '']"
-            :style="{ bottom: dockBottom }"
+            :class="[themeClass, showScrollTop ? 'is-expanded' : '', isEn ? 'is-en' : '']"
+            :style="dockStyle"
         >
             <view
                 class="capsule-item"
-                :class="{ 'is-active': activeMetric === 'views' }"
+                :class="[activeMetric === 'views' ? 'is-active' : '', isEn ? 'capsule-item--en-views' : '']"
                 hover-class="capsule-item--active"
                 :hover-stay-time="80"
                 @click="switchMetric('views')"
             >
                 <mdi-icon
                     path="/static/icons/fire.svg"
-                    size="15px"
+                    size="14px"
                     :color="activeMetric === 'views' ? '#ffffff' : (settingsStore.isDark ? '#94a3b8' : '#64748b')"
                 ></mdi-icon>
-                <text class="capsule-label" :class="{ 'is-active': activeMetric === 'views' }">{{ t('top10.tabs.views') }}</text>
+                <text class="capsule-label" :class="{ 'is-active': activeMetric === 'views' }" max-lines="1">{{ t('top10.tabs.views') }}</text>
             </view>
 
             <view
                 class="capsule-item"
-                :class="{ 'is-active': activeMetric === 'downloads' }"
+                :class="[activeMetric === 'downloads' ? 'is-active' : '', isEn ? 'capsule-item--en-downloads' : '']"
                 hover-class="capsule-item--active"
                 :hover-stay-time="80"
                 @click="switchMetric('downloads')"
             >
                 <mdi-icon
                     path="/static/icons/download.svg"
-                    size="15px"
+                    size="14px"
                     :color="activeMetric === 'downloads' ? '#ffffff' : (settingsStore.isDark ? '#94a3b8' : '#64748b')"
                 ></mdi-icon>
-                <text class="capsule-label" :class="{ 'is-active': activeMetric === 'downloads' }">{{ t('top10.tabs.downloads') }}</text>
+                <text class="capsule-label" :class="{ 'is-active': activeMetric === 'downloads' }" max-lines="1">{{ t('top10.tabs.downloads') }}</text>
             </view>
 
             <template v-if="showScrollTop">
@@ -272,6 +272,16 @@ const currentScrollTop = ref(0);
 const top10WrapPaddingTop = computed(() => `${statusBarHeight.value + 10}px`);
 const pageMinHeight = computed(() => getPageMinHeight());
 const dockBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 12)}px`);
+const screenWidth = Number((uni.getWindowInfo ? uni.getWindowInfo()?.windowWidth : 375) || 375);
+const dockStyle = computed(() => {
+    const baseW = isEn.value ? (showScrollTop.value ? 354 : 276) : (showScrollTop.value ? 306 : 224);
+    const widthPx = Math.min(baseW, Math.max(220, screenWidth - 20));
+    return {
+        bottom: dockBottom.value,
+        width: `${widthPx}px`,
+        marginLeft: `${-Math.round(widthPx / 2)}px`,
+    };
+});
 
 const activeMetric = ref<MetricType>('views');
 const viewsList = ref<WallItem[]>([]);
@@ -1048,11 +1058,24 @@ onShow(() => {
 .capsule-item {
     flex: 1;
     height: 34px;
+    padding: 0 8px;
+    box-sizing: border-box;
     border-radius: 999px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
+    overflow: hidden;
+}
+
+.capsule-item--en-views {
+    flex: 44;
+    padding: 0 8px;
+}
+
+.capsule-item--en-downloads {
+    flex: 56;
+    padding: 0 8px;
 }
 
 .capsule-item.is-active {
@@ -1063,6 +1086,7 @@ onShow(() => {
     flex: none;
     width: 34px;
     height: 34px;
+    padding: 0;
     border-radius: 999px;
 }
 
@@ -1076,6 +1100,7 @@ onShow(() => {
     font-weight: 700;
     color: var(--text-secondary);
     margin-left: 4px;
+    white-space: nowrap;
 }
 
 .capsule-label.is-active {
