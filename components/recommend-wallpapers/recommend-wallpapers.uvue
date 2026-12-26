@@ -17,7 +17,13 @@
 
         <view v-else class="recommend-list">
             <template v-for="(item, idx) in list" :key="item.id">
-                <view class="recommend-card" @click="openPreview(item)">
+                <view
+                    class="recommend-card press-card"
+                    hover-class="press-card--subtle-active"
+                    :hover-start-time="30"
+                    :hover-stay-time="100"
+                    @click="openPreview(item)"
+                >
                     <image class="recommend-card__image" :src="item.smallPicurl" mode="aspectFill"></image>
                     <view class="recommend-card__body">
                         <text class="recommend-card__title" :class="settingsStore.isDark ? 'is-dark' : 'is-light'" max-lines="3">{{ getLocalizedItem(item).description || `#${item.id}` }}</text>

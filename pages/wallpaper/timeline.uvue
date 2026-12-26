@@ -105,49 +105,56 @@
                                     />
                                 </view>
 
-                                <!-- B. 壁纸卡片 -->
+                                <!-- B. 壁纸卡片（外层负责入场动画与排版，内层负责按压缩放，避免 forwards 锁死 hover-class） -->
                                 <view
                                     v-else-if="!item.is_ad"
-                                    :id="`timeline-card-${item.id}`"
-                                    class="timeline-card"
+                                    class="timeline-card-slot"
                                     :class="[
-                                        themeClass,
                                         item._wallIdx === 0 ? 'timeline-card--wide' : '',
                                         item._cardCol === 0 && item._wallIdx > 0 ? 'timeline-card--odd' : '',
                                         item._cardCol === 1 ? 'timeline-card--even' : '',
                                     ]"
                                     :style="getCardStyle(item, idx)"
-                                    @click="goPreview(item.id)"
                                 >
-                                    <image
-                                        class="timeline-card__image"
-                                        :src="item._wallIdx === 0 ? item.mediumPicurl : item.smallPicurl"
-                                        mode="aspectFill"
-                                        lazy-load
-                                    ></image>
-                                    <view class="timeline-card__lock" v-if="item.is_locked">
-                                        <mdi-icon path="/static/icons/lock.svg" size="18px" color="#F9E9B5"></mdi-icon>
-                                    </view>
-                                    <view class="timeline-card__overlay" :class="themeClass"></view>
                                     <view
-                                        class="timeline-card__content"
-                                        :style="{ animationDelay: `${getCardDelay(idx) + 0.16}s` }"
+                                        :id="`timeline-card-${item.id}`"
+                                        class="timeline-card press-card"
+                                        :class="themeClass"
+                                        :hover-class="item._wallIdx === 0 ? 'press-card--subtle-active' : 'press-card--active'"
+                                        :hover-start-time="30"
+                                        :hover-stay-time="100"
+                                        @click="goPreview(item.id)"
                                     >
-                                        <view class="timeline-card__classify">
-                                            <text class="timeline-card__classify-text">{{
-                                                getLocalizedItem(item).classify_name || t('top10.wallpaper')
-                                            }}</text>
+                                        <image
+                                            class="timeline-card__image"
+                                            :src="item._wallIdx === 0 ? item.mediumPicurl : item.smallPicurl"
+                                            mode="aspectFill"
+                                            lazy-load
+                                        ></image>
+                                        <view class="timeline-card__lock" v-if="item.is_locked">
+                                            <mdi-icon path="/static/icons/lock.svg" size="18px" color="#F9E9B5"></mdi-icon>
                                         </view>
-                                        <text class="timeline-card__title" max-lines="2">{{
-                                            getLocalizedItem(item).description || getLocalizedItem(item).classify_name || `#${item.id}`
-                                        }}</text>
-                                        <view class="timeline-card__footer">
-                                            <view class="timeline-card__footer-left">
-                                                <text class="timeline-card__time">{{ formatTime(item) }}</text>
+                                        <view class="timeline-card__overlay" :class="themeClass"></view>
+                                        <view
+                                            class="timeline-card__content"
+                                            :style="{ animationDelay: `${getCardDelay(idx) + 0.16}s` }"
+                                        >
+                                            <view class="timeline-card__classify">
+                                                <text class="timeline-card__classify-text">{{
+                                                    getLocalizedItem(item).classify_name || t('top10.wallpaper')
+                                                }}</text>
                                             </view>
-                                            <view class="timeline-card__score">
-                                                <mdi-icon path="/static/icons/star.svg" size="14px" color="#ffbf66"></mdi-icon>
-                                                <text class="timeline-card__score-text">{{ item.score ?? '--' }}</text>
+                                            <text class="timeline-card__title" max-lines="2">{{
+                                                getLocalizedItem(item).description || getLocalizedItem(item).classify_name || `#${item.id}`
+                                            }}</text>
+                                            <view class="timeline-card__footer">
+                                                <view class="timeline-card__footer-left">
+                                                    <text class="timeline-card__time">{{ formatTime(item) }}</text>
+                                                </view>
+                                                <view class="timeline-card__score">
+                                                    <mdi-icon path="/static/icons/star.svg" size="14px" color="#ffbf66"></mdi-icon>
+                                                    <text class="timeline-card__score-text">{{ item.score ?? '--' }}</text>
+                                                </view>
                                             </view>
                                         </view>
                                     </view>
@@ -900,14 +907,19 @@ onShow(() => {
     overflow: hidden;
 }
 
+.timeline-card-slot {
+    opacity: 0;
+    margin-bottom: 10px;
+}
+
 .timeline-card {
     position: relative;
+    width: 100%;
+    height: 100%;
     overflow: hidden;
     border-radius: 14px;
-    opacity: 0;
     background: #18222f;
     box-shadow: 0 9px 20px rgba(0, 0, 0, 0.24);
-    margin-bottom: 10px;
 }
 
 .timeline-card.theme-light {

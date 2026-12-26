@@ -83,14 +83,15 @@
                             <template v-for="(item, colIdx) in row" :key="item ? `${item.id}-${rowIdx}-${colIdx}` : `dl-empty-${rowIdx}-${colIdx}`">
                                 <view
                                     v-if="item"
-                                    class="dl-album-card"
+                                    class="dl-album-card press-card"
                                     :class="[
                                         colIdx === 2 ? 'dl-album-card--last' : '',
                                         item.is_deleting ? 'is-deleting' : '',
                                         isSelectMode && isSelected(item.id) ? 'is-selected' : '',
                                     ]"
-                                    hover-class="dl-album-card--active"
-                                    :hover-stay-time="80"
+                                    hover-class="press-card--active"
+                                    :hover-start-time="30"
+                                    :hover-stay-time="100"
                                     :style="{ height: `${albumCardSize}px` }"
                                     @click="handleCardClick(item)"
                                     @longpress="handleCardLongPress(item)"

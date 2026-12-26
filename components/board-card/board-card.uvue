@@ -1,9 +1,10 @@
 <template>
     <view
-        class="board-card"
+        class="board-card press-card"
         :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'"
-        hover-class="board-card--active"
-        :hover-stay-time="80"
+        hover-class="press-card--active"
+        :hover-start-time="30"
+        :hover-stay-time="100"
         @click="$emit('click', board)"
     >
         <!-- Pinterest 风格 3 图拼图封面容器 -->

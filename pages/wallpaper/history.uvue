@@ -64,10 +64,11 @@
                             <template v-for="(cell, colIdx) in row" :key="cell ? cell.id : `empty-${rowIdx}-${colIdx}`">
                                 <view
                                     v-if="cell"
-                                    class="history-card"
+                                    class="history-card press-card"
                                     :class="colIdx === 2 ? 'history-card--last' : ''"
-                                    hover-class="history-card--active"
-                                    :hover-stay-time="80"
+                                    hover-class="press-card--active"
+                                    :hover-start-time="30"
+                                    :hover-stay-time="100"
                                     :style="{ height: `${cardHeight}px` }"
                                     @click="goPreview(cell.id, day.items)"
                                 >

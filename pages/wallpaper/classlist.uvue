@@ -75,7 +75,10 @@
                     <view
                         v-else
                         :id="`class-card-${item.id}`"
-                        class="wall-card"
+                        class="wall-card press-card"
+                        hover-class="press-card--active"
+                        :hover-start-time="30"
+                        :hover-stay-time="100"
                         @click="openPreview(item)"
                     >
                         <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
@@ -112,8 +115,11 @@
                         <view
                             v-else
                             :id="`class-card-${item.id}`"
-                            class="wall-card wall-card--wf"
+                            class="wall-card wall-card--wf press-card"
                             :style="{ height: Math.round(getCardHeight(item) / 2) + 'px' }"
+                            hover-class="press-card--active"
+                            :hover-start-time="30"
+                            :hover-stay-time="100"
                             @click="openPreview(item)"
                         >
                             <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
@@ -147,8 +153,11 @@
                         <view
                             v-else
                             :id="`class-card-${item.id}`"
-                            class="wall-card wall-card--wf"
+                            class="wall-card wall-card--wf press-card"
                             :style="{ height: Math.round(getCardHeight(item) / 2) + 'px' }"
+                            hover-class="press-card--active"
+                            :hover-start-time="30"
+                            :hover-stay-time="100"
                             @click="openPreview(item)"
                         >
                             <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill" lazy-load></image>
@@ -849,13 +858,14 @@ onPageScroll((e: any) => {
 }
 
 .wall-card__mask {
+    /* 卡片无文案时不显示黑色底部遮罩，恢复文案时改回 display: flex 即可 */
+    display: none;
     position: absolute;
     left: 0;
     right: 0;
     bottom: 0;
     height: 90px;
     background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.72) 100%);
-    display: flex;
     flex-direction: column;
     justify-content: flex-end;
     padding: 10px;

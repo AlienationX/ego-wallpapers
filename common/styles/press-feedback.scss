@@ -1,0 +1,29 @@
+/* 全局统一图片卡片按压反馈样式（适配 uni-app x Vapor / iOS / Android / MP-WEIXIN）
+ * 规范：
+ * 1. 基础类 .press-card 负责平滑过渡，按压态类写在后方确保 Web/小程序与 App 端覆盖优先级一致；
+ * 2. 统一采用向内微缩（scale < 1）+ 轻压暗（opacity），避免在 scroll-view 内溢出裁切；
+ * 3. 若宿主卡片自身有 animation-fill-mode: forwards 入场动画，需将按压类挂在内层容器上避免被 forwards 锁死。
+ */
+.press-card {
+    transition-property: transform, opacity;
+    transition-duration: 0.16s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 标准壁纸卡（竖卡 / 瀑布流卡 / 网格卡） */
+.press-card--active {
+    transform: scale(0.965);
+    opacity: 0.92;
+}
+
+/* 宽幅大卡（Banner / 桌面横屏 / TOP 1 / 专题大卡） */
+.press-card--subtle-active {
+    transform: scale(0.98);
+    opacity: 0.93;
+}
+
+/* 圆形头像 / 小尺寸卡片 */
+.press-card--round-active {
+    transform: scale(0.94);
+    opacity: 0.9;
+}

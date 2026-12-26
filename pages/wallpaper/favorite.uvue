@@ -226,15 +226,16 @@
                             <view
                                 v-for="(item, index) in leftCol"
                                 :key="`${item.id}-l-${index}`"
-                                class="wf-card"
+                                class="wf-card press-card"
                                 :class="[
                                     settingsStore.isDark ? 'is-dark' : '',
                                     item.is_deleting ? 'is-deleting' : '',
                                     isSelectMode && isSelected(item.id) ? 'is-selected' : '',
                                 ]"
                                 :style="{ height: `${getCardPixelHeight(item)}px` }"
-                                hover-class="wf-card--active"
-                                :hover-stay-time="80"
+                                hover-class="press-card--active"
+                                :hover-start-time="30"
+                                :hover-stay-time="100"
                                 @click="handleCardClick(item)"
                                 @longpress="handleCardLongPress(item)"
                             >
@@ -274,15 +275,16 @@
                             <view
                                 v-for="(item, index) in rightCol"
                                 :key="`${item.id}-r-${index}`"
-                                class="wf-card"
+                                class="wf-card press-card"
                                 :class="[
                                     settingsStore.isDark ? 'is-dark' : '',
                                     item.is_deleting ? 'is-deleting' : '',
                                     isSelectMode && isSelected(item.id) ? 'is-selected' : '',
                                 ]"
                                 :style="{ height: `${getCardPixelHeight(item)}px` }"
-                                hover-class="wf-card--active"
-                                :hover-stay-time="80"
+                                hover-class="press-card--active"
+                                :hover-start-time="30"
+                                :hover-stay-time="100"
                                 @click="handleCardClick(item)"
                                 @longpress="handleCardLongPress(item)"
                             >

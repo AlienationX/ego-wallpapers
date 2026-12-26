@@ -116,66 +116,73 @@
                         </view>
                     </view>
 
-                    <!-- B. 正常专题卡片 -->
+                    <!-- B. 正常专题卡片（外层入场动画，内层按压缩放，避免 forwards 锁死 hover-class） -->
                     <view
                         v-else-if="!item.is_ad"
-                        class="subject-card"
+                        class="subject-card-anim"
                         :style="{ animationDelay: `${index < 8 ? index * 0.16 + 0.06 : 0}s` }"
-                        @click="goDetail(item)"
                     >
-                        <view class="subject-card__header">
-                            <view class="subject-card__badge-row">
-                                <view class="subject-card__badges-group">
-                                    <view class="subject-card__badge subject-card__badge--featured" v-if="item.select">
-                                        <text class="badge-icon">✦</text>
-                                        <text class="badge-text">{{ isEn ? 'FEATURED' : t('subjects.featuredBadge') }}</text>
+                        <view
+                            class="subject-card subject-card--inner press-card"
+                            hover-class="press-card--subtle-active"
+                            :hover-start-time="30"
+                            :hover-stay-time="100"
+                            @click="goDetail(item)"
+                        >
+                            <view class="subject-card__header">
+                                <view class="subject-card__badge-row">
+                                    <view class="subject-card__badges-group">
+                                        <view class="subject-card__badge subject-card__badge--featured" v-if="item.select">
+                                            <text class="badge-icon">✦</text>
+                                            <text class="badge-text">{{ isEn ? 'FEATURED' : t('subjects.featuredBadge') }}</text>
+                                        </view>
+                                        <view class="subject-card__badge subject-card__badge--vip" v-if="item.is_locked">
+                                            <mdi-icon path="/static/icons/crown-circle.svg" size="11px" color="#fbbf24"></mdi-icon>
+                                            <text class="badge-text badge-text--vip">PREMIUM</text>
+                                        </view>
+                                        <view class="subject-card__badge subject-card__badge--neutral" v-else-if="item.tags">
+                                            <text class="badge-text badge-text--neutral">{{ String(item.tags).split(',')[0] }}</text>
+                                        </view>
                                     </view>
-                                    <view class="subject-card__badge subject-card__badge--vip" v-if="item.is_locked">
-                                        <mdi-icon path="/static/icons/crown-circle.svg" size="11px" color="#fbbf24"></mdi-icon>
-                                        <text class="badge-text badge-text--vip">PREMIUM</text>
-                                    </view>
-                                    <view class="subject-card__badge subject-card__badge--neutral" v-else-if="item.tags">
-                                        <text class="badge-text badge-text--neutral">{{ String(item.tags).split(',')[0] }}</text>
+                                    <view class="subject-card__meta">
+                                        <text class="meta-item">{{ item.wall_count || 0 }} {{ isEn ? 'Walls' : t('subjects.walls') }}</text>
+                                        <text class="meta-separator">·</text>
+                                        <text class="meta-item">{{ formatUpdateDate(item.updated_at) }}</text>
                                     </view>
                                 </view>
-                                <view class="subject-card__meta">
-                                    <text class="meta-item">{{ item.wall_count || 0 }} {{ isEn ? 'Walls' : t('subjects.walls') }}</text>
-                                    <text class="meta-separator">·</text>
-                                    <text class="meta-item">{{ formatUpdateDate(item.updated_at) }}</text>
+
+                                <text class="subject-card__title">{{ isEn ? (item.name_en || item.name) : item.name }}</text>
+                                <text class="subject-card__desc" max-lines="2">{{ isEn ? (item.content_en || item.content) : item.content }}</text>
+                            </view>
+
+                            <!-- 预览图三宫格 -->
+                            <view class="subject-card__previews" v-if="item.preview_walls && item.preview_walls.length">
+                                <view
+                                    class="preview-item"
+                                    :class="imgIdx === 2 ? 'preview-item--last' : ''"
+                                    v-for="(img, imgIdx) in item.preview_walls.slice(0, 3)"
+                                    :key="imgIdx"
+                                    :style="{
+                                        animationDelay: `${(index < 8 ? index * 0.16 + 0.06 : 0) + imgIdx * 0.1 + 0.15}s`,
+                                    }"
+                                >
+                                    <image
+                                        class="preview-img"
+                                        :src="String(img).includes('.jpg') ? String(img).replace('.jpg', '_small.webp') : img"
+                                        mode="aspectFill"
+                                        lazy-load
+                                    ></image>
                                 </view>
+                                <view
+                                    v-for="padIdx in Math.max(0, 3 - item.preview_walls.slice(0, 3).length)"
+                                    :key="`pad-${padIdx}`"
+                                    class="preview-item-spacer"
+                                    :class="item.preview_walls.slice(0, 3).length + padIdx === 3 ? 'preview-item--last' : ''"
+                                ></view>
                             </view>
-
-                            <text class="subject-card__title">{{ isEn ? (item.name_en || item.name) : item.name }}</text>
-                            <text class="subject-card__desc" max-lines="2">{{ isEn ? (item.content_en || item.content) : item.content }}</text>
-                        </view>
-
-                        <!-- 预览图三宫格 -->
-                        <view class="subject-card__previews" v-if="item.preview_walls && item.preview_walls.length">
-                            <view
-                                class="preview-item"
-                                :class="imgIdx === 2 ? 'preview-item--last' : ''"
-                                v-for="(img, imgIdx) in item.preview_walls.slice(0, 3)"
-                                :key="imgIdx"
-                                :style="{
-                                    animationDelay: `${(index < 8 ? index * 0.16 + 0.06 : 0) + imgIdx * 0.1 + 0.15}s`,
-                                }"
-                            >
-                                <image
-                                    class="preview-img"
-                                    :src="String(img).includes('.jpg') ? String(img).replace('.jpg', '_small.webp') : img"
-                                    mode="aspectFill"
-                                    lazy-load
-                                ></image>
+                            <view class="subject-card__previews-placeholder" v-else>
+                                <view class="placeholder-mesh"></view>
                             </view>
-                            <view
-                                v-for="padIdx in Math.max(0, 3 - item.preview_walls.slice(0, 3).length)"
-                                :key="`pad-${padIdx}`"
-                                class="preview-item-spacer"
-                                :class="item.preview_walls.slice(0, 3).length + padIdx === 3 ? 'preview-item--last' : ''"
-                            ></view>
-                        </view>
-                        <view class="subject-card__previews-placeholder" v-else>
-                            <view class="placeholder-mesh"></view>
                         </view>
                     </view>
                 </template>
@@ -555,6 +562,15 @@ onShow(() => {
     }
 }
 
+.subject-card-anim {
+    margin-bottom: 12px;
+    opacity: 0;
+    animation-name: subjectCardPerspectiveReveal;
+    animation-duration: 1.1s;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-fill-mode: forwards;
+}
+
 .subject-card {
     background: var(--panel-background);
     border-radius: 16px;
@@ -567,6 +583,12 @@ onShow(() => {
     animation-duration: 1.1s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
     animation-fill-mode: forwards;
+}
+
+.subject-card--inner {
+    margin-bottom: 0;
+    opacity: 1;
+    animation-name: none;
 }
 
 .subject-card__header {

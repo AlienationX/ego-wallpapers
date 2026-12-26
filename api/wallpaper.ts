@@ -8,8 +8,8 @@ export const apiPostAccess = (data = {}) => request({ url: '/access/', data, met
 // 获取 banner
 export const apiGetBanner = () => request({ url: '/banner/' });
 
-// 获取随机推荐图片
-export const apiGetRandomDay = () => request({ url: '/wall/random_daily/' });
+// 获取随机推荐图片（支持可选 classify_type / limit 等过滤参数）
+export const apiGetRandomDay = (data = {}) => request({ url: '/wall/random_daily/', data });
 
 // 获取每日精选/福利壁纸
 export const apiGetDailyFeatured = () => request({ url: '/wall/daily_featured/' });

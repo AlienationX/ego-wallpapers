@@ -24,7 +24,16 @@
             </view>
 
             <view v-else class="wall-grid">
-                <view v-for="item in items" :key="item.id" :id="`later-card-${item.id}`" class="wall-card" @click="openPreview(item)">
+                <view
+                    v-for="item in items"
+                    :key="item.id"
+                    :id="`later-card-${item.id}`"
+                    class="wall-card press-card"
+                    hover-class="press-card--active"
+                    :hover-start-time="30"
+                    :hover-stay-time="100"
+                    @click="openPreview(item)"
+                >
                     <image class="wall-card__image" :src="item.smallPicurl || item.mediumPicurl" mode="aspectFill"></image>
                     <view class="wall-card__mask">
                         <text class="wall-card__title">{{ getItemTitle(item) }}</text>

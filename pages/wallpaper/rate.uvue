@@ -51,31 +51,38 @@
                         class="journal-card"
                         :class="swipingId === item.id ? 'is-dragging' : ''"
                         :style="{ transform: `translateX(${getCardOffset(item.id)}px)` }"
-                        @click="handleCardTap(item)"
                     >
-                        <!-- 影院级大图头图 + 右下角巨幅金色评分 -->
-                        <view class="card-hero">
-                            <image class="hero-image" :src="item.mediumPicurl || item.smallPicurl" mode="aspectFill" lazy-load></image>
-                            <view class="hero-overlay"></view>
+                        <view
+                            class="journal-card__press press-card"
+                            hover-class="press-card--subtle-active"
+                            :hover-start-time="30"
+                            :hover-stay-time="100"
+                            @click="handleCardTap(item)"
+                        >
+                            <!-- 影院级大图头图 + 右下角巨幅金色评分 -->
+                            <view class="card-hero">
+                                <image class="hero-image" :src="item.mediumPicurl || item.smallPicurl" mode="aspectFill" lazy-load></image>
+                                <view class="hero-overlay"></view>
 
-                            <view class="massive-score">
-                                <text class="score-num">{{ formatScore(item.my_score ?? item.score) }}</text>
-                                <text class="score-max">/5</text>
-                            </view>
-                        </view>
-
-                        <!-- 卡片文本内容 -->
-                        <view class="card-content">
-                            <view class="content-header">
-                                <text class="wallpaper-name" max-lines="2">{{ getTitle(item) }}</text>
-                                <text v-if="item.action_updated_at || item.updated_at || item.created_at" class="rating-time">
-                                    {{ formatTime(item.action_updated_at || item.updated_at || item.created_at) }}
-                                </text>
+                                <view class="massive-score">
+                                    <text class="score-num">{{ formatScore(item.my_score ?? item.score) }}</text>
+                                    <text class="score-max">/5</text>
+                                </view>
                             </view>
 
-                            <view v-if="item.tabs" class="journal-comment">
-                                <view class="journal-comment__bar"></view>
-                                <text class="journal-comment__text">“{{ item.tabs }}”</text>
+                            <!-- 卡片文本内容 -->
+                            <view class="card-content">
+                                <view class="content-header">
+                                    <text class="wallpaper-name" max-lines="2">{{ getTitle(item) }}</text>
+                                    <text v-if="item.action_updated_at || item.updated_at || item.created_at" class="rating-time">
+                                        {{ formatTime(item.action_updated_at || item.updated_at || item.created_at) }}
+                                    </text>
+                                </view>
+
+                                <view v-if="item.tabs" class="journal-comment">
+                                    <view class="journal-comment__bar"></view>
+                                    <text class="journal-comment__text">“{{ item.tabs }}”</text>
+                                </view>
                             </view>
                         </view>
                     </view>
@@ -512,6 +519,12 @@ onPageScroll((e: any) => {
 
 .journal-card.is-dragging {
     transition-duration: 0s;
+}
+
+.journal-card__press {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
 }
 
 .card-hero {

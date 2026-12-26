@@ -164,4 +164,7 @@ onAppHide(() => {
 
 /* 主题 CSS 变量（.theme-light / .theme-dark 动态切换 class） */
 @import '@/common/styles/theme-variables.scss';
+
+/* 全局图片卡片点击按压反馈 */
+@import '@/common/styles/press-feedback.scss';
 </style>

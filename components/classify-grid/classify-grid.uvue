@@ -4,8 +4,8 @@
             <view v-for="(group, gIdx) in bentoGroups" :key="gIdx" class="bento-group">
                 <!-- 1. 顶部行（第 0、1 项） -->
                 <view v-if="group.topSingle" class="bento-row">
-                    <view class="classify-item classify-item--full" :style="{ animationDelay: getCardDelay(group.topSingle._animIdx) }" @click="handleClick(group.topSingle)" @longpress="handleLongPress(group.topSingle)">
-                        <view class="classify-item__box">
+                    <view class="classify-item classify-item--full" :style="{ animationDelay: getCardDelay(group.topSingle._animIdx) }">
+                        <view class="classify-item__box press-card" hover-class="press-card--subtle-active" :hover-start-time="30" :hover-stay-time="100" @click="handleClick(group.topSingle)" @longpress="handleLongPress(group.topSingle)">
                             <image class="classify-item__pic" :class="{ 'classify-item__pic--loaded': loadedMap[group.topSingle.id] }" :src="group.topSingle.mediumPicurl" mode="aspectFill" lazy-load @load="onImageLoad(group.topSingle.id)"></image>
                             <view class="classify-item__mask">
                                 <view class="classify-item__mask-info">
@@ -24,8 +24,8 @@
                 </view>
                 <view v-else-if="group.topPair.length" class="bento-row">
                     <view v-for="item in group.topPair" :key="item.id" class="bento-pair-cell">
-                        <view class="classify-item classify-item--short" :style="{ animationDelay: getCardDelay(item._animIdx) }" @click="handleClick(item)" @longpress="handleLongPress(item)">
-                        <view class="classify-item__box">
+                        <view class="classify-item classify-item--short" :style="{ animationDelay: getCardDelay(item._animIdx) }">
+                        <view class="classify-item__box press-card" hover-class="press-card--active" :hover-start-time="30" :hover-stay-time="100" @click="handleClick(item)" @longpress="handleLongPress(item)">
                             <image class="classify-item__pic" :class="{ 'classify-item__pic--loaded': loadedMap[item.id] }" :src="item.mediumPicurl" mode="aspectFill" lazy-load @load="onImageLoad(item.id)"></image>
                             <view class="classify-item__mask">
                                 <view class="classify-item__mask-info">
@@ -46,8 +46,8 @@
 
                 <!-- 2. 中间交错区（第 2、3、4、5 项） -->
                 <view v-if="group.midSingle" class="bento-row">
-                    <view class="classify-item classify-item--full" :style="{ animationDelay: getCardDelay(group.midSingle._animIdx) }" @click="handleClick(group.midSingle)" @longpress="handleLongPress(group.midSingle)">
-                        <view class="classify-item__box">
+                    <view class="classify-item classify-item--full" :style="{ animationDelay: getCardDelay(group.midSingle._animIdx) }">
+                        <view class="classify-item__box press-card" hover-class="press-card--subtle-active" :hover-start-time="30" :hover-stay-time="100" @click="handleClick(group.midSingle)" @longpress="handleLongPress(group.midSingle)">
                             <image class="classify-item__pic" :class="{ 'classify-item__pic--loaded': loadedMap[group.midSingle.id] }" :src="group.midSingle.mediumPicurl" mode="aspectFill" lazy-load @load="onImageLoad(group.midSingle.id)"></image>
                             <view class="classify-item__mask">
                                 <view class="classify-item__mask-info">
@@ -72,10 +72,8 @@
                             class="classify-item"
                             :class="entry.tall ? 'classify-item--tall' : 'classify-item--short'"
                             :style="{ animationDelay: getCardDelay(entry.item._animIdx) }"
-                            @click="handleClick(entry.item)"
-                            @longpress="handleLongPress(entry.item)"
                         >
-                            <view class="classify-item__box">
+                            <view class="classify-item__box press-card" hover-class="press-card--active" :hover-start-time="30" :hover-stay-time="100" @click="handleClick(entry.item)" @longpress="handleLongPress(entry.item)">
                                 <image class="classify-item__pic" :class="{ 'classify-item__pic--loaded': loadedMap[entry.item.id] }" :src="entry.item.mediumPicurl" mode="aspectFill" lazy-load @load="onImageLoad(entry.item.id)"></image>
                                 <view class="classify-item__mask">
                                     <view class="classify-item__mask-info">
@@ -99,10 +97,8 @@
                             class="classify-item"
                             :class="entry.tall ? 'classify-item--tall' : 'classify-item--short'"
                             :style="{ animationDelay: getCardDelay(entry.item._animIdx) }"
-                            @click="handleClick(entry.item)"
-                            @longpress="handleLongPress(entry.item)"
                         >
-                            <view class="classify-item__box">
+                            <view class="classify-item__box press-card" hover-class="press-card--active" :hover-start-time="30" :hover-stay-time="100" @click="handleClick(entry.item)" @longpress="handleLongPress(entry.item)">
                                 <image class="classify-item__pic" :class="{ 'classify-item__pic--loaded': loadedMap[entry.item.id] }" :src="entry.item.mediumPicurl" mode="aspectFill" lazy-load @load="onImageLoad(entry.item.id)"></image>
                                 <view class="classify-item__mask">
                                     <view class="classify-item__mask-info">
@@ -123,8 +119,8 @@
 
                 <!-- 3. 底部通栏横卡（第 6 项，占 1 行高） -->
                 <view v-if="group.bottomFull" class="bento-row">
-                    <view class="classify-item classify-item--wide" :style="{ animationDelay: getCardDelay(group.bottomFull._animIdx) }" @click="handleClick(group.bottomFull)" @longpress="handleLongPress(group.bottomFull)">
-                        <view class="classify-item__box">
+                    <view class="classify-item classify-item--wide" :style="{ animationDelay: getCardDelay(group.bottomFull._animIdx) }">
+                        <view class="classify-item__box press-card" hover-class="press-card--subtle-active" :hover-start-time="30" :hover-stay-time="100" @click="handleClick(group.bottomFull)" @longpress="handleLongPress(group.bottomFull)">
                             <image class="classify-item__pic" :class="{ 'classify-item__pic--loaded': loadedMap[group.bottomFull.id] }" :src="group.bottomFull.mediumPicurl" mode="aspectFill" lazy-load @load="onImageLoad(group.bottomFull.id)"></image>
                             <view class="classify-item__mask">
                                 <view class="classify-item__mask-info">

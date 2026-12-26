@@ -37,7 +37,10 @@
                     <swiper class="banner-swiper" :indicator-dots="false" autoplay circular :interval="4500" :duration="500" @change="onBannerChange">
                         <swiper-item class="banner-swiper-item" v-for="(item, bIdx) in bannerList" :key="item.id">
                             <view
-                                :class="['banner-card', item.accentClass, { 'banner-card--active': currentBanner === bIdx }]"
+                                :class="['banner-card', 'press-card', item.accentClass, { 'banner-card--active': currentBanner === bIdx }]"
+                                hover-class="press-card--subtle-active"
+                                :hover-start-time="30"
+                                :hover-stay-time="100"
                                 @click="goBannerPreview(item)"
                             >
                                 <image class="banner-card__image" :src="item.mediumPicurl" mode="aspectFill" lazy-load></image>
@@ -91,9 +94,17 @@
                     </view>
                     <scroll-view v-else direction="horizontal" class="home-scroll" :class="{ 'is-stagger-entering': isDailyStaggerEntering }" :show-scrollbar="false">
                         <view class="home-scroll__inner">
-                            <view class="box" v-for="(item, idx) in randomDailyList" :key="item.id"
+                            <view
+                                class="box press-card"
+                                v-for="(item, idx) in randomDailyList"
+                                :key="item.id"
                                 :id="`home-daily-${item.id}`"
-                                :class="{ 'is-hero': idx === 0 }" @click="goPreview(item.id, randomDailyList, `#home-daily-${item.id}`)">
+                                :class="{ 'is-hero': idx === 0 }"
+                                :hover-class="idx === 0 ? 'press-card--subtle-active' : 'press-card--active'"
+                                :hover-start-time="30"
+                                :hover-stay-time="100"
+                                @click="goPreview(item.id, randomDailyList, `#home-daily-${item.id}`)"
+                            >
                                 <image class="box-image" :src="idx === 0 ? item.mediumPicurl : item.smallPicurl" mode="aspectFill"
                                     lazy-load @load="idx === 0 ? (heroImageLoaded = true) : null"></image>
                                 <template v-if="idx === 0">
@@ -132,7 +143,16 @@
                     </view>
                     <scroll-view v-else direction="horizontal" class="home-scroll" :show-scrollbar="false">
                         <view class="home-scroll__inner">
-                            <view class="box" v-for="(item, idx) in latestList" :key="item.id" :id="`home-latest-${item.id}`" @click="goPreview(item.id, latestList, `#home-latest-${item.id}`)">
+                            <view
+                                class="box press-card"
+                                v-for="(item, idx) in latestList"
+                                :key="item.id"
+                                :id="`home-latest-${item.id}`"
+                                hover-class="press-card--active"
+                                :hover-start-time="30"
+                                :hover-stay-time="100"
+                                @click="goPreview(item.id, latestList, `#home-latest-${item.id}`)"
+                            >
                                 <image class="box-image" :src="item.smallPicurl" mode="aspectFill" lazy-load></image>
                                 <view v-if="item._timeBadgeKey || item._timeBadge" class="box-badge box-badge--latest">
                                     <text class="box-badge__text">{{ item._timeBadgeKey ? t(`index.${item._timeBadgeKey}`) : item._timeBadge }}</text>
@@ -158,7 +178,16 @@
                     </view>
                     <scroll-view v-else direction="horizontal" class="home-scroll" :show-scrollbar="false">
                         <view class="home-scroll__inner">
-                            <view class="box" v-for="item in dailyFeaturedList" :key="item.id" :id="`home-benefit-${item.id}`" @click="goPreview(item.id, dailyFeaturedList, `#home-benefit-${item.id}`)">
+                            <view
+                                class="box press-card"
+                                v-for="item in dailyFeaturedList"
+                                :key="item.id"
+                                :id="`home-benefit-${item.id}`"
+                                hover-class="press-card--active"
+                                :hover-start-time="30"
+                                :hover-stay-time="100"
+                                @click="goPreview(item.id, dailyFeaturedList, `#home-benefit-${item.id}`)"
+                            >
                                 <image class="box-image" :src="item.smallPicurl" mode="aspectFill" lazy-load></image>
                                 <view v-if="item.is_daily_free" class="box-badge box-badge--free">
                                     <text class="box-badge__text">{{ t('index.todayFree') }}</text>
@@ -199,10 +228,13 @@
                     <scroll-view v-else direction="horizontal" class="home-scroll" :show-scrollbar="false">
                         <view class="home-scroll__inner">
                             <view
-                                class="desktop-box"
+                                class="desktop-box press-card"
                                 :class="{ 'is-dark': settingsStore.isDark }"
                                 v-for="item in desktopList"
                                 :key="item.id"
+                                hover-class="press-card--subtle-active"
+                                :hover-start-time="30"
+                                :hover-stay-time="100"
                                 @click="goPreview(item.id, desktopList, `#home-desktop-${item.id}`)"
                             >
                                 <view :id="`home-desktop-${item.id}`" class="desktop-box__media">
@@ -253,7 +285,16 @@
                     </view>
                     <scroll-view v-else direction="horizontal" class="home-scroll" :show-scrollbar="false">
                         <view class="home-scroll__inner">
-                            <view class="avatar-box" v-for="item in avatarList" :key="item.id" :id="`home-avatar-${item.id}`" @click="goPreview(item.id, avatarList, `#home-avatar-${item.id}`, 90)">
+                            <view
+                                class="avatar-box press-card"
+                                v-for="item in avatarList"
+                                :key="item.id"
+                                :id="`home-avatar-${item.id}`"
+                                hover-class="press-card--round-active"
+                                :hover-start-time="30"
+                                :hover-stay-time="100"
+                                @click="goPreview(item.id, avatarList, `#home-avatar-${item.id}`, 90)"
+                            >
                                 <image class="avatar-image" :src="item.smallPicurl" mode="aspectFill" lazy-load></image>
                             </view>
                         </view>
@@ -391,12 +432,15 @@
                             </view>
                             <view
                                 v-else
-                                class="waterfall-card"
+                                class="waterfall-card press-card"
                                 :class="{
                                     'is-dark': settingsStore.isDark,
                                     'is-loading': !item.loaded && !item.loadError,
                                     'is-error': item.loadError
                                 }"
+                                hover-class="press-card--active"
+                                :hover-start-time="30"
+                                :hover-stay-time="100"
                                 @click="goPreview(item.id, recommendWallpapers, `#home-rec-${item.id}`)"
                             >
                                 <view
@@ -456,12 +500,15 @@
                             </view>
                             <view
                                 v-else
-                                class="waterfall-card"
+                                class="waterfall-card press-card"
                                 :class="{
                                     'is-dark': settingsStore.isDark,
                                     'is-loading': !item.loaded && !item.loadError,
                                     'is-error': item.loadError
                                 }"
+                                hover-class="press-card--active"
+                                :hover-start-time="30"
+                                :hover-stay-time="100"
                                 @click="goPreview(item.id, recommendWallpapers, `#home-rec-${item.id}`)"
                             >
                                 <view
@@ -533,7 +580,16 @@
                         <rotate-loading v-if="!classify.data?.length" style="height: 100%"></rotate-loading>
                         <scroll-view v-else direction="horizontal" class="home-scroll" :show-scrollbar="false">
                             <view class="home-scroll__inner">
-                                <view class="box" v-for="item in classify.data" :key="item.id" :id="`home-cls-${classify.id}-${item.id}`" @click="goPreview(item.id, classify.data, `#home-cls-${classify.id}-${item.id}`)">
+                                <view
+                                    class="box press-card"
+                                    v-for="item in classify.data"
+                                    :key="item.id"
+                                    :id="`home-cls-${classify.id}-${item.id}`"
+                                    hover-class="press-card--active"
+                                    :hover-start-time="30"
+                                    :hover-stay-time="100"
+                                    @click="goPreview(item.id, classify.data, `#home-cls-${classify.id}-${item.id}`)"
+                                >
                                 <image class="box-image" :src="item.smallPicurl" mode="aspectFill" lazy-load></image>
                                 <view v-if="item._timeBadgeKey || item._timeBadge" class="box-badge box-badge--subtle">
                                     <text class="box-badge__text">{{ item._timeBadgeKey ? t(`index.${item._timeBadgeKey}`) : item._timeBadge }}</text>
@@ -1101,25 +1157,36 @@ const getDailyFeatured = async () => {
     }
 };
 
+const shuffleList = <T>(items: T[]): T[] => {
+    const arr = items.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+    }
+    return arr;
+};
+
 const getAvatarList = async () => {
     try {
-        const res = await apiGetClassList({ classify_type: 4, pageNum: 1, pageSize: 12, ordering: '-created_at' });
+        const res = await apiGetRandomDay({ classify_type: 4, limit: 12 });
         if (res && res.data) {
-            avatarList.value = (res.data as any[]).map((item) => ({ ...handlePicUrl(item), classify_type: 4 }));
+            avatarList.value = shuffleList((res.data as any[]).map((item) => ({ ...handlePicUrl(item), classify_type: 4 }))).slice(0, 12);
         }
     } catch (e) {
-        console.warn('apiGetClassList(avatar) failed:', e);
+        console.warn('apiGetRandomDay(avatar) failed:', e);
     }
 };
 
 const getDesktopList = async () => {
     try {
-        const res = await apiGetClassList({ classify_type: 2, pageNum: 1, pageSize: 8, ordering: '-created_at' });
+        const res = await apiGetRandomDay({ classify_type: 2, limit: 8 });
         if (res && res.data) {
-            desktopList.value = (res.data as any[]).map((item) => ({ ...handlePicUrl(item), classify_type: 2 }));
+            desktopList.value = shuffleList((res.data as any[]).map((item) => ({ ...handlePicUrl(item), classify_type: 2 }))).slice(0, 8);
         }
     } catch (e) {
-        console.warn('apiGetClassList(desktop) failed:', e);
+        console.warn('apiGetRandomDay(desktop) failed:', e);
     }
 };
 
