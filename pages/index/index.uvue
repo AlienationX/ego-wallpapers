@@ -1459,7 +1459,11 @@ onShareTimeline(() => ({
 }
 
 .home-page.theme-light {
-    background: linear-gradient(to bottom, #edf0e6 0%, var(--page-background) 180px, var(--page-background) 100%);
+    background: linear-gradient(to bottom, #edf0e6 0%, #eef1f4 180px, #eef1f4 100%);
+}
+
+.home-page.theme-dark {
+    background: linear-gradient(to bottom, #181818 0%, #181818 100%);
 }
 
 .home-content {
@@ -1531,7 +1535,6 @@ onShareTimeline(() => ({
     overflow: hidden;
     border-radius: 16px;
     box-sizing: border-box;
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
 }
 
 .banner-card__image {
@@ -1828,13 +1831,13 @@ onShareTimeline(() => ({
 .refresh-btn {
     padding: 0 10px;
     height: 24px;
-    border-radius: 999px;
+    border-radius: 12px;
+    overflow: hidden;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    background-color: var(--panel-background-strong);
-    box-shadow: 0 2px 7px rgba(15, 23, 42, 0.08);
+    background-color: var(--panel-background-solid);
 }
 
 .refresh-icon {

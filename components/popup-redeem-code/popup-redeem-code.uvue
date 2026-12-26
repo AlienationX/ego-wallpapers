@@ -3,7 +3,6 @@
         <view v-if="sheetMounted" class="redeem-root">
         <view class="redeem-mask" :class="sheetClosing ? 'is-leaving' : 'is-entering'" @click="close"></view>
         <view class="redeem-sheet" :class="sheetClosing ? 'is-leaving' : 'is-entering'" :style="{ paddingBottom: sheetPaddingBottom }">
-            <view class="sheet-drag-handle"></view>
             <view class="sheet-header">
                 <view class="sheet-title-group">
                     <text class="sheet-title">{{ t('redeem.title') }}</text>
@@ -260,7 +259,7 @@ defineExpose({ open, close });
     right: 0;
     border-top-left-radius: 22px;
     border-top-right-radius: 22px;
-    padding: 10px 18px 28px;
+    padding: 18px 18px 28px;
     box-sizing: border-box;
     background: var(--popup-background);
     box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.18);
@@ -315,14 +314,6 @@ defineExpose({ open, close });
     100% {
         transform: translateY(100%);
     }
-}
-
-.sheet-drag-handle {
-    width: 32px;
-    height: 4px;
-    border-radius: 50px;
-    background: rgba(120, 120, 128, 0.3);
-    margin: 4px auto 12px;
 }
 
 .sheet-header {

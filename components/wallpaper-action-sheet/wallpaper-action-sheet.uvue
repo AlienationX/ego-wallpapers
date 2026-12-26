@@ -3,9 +3,6 @@
         <view v-if="sheetMounted" class="wallpaper-sheet-overlay" @click="handleCancel">
         <view class="wallpaper-sheet-mask" :class="sheetClosing ? 'is-leaving' : 'is-entering'"></view>
         <view class="wallpaper-sheet" :class="[themeClass, sheetClosing ? 'is-leaving' : 'is-entering']" :style="{ paddingBottom: sheetPaddingBottom }" @click.stop="noop">
-            <view class="wallpaper-sheet__handle-wrap">
-                <view class="wallpaper-sheet__handle"></view>
-            </view>
             <view class="wallpaper-sheet__header">
                 <view class="wallpaper-sheet__header-content">
                     <text class="wallpaper-sheet__title">{{ t('wallpaper.sheetTitle') }}</text>
@@ -305,27 +302,13 @@ defineExpose({ open, close });
     }
 }
 
-.wallpaper-sheet__handle-wrap {
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    padding: 8px 0 4px;
-}
-
-.wallpaper-sheet__handle {
-    width: 36px;
-    height: 4px;
-    border-radius: 50px;
-    background: var(--panel-border);
-}
-
 .wallpaper-sheet__header {
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
     min-height: 44px;
-    padding: 10px 18px 14px 22px;
+    padding: 18px 18px 14px 22px;
 }
 
 .wallpaper-sheet__header-content {

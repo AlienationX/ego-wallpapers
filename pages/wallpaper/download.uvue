@@ -332,7 +332,7 @@ const handleCardClick = (item: DownloadWallItem) => {
 const handleCardLongPress = (item: DownloadWallItem) => {
     if (!isSelectMode.value) {
         try {
-            uni.vibrateShort({});
+            uni.vibrateShort({ type: 'light' });
         } catch (e) {}
         isSelectMode.value = true;
         selectedIds.value = [item.id];

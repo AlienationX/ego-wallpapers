@@ -947,7 +947,7 @@ const handleCardClick = (item: FavWallItem) => {
 const handleCardLongPress = (item: FavWallItem) => {
     if (!isSelectMode.value) {
         try {
-            uni.vibrateShort({});
+            uni.vibrateShort({ type: 'light' });
         } catch (e) {}
         isSelectMode.value = true;
         selectedIds.value = [item.id];

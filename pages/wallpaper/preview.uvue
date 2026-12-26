@@ -72,8 +72,8 @@
                     <!-- 沉浸式场景预览模式 -->
                     <view
                         class="scene-overlay-wrap"
-                        :class="tempClockStyle ? 'is-previewing-clock' : sceneAnimClass"
-                        v-if="(isSceneMounted || tempClockStyle) && !isAvatarMode && !isDesktopMode"
+                        :class="sceneAnimClass"
+                        v-if="(isSceneMounted || clockStylePopupVisible) && !isAvatarMode && !isDesktopMode"
                     >
                         <lock-screen-overlay :clockStyle="tempClockStyle || activeSessionClockStyle"></lock-screen-overlay>
                     </view>
@@ -305,12 +305,22 @@
                         <view class="info-row">
                             <text class="info-label">{{ t('previewPage.tags') }}</text>
                             <view class="tag-list">
-                                <view class="tag" v-for="tag in currentTags" :key="tag" @click="goSearchByTag(tag)">
-                                    <text class="tag__text">{{ tag }}</text>
+                                <view
+                                    class="tag"
+                                    :class="settingsStore.isDark ? 'is-dark' : ''"
+                                    hover-class="tag--active"
+                                    :hover-stay-time="80"
+                                    v-for="tag in currentTags"
+                                    :key="tag"
+                                    @click="goSearchByTag(tag)"
+                                >
+                                    <text class="tag__text" :class="settingsStore.isDark ? 'is-dark' : ''"># {{ tag }}</text>
                                 </view>
                             </view>
                         </view>
-                        <text class="copyright" :class="settingsStore.isDark ? 'is-dark' : ''" user-select>{{ tp('message.copyrightStatement', { email: SERVICE_EMAIL }) }}</text>
+                        <view class="copyright" :class="settingsStore.isDark ? 'is-dark' : ''">
+                            <text class="copyright__text" :class="settingsStore.isDark ? 'is-dark' : ''" user-select>{{ tp('message.copyrightStatement', { email: SERVICE_EMAIL }) }}</text>
+                        </view>
                     </view>
                 </scroll-view>
             </view>
@@ -859,17 +869,15 @@ const onFrostedRequireVip = async () => {
 
 const openClockStyle = () => {
     tempClockStyle.value = currentClockStyle.value;
-    sceneAnimClass.value = '';
+    sceneAnimClass.value = 'is-previewing-clock';
     isSceneMounted.value = true;
     isClockStylePopupOpen.value = true;
     clockStylePopupVisible.value = true;
 };
 const closeClockStyle = () => {
     isClockStylePopupOpen.value = false;
-    tempClockStyle.value = '';
     clockStylePopupVisible.value = false;
     if (maskState.value) {
-        sceneAnimClass.value = 'is-leaving';
         isSceneMounted.value = false;
     }
 };
@@ -883,10 +891,13 @@ const applyTempClockStyle = async () => {
     if (!item) return;
 
     if (!item.isVip || userStore.isVip) {
-        settingsStore.options.clockStyle = item.value;
-        activeSessionClockStyle.value = item.value;
-        uni.showToast({ title: t('previewPage.styleApplied'), icon: 'none' });
+        const nextStyle = item.value;
         closeClockStyle();
+        uni.showToast({ title: t('previewPage.styleApplied'), icon: 'none' });
+        setTimeout(() => {
+            settingsStore.options.clockStyle = nextStyle;
+            activeSessionClockStyle.value = nextStyle;
+        }, 0);
         return;
     }
 
@@ -939,9 +950,12 @@ const applyTempClockStyle = async () => {
         if (res.data?.error) {
             uni.showToast({ title: res.data.error, icon: 'none' });
         } else {
-            activeSessionClockStyle.value = item.value;
-            uni.showToast({ title: t('previewPage.unlockStyleSuccess'), icon: 'none' });
+            const nextStyle = item.value;
             closeClockStyle();
+            uni.showToast({ title: t('previewPage.unlockStyleSuccess'), icon: 'none' });
+            setTimeout(() => {
+                activeSessionClockStyle.value = nextStyle;
+            }, 0);
         }
     } catch (e) {
         uni.showToast({ title: t('common.networkError'), icon: 'none' });
@@ -1209,7 +1223,7 @@ const maskChange = () => {
         if (sceneTimer) clearTimeout(sceneTimer);
         sceneAnimClass.value = 'is-leaving';
         sceneTimer = setTimeout(() => {
-            if (maskState.value && !tempClockStyle.value && !isAvatarMode.value) {
+            if (maskState.value && !clockStylePopupVisible.value && !isAvatarMode.value) {
                 isSceneMounted.value = false;
             }
         }, 480);
@@ -1227,6 +1241,7 @@ const maskChange = () => {
         }, 1050);
 
         if (sceneTimer) clearTimeout(sceneTimer);
+        tempClockStyle.value = '';
         isSceneMounted.value = true;
         sceneAnimClass.value = 'is-entering';
     }
@@ -2850,12 +2865,13 @@ const handleCopyWatermarkId = () => {
 }
 
 .info-scroll-view {
-    max-height: 400px;
+    max-height: 520px;
 }
 
 .info-content {
     display: flex;
     flex-direction: column;
+    padding-bottom: 12px;
 }
 
 .info-row {
@@ -2916,37 +2932,61 @@ const handleCopyWatermarkId = () => {
 }
 
 .tag-list {
+    flex: 1;
+    flex-shrink: 1;
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
 }
 
 .tag {
-    padding: 3px 10px;
-    border: 1px solid #28b389;
-    border-radius: 12px;
-    margin: 0 6px 6px 0;
-    background-color: rgba(40, 179, 137, 0.05);
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin: 0 8px 8px 0;
+    background-color: rgba(40, 179, 137, 0.1);
+}
+
+.tag.is-dark {
+    background-color: rgba(40, 179, 137, 0.16);
+}
+
+.tag--active {
+    opacity: 0.72;
+    transform: scale(0.96);
 }
 
 .tag__text {
-    font-size: 11px;
-    color: #28b389;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    color: #169c72;
+}
+
+.tag__text.is-dark {
+    color: #34d399;
 }
 
 .copyright {
     display: flex;
-    font-size: 12px;
-    padding: 10px;
-    border-radius: 5px;
-    margin: 10px 0;
-    line-height: 1.6em;
+    flex-direction: column;
+    padding: 10px 12px;
+    border-radius: 8px;
+    margin-top: 8px;
+    margin-bottom: 6px;
     background-color: #f6f6f6;
-    color: #666666;
 }
 
 .copyright.is-dark {
     background-color: rgba(255, 255, 255, 0.06);
+}
+
+.copyright__text {
+    font-size: 12px;
+    line-height: 1.6em;
+    color: #666666;
+}
+
+.copyright__text.is-dark {
     color: #94a3b8;
 }
 

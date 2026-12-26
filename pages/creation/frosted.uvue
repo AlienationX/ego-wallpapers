@@ -18,11 +18,16 @@
 
         <!-- 主内容 -->
         <view class="frosted-body" :style="{ paddingBottom: contentBottomPadding }">
-            <!-- 1. 手机模型预览 -->
+            <!-- 1. 手机模型预览（与预览页弹窗同款 1:2.02 自适应比例与桌面模拟层） -->
             <view class="preview-stage">
-                <view class="phone-frame" :class="settingsStore.isDark ? 'phone-frame--dark' : 'phone-frame--light'" @click="openImagePicker">
+                <view
+                    class="phone-frame"
+                    :class="settingsStore.isDark ? 'phone-frame--dark' : 'phone-frame--light'"
+                    :style="phoneFrameStyle"
+                    @click="openImagePicker"
+                >
                     <!-- 底图与模糊层四周外扩 30px，避免 backdrop-filter 采样到边框外底色产生内缘黑影 -->
-                    <image class="phone-wallpaper" :src="currentPicUrl" mode="aspectFill"></image>
+                    <image class="phone-wallpaper" :src="currentPicUrl" mode="aspectFill" :style="phoneBleedStyle"></image>
                     <view class="phone-blur-overlay" :style="previewBlurOverlayStyle"></view>
 
                     <!-- 模拟桌面 -->
@@ -34,7 +39,7 @@
                         <view class="mock-grid">
                             <view v-for="app in mockAppList" :key="app.nameKey" class="mock-app-item">
                                 <view class="mock-app-icon" :style="{ backgroundColor: app.color }">
-                                    <mdi-icon :path="app.icon" size="18px" color="#ffffff"></mdi-icon>
+                                    <mdi-icon :path="app.icon" size="15px" color="#ffffff"></mdi-icon>
                                 </view>
                                 <text class="mock-app-name">{{ t(app.nameKey) }}</text>
                             </view>
@@ -42,33 +47,33 @@
 
                         <view class="mock-dock">
                             <view class="mock-dock__icon" style="background-color: #34c759;">
-                                <mdi-icon path="/static/icons/cellphone.svg" size="18px" color="#ffffff"></mdi-icon>
+                                <mdi-icon path="/static/icons/cellphone.svg" size="15px" color="#ffffff"></mdi-icon>
                             </view>
                             <view class="mock-dock__icon" style="background-color: #007aff;">
-                                <mdi-icon path="/static/icons/comment-processing.svg" size="18px" color="#ffffff"></mdi-icon>
+                                <mdi-icon path="/static/icons/comment-processing.svg" size="15px" color="#ffffff"></mdi-icon>
                             </view>
                             <view class="mock-dock__icon" style="background-color: #ff9500;">
-                                <mdi-icon path="/static/icons/navigation-variant.svg" size="18px" color="#ffffff"></mdi-icon>
+                                <mdi-icon path="/static/icons/navigation-variant.svg" size="15px" color="#ffffff"></mdi-icon>
                             </view>
                             <view class="mock-dock__icon" style="background-color: #5856d6;">
-                                <mdi-icon path="/static/icons/camera.svg" size="18px" color="#ffffff"></mdi-icon>
+                                <mdi-icon path="/static/icons/camera.svg" size="15px" color="#ffffff"></mdi-icon>
                             </view>
                         </view>
                     </view>
 
-                    <!-- 桌面显隐 -->
+                    <!-- 右上角模拟桌面切换胶囊（与预览页弹窗对齐） -->
                     <view class="toggle-mock-pill" :class="{ 'is-active': showMockApps }" @click.stop="toggleMockApps">
-                        <mdi-icon path="/static/icons/view-grid.svg" size="14px" color="#ffffff"></mdi-icon>
+                        <mdi-icon path="/static/icons/view-grid.svg" size="12px" color="#ffffff"></mdi-icon>
                         <text class="toggle-text">{{ showMockApps ? t('frostedMaker.hideApps') : t('frostedMaker.showApps') }}</text>
                     </view>
                 </view>
             </view>
 
             <!-- 更换壁纸 -->
-            <view class="change-strip" @click="openImagePicker">
+            <view class="change-strip" hover-class="change-strip--active" :hover-stay-time="80" @click="openImagePicker">
                 <view class="change-strip__left">
                     <view class="change-strip__icon">
-                        <mdi-icon path="/static/icons/image.svg" size="20px" color="#ffffff"></mdi-icon>
+                        <mdi-icon path="/static/icons/image.svg" size="18px" color="#ffffff"></mdi-icon>
                     </view>
                     <view class="change-strip__text">
                         <text class="change-strip__title">{{ t('frostedMaker.changeImage') }}</text>
@@ -80,71 +85,80 @@
                 </view>
             </view>
 
-            <!-- 2. 参数面板 -->
+            <!-- 2. 参数控制区（与预览页弹窗同款 4 列单行预设 + 紧凑滑块卡片） -->
             <view class="controls-panel">
-                <view class="section-header">
+                <view class="frosted-section">
                     <text class="section-title">{{ t('frostedMaker.presets') }}</text>
-                </view>
-                <view class="presets-row">
-                    <view
-                        v-for="item in presetOptions"
-                        :key="item.value"
-                        class="preset-card"
-                        :class="{ 'is-active': currentPreset === item.value }"
-                        @click="selectPreset(item)"
-                    >
-                        <text class="preset-name" :class="{ 'is-active': currentPreset === item.value }">{{ t(item.nameKey) }}</text>
-                        <text class="preset-value">{{ item.blur }}px</text>
+                    <view class="presets-row">
+                        <view
+                            v-for="item in presetOptions"
+                            :key="item.value"
+                            class="preset-card"
+                            :class="{ 'is-active': currentPreset === item.value }"
+                            @click="selectPreset(item)"
+                        >
+                            <text class="preset-name" :class="{ 'is-active': currentPreset === item.value }">{{ t(item.nameKey) }}</text>
+                            <text class="preset-value" :class="{ 'is-active': currentPreset === item.value }">{{ item.blur }}px</text>
+                        </view>
                     </view>
                 </view>
 
-                <view class="slider-block">
-                    <view class="slider-meta">
-                        <text class="meta-label">{{ t('frostedMaker.blurLevel') }}</text>
-                        <text class="meta-num">{{ blurRadius }}px</text>
+                <view class="sliders-card">
+                    <view class="slider-block">
+                        <view class="slider-meta">
+                            <text class="meta-label">{{ t('frostedMaker.blurLevel') }}</text>
+                            <text class="meta-num">{{ blurRadius }}px</text>
+                        </view>
+                        <slider
+                            :value="blurRadius"
+                            :min="0"
+                            :max="100"
+                            :step="1"
+                            active-color="#6366f1"
+                            background-color="rgba(120, 120, 128, 0.2)"
+                            :block-size="20"
+                            @changing="onBlurChanging"
+                            @change="onBlurChange"
+                        ></slider>
                     </view>
-                    <slider
-                        :value="blurRadius"
-                        :min="0"
-                        :max="100"
-                        :step="1"
-                        active-color="#6366f1"
-                        background-color="rgba(120, 120, 128, 0.2)"
-                        :block-size="20"
-                        @changing="onBlurChanging"
-                        @change="onBlurChange"
-                    ></slider>
-                </view>
 
-                <view class="slider-block">
-                    <view class="slider-meta">
-                        <text class="meta-label">{{ t('frostedMaker.dimLevel') }}</text>
-                        <text class="meta-num">{{ Math.round(darkness * 100) }}%</text>
+                    <view class="slider-block">
+                        <view class="slider-meta">
+                            <text class="meta-label">{{ t('frostedMaker.dimLevel') }}</text>
+                            <text class="meta-num">{{ Math.round(darkness * 100) }}%</text>
+                        </view>
+                        <slider
+                            :value="Math.round(darkness * 100)"
+                            :min="0"
+                            :max="50"
+                            :step="1"
+                            active-color="#6366f1"
+                            background-color="rgba(120, 120, 128, 0.2)"
+                            :block-size="20"
+                            @changing="onDarknessChanging"
+                            @change="onDarknessChange"
+                        ></slider>
                     </view>
-                    <slider
-                        :value="Math.round(darkness * 100)"
-                        :min="0"
-                        :max="50"
-                        :step="1"
-                        active-color="#6366f1"
-                        background-color="rgba(120, 120, 128, 0.2)"
-                        :block-size="20"
-                        @changing="onDarknessChanging"
-                        @change="onDarknessChange"
-                    ></slider>
                 </view>
             </view>
         </view>
 
         <!-- 3. 底部保存栏 -->
-        <view class="bottom-bar" :style="{ paddingBottom: safeBottom }">
-            <view class="save-btn" :class="{ 'is-disabled': isSaving }" @click="handleSaveFrosted">
+        <view class="bottom-bar" :style="{ paddingBottom: bottomBarPadding }">
+            <view
+                class="save-btn"
+                :class="{ 'is-disabled': isSaving }"
+                hover-class="save-btn--active"
+                :hover-stay-time="80"
+                @click="handleSaveFrosted"
+            >
                 <mdi-icon
-                    :path="userStore.isVip ? '/static/icons/download.svg' : '/static/icons/crown-circle.svg'"
+                    v-if="!userStore.isVip"
+                    path="/static/icons/crown-circle.svg"
                     size="20px"
-                    :color="userStore.isVip ? '#ffffff' : '#fbbf24'"
+                    color="#fbbf24"
                 ></mdi-icon>
-                <text class="save-btn__text">
+                <text class="save-btn__text" :class="{ 'has-icon': !userStore.isVip }">
                     {{ isSaving ? t('frostedMaker.generating') : (userStore.isVip ? t('frostedMaker.saveFrosted') : t('frostedMaker.vipSaveFrosted')) }}
                 </text>
             </view>
@@ -230,22 +244,42 @@ const exportCanvasH = ref(2400);
 const exportCanvasCssW = ref(360);
 const exportCanvasCssH = ref(800);
 
+// 手机预览模型尺寸：按 1:2.02 真实手机比例自适应屏幕高度（与预览页弹窗同源）
+const winInfo = uni.getWindowInfo ? uni.getWindowInfo() : ({} as any);
+const screenHeight = Number(winInfo?.screenHeight || winInfo?.windowHeight || 840);
+const phoneFrameH = Math.min(344, Math.max(248, Math.round(screenHeight * 0.37)));
+const phoneFrameW = Math.round(phoneFrameH * 0.495);
+const BLUR_BLEED_PX = 30;
+
+const phoneFrameStyle = {
+    width: `${phoneFrameW}px`,
+    height: `${phoneFrameH}px`,
+};
+
+const phoneBleedStyle = {
+    width: `${phoneFrameW + BLUR_BLEED_PX * 2}px`,
+    height: `${phoneFrameH + BLUR_BLEED_PX * 2}px`,
+    top: `${-BLUR_BLEED_PX}px`,
+    left: `${-BLUR_BLEED_PX}px`,
+};
+
 const previewBlurOverlayStyle = computed(() => {
-    // 创作页预览框宽 180px，按 180/640 = 0.28125 换算，与弹窗(160px)及导出图保持完全一致的 σ/W 比例
-    const blurPx = blurRadius.value > 0 ? Math.max(1, Math.round(blurRadius.value * 0.28)) : 0;
+    // 按 phoneFrameW / 640 与导出图及预览页弹窗严格 1:1 对齐，并同尺寸外扩消除边缘黑影
+    const blurPx = blurRadius.value > 0 ? Math.max(1, Math.min(25, Math.round((blurRadius.value * phoneFrameW) / 640))) : 0;
     const dim = Math.max(0, Math.min(0.85, Number(darkness.value) || 0));
+    const boxRule = `width: ${phoneFrameW + BLUR_BLEED_PX * 2}px; height: ${phoneFrameH + BLUR_BLEED_PX * 2}px; top: ${-BLUR_BLEED_PX}px; left: ${-BLUR_BLEED_PX}px;`;
     // #ifdef APP
-    return `backdrop-filter: blur(${blurPx}px); background-color: rgba(0, 0, 0, ${dim});`;
+    return `${boxRule} backdrop-filter: blur(${blurPx}px); background-color: rgba(0, 0, 0, ${dim});`;
     // #endif
     // #ifndef APP
-    return `backdrop-filter: blur(${blurPx}px); -webkit-backdrop-filter: blur(${blurPx}px); background-color: rgba(0, 0, 0, ${dim});`;
+    return `${boxRule} backdrop-filter: blur(${blurPx}px); -webkit-backdrop-filter: blur(${blurPx}px); background-color: rgba(0, 0, 0, ${dim});`;
     // #endif
 });
 
 const pageMinHeight = computed(() => getPageMinHeight());
 const statusBarTop = computed(() => `${getStatusBarHeight() || 24}px`);
-const safeBottom = computed(() => `${getSafeAreaBottom()}px`);
-const contentBottomPadding = computed(() => `${180 + getSafeAreaBottom()}px`);
+const bottomBarPadding = computed(() => `${Math.max(12, getSafeAreaBottom())}px`);
+const contentBottomPadding = computed(() => `${88 + Math.max(12, getSafeAreaBottom())}px`);
 
 const presetOptions = [
     { value: 'light', nameKey: 'frostedMaker.presetLight', blur: 15, darkness: 0.08 },
@@ -288,7 +322,7 @@ const selectPreset = (item: { value: string; blur: number; darkness: number }) =
     blurRadius.value = item.blur;
     darkness.value = item.darkness;
     try {
-        uni.vibrateShort({});
+        uni.vibrateShort({ type: 'light' });
     } catch (e) {}
 };
 
@@ -444,21 +478,23 @@ onLoad((options: any) => {
     display: flex;
     flex-direction: column;
     background-color: var(--page-background);
+    padding-bottom: 6px;
 }
 
 .nav-content {
-    height: 44px;
+    min-height: 48px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 0 12px;
+    padding: 4px 16px 0;
     box-sizing: border-box;
 }
 
 .nav-back-btn {
     width: 36px;
     height: 36px;
+    border-radius: 999px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -472,15 +508,15 @@ onLoad((options: any) => {
 }
 
 .nav-title {
-    font-size: 16px;
+    font-size: 17px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .nav-subtitle {
-    font-size: 10px;
+    font-size: 11px;
     color: var(--text-tertiary);
-    margin-top: 1px;
+    margin-top: 2px;
 }
 
 .nav-placeholder {
@@ -491,7 +527,7 @@ onLoad((options: any) => {
 .frosted-body {
     display: flex;
     flex-direction: column;
-    padding: 4px 12px 0;
+    padding: 4px 16px 0;
 }
 
 .preview-stage {
@@ -499,44 +535,32 @@ onLoad((options: any) => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    padding: 8px 0 12px;
+    padding: 6px 0 14px;
 }
 
 .phone-frame {
     position: relative;
-    width: 180px;
-    height: 390px;
-    border-radius: 26px;
+    border-radius: 24px;
     overflow: hidden;
-    border: 2px solid rgba(255, 255, 255, 0.16);
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
     background-color: transparent;
 }
 
 .phone-frame--light {
-    border-color: rgba(15, 23, 42, 0.2);
-    background-color: transparent;
+    border-color: rgba(15, 23, 42, 0.16);
 }
 
 .phone-frame--dark {
-    border-color: rgba(255, 255, 255, 0.16);
-    background-color: transparent;
+    border-color: rgba(255, 255, 255, 0.18);
 }
 
 .phone-wallpaper {
     position: absolute;
-    top: -30px;
-    left: -30px;
-    width: 240px;
-    height: 450px;
     z-index: 1;
 }
 
 .phone-blur-overlay {
     position: absolute;
-    top: -30px;
-    left: -30px;
-    width: 240px;
-    height: 450px;
     z-index: 2;
     pointer-events: none;
 }
@@ -550,34 +574,33 @@ onLoad((options: any) => {
     z-index: 5;
     display: flex;
     flex-direction: column;
-    padding: 14px 12px;
+    justify-content: space-between;
+    padding: 12px 10px 10px;
     box-sizing: border-box;
+    pointer-events: none;
 }
 
 .mock-widget {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    justify-content: space-between;
     align-items: center;
-    margin-top: 12px;
+    padding: 1px 4px 0;
 }
 
 .mock-widget__time {
-    font-size: 36px;
-    font-weight: 300;
-    color: #ffffff;
-}
-
-.mock-widget__date {
     font-size: 11px;
-    color: rgba(255, 255, 255, 0.85);
-    margin-top: 2px;
+    line-height: 14px;
+    font-weight: 700;
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
 }
 
 .mock-grid {
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
-    margin-top: 24px;
+    margin-top: 16px;
 }
 
 .mock-app-item {
@@ -589,59 +612,54 @@ onLoad((options: any) => {
 }
 
 .mock-app-icon {
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-}
-
-.mock-app-icon__text {
-    font-size: 15px;
-    color: #ffffff;
-    font-weight: 600;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
 }
 
 .mock-app-name {
-    font-size: 9px;
-    color: rgba(255, 255, 255, 0.9);
-    margin-top: 4px;
+    font-size: 8px;
+    line-height: 11px;
+    color: #ffffff;
+    margin-top: 3px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
 }
 
 .mock-dock {
-    position: absolute;
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
-    height: 54px;
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.22);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-around;
+    background: rgba(255, 255, 255, 0.24);
+    border-radius: 13px;
+    padding: 6px;
+    margin-top: auto;
 }
 
 .mock-dock__icon {
-    width: 32px;
-    height: 32px;
-    border-radius: 9px;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
 .toggle-mock-pill {
     position: absolute;
-    right: 8px;
-    bottom: 74px;
-    height: 22px;
-    padding: 0 8px;
-    border-radius: 999px;
-    background: rgba(15, 23, 42, 0.55);
+    top: 9px;
+    right: 9px;
+    z-index: 10;
+    padding: 3px 7px;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.52);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -652,22 +670,11 @@ onLoad((options: any) => {
 }
 
 .toggle-text {
-    font-size: 9px;
+    font-size: 8px;
+    line-height: 12px;
+    font-weight: 500;
     color: #ffffff;
     margin-left: 3px;
-}
-
-.preview-loading {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    background: rgba(0, 0, 0, 0.15);
 }
 
 .change-strip {
@@ -675,10 +682,15 @@ onLoad((options: any) => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 12px;
-    border-radius: 14px;
+    padding: 9px 12px;
+    border-radius: 12px;
     background-color: var(--panel-background);
     border: 1px solid var(--panel-border);
+    margin-bottom: 12px;
+}
+
+.change-strip--active {
+    opacity: 0.85;
 }
 
 .change-strip__left {
@@ -688,10 +700,10 @@ onLoad((options: any) => {
 }
 
 .change-strip__icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: linear-gradient(to bottom right, #6366f1 0%, #8b5cf6 100%);
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background-color: #6366f1;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -705,7 +717,7 @@ onLoad((options: any) => {
 }
 
 .change-strip__title {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 700;
     color: var(--text-primary);
 }
@@ -713,14 +725,14 @@ onLoad((options: any) => {
 .change-strip__desc {
     font-size: 11px;
     color: var(--text-tertiary);
-    margin-top: 2px;
+    margin-top: 1px;
 }
 
 .change-strip__badge {
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
     border-radius: 999px;
-    background: rgba(99, 102, 241, 0.1);
+    background-color: rgba(99, 102, 241, 0.1);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -728,45 +740,39 @@ onLoad((options: any) => {
 }
 
 .controls-panel {
-    margin-top: 14px;
-    padding: 14px 12px;
-    border-radius: 16px;
-    background-color: var(--panel-background);
-    border: 1px solid var(--panel-border);
     display: flex;
     flex-direction: column;
 }
 
-.section-header {
+.frosted-section {
     display: flex;
-    flex-direction: row;
-    align-items: center;
-    margin-bottom: 10px;
+    flex-direction: column;
+    margin-bottom: 12px;
 }
 
 .section-title {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
 }
 
 .presets-row {
     display: flex;
     flex-direction: row;
-    flex-wrap: wrap;
     justify-content: space-between;
 }
 
 .preset-card {
-    width: 48%;
-    padding: 10px 0;
-    margin-bottom: 8px;
-    border-radius: 10px;
-    background-color: var(--panel-background-strong);
-    border: 1px solid transparent;
+    width: 23.5%;
+    padding: 7px 0;
+    border-radius: 9px;
+    background-color: var(--panel-background);
+    border: 1px solid var(--panel-border);
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
 }
 
 .preset-card.is-active {
@@ -775,9 +781,9 @@ onLoad((options: any) => {
 }
 
 .preset-name {
-    font-size: 13px;
+    font-size: 11px;
     font-weight: 600;
-    color: var(--text-secondary);
+    color: var(--text-primary);
 }
 
 .preset-name.is-active {
@@ -785,13 +791,26 @@ onLoad((options: any) => {
 }
 
 .preset-value {
-    font-size: 10px;
+    font-size: 9px;
     color: var(--text-tertiary);
-    margin-top: 2px;
+    margin-top: 1px;
+}
+
+.preset-value.is-active {
+    color: #6366f1;
+}
+
+.sliders-card {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--panel-background);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 10px 12px 2px;
 }
 
 .slider-block {
-    margin-top: 10px;
+    margin-bottom: 8px;
     display: flex;
     flex-direction: column;
 }
@@ -805,14 +824,14 @@ onLoad((options: any) => {
 }
 
 .meta-label {
-    font-size: 13px;
+    font-size: 11px;
     color: var(--text-secondary);
 }
 
 .meta-num {
-    font-size: 13px;
-    font-weight: 700;
-    color: #6366f1;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-primary);
 }
 
 .bottom-bar {
@@ -820,30 +839,40 @@ onLoad((options: any) => {
     left: 0;
     right: 0;
     bottom: 0;
-    padding: 10px 12px;
+    padding-top: 10px;
+    padding-left: 16px;
+    padding-right: 16px;
     box-sizing: border-box;
     background-color: var(--page-background);
-    border-top: 1px solid var(--panel-border);
 }
 
 .save-btn {
-    height: 48px;
-    border-radius: 999px;
-    background: linear-gradient(to bottom right, #6366f1 0%, #8b5cf6 100%);
+    height: 47px;
+    border-radius: 24px;
+    background-color: #6366f1;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
+    overflow: hidden;
 }
 
 .save-btn.is-disabled {
-    opacity: 0.6;
+    opacity: 0.75;
+}
+
+.save-btn--active {
+    opacity: 0.85;
+    transform: scale(0.98);
 }
 
 .save-btn__text {
-    font-size: 15px;
-    font-weight: 700;
+    font-size: 14px;
+    font-weight: 600;
     color: #ffffff;
+}
+
+.save-btn__text.has-icon {
     margin-left: 6px;
 }
 

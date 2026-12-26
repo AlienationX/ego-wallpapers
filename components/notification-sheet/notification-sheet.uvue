@@ -18,15 +18,27 @@
 
             <!-- 分类选项卡 -->
             <view class="tab-segment">
-                <view class="tab-segment__item" :class="{ 'tab-segment__item--active': activeTab === 'all' }" @click="activeTab = 'all'">
-                    <text class="tab-segment__label">{{ t('common.all') }}</text>
+                <view
+                    class="tab-segment__item"
+                    :class="[activeTab === 'all' ? 'tab-segment__item--active' : '', settingsStore.isDark ? 'is-dark' : '']"
+                    @click="activeTab = 'all'"
+                >
+                    <text class="tab-segment__label" :class="{ 'tab-segment__label--active': activeTab === 'all' }">{{ t('common.all') }}</text>
                 </view>
-                <view class="tab-segment__item" :class="{ 'tab-segment__item--active': activeTab === 'wallpapers' }" @click="activeTab = 'wallpapers'">
-                    <text class="tab-segment__label">{{ t('index.newWallpapersNoticeTitle') }}</text>
+                <view
+                    class="tab-segment__item"
+                    :class="[activeTab === 'wallpapers' ? 'tab-segment__item--active' : '', settingsStore.isDark ? 'is-dark' : '']"
+                    @click="activeTab = 'wallpapers'"
+                >
+                    <text class="tab-segment__label" :class="{ 'tab-segment__label--active': activeTab === 'wallpapers' }">{{ t('index.newWallpapersNoticeTitle') }}</text>
                     <text v-if="statusStore.newWallpapersCount > 0" class="tab-segment__count">{{ statusStore.newWallpapersCount }}</text>
                 </view>
-                <view class="tab-segment__item" :class="{ 'tab-segment__item--active': activeTab === 'notices' }" @click="activeTab = 'notices'">
-                    <text class="tab-segment__label">{{ t('index.notice') }}</text>
+                <view
+                    class="tab-segment__item"
+                    :class="[activeTab === 'notices' ? 'tab-segment__item--active' : '', settingsStore.isDark ? 'is-dark' : '']"
+                    @click="activeTab = 'notices'"
+                >
+                    <text class="tab-segment__label" :class="{ 'tab-segment__label--active': activeTab === 'notices' }">{{ t('index.notice') }}</text>
                 </view>
             </view>
 
@@ -36,6 +48,8 @@
                 <view
                     v-if="(activeTab === 'all' || activeTab === 'wallpapers') && statusStore.newWallpapersCount > 0"
                     class="notify-card"
+                    hover-class="notify-card--active"
+                    :hover-stay-time="80"
                     @click="goTimeline"
                 >
                     <view class="notify-card__icon notify-card__icon--wallpaper">
@@ -43,7 +57,7 @@
                     </view>
                     <view class="notify-card__content">
                         <view class="notify-card__row">
-                            <text class="notify-card__title">{{ t('index.newWallpapersNoticeTitle') }}</text>
+                            <text class="notify-card__title" max-lines="1">{{ t('index.newWallpapersNoticeTitle') }}</text>
                             <text class="notify-card__badge">{{ statusStore.newWallpapersCount }}P</text>
                         </view>
                         <text class="notify-card__desc" max-lines="2">
@@ -61,6 +75,8 @@
                         v-for="item in noticeList"
                         :key="item.id"
                         class="notify-card"
+                        hover-class="notify-card--active"
+                        :hover-stay-time="80"
                         @click="goNoticeDetail(item)"
                     >
                         <view class="notify-card__icon notify-card__icon--notice">
@@ -68,7 +84,7 @@
                         </view>
                         <view class="notify-card__content">
                             <view class="notify-card__row">
-                                <text class="notify-card__title">{{ getNoticeTitle(item) }}</text>
+                                <text class="notify-card__title" max-lines="1">{{ getNoticeTitle(item) }}</text>
                                 <text v-if="item.created_at || item.publish_date" class="notify-card__time">
                                     {{ formatTime(item.publish_date || item.created_at) }}
                                 </text>
@@ -100,6 +116,7 @@ import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useTranslateParams } from '@/utils/i18n';
 import { useStatusStore } from '@/stores/status';
+import { useSettingsStore } from '@/stores/settings';
 import { apiGetNotice } from '@/api/wallpaper';
 import { getStatusBarHeight } from '@/utils/layout';
 
@@ -118,6 +135,7 @@ const { t, locale } = useI18n();
 const isEn = computed(() => locale.value === 'en');
 const { tp } = useTranslateParams();
 const statusStore = useStatusStore();
+const settingsStore = useSettingsStore();
 
 const statusBarHeight = ref(getStatusBarHeight() || 0);
 const sheetPaddingTop = computed(() => `${statusBarHeight.value + 12}px`);
@@ -382,7 +400,6 @@ defineExpose({
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background: rgba(120, 120, 128, 0.1);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -393,20 +410,17 @@ defineExpose({
 .tab-segment {
     display: flex;
     flex-direction: row;
-    background: var(--panel-background-strong);
-    border-radius: 10px;
+    background-color: var(--popup-option-background);
+    border-radius: 12px;
     padding: 3px;
     margin-bottom: 14px;
 }
 
 .tab-segment__item {
     flex: 1;
-    text-align: center;
-    padding: 7px 0;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-secondary);
-    border-radius: 8px;
+    padding: 8px 0;
+    border-radius: 9px;
+    background-color: transparent;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -414,9 +428,23 @@ defineExpose({
 }
 
 .tab-segment__item--active {
-    background: var(--popup-background);
+    background-color: #ffffff;
+}
+
+.tab-segment__item--active.is-dark {
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+.tab-segment__label {
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.tab-segment__label--active {
     color: var(--text-primary);
-    box-shadow: 0 2px 7px var(--shadow-color);
+    font-weight: 700;
 }
 
 .tab-segment__count {
@@ -437,18 +465,22 @@ defineExpose({
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 12px;
-    background: var(--panel-background);
-    border-radius: 12px;
+    padding: 12px 14px;
+    background-color: var(--popup-option-background);
+    border-radius: 14px;
     margin-bottom: 10px;
-    border: 1px solid var(--panel-border);
+}
+
+.notify-card--active {
+    opacity: 0.78;
+    transform: scale(0.985);
 }
 
 .notify-card__icon {
     width: 40px;
     height: 40px;
-    border-radius: 10px;
-    background: rgba(59, 130, 246, 0.12);
+    border-radius: 12px;
+    background: rgba(59, 130, 246, 0.14);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -457,13 +489,13 @@ defineExpose({
 }
 
 .notify-card__icon--notice {
-    background: rgba(245, 158, 11, 0.12);
+    background: rgba(245, 158, 11, 0.14);
 }
 
 .notify-card__content {
     flex: 1;
     overflow: hidden;
-    margin-left: 10px;
+    margin-left: 12px;
 }
 
 .notify-card__row {
@@ -475,6 +507,9 @@ defineExpose({
 }
 
 .notify-card__title {
+    flex: 1;
+    flex-shrink: 1;
+    margin-right: 8px;
     font-size: 14px;
     font-weight: 600;
     color: var(--text-primary);
