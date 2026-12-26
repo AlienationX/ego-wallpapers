@@ -217,24 +217,32 @@
                         <text class="disclaimer-text" :class="settingsStore.isDark ? '' : 'is-light'" user-select>{{ tp('message.copyrightStatement', { email: SERVICE_EMAIL }) }}</text>
                     </view>
                     <view class="extra-grid">
-                        <view class="grid-cell">
-                            <mdi-icon path="/static/icons/fire.svg" size="16px" color="#94a3b8"></mdi-icon>
-                            <text class="cell-label" :class="settingsStore.isDark ? '' : 'is-light'">{{ t('common.views') }}</text>
+                        <view class="grid-cell" :class="settingsStore.isDark ? '' : 'is-light'">
+                            <view class="grid-cell__head">
+                                <mdi-icon path="/static/icons/fire.svg" size="14px" color="#94a3b8"></mdi-icon>
+                                <text class="cell-label" :class="settingsStore.isDark ? '' : 'is-light'">{{ t('common.views') }}</text>
+                            </view>
                             <text class="cell-value" :class="settingsStore.isDark ? '' : 'is-light'">{{ currentInfo.views ?? 0 }}</text>
                         </view>
-                        <view class="grid-cell">
-                            <mdi-icon path="/static/icons/download.svg" size="16px" color="#94a3b8"></mdi-icon>
-                            <text class="cell-label" :class="settingsStore.isDark ? '' : 'is-light'">{{ t('common.downloads') }}</text>
+                        <view class="grid-cell" :class="settingsStore.isDark ? '' : 'is-light'">
+                            <view class="grid-cell__head">
+                                <mdi-icon path="/static/icons/download.svg" size="14px" color="#94a3b8"></mdi-icon>
+                                <text class="cell-label" :class="settingsStore.isDark ? '' : 'is-light'">{{ t('common.downloads') }}</text>
+                            </view>
                             <text class="cell-value" :class="settingsStore.isDark ? '' : 'is-light'">{{ currentInfo.downloads ?? 0 }}</text>
                         </view>
-                        <view class="grid-cell">
-                            <mdi-icon path="/static/icons/information-outline.svg" size="16px" color="#94a3b8"></mdi-icon>
-                            <text class="cell-label" :class="settingsStore.isDark ? '' : 'is-light'">{{ t('previewPage.resolution').replace(':', '') }}</text>
+                        <view class="grid-cell" :class="settingsStore.isDark ? '' : 'is-light'">
+                            <view class="grid-cell__head">
+                                <mdi-icon path="/static/icons/information-outline.svg" size="14px" color="#94a3b8"></mdi-icon>
+                                <text class="cell-label" :class="settingsStore.isDark ? '' : 'is-light'">{{ t('previewPage.resolution').replace(':', '') }}</text>
+                            </view>
                             <text class="cell-value" :class="settingsStore.isDark ? '' : 'is-light'">{{ currentInfo.width && currentInfo.height ? `${currentInfo.width}×${currentInfo.height}` : '--' }}</text>
                         </view>
-                        <view class="grid-cell">
-                            <mdi-icon path="/static/icons/image.svg" size="16px" color="#94a3b8"></mdi-icon>
-                            <text class="cell-label" :class="settingsStore.isDark ? '' : 'is-light'">{{ t('previewPage.fileSize').replace(':', '') }}</text>
+                        <view class="grid-cell" :class="settingsStore.isDark ? '' : 'is-light'">
+                            <view class="grid-cell__head">
+                                <mdi-icon path="/static/icons/image.svg" size="14px" color="#94a3b8"></mdi-icon>
+                                <text class="cell-label" :class="settingsStore.isDark ? '' : 'is-light'">{{ t('previewPage.fileSize').replace(':', '') }}</text>
+                            </view>
                             <text class="cell-value" :class="settingsStore.isDark ? '' : 'is-light'">{{ formatFileSize(currentInfo.file_size) }}</text>
                         </view>
                     </view>
@@ -2669,20 +2677,35 @@ const handleCopyWatermarkId = () => {
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
+    justify-content: space-between;
 }
 
 .grid-cell {
-    width: 50%;
+    width: 48.2%;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.06);
+    box-sizing: border-box;
+}
+
+.grid-cell.is-light {
+    background-color: rgba(255, 255, 255, 0.85);
+}
+
+.grid-cell__head {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 4px 0;
 }
 
 .cell-label {
-    font-size: 12px;
+    font-size: 11px;
+    line-height: 15px;
     color: #94a3b8;
-    margin-left: 6px;
+    margin-left: 5px;
 }
 
 .cell-label.is-light {
@@ -2690,10 +2713,11 @@ const handleCopyWatermarkId = () => {
 }
 
 .cell-value {
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 700;
     color: #f1f5f9;
-    margin-left: auto;
+    margin-top: 6px;
 }
 
 .cell-value.is-light {

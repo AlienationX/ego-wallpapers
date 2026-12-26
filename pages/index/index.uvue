@@ -125,37 +125,66 @@
                 </view>
             </view>
 
-            <!-- Latest Release -->
-            <view class="select">
-                <text class="select-watermark">Latest</text>
-                <index-title :title="t('index.latestRelease')">
+            <!-- 头像专区（App Store 风格横向 3 行一列分组列表） -->
+            <view class="select avatar-section">
+                <text class="select-watermark">Avatar</text>
+                <index-title :title="t('channels.avatar')">
                     <template #custom>
-                        <view class="more-btn" @click="goTimeline">
+                        <view class="more-btn" @click="goClassifyType(4)">
                             <text class="more-btn__text">{{ t('common.seeAll') }}</text>
                             <mdi-icon path="/static/icons/chevron-right.svg" size="16px" color="var(--text-secondary)"></mdi-icon>
                         </view>
                     </template>
                 </index-title>
 
-                <view class="content select-content">
-                    <view v-if="!latestList.length" class="sk-scroll-row">
-                        <view v-for="i in 5" :key="i" class="sk-card"></view>
+                <view class="content avatar-content">
+                    <view v-if="!avatarList.length" class="sk-scroll-row sk-scroll-row--avatar">
+                        <view v-for="c in 2" :key="c" class="sk-avatar-col" :style="{ width: `${avatarColWidth}px` }">
+                            <view v-for="r in 3" :key="r" class="sk-avatar-row">
+                                <view class="sk-card sk-card--avatar"></view>
+                                <view class="sk-avatar-lines">
+                                    <view class="sk-bar sk-avatar-line sk-avatar-line--title"></view>
+                                    <view class="sk-bar sk-avatar-line sk-avatar-line--sub"></view>
+                                </view>
+                                <view class="sk-bar sk-avatar-pill"></view>
+                            </view>
+                        </view>
                     </view>
                     <scroll-view v-else direction="horizontal" class="home-scroll" :show-scrollbar="false">
                         <view class="home-scroll__inner">
                             <view
-                                class="box press-card"
-                                v-for="(item, idx) in latestList"
-                                :key="item.id"
-                                :id="`home-latest-${item.id}`"
-                                hover-class="press-card--active"
-                                :hover-start-time="30"
-                                :hover-stay-time="100"
-                                @click="goPreview(item.id, latestList, `#home-latest-${item.id}`)"
+                                class="avatar-col"
+                                v-for="(col, colIdx) in avatarColumns"
+                                :key="colIdx"
+                                :style="{ width: `${avatarColWidth}px` }"
                             >
-                                <image class="box-image" :src="item.smallPicurl" mode="aspectFill" lazy-load></image>
-                                <view v-if="item._timeBadgeKey || item._timeBadge" class="box-badge box-badge--latest">
-                                    <text class="box-badge__text">{{ item._timeBadgeKey ? t(`index.${item._timeBadgeKey}`) : item._timeBadge }}</text>
+                                <view
+                                    class="avatar-row press-card"
+                                    v-for="(item, rowIdx) in col"
+                                    :key="item.id"
+                                    hover-class="press-card--subtle-active"
+                                    :hover-start-time="30"
+                                    :hover-stay-time="100"
+                                    @click="goPreview(item.id, avatarList, `#home-avatar-${item.id}`, 90)"
+                                >
+                                    <view :id="`home-avatar-${item.id}`" class="avatar-row__thumb">
+                                        <image class="avatar-image" :src="item.smallPicurl" mode="aspectFill" lazy-load></image>
+                                    </view>
+                                    <view class="avatar-row__body" :class="{ 'avatar-row__body--last': rowIdx === col.length - 1 }">
+                                        <view class="avatar-row__info">
+                                            <text class="avatar-row__title" max-lines="1">{{ getWallTitle(item) }}</text>
+                                            <view class="avatar-row__sub">
+                                                <text class="avatar-row__tag" max-lines="1">{{ getWallTag(item) }}</text>
+                                                <view class="avatar-row__score" v-if="item.score">
+                                                    <mdi-icon path="/static/icons/star.svg" size="11px" color="#f59e0b"></mdi-icon>
+                                                    <text class="avatar-row__score-num">{{ item.score }}</text>
+                                                </view>
+                                            </view>
+                                        </view>
+                                        <view class="avatar-row__btn" :class="{ 'is-dark': settingsStore.isDark }">
+                                            <text class="avatar-row__btn-text" :class="{ 'is-dark': settingsStore.isDark }">{{ isEn ? 'View' : '查看' }}</text>
+                                        </view>
+                                    </view>
                                 </view>
                             </view>
                         </view>
@@ -223,13 +252,16 @@
 
                 <view class="content desktop-content">
                     <view v-if="!desktopList.length" class="sk-scroll-row sk-scroll-row--desktop">
-                        <view v-for="i in 4" :key="i" class="sk-card sk-card--desktop"></view>
+                        <view v-for="i in 3" :key="i" class="sk-desktop-item">
+                            <view class="sk-card sk-card--desktop"></view>
+                            <view class="sk-bar sk-desktop-line sk-desktop-line--title"></view>
+                            <view class="sk-bar sk-desktop-line sk-desktop-line--sub"></view>
+                        </view>
                     </view>
                     <scroll-view v-else direction="horizontal" class="home-scroll" :show-scrollbar="false">
                         <view class="home-scroll__inner">
                             <view
                                 class="desktop-box press-card"
-                                :class="{ 'is-dark': settingsStore.isDark }"
                                 v-for="item in desktopList"
                                 :key="item.id"
                                 hover-class="press-card--subtle-active"
@@ -252,50 +284,15 @@
                                     </view>
                                 </view>
                                 <view class="desktop-box__info">
-                                    <text class="meta-title" max-lines="1">{{ getWallTitle(item) }}</text>
-                                    <view class="meta-footer">
-                                        <text class="meta-tag" max-lines="1">{{ getWallTag(item) }}</text>
-                                        <view class="meta-score" v-if="item.score">
-                                            <mdi-icon path="/static/icons/star.svg" size="12px" color="#f59e0b"></mdi-icon>
+                                    <text class="desktop-title" max-lines="1">{{ getWallTitle(item) }}</text>
+                                    <view class="desktop-meta">
+                                        <text class="desktop-tag" max-lines="1">{{ getWallTag(item) }}</text>
+                                        <view class="desktop-score" v-if="item.score">
+                                            <mdi-icon path="/static/icons/star.svg" size="11px" color="#f59e0b"></mdi-icon>
                                             <text class="score-num">{{ item.score }}</text>
                                         </view>
                                     </view>
                                 </view>
-                            </view>
-                        </view>
-                    </scroll-view>
-                </view>
-            </view>
-
-            <!-- 头像专区 -->
-            <view class="select avatar-section">
-                <text class="select-watermark">Avatar</text>
-                <index-title :title="t('channels.avatar')">
-                    <template #custom>
-                        <view class="more-btn" @click="goClassifyType(4)">
-                            <text class="more-btn__text">{{ t('common.seeAll') }}</text>
-                            <mdi-icon path="/static/icons/chevron-right.svg" size="16px" color="var(--text-secondary)"></mdi-icon>
-                        </view>
-                    </template>
-                </index-title>
-
-                <view class="content avatar-content">
-                    <view v-if="!avatarList.length" class="sk-scroll-row sk-scroll-row--avatar">
-                        <view v-for="i in 5" :key="i" class="sk-card sk-card--avatar"></view>
-                    </view>
-                    <scroll-view v-else direction="horizontal" class="home-scroll" :show-scrollbar="false">
-                        <view class="home-scroll__inner">
-                            <view
-                                class="avatar-box press-card"
-                                v-for="item in avatarList"
-                                :key="item.id"
-                                :id="`home-avatar-${item.id}`"
-                                hover-class="press-card--round-active"
-                                :hover-start-time="30"
-                                :hover-stay-time="100"
-                                @click="goPreview(item.id, avatarList, `#home-avatar-${item.id}`, 90)"
-                            >
-                                <image class="avatar-image" :src="item.smallPicurl" mode="aspectFill" lazy-load></image>
                             </view>
                         </view>
                     </scroll-view>
@@ -627,7 +624,6 @@ import {
     apiGetRandomDay,
     apiGetDailyFeatured,
     apiGetRandomRecommend,
-    apiGetClassList,
     apiGetCheckUpdates,
     apiPostRecommend,
 } from '@/api/wallpaper';
@@ -699,9 +695,8 @@ onPullDownRefresh(async () => {
     await Promise.allSettled([
         getBanner(),
         getRandomDay(),
-        getLatest(),
-        getDailyFeatured(),
         getAvatarList(),
+        getDailyFeatured(),
         getDesktopList(),
         getRandomRecommend(),
         getRecommendWallpapers(false),
@@ -928,19 +923,26 @@ const randomDailyList = ref<any[]>([]);
 const dailyFeaturedList = ref<any[]>([]);
 const heroImageLoaded = ref(false);
 const randomRecommendList = ref<any[]>([]);
-const latestList = ref<any[]>([]);
 const avatarList = ref<any[]>([]);
+const avatarColumns = computed(() => {
+    const list = avatarList.value || [];
+    const cols: any[][] = [];
+    for (let i = 0; i < list.length; i += 3) {
+        cols.push(list.slice(i, i + 3));
+    }
+    return cols;
+});
+const avatarColWidth = computed(() => {
+    try {
+        const winW = Number((uni.getWindowInfo ? uni.getWindowInfo().windowWidth : 375) || 375);
+        return Math.min(340, Math.max(276, Math.round(winW * 0.82)));
+    } catch (e) {
+        return 306;
+    }
+});
 const desktopList = ref<any[]>([]);
 const classifyList = ref<any[]>([]);
 const followingExpanded = ref(false);
-
-const latestLoading = ref(false);
-const latestNoMore = ref(false);
-const latestQuery = ref({
-    pageNum: 1,
-    pageSize: 12,
-    ordering: '-created_at',
-});
 
 const subscribedClassifyIds = computed(() => libraryStore.subscriptions.classifyIds || []);
 const hasSubscriptionSignals = computed(
@@ -1033,12 +1035,6 @@ const getTimeBadgeKey = (item: any) =>
 const addTimeBadge = (item: any) => {
     item._timeBadgeKey = getTimeBadgeKey(item);
     return item;
-};
-
-const toTimelineDate = (item: any) => {
-    const raw = item?.created_at || item?.updated_at || Date.now();
-    const date = new Date(raw);
-    return Number.isNaN(date.getTime()) ? new Date() : date;
 };
 
 const LEGACY_BANNER_ROUTE_MAP: Record<string, string> = {
@@ -1198,27 +1194,6 @@ const getRandomRecommend = async () => {
     }));
 };
 
-const getLatest = async (isAppend = false) => {
-    if (latestLoading.value || (isAppend && latestNoMore.value)) return;
-    try {
-        latestLoading.value = true;
-        if (!isAppend) {
-            latestQuery.value.pageNum = 1;
-            latestNoMore.value = false;
-        }
-        const res = await apiGetClassList(latestQuery.value);
-        const nextList = (res.data || [])
-            .map((item: any) => addTimeBadge(handlePicUrl(item)))
-            .sort((a: any, b: any) => toTimelineDate(b).getTime() - toTimelineDate(a).getTime());
-
-        latestList.value = isAppend ? [...latestList.value, ...nextList] : nextList;
-        const totalPages = Number(res?.pagination?.total_pages || 1);
-        latestNoMore.value = latestQuery.value.pageNum >= totalPages || nextList.length === 0;
-    } finally {
-        latestLoading.value = false;
-    }
-};
-
 const checkUpdates = async () => {
     let lastTime = statusStore.appStatus.lastViewedWallpaperTime;
     if (!lastTime) {
@@ -1233,12 +1208,6 @@ const checkUpdates = async () => {
     } catch (e) {
         console.error('Check updates failed', e);
     }
-};
-
-const goTimeline = () => {
-    const unread = statusStore.newWallpapersCount;
-    statusStore.newWallpapersCount = 0;
-    uni.navigateTo({ url: `/pages/wallpaper/timeline?unreadCount=${unread}` });
 };
 
 const goBannerPreview = (data: any) => {
@@ -1373,12 +1342,11 @@ const initHomeData = () => {
     refreshStatusBar();
     getBanner();
     getRandomDay();
-    getLatest();
+    getAvatarList();
     checkUpdates();
 
     setTimeout(() => {
         getDailyFeatured();
-        getAvatarList();
         getDesktopList();
     }, 300);
 
@@ -2384,31 +2352,25 @@ onShareTimeline(() => ({
 }
 
 .desktop-content {
-    height: 234px;
+    height: 216px;
 }
 
 .desktop-box {
-    width: 272px;
+    width: 264px;
     display: flex;
     flex-direction: column;
-    margin: 10px 10px 18px 0;
+    margin: 10px 12px 14px 0;
     position: relative;
-    overflow: hidden;
-    border-radius: 14px;
-    background-color: #ffffff;
+    background-color: transparent;
     box-sizing: border-box;
-    box-shadow: 0 4px 14px var(--shadow-color);
     flex-shrink: 0;
-}
-
-.desktop-box.is-dark {
-    background-color: #1c1e26;
 }
 
 .desktop-box__media {
     position: relative;
-    width: 100%;
-    height: 153px;
+    width: 264px;
+    height: 148px;
+    border-radius: 14px;
     overflow: hidden;
     background-color: var(--panel-background-strong);
 }
@@ -2420,10 +2382,48 @@ onShareTimeline(() => ({
 
 .desktop-box__info {
     width: 100%;
-    padding: 9px 11px 10px;
+    padding: 8px 2px 0;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
+}
+
+.desktop-title {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 18px;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.desktop-meta {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    margin-top: 3px;
+}
+
+.desktop-score {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin-left: 8px;
+}
+
+.desktop-tag {
+    flex-shrink: 1;
+    min-width: 0;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 15px;
+    color: var(--text-tertiary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .desktop-badge {
@@ -2456,41 +2456,135 @@ onShareTimeline(() => ({
     margin-left: 3px;
 }
 
-.desktop-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    border-radius: 14px;
-    background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 65%, rgba(0, 0, 0, 0.45) 100%);
-    pointer-events: none;
-    z-index: 1;
-}
-
 .avatar-content {
-    height: 142px;
+    height: 262px;
 }
 
-.avatar-box {
-    width: 112px;
-    height: 112px;
+.avatar-col {
+    display: flex;
+    flex-direction: column;
+    margin: 6px 14px 10px 0;
+    flex-shrink: 0;
+    box-sizing: border-box;
+}
+
+.avatar-row {
+    width: 100%;
     display: flex;
     flex-direction: row;
     align-items: center;
-    justify-content: center;
-    margin: 10px 12px 20px 0;
-    border-radius: 999px;
-    border: 2px solid var(--panel-border);
-    position: relative;
     box-sizing: border-box;
+}
+
+.avatar-row__thumb {
+    width: 64px;
+    height: 64px;
+    border-radius: 999px;
+    overflow: hidden;
     flex-shrink: 0;
+    margin-right: 12px;
+    background-color: var(--panel-background-strong);
 }
 
 .avatar-image {
     width: 100%;
     height: 100%;
     border-radius: 999px;
+}
+
+.avatar-row__body {
+    flex: 1;
+    min-width: 0;
+    height: 82px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--panel-border);
+    box-sizing: border-box;
+}
+
+.avatar-row__body--last {
+    border-bottom-width: 0;
+}
+
+.avatar-row__info {
+    flex: 1;
+    min-width: 0;
+    margin-right: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.avatar-row__title {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 18px;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.avatar-row__sub {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-top: 3px;
+}
+
+.avatar-row__tag {
+    flex-shrink: 1;
+    min-width: 0;
+    font-size: 11px;
+    line-height: 15px;
+    color: var(--text-tertiary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.avatar-row__score {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin-left: 7px;
+}
+
+.avatar-row__score-num {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-left: 2px;
+}
+
+.avatar-row__btn {
+    height: 26px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background-color: rgba(15, 23, 42, 0.06);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.avatar-row__btn.is-dark {
+    background-color: rgba(255, 255, 255, 0.09);
+}
+
+.avatar-row__btn-text {
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 15px;
+    color: #475569;
+}
+
+.avatar-row__btn-text.is-dark {
+    color: #cbd5e1;
 }
 
 /* 骨架屏 */
@@ -2571,11 +2665,13 @@ onShareTimeline(() => ({
 }
 
 .sk-scroll-row--desktop {
-    height: 222px;
+    height: 216px;
 }
 
 .sk-scroll-row--avatar {
-    height: 132px;
+    height: 262px;
+    padding-top: 6px;
+    padding-bottom: 10px;
 }
 
 .sk-card {
@@ -2591,14 +2687,81 @@ onShareTimeline(() => ({
     width: 220px;
 }
 
-.sk-card--avatar {
-    width: 112px;
-    height: 112px;
-    border-radius: 999px;
+.sk-desktop-item {
+    width: 264px;
+    flex-shrink: 0;
+    margin-right: 12px;
+    display: flex;
+    flex-direction: column;
 }
 
 .sk-card--desktop {
-    width: 272px;
-    height: 206px;
+    width: 264px;
+    height: 148px;
+    margin-right: 0;
+}
+
+.sk-desktop-line {
+    height: 13px;
+    margin-top: 8px;
+}
+
+.sk-desktop-line--title {
+    width: 78%;
+}
+
+.sk-desktop-line--sub {
+    width: 45%;
+    height: 10px;
+    margin-top: 5px;
+}
+
+.sk-avatar-col {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    margin-right: 14px;
+}
+
+.sk-avatar-row {
+    height: 82px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.sk-card--avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 999px;
+    margin-right: 12px;
+}
+
+.sk-avatar-lines {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    margin-right: 12px;
+}
+
+.sk-avatar-line {
+    height: 13px;
+}
+
+.sk-avatar-line--title {
+    width: 72%;
+    margin-bottom: 7px;
+}
+
+.sk-avatar-line--sub {
+    width: 46%;
+    height: 10px;
+}
+
+.sk-avatar-pill {
+    width: 54px;
+    height: 28px;
+    border-radius: 999px;
+    flex-shrink: 0;
 }
 </style>
