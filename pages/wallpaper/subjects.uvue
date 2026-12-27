@@ -514,13 +514,11 @@ onShow(() => {
     padding: 5px 12px;
     border-radius: 999px;
     background: var(--panel-background);
-    border: 1px solid var(--panel-border);
     margin-right: 8px;
 }
 
 .filter-pill.is-active {
     background: #8b5cf6;
-    border-color: #8b5cf6;
 }
 
 .filter-pill__icon {

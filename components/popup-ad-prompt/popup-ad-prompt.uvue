@@ -6,6 +6,7 @@
         <view class="ad-prompt">
             <view
                 class="ad-prompt__close"
+                :class="settingsStore.isDark ? 'is-dark' : ''"
                 hover-class="ad-prompt__close--active"
                 :hover-stay-time="80"
                 @click="close"
@@ -270,13 +271,11 @@ defineExpose({
     position: relative;
     width: 280px;
     background: var(--popup-background);
-    border: 1px solid var(--popup-border);
     border-radius: 28px;
     padding: 22px 18px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    box-shadow: 0 24px 72px var(--popup-shadow);
     opacity: 0;
     transform: scale(0.9);
     animation-name: adPromptPop;
@@ -307,17 +306,20 @@ defineExpose({
 
 .ad-prompt__close {
     position: absolute;
-    top: 10px;
-    right: 10px;
+    top: 12px;
+    right: 12px;
     width: 28px;
     height: 28px;
-    border-radius: 50%;
+    border-radius: 999px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    background: var(--page-background-secondary);
-    border: 1px solid var(--panel-border);
+    background-color: rgba(15, 23, 42, 0.06);
+}
+
+.ad-prompt__close.is-dark {
+    background-color: rgba(255, 255, 255, 0.08);
 }
 
 .ad-prompt__close--active {
@@ -357,7 +359,6 @@ defineExpose({
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 16px 32px var(--shadow-color);
 }
 
 .ad-prompt__button--active {

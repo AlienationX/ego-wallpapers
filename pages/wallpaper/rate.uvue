@@ -1,10 +1,16 @@
 <template>
     <view class="rate-layout" :class="themeClass" :style="{ minHeight: pageMinHeight }">
         <!-- 影评日志固定头部 -->
-        <view class="journal-header" :style="{ paddingTop: `${statusBarHeight}px` }">
+        <view class="journal-header" :style="{ paddingTop: `${statusBarHeight + 6}px` }">
             <view class="journal-header__content">
-                <view class="journal-back-btn" hover-class="journal-back-btn--active" :hover-stay-time="80" @click="goBack">
-                    <mdi-icon path="/static/icons/arrow-left.svg" size="22px" :color="settingsStore.isDark ? '#e5e7eb' : '#1e293b'"></mdi-icon>
+                <view
+                    class="journal-back-btn"
+                    :class="settingsStore.isDark ? 'is-dark' : ''"
+                    hover-class="journal-back-btn--active"
+                    :hover-stay-time="80"
+                    @click="goBack"
+                >
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="19px" :color="settingsStore.isDark ? '#f4f8ff' : '#1e293b'"></mdi-icon>
                 </view>
                 <view class="journal-title-box">
                     <text class="journal-title">{{ t('rating.superTitle') }}</text>
@@ -13,7 +19,7 @@
                 <view class="journal-header-spacer"></view>
             </view>
         </view>
-        <view class="journal-header-placeholder" :style="{ height: `${statusBarHeight + 54}px` }"></view>
+        <view class="journal-header-placeholder" :style="{ height: `${statusBarHeight + 58}px` }"></view>
 
         <view class="rate-content">
             <empty-state
@@ -389,18 +395,17 @@ onPageScroll((e: any) => {
     right: 0;
     z-index: 100;
     background-color: var(--page-background);
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--panel-border);
+    padding-bottom: 6px;
     box-sizing: border-box;
 }
 
 .journal-header__content {
-    height: 44px;
+    height: 46px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 0 15px;
+    padding: 0 14px;
     box-sizing: border-box;
 }
 
@@ -408,14 +413,21 @@ onPageScroll((e: any) => {
     width: 36px;
     height: 36px;
     border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.92);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
+}
+
+.journal-back-btn.is-dark {
+    background-color: rgba(255, 255, 255, 0.08);
 }
 
 .journal-back-btn--active {
-    opacity: 0.55;
+    opacity: 0.72;
+    transform: scale(0.92);
 }
 
 .journal-title-box {
@@ -428,16 +440,16 @@ onPageScroll((e: any) => {
 
 .journal-title {
     font-size: 17px;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--text-primary);
-    letter-spacing: 1px;
+    letter-spacing: 0.4px;
 }
 
 .journal-subtitle {
     font-size: 11px;
     color: var(--text-tertiary);
     margin-top: 2px;
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .journal-header-spacer {

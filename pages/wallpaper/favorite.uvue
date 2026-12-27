@@ -1,14 +1,20 @@
 <template>
     <view class="fav-layout" :class="themeClass" :style="{ height: pageMinHeight }">
         <!-- 沉浸式极简头部 -->
-        <view class="fav-header" :style="{ paddingTop: `${statusBarHeight}px` }">
+        <view class="fav-header" :style="{ paddingTop: `${statusBarHeight + 6}px` }">
             <view class="fav-nav-bar">
                 <view class="fav-nav-left">
-                    <view class="fav-back-btn" hover-class="fav-back-btn--active" :hover-stay-time="80" @click="handleBack">
+                    <view
+                        class="fav-back-btn"
+                        :class="settingsStore.isDark ? 'is-dark' : ''"
+                        hover-class="fav-back-btn--active"
+                        :hover-stay-time="80"
+                        @click="handleBack"
+                    >
                         <mdi-icon
                             path="/static/icons/arrow-left.svg"
-                            size="20px"
-                            :color="settingsStore.isDark ? '#e5e7eb' : '#1e293b'"
+                            size="19px"
+                            :color="settingsStore.isDark ? '#f4f8ff' : '#1e293b'"
                         ></mdi-icon>
                     </view>
 
@@ -1069,16 +1075,16 @@ const handleBatchAction = () => {
 
 .fav-header {
     background-color: var(--page-background);
-    border-bottom: 1px solid var(--panel-border);
+    padding-bottom: 4px;
     z-index: 100;
 }
 
 .fav-nav-bar {
-    height: 46px;
+    height: 48px;
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 0 12px;
+    padding: 0 14px;
     box-sizing: border-box;
 }
 
@@ -1090,17 +1096,25 @@ const handleBatchAction = () => {
 }
 
 .fav-back-btn {
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.92);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-right: 10px;
+    margin-right: 12px;
+    flex-shrink: 0;
+}
+
+.fav-back-btn.is-dark {
+    background-color: rgba(255, 255, 255, 0.08);
 }
 
 .fav-back-btn--active {
-    opacity: 0.65;
+    opacity: 0.72;
+    transform: scale(0.92);
 }
 
 .fav-header-titles {
@@ -1109,7 +1123,7 @@ const handleBatchAction = () => {
 }
 
 .fav-main-title {
-    font-size: 16px;
+    font-size: 17px;
     font-weight: 700;
     color: #0f172a;
 }
@@ -1121,7 +1135,7 @@ const handleBatchAction = () => {
 .fav-sub-title {
     font-size: 11px;
     color: #64748b;
-    margin-top: 1px;
+    margin-top: 2px;
 }
 
 .fav-sub-title.is-dark {
@@ -1132,18 +1146,18 @@ const handleBatchAction = () => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    background-color: #f1f5f9;
+    background-color: rgba(15, 23, 42, 0.06);
     padding: 3px;
-    border-radius: 18px;
+    border-radius: 999px;
 }
 
 .fav-segment-tabs.is-dark {
-    background-color: #0f172a;
+    background-color: #23252c;
 }
 
 .fav-segment-pill {
-    padding: 5px 14px;
-    border-radius: 15px;
+    padding: 6px 15px;
+    border-radius: 999px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -1152,11 +1166,10 @@ const handleBatchAction = () => {
 
 .fav-segment-pill.is-active {
     background-color: #ffffff;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
 .fav-segment-pill.is-active.is-dark {
-    background-color: #334155;
+    background-color: #363944;
 }
 
 .fav-segment-pill__text {
@@ -1446,14 +1459,12 @@ const handleBatchAction = () => {
     border-radius: 12px;
     overflow: hidden;
     background-color: #e2e8f0;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
     margin-bottom: 10px;
-    border: 1.5px solid transparent;
     box-sizing: border-box;
 }
 
 .wf-card.is-dark {
-    background-color: #1e293b;
+    background-color: #202127;
 }
 
 .wf-card--active {
@@ -1461,7 +1472,7 @@ const handleBatchAction = () => {
 }
 
 .wf-card.is-selected {
-    border-color: #28b389;
+    border: 2px solid #e5322d;
 }
 
 .wf-card.is-deleting {
@@ -1472,6 +1483,7 @@ const handleBatchAction = () => {
 .wf-card__img {
     width: 100%;
     height: 100%;
+    border-radius: 12px;
     opacity: 0;
     transition-property: opacity;
     transition-duration: 0.3s;
@@ -1493,7 +1505,6 @@ const handleBatchAction = () => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
 }
 
 .wf-heart-badge.is-dark {

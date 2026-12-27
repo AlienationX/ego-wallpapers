@@ -16,6 +16,18 @@ export const RIGHT_ICP = '京ICP备2025123451号-7A';
 // 客服邮箱
 export const SERVICE_EMAIL = 'le7yi_ss@163.com';
 
+// ─────────────────────────────────────────────────────────────
+// 应用商店评分与分享配置（上架后替换为真实 ID / 链接）
+// ─────────────────────────────────────────────────────────────
+export const APP_STORE_CONFIG = {
+    // iOS App Store 数字 ID（如 '6740000000'，留空时评分将展示提示）
+    iosAppId: '',
+    // Android 应用包名（如 'cn.egofish.wallpapers'，留空时评分将展示提示）
+    androidPackageName: '',
+    // 应用分享落地页 / 下载链接（留空时仅分享纯文案）
+    shareUrl: '',
+};
+
 // 看一次视频广告奖励的能量点数
 export const VIDEO_REWARD_ENERGY = 3;
 

@@ -1,33 +1,41 @@
 <template>
     <view class="webview-page" :class="themeClass" :style="{ minHeight: pageMinHeight }">
-        <!-- 固定顶部毛玻璃导航栏（未滚动时不重复显示标题，滚动后渐显毛玻璃底色与居中标题） -->
+        <glass-status-bar
+            :is-scrolled="isScrolled"
+            :title="pageTitle"
+            :theme="settingsStore.isDark ? 'dark' : 'light'"
+        ></glass-status-bar>
+
+        <!-- 左上角常驻圆形返回按钮（与 classlist 顶部栏保持一致，独立 fixed 节点与居中标题垂直对齐） -->
         <view
-            class="header"
-            :class="[
-                isScrolled ? 'header--scrolled' : '',
-                isScrolled && settingsStore.isDark ? 'header--scrolled-dark' : '',
-                isScrolled && !settingsStore.isDark ? 'header--scrolled-light' : '',
-            ]"
-            :style="{ paddingTop: `${statusBarHeight + 10}px` }"
+            class="webview-nav-btn"
+            :class="navSurfaceClass"
+            :style="{ top: `${statusBarHeight + 1}px` }"
+            hover-class="webview-nav-btn--active"
+            :hover-stay-time="80"
+            @click="goBack"
         >
-            <view class="header__inner" :style="{ height: `${titleBarHeight}px` }">
-                <view class="back-btn" @click="goBack">
-                    <mdi-icon
-                        path="/static/icons/arrow-left.svg"
-                        size="20px"
-                        :color="settingsStore.isDark ? '#f4f8ff' : '#374151'"
-                    ></mdi-icon>
-                </view>
-                <text v-if="isScrolled" class="header__title">{{ pageTitle }}</text>
-                <view v-else class="header__spacer"></view>
-                <view v-if="canSwitchLang" class="lang-btn" @click="toggleDocLang">
-                    <text class="lang-btn__text">{{ docLang === 'en' ? '中文' : 'English' }}</text>
-                </view>
-                <view v-else class="header__placeholder"></view>
-            </view>
+            <mdi-icon
+                path="/static/icons/arrow-left.svg"
+                size="18px"
+                :color="settingsStore.isDark ? '#f4f8ff' : '#1e293b'"
+            ></mdi-icon>
         </view>
 
-        <!-- 固定导航栏占位 -->
+        <!-- 右上角常驻语言切换胶囊 -->
+        <view
+            v-if="canSwitchLang"
+            class="webview-lang-btn"
+            :class="navSurfaceClass"
+            :style="{ top: `${statusBarHeight + 2}px` }"
+            hover-class="webview-nav-btn--active"
+            :hover-stay-time="80"
+            @click="toggleDocLang"
+        >
+            <text class="webview-lang-btn__text" :class="settingsStore.isDark ? 'is-dark' : ''">{{ docLang === 'en' ? '中文' : 'English' }}</text>
+        </view>
+
+        <!-- 顶部安全区占位 -->
         <view :style="{ height: `${headerTotalHeight}px` }"></view>
 
         <view v-if="loading" class="state-box">
@@ -92,20 +100,20 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useSettingsStore } from '@/stores/settings';
 import { PICS_BASE_URL } from '@/constants';
-import { getPageMinHeight, getStatusBarHeight, getTitleBarHeight } from '@/utils/layout';
+import { getPageMinHeight, getStatusBarHeight } from '@/utils/layout';
 import { parseLegalBlocks } from '@/utils/richText';
 
 const { t, locale } = useI18n();
 const settingsStore = useSettingsStore();
 const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
+const navSurfaceClass = computed(() => (settingsStore.isDark ? 'is-dark' : 'is-light'));
 
 const docType = ref<'privacy' | 'agreement' | 'vip' | 'custom' | ''>('');
 const docLang = ref<'zh' | 'en'>('zh');
 const customUrl = ref('');
 
 const statusBarHeight = ref(getStatusBarHeight() || 0);
-const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
-const headerTotalHeight = computed(() => statusBarHeight.value + 10 + titleBarHeight.value);
+const headerTotalHeight = computed(() => statusBarHeight.value + 46);
 const pageMinHeight = computed(() => getPageMinHeight());
 const isScrolled = ref(false);
 
@@ -225,90 +233,69 @@ onPageScroll((e: any) => {
     flex-direction: column;
 }
 
-.header {
+.webview-nav-btn {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 30;
-    width: 100%;
-    padding-bottom: 5px;
-    box-sizing: border-box;
-    background: transparent;
-}
-
-.header--scrolled-light {
-    /* #ifdef H5 || MP */
-    backdrop-filter: blur(20px);
-    background: rgba(238, 241, 244, 0.78);
-    /* #endif */
-    /* #ifdef APP */
-    background: linear-gradient(to bottom, rgba(238, 241, 244, 0.96), rgba(238, 241, 244, 0.88));
-    /* #endif */
-    border-bottom: 1px solid rgba(15, 23, 42, 0.06);
-}
-
-.header--scrolled-dark {
-    /* #ifdef H5 || MP */
-    backdrop-filter: blur(20px);
-    background: rgba(24, 24, 24, 0.78);
-    /* #endif */
-    /* #ifdef APP */
-    background: linear-gradient(to bottom, rgba(24, 24, 24, 0.96), rgba(24, 24, 24, 0.88));
-    /* #endif */
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.header__inner {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    padding: 0 12px;
-    box-sizing: border-box;
-}
-
-.back-btn,
-.header__placeholder {
-    width: 32px;
-    height: 32px;
-    flex-shrink: 0;
-}
-
-.back-btn {
+    left: 12px;
+    z-index: 995;
+    width: 36px;
+    height: 36px;
     border-radius: 999px;
-    background: var(--panel-background);
+    backdrop-filter: blur(18px);
+    /* #ifdef H5 || MP */
+    -webkit-backdrop-filter: blur(18px);
+    /* #endif */
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
 }
 
-.header__title,
-.header__spacer {
-    flex: 1;
+.webview-nav-btn.is-light {
+    background-color: rgba(255, 255, 255, 0.88);
 }
 
-.header__title {
-    text-align: center;
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--text-primary);
+.webview-nav-btn.is-dark {
+    background-color: rgba(34, 34, 42, 0.82);
 }
 
-.lang-btn {
-    padding: 5px 12px;
+.webview-nav-btn--active {
+    opacity: 0.74;
+    transform: scale(0.92);
+}
+
+.webview-lang-btn {
+    position: fixed;
+    right: 12px;
+    z-index: 995;
+    height: 34px;
+    padding: 0 14px;
     border-radius: 999px;
-    background: rgba(79, 70, 229, 0.14);
+    backdrop-filter: blur(18px);
+    /* #ifdef H5 || MP */
+    -webkit-backdrop-filter: blur(18px);
+    /* #endif */
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
 }
 
-.lang-btn__text {
+.webview-lang-btn.is-light {
+    background-color: rgba(255, 255, 255, 0.88);
+}
+
+.webview-lang-btn.is-dark {
+    background-color: rgba(34, 34, 42, 0.82);
+}
+
+.webview-lang-btn__text {
     font-size: 12px;
     font-weight: 600;
-    color: #6366f1;
+    color: #1e293b;
+}
+
+.webview-lang-btn__text.is-dark {
+    color: #f4f8ff;
 }
 
 .state-box {

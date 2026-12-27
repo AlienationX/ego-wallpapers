@@ -33,6 +33,7 @@ export const downloadPic = (picurl: string, customSuccessTip = ''): void => {
                         title: t('common.authTip'),
                         description: t('common.authContent'),
                         onConfirm: () => {
+                            // #ifdef MP
                             uni.openSetting({
                                 success: (setting) => {
                                     if (setting.authSetting['scope.writePhotosAlbum']) {
@@ -48,6 +49,10 @@ export const downloadPic = (picurl: string, customSuccessTip = ''): void => {
                                     }
                                 },
                             });
+                            // #endif
+                            // #ifndef MP
+                            uni.openAppAuthorizeSetting({});
+                            // #endif
                         },
                     });
                 },

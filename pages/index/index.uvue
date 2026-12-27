@@ -352,7 +352,7 @@
                     <text class="tags-title">{{ t('category.popularTags') }}</text>
                 </view>
                 <view class="tags-scroll-wrapper">
-                    <view class="tags-fade tags-fade--left" :class="{ 'is-visible': tagsScrolledLeft }"></view>
+                    <view class="tags-fade tags-fade--left" :class="[settingsStore.isDark ? 'theme-dark' : 'theme-light', { 'is-visible': tagsScrolledLeft }]"></view>
 
                     <scroll-view
                         direction="horizontal"
@@ -383,7 +383,7 @@
                         </view>
                     </scroll-view>
 
-                    <view class="tags-fade tags-fade--right" :class="{ 'is-hidden': tagsAtEnd }"></view>
+                    <view class="tags-fade tags-fade--right" :class="[settingsStore.isDark ? 'theme-dark' : 'theme-light', { 'is-hidden': tagsAtEnd }]"></view>
                 </view>
             </view>
 
@@ -1998,8 +1998,15 @@ onShareTimeline(() => ({
 
 .tags-fade--left {
     left: 0;
-    background: linear-gradient(to right, var(--page-background) 20%, rgba(243, 244, 239, 0) 100%);
     opacity: 0;
+}
+
+.tags-fade--left.theme-light {
+    background: linear-gradient(to right, #f3f4ef 20%, rgba(243, 244, 239, 0) 100%);
+}
+
+.tags-fade--left.theme-dark {
+    background: linear-gradient(to right, #181818 20%, rgba(24, 24, 24, 0) 100%);
 }
 
 .tags-fade--left.is-visible {
@@ -2008,8 +2015,15 @@ onShareTimeline(() => ({
 
 .tags-fade--right {
     right: 0;
-    background: linear-gradient(to left, var(--page-background) 25%, rgba(243, 244, 239, 0) 100%);
     opacity: 1;
+}
+
+.tags-fade--right.theme-light {
+    background: linear-gradient(to left, #f3f4ef 25%, rgba(243, 244, 239, 0) 100%);
+}
+
+.tags-fade--right.theme-dark {
+    background: linear-gradient(to left, #181818 25%, rgba(24, 24, 24, 0) 100%);
 }
 
 .tags-fade--right.is-hidden {

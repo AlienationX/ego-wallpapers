@@ -423,7 +423,6 @@ const submit = () => {
     padding: 9px 15px;
     border-radius: 999px;
     background-color: #ffffff;
-    border: 1px solid var(--panel-border);
     margin-right: 10px;
     margin-bottom: 6px;
 }
@@ -438,7 +437,6 @@ const submit = () => {
 
 .type-chip.is-active {
     background-color: #e5322d;
-    border-color: #e5322d;
 }
 
 .type-chip__icon {
@@ -618,10 +616,12 @@ const submit = () => {
 
 .submit-btn.is-disabled {
     background-color: #e2e8f0;
+    background-image: linear-gradient(to bottom right, #e2e8f0 0%, #e2e8f0 100%);
 }
 
 .submit-btn.is-disabled.is-dark {
     background-color: #23252c;
+    background-image: linear-gradient(to bottom right, #23252c 0%, #23252c 100%);
 }
 
 .submit-btn--pressed {

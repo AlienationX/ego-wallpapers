@@ -1,14 +1,20 @@
 <template>
     <view class="download-layout" :class="themeClass" :style="{ height: pageMinHeight }">
         <!-- 极简沉浸式头部（纯净标题栏，避让微信胶囊） -->
-        <view class="studio-header" :style="{ paddingTop: `${statusBarHeight}px` }">
+        <view class="studio-header" :style="{ paddingTop: `${statusBarHeight + 6}px` }">
             <view class="studio-nav-bar">
                 <view class="studio-left">
-                    <view class="studio-back-btn" hover-class="studio-back-btn--active" :hover-stay-time="80" @click="handleBack">
+                    <view
+                        class="studio-back-btn"
+                        :class="settingsStore.isDark ? 'is-dark' : ''"
+                        hover-class="studio-back-btn--active"
+                        :hover-stay-time="80"
+                        @click="handleBack"
+                    >
                         <mdi-icon
                             path="/static/icons/arrow-left.svg"
-                            size="20px"
-                            :color="settingsStore.isDark ? '#e5e7eb' : '#1e293b'"
+                            size="19px"
+                            :color="settingsStore.isDark ? '#f4f8ff' : '#1e293b'"
                         ></mdi-icon>
                     </view>
                     <view class="studio-titles">
@@ -420,16 +426,16 @@ onMounted(() => {
     position: relative;
     z-index: 100;
     background-color: var(--page-background);
-    border-bottom: 1px solid var(--panel-border);
+    padding-bottom: 4px;
 }
 
 .studio-nav-bar {
-    height: 50px;
+    height: 48px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 0 15px;
+    padding: 0 14px;
     box-sizing: border-box;
 }
 
@@ -440,17 +446,25 @@ onMounted(() => {
 }
 
 .studio-back-btn {
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.92);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-right: 10px;
+    margin-right: 12px;
+    flex-shrink: 0;
+}
+
+.studio-back-btn.is-dark {
+    background-color: rgba(255, 255, 255, 0.08);
 }
 
 .studio-back-btn--active {
-    opacity: 0.65;
+    opacity: 0.72;
+    transform: scale(0.92);
 }
 
 .studio-titles {
@@ -459,15 +473,15 @@ onMounted(() => {
 }
 
 .studio-main-title {
-    font-size: 16px;
+    font-size: 17px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .studio-sub-title {
-    font-size: 10px;
+    font-size: 11px;
     color: var(--text-tertiary);
-    letter-spacing: 0.5px;
+    letter-spacing: 0.3px;
     margin-top: 2px;
 }
 

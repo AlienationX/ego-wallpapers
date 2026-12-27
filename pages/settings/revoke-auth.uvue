@@ -1,31 +1,50 @@
 <template>
     <view class="layout" :class="themeClass" :style="{ minHeight: pageMinHeight }">
-        <view class="status-holder" :style="{ height: `${statusBarHeight}px` }"></view>
-
-        <view class="header">
-            <view class="back-btn" @click="goBack">
-                <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="backIconColor"></mdi-icon>
+        <!-- 顶部无框导航栏 -->
+        <view class="header" :style="{ paddingTop: `${statusBarHeight + 6}px` }">
+            <view class="header-inner">
+                <view
+                    class="back-btn"
+                    :class="settingsStore.isDark ? 'is-dark' : ''"
+                    hover-class="back-btn--active"
+                    :hover-stay-time="80"
+                    @click="goBack"
+                >
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="19px" :color="backIconColor"></mdi-icon>
+                </view>
+                <text class="header-title">{{ t('settings.revokeAuth.title') }}</text>
+                <view class="header-placeholder"></view>
             </view>
-            <text class="header-title">{{ t('settings.revokeAuth.title') }}</text>
-            <view class="header-placeholder"></view>
         </view>
 
-        <view class="content">
-            <view class="auth-list">
+        <view class="content" :style="{ paddingBottom: `${safeBottom + 32}px` }">
+            <!-- 简洁说明文字（扁平，无多余头图卡片） -->
+            <text class="privacy-tip">{{ tipText }}</text>
+
+            <!-- 扁平无外框权限列表 -->
+            <view class="auth-list" :class="settingsStore.isDark ? 'is-dark' : ''">
                 <view
                     v-for="(item, index) in permissionItems"
                     :key="item.key"
                     class="auth-row"
-                    :class="{ 'auth-row--last': index === permissionItems.length - 1 }"
+                    :class="[
+                        settingsStore.isDark ? 'is-dark' : '',
+                        { 'auth-row--last': index === permissionItems.length - 1 }
+                    ]"
+                    hover-class="auth-row--active"
+                    :hover-stay-time="80"
                     @click="handleItemClick"
                 >
+                    <mdi-icon class="auth-row__icon" :path="item.icon" size="19px" :color="itemIconColor"></mdi-icon>
                     <view class="auth-row__main">
                         <text class="auth-row__title">{{ item.title }}</text>
                         <text class="auth-row__desc">{{ item.desc }}</text>
                     </view>
-                    <view class="auth-row__side" @click.stop="handleItemClick">
-                        <text class="auth-row__status" :class="`is-${item.status}`">{{ item.statusText }}</text>
-                        <mdi-icon path="/static/icons/chevron-right.svg" size="16px" :color="chevronColor"></mdi-icon>
+                    <view class="auth-row__side">
+                        <text class="auth-row__status" :class="[`is-${item.status}`, settingsStore.isDark ? 'is-dark' : '']">
+                            {{ item.statusText }}
+                        </text>
+                        <mdi-icon path="/static/icons/chevron-right.svg" size="15px" :color="chevronColor"></mdi-icon>
                     </view>
                 </view>
             </view>
@@ -36,41 +55,54 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { getPageMinHeight, getStatusBarHeight } from '@/utils/layout';
+import { getPageMinHeight, getSafeAreaBottom, getStatusBarHeight } from '@/utils/layout';
 import { useSettingsStore } from '@/stores/settings';
 
 interface PermissionConfig {
     key: string;
+    icon: string;
     title: string;
     desc: string;
     authKeys: string[];
 }
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const settingsStore = useSettingsStore();
+const isEn = computed(() => String(locale.value || '').toLowerCase().startsWith('en'));
 const themeClass = computed(() => (settingsStore.isDark ? 'theme-dark' : 'theme-light'));
-const backIconColor = computed(() => (settingsStore.isDark ? '#e5e7eb' : '#374151'));
-const chevronColor = computed(() => (settingsStore.isDark ? '#64748b' : '#c4c9d4'));
+const backIconColor = computed(() => (settingsStore.isDark ? '#f4f8ff' : '#1e293b'));
+const itemIconColor = computed(() => (settingsStore.isDark ? '#9ca3af' : '#64748b'));
+const chevronColor = computed(() => (settingsStore.isDark ? '#6b7280' : '#94a3b8'));
 
 const statusBarHeight = ref(getStatusBarHeight() || 0);
+const safeBottom = ref(getSafeAreaBottom() || 0);
 const pageMinHeight = computed(() => getPageMinHeight());
 const appAuthorizeSetting = ref<Record<string, any>>({});
+
+const tipText = computed(() =>
+    isEn.value
+        ? 'Permissions are requested only when needed. Tap any item below to adjust access in System Settings.'
+        : '仅在保存壁纸、更换头像等必要场景申请权限，点击任意条目可前往系统设置调整。',
+);
 
 const permissionConfigs = computed<PermissionConfig[]>(() => [
     {
         key: 'album',
+        icon: '/static/icons/image.svg',
         title: t('settings.revokeAuth.items.album.title'),
         desc: t('settings.revokeAuth.items.album.desc'),
         authKeys: ['albumAuthorized'],
     },
     {
         key: 'camera',
+        icon: '/static/icons/camera.svg',
         title: t('settings.revokeAuth.items.camera.title'),
         desc: t('settings.revokeAuth.items.camera.desc'),
         authKeys: ['cameraAuthorized'],
     },
     {
         key: 'location',
+        icon: '/static/icons/map-marker.svg',
         title: t('settings.revokeAuth.items.location.title'),
         desc: t('settings.revokeAuth.items.location.desc'),
         authKeys: ['locationAuthorized'],
@@ -130,7 +162,9 @@ const readAuthorizeSetting = () => {
 const handleItemClick = () => {
     uni.openAppAuthorizeSetting({
         fail: () => {
+            // #ifdef MP
             uni.openSetting();
+            // #endif
         },
     });
 };
@@ -148,112 +182,178 @@ onShow(() => {
 
 <style lang="scss">
 .layout {
-    background: var(--page-background);
+    background-color: var(--page-background);
     display: flex;
     flex-direction: column;
 }
 
-.status-holder {
+.header {
     width: 100%;
-    background: var(--page-background);
+    padding-bottom: 4px;
+    box-sizing: border-box;
 }
 
-.header {
-    height: 56px;
-    padding: 0 16px;
+.header-inner {
+    height: 48px;
+    padding: 0 14px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    background: var(--page-background);
+    box-sizing: border-box;
 }
 
-.back-btn,
-.header-placeholder {
+.back-btn {
     width: 36px;
     height: 36px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.92);
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
+}
+
+.back-btn.is-dark {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.back-btn--active {
+    opacity: 0.72;
+    transform: scale(0.92);
 }
 
 .header-title {
-    font-size: 18px;
-    font-weight: 600;
+    flex: 1;
+    text-align: center;
+    font-size: 17px;
+    font-weight: 700;
     color: var(--text-primary);
+}
+
+.header-placeholder {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
 }
 
 .content {
     width: 100%;
+    padding: 6px 16px 32px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+
+.privacy-tip {
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--text-tertiary);
+    padding: 4px 4px 12px;
 }
 
 .auth-list {
-    border-top: 1px solid var(--panel-border);
-    background: var(--page-background-secondary);
+    background-color: #ffffff;
+    border-radius: 14px;
+    padding: 0 14px;
+    display: flex;
+    flex-direction: column;
+}
+
+.auth-list.is-dark {
+    background-color: #202127;
 }
 
 .auth-row {
-    padding: 18px 16px;
+    padding: 13px 0;
     display: flex;
     flex-direction: row;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    border-bottom: 1px solid var(--panel-border);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.05);
+}
+
+.auth-row.is-dark {
+    border-bottom-color: rgba(255, 255, 255, 0.05);
 }
 
 .auth-row--last {
     border-bottom-width: 0;
 }
 
+.auth-row--active {
+    opacity: 0.72;
+}
+
+.auth-row__icon {
+    margin-right: 11px;
+    flex-shrink: 0;
+}
+
 .auth-row__main {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    margin-right: 12px;
+    margin-right: 10px;
 }
 
 .auth-row__title {
-    font-size: 18px;
-    line-height: 24px;
+    font-size: 14px;
+    line-height: 20px;
     font-weight: 600;
     color: var(--text-primary);
 }
 
 .auth-row__desc {
-    margin-top: 6px;
-    font-size: 13px;
-    line-height: 20px;
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 17px;
     color: var(--text-tertiary);
 }
 
 .auth-row__side {
     flex-shrink: 0;
-    padding-top: 2px;
     display: flex;
     flex-direction: row;
     align-items: center;
-    justify-content: flex-end;
 }
 
 .auth-row__status {
-    font-size: 14px;
-    color: #9ca3af;
-    margin-right: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    margin-right: 3px;
 }
 
 .is-enabled {
+    color: #64748b;
+}
+
+.is-enabled.is-dark {
     color: #9ca3af;
 }
 
 .is-pending {
-    color: #f59e0b;
+    color: #d97706;
+}
+
+.is-pending.is-dark {
+    color: #fbbf24;
 }
 
 .is-limited {
     color: #2563eb;
 }
 
+.is-limited.is-dark {
+    color: #60a5fa;
+}
+
 .is-action {
-    color: #6b7280;
+    color: #64748b;
+}
+
+.is-action.is-dark {
+    color: #9ca3af;
 }
 </style>

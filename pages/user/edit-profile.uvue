@@ -1,113 +1,182 @@
 <template>
     <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
         <popup-navigation-dialog />
-        <view class="status-holder" :style="{ height: `${statusBarHeight}px` }"></view>
 
-        <view class="header">
-            <view class="back-btn" @click="goBack">
-                <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="backIconColor"></mdi-icon>
+        <!-- 顶部无框导航栏（与修改密码页完全统一） -->
+        <view class="header" :style="{ paddingTop: `${statusBarHeight + 6}px` }">
+            <view class="header-inner">
+                <view
+                    class="back-btn"
+                    :class="settingsStore.isDark ? 'is-dark' : ''"
+                    hover-class="back-btn--active"
+                    :hover-stay-time="80"
+                    @click="goBack"
+                >
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="19px" :color="backIconColor"></mdi-icon>
+                </view>
+                <text class="header-title">{{ t('editProfile.title') }}</text>
+                <view class="header-placeholder"></view>
             </view>
-            <text class="header-title">{{ t('editProfile.title') }}</text>
-            <view class="header-placeholder"></view>
         </view>
 
-        <view class="content">
-            <!-- 头像编辑区 -->
-            <view class="avatar-area">
-                <view class="avatar-wrap" @click="chooseAvatar">
+        <view class="content" :style="{ paddingBottom: `${safeBottom + 36}px` }">
+            <!-- 简洁头像区 -->
+            <view class="avatar-section">
+                <view class="avatar-wrap" hover-class="avatar-wrap--active" :hover-stay-time="80" @click="chooseAvatar">
                     <image class="avatar" :src="form.avatar" mode="aspectFill"></image>
                     <view class="camera-btn">
-                        <mdi-icon path="/static/icons/camera.svg" size="14px" color="#ffffff"></mdi-icon>
+                        <mdi-icon path="/static/icons/camera.svg" size="13px" color="#ffffff"></mdi-icon>
                     </view>
                 </view>
                 <text class="avatar-tip" @click="chooseAvatar">{{ t('editProfile.changePhoto') }}</text>
             </view>
 
-            <!-- 基本信息卡片 -->
-            <text class="section-title">{{ t('editProfile.personalInfo') }}</text>
-            <view class="card">
-                <view class="field-row">
-                    <text class="row-label">{{ t('editProfile.fullName') }}</text>
-                    <input
-                        v-model="form.nickname"
-                        class="row-input"
-                        :placeholder="t('editProfile.placeholders.fullName')"
-                    />
-                </view>
-
-                <view class="field-row">
-                    <text class="row-label">{{ t('editProfile.email') }}</text>
-                    <view class="row-right">
-                        <text class="row-value row-value--muted">{{ form.email }}</text>
-                        <mdi-icon path="/static/icons/lock.svg" size="14px" :color="iconMutedColor"></mdi-icon>
+            <!-- 卡片 1：基本资料（参考修改密码页的无框卡片 + 内凹输入框） -->
+            <view class="card" :class="settingsStore.isDark ? 'is-dark' : ''">
+                <view class="field-item">
+                    <text class="field-label">{{ t('editProfile.fullName') }}</text>
+                    <view class="input-box" :class="[settingsStore.isDark ? 'is-dark' : '', { 'input-box--focused': focusKey === 'nickname' }]">
+                        <mdi-icon
+                            path="/static/icons/account.svg"
+                            size="18px"
+                            :color="focusKey === 'nickname' ? '#e5322d' : iconMutedColor"
+                        ></mdi-icon>
+                        <input
+                            v-model="form.nickname"
+                            class="field-input"
+                            :placeholder="t('editProfile.placeholders.fullName')"
+                            placeholder-style="color: #71717a;"
+                            @focus="focusKey = 'nickname'"
+                            @blur="focusKey = ''"
+                        />
                     </view>
                 </view>
 
-                <view class="field-row">
-                    <text class="row-label">{{ t('editProfile.phone') }}</text>
-                    <input
-                        v-model="form.phone_number"
-                        type="tel"
-                        class="row-input"
-                        :placeholder="t('editProfile.placeholders.phone')"
-                    />
+                <view class="field-divider"></view>
+
+                <view class="field-item">
+                    <text class="field-label">{{ t('editProfile.phone') }}</text>
+                    <view class="input-box" :class="[settingsStore.isDark ? 'is-dark' : '', { 'input-box--focused': focusKey === 'phone' }]">
+                        <mdi-icon
+                            path="/static/icons/cellphone.svg"
+                            size="18px"
+                            :color="focusKey === 'phone' ? '#e5322d' : iconMutedColor"
+                        ></mdi-icon>
+                        <input
+                            v-model="form.phone_number"
+                            type="tel"
+                            class="field-input"
+                            :placeholder="t('editProfile.placeholders.phone')"
+                            placeholder-style="color: #71717a;"
+                            @focus="focusKey = 'phone'"
+                            @blur="focusKey = ''"
+                        />
+                    </view>
                 </view>
 
-                <picker :range="genderRange" :value="form.gender" @change="onGenderChange">
-                    <view class="field-row">
-                        <text class="row-label">{{ t('editProfile.gender') }}</text>
-                        <view class="row-right">
-                            <text class="row-value">{{ genderRange[form.gender] || t('editProfile.genders.secret') }}</text>
-                            <mdi-icon path="/static/icons/chevron-right.svg" size="16px" :color="iconMutedColor"></mdi-icon>
-                        </view>
-                    </view>
-                </picker>
+                <view class="field-divider"></view>
 
-                <picker mode="date" :value="form.birthday" @change="onBirthdayChange">
-                    <view class="field-row field-row--last">
-                        <text class="row-label">{{ t('editProfile.birthday') }}</text>
-                        <view class="row-right">
-                            <text class="row-value" :class="{ 'row-value--muted': !form.birthday }">
-                                {{ form.birthday || t('editProfile.placeholders.birthday') }}
-                            </text>
-                            <mdi-icon path="/static/icons/chevron-right.svg" size="16px" :color="iconMutedColor"></mdi-icon>
-                        </view>
+                <!-- 性别与生日并排双列，结构更紧凑 -->
+                <view class="field-row-grid">
+                    <view class="field-col field-col--left">
+                        <text class="field-label">{{ t('editProfile.gender') }}</text>
+                        <picker :range="genderRange" :value="form.gender" @change="onGenderChange">
+                            <view class="input-box" :class="settingsStore.isDark ? 'is-dark' : ''">
+                                <mdi-icon path="/static/icons/account-circle.svg" size="17px" :color="iconMutedColor"></mdi-icon>
+                                <text class="field-select-text" max-lines="1">{{ genderRange[form.gender] || t('editProfile.genders.secret') }}</text>
+                                <mdi-icon path="/static/icons/chevron-down.svg" size="16px" :color="iconMutedColor"></mdi-icon>
+                            </view>
+                        </picker>
                     </view>
-                </picker>
+
+                    <view class="field-col">
+                        <text class="field-label">{{ t('editProfile.birthday') }}</text>
+                        <picker mode="date" :value="form.birthday" @change="onBirthdayChange">
+                            <view class="input-box" :class="settingsStore.isDark ? 'is-dark' : ''">
+                                <mdi-icon path="/static/icons/calendar.svg" size="17px" :color="iconMutedColor"></mdi-icon>
+                                <text
+                                    class="field-select-text"
+                                    :class="{ 'field-select-text--muted': !form.birthday }"
+                                    max-lines="1"
+                                >
+                                    {{ form.birthday || t('editProfile.placeholders.birthday') }}
+                                </text>
+                            </view>
+                        </picker>
+                    </view>
+                </view>
+
+                <view class="field-divider"></view>
+
+                <view class="field-item">
+                    <text class="field-label">{{ t('editProfile.email') }}</text>
+                    <view class="input-box input-box--readonly" :class="settingsStore.isDark ? 'is-dark' : ''">
+                        <mdi-icon path="/static/icons/email.svg" size="18px" :color="iconMutedColor"></mdi-icon>
+                        <text class="field-select-text field-select-text--muted" max-lines="1">{{ form.email || '--' }}</text>
+                        <mdi-icon path="/static/icons/lock.svg" size="15px" :color="iconMutedColor"></mdi-icon>
+                    </view>
+                </view>
             </view>
 
-            <!-- 更多详情卡片 -->
-            <text class="section-title">{{ t('editProfile.details') }}</text>
-            <view class="card">
-                <view class="field-row" v-if="userStore.isAdmin">
-                    <text class="row-label">{{ t('editProfile.region') }}</text>
-                    <input
-                        v-model="form.region"
-                        class="row-input"
-                        :placeholder="t('editProfile.placeholders.region')"
-                    />
-                </view>
+            <!-- 卡片 2：个人简介与地区 -->
+            <view class="card" :class="settingsStore.isDark ? 'is-dark' : ''">
+                <template v-if="userStore.isAdmin">
+                    <view class="field-item">
+                        <text class="field-label">{{ t('editProfile.region') }}</text>
+                        <view class="input-box" :class="[settingsStore.isDark ? 'is-dark' : '', { 'input-box--focused': focusKey === 'region' }]">
+                            <mdi-icon
+                                path="/static/icons/map-marker.svg"
+                                size="18px"
+                                :color="focusKey === 'region' ? '#e5322d' : iconMutedColor"
+                            ></mdi-icon>
+                            <input
+                                v-model="form.region"
+                                class="field-input"
+                                :placeholder="t('editProfile.placeholders.region')"
+                                placeholder-style="color: #71717a;"
+                                @focus="focusKey = 'region'"
+                                @blur="focusKey = ''"
+                            />
+                        </view>
+                    </view>
+                    <view class="field-divider"></view>
+                </template>
 
-                <view class="field-row field-row--last">
-                    <text class="row-label">{{ t('editProfile.description') }}</text>
-                    <input
-                        v-model="form.description"
-                        class="row-input"
-                        :placeholder="t('editProfile.placeholders.description')"
-                    />
+                <view class="field-item">
+                    <view class="field-label-row">
+                        <text class="field-label">{{ t('editProfile.description') }}</text>
+                        <text class="field-counter">{{ form.description.length }}/120</text>
+                    </view>
+                    <view class="textarea-box" :class="[settingsStore.isDark ? 'is-dark' : '', { 'input-box--focused': focusKey === 'description' }]">
+                        <textarea
+                            v-model="form.description"
+                            class="field-textarea"
+                            :maxlength="120"
+                            :show-confirm-bar="false"
+                            :placeholder="t('editProfile.placeholders.description')"
+                            placeholder-style="color: #71717a;"
+                            @focus="focusKey = 'description'"
+                            @blur="focusKey = ''"
+                        />
+                    </view>
                 </view>
             </view>
 
-            <view
-                class="save-btn"
-                :class="{ 'save-btn--loading': isSaving, 'save-btn--success': isSaved }"
-                @click="(isSaving || isSaved) ? null : handleSave()"
-            >
-                <view v-if="isSaving" class="btn-spinner"></view>
-                <mdi-icon v-else-if="isSaved" path="/static/icons/check.svg" size="20px" color="#ffffff"></mdi-icon>
-                <text class="save-btn__text">
-                    {{ isSaved ? t('editProfile.profileSaved') : (isSaving ? t('common.saving') : t('editProfile.saveChanges')) }}
-                </text>
+            <!-- 底部主保存按钮（品牌红胶囊，与修改密码页统一） -->
+            <view class="submit-wrap">
+                <view
+                    class="submit-btn"
+                    :class="{ 'submit-btn--loading': isSaving }"
+                    hover-class="submit-btn--pressed"
+                    :hover-stay-time="80"
+                    @click="(isSaving || isSaved) ? null : handleSave()"
+                >
+                    <view v-if="isSaving" class="btn-spinner"></view>
+                    <mdi-icon v-else-if="isSaved" path="/static/icons/check.svg" size="19px" color="#ffffff"></mdi-icon>
+                    <text class="submit-btn__text">
+                        {{ isSaved ? t('editProfile.profileSaved') : (isSaving ? t('common.saving') : t('editProfile.saveChanges')) }}
+                    </text>
+                </view>
             </view>
         </view>
     </view>
@@ -119,18 +188,21 @@ import { useI18n } from 'vue-i18n';
 import { useUserStore } from '@/stores/user';
 import { useSettingsStore } from '@/stores/settings';
 import { apiPostProfile, apiUploadProfile } from '@/api/wallpaper';
-import { getPageMinHeight, getStatusBarHeight } from '@/utils/layout';
+import { getPageMinHeight, getSafeAreaBottom, getStatusBarHeight } from '@/utils/layout';
 import { validateTextSecurity, validateImageSecurity } from '@/utils/security';
 import { navigateBackOr, triggerLightHaptic } from '@/utils/auth';
+import { showNavigationDialog } from '@/utils/navigation-dialog';
 
 const userStore = useUserStore();
 const settingsStore = useSettingsStore();
 const { t } = useI18n();
 
 const pageMinHeight = computed(() => getPageMinHeight());
-const backIconColor = computed(() => (settingsStore.isDark ? '#e5e7eb' : '#374151'));
+const backIconColor = computed(() => (settingsStore.isDark ? '#f4f8ff' : '#1e293b'));
 const iconMutedColor = '#9ca3af';
 const statusBarHeight = ref(getStatusBarHeight() || 0);
+const safeBottom = ref(getSafeAreaBottom() || 0);
+const focusKey = ref('');
 const isSaving = ref(false);
 const isSaved = ref(false);
 
@@ -174,7 +246,9 @@ const showPermissionModal = () => {
         onConfirm: () => {
             uni.openAppAuthorizeSetting({
                 fail: () => {
+                    // #ifdef MP
                     uni.openSetting();
+                    // #endif
                 },
             });
         },
@@ -256,7 +330,7 @@ const handleSave = async () => {
 
         setTimeout(() => {
             navigateBackOr('/pages/settings/settings');
-        }, 750);
+        }, 700);
     } catch (error) {
         isSaving.value = false;
         uni.showToast({ title: t('editProfile.saveFailed'), icon: 'none' });
@@ -273,172 +347,263 @@ const goBack = () => navigateBackOr('/pages/settings/settings');
     flex-direction: column;
 }
 
-.status-holder {
+.header {
     width: 100%;
+    padding-bottom: 4px;
+    box-sizing: border-box;
 }
 
-.header {
-    height: 56px;
+.header-inner {
+    height: 48px;
     display: flex;
     flex-direction: row;
     align-items: center;
-    justify-content: space-between;
-    padding: 0 15px;
+    padding: 0 14px;
+    box-sizing: border-box;
 }
 
 .back-btn {
-    width: 30px;
-    height: 30px;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.92);
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
+}
+
+.back-btn.is-dark {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.back-btn--active {
+    opacity: 0.72;
+    transform: scale(0.92);
 }
 
 .header-title {
     flex: 1;
     text-align: center;
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .header-placeholder {
-    width: 30px;
-    height: 30px;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
 }
 
 .content {
-    padding: 10px 16px 40px 16px;
+    padding: 6px 16px 36px;
+    box-sizing: border-box;
 }
 
-.avatar-area {
+/* 顶部简洁头像区 */
+.avatar-section {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 12px 0 20px 0;
+    padding: 8px 0 18px;
 }
 
 .avatar-wrap {
     position: relative;
-    width: 84px;
-    height: 84px;
+    width: 82px;
+    height: 82px;
     margin-bottom: 8px;
 }
 
+.avatar-wrap--active {
+    opacity: 0.85;
+    transform: scale(0.96);
+}
+
 .avatar {
-    width: 84px;
-    height: 84px;
+    width: 82px;
+    height: 82px;
     border-radius: 999px;
-    border: 2px solid var(--panel-border);
+    background-color: rgba(148, 163, 184, 0.14);
 }
 
 .camera-btn {
     position: absolute;
-    right: 0;
-    bottom: 0;
+    right: -1px;
+    bottom: -1px;
     width: 26px;
     height: 26px;
     border-radius: 999px;
-    background-color: #28b389;
+    background-color: #e5322d;
     display: flex;
     align-items: center;
     justify-content: center;
     border: 2px solid var(--page-background);
+    box-sizing: border-box;
 }
 
 .avatar-tip {
     font-size: 13px;
-    color: #28b389;
     font-weight: 500;
+    color: var(--text-secondary);
 }
 
-.section-title {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-tertiary);
-    margin: 0 0 8px 4px;
-}
-
+/* 与修改密码页一致的无框卡片 + 内凹输入框 */
 .card {
-    background-color: var(--panel-background);
-    border: 1px solid var(--panel-border);
-    border-radius: 13px;
-    padding: 2px 14px;
-    margin-bottom: 16px;
+    background-color: #ffffff;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
 }
 
-.field-row {
-    min-height: 50px;
+.card.is-dark {
+    background-color: #22232a;
+}
+
+.field-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.field-label-row {
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    border-bottom: 1px solid var(--panel-border);
-    padding: 6px 0;
 }
 
-.field-row--last {
-    border-bottom-width: 0;
+.field-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 7px;
 }
 
-.row-label {
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--text-primary);
-    width: 90px;
-    flex-shrink: 0;
+.field-counter {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-bottom: 7px;
 }
 
-.row-input {
-    flex: 1;
-    text-align: right;
-    font-size: 14px;
-    color: var(--text-primary);
-    height: 36px;
-}
-
-.row-right {
-    flex: 1;
+.input-box {
+    height: 44px;
     display: flex;
     flex-direction: row;
     align-items: center;
-    justify-content: flex-end;
+    padding: 0 12px;
+    border-radius: 12px;
+    background-color: #f3f5f8;
+    border: 1.5px solid transparent;
+    box-sizing: border-box;
 }
 
-.row-value {
+.input-box.is-dark {
+    background-color: #18191e;
+}
+
+.input-box--readonly {
+    opacity: 0.78;
+}
+
+.input-box--focused {
+    border-color: #e5322d;
+}
+
+.field-input {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
     font-size: 14px;
     color: var(--text-primary);
-    margin-right: 5px;
+    margin-left: 10px;
 }
 
-.row-value--muted {
+.field-select-text {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    color: var(--text-primary);
+    margin-left: 8px;
+    margin-right: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.field-select-text--muted {
     color: var(--text-tertiary);
 }
 
-.save-btn {
-    margin-top: 12px;
+.field-divider {
+    height: 12px;
+}
+
+.field-row-grid {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.field-col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.field-col--left {
+    margin-right: 10px;
+}
+
+.textarea-box {
     width: 100%;
-    height: 49px;
+    padding: 10px 12px;
     border-radius: 12px;
-    background-color: #28b389;
+    background-color: #f3f5f8;
+    border: 1.5px solid transparent;
+    box-sizing: border-box;
+}
+
+.textarea-box.is-dark {
+    background-color: #18191e;
+}
+
+.field-textarea {
+    width: 100%;
+    height: 68px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-primary);
+}
+
+.submit-wrap {
+    margin-top: 6px;
+}
+
+.submit-btn {
+    width: 100%;
+    height: 50px;
+    border-radius: 999px;
+    background-color: #e5322d;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    border: none;
 }
 
-.save-btn--loading {
-    opacity: 0.78;
+.submit-btn--loading {
+    opacity: 0.82;
 }
 
-.save-btn--success {
-    background-color: #10b981;
+.submit-btn--pressed {
+    opacity: 0.85;
+    transform: scale(0.98);
 }
 
-.save-btn__text {
+.submit-btn__text {
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 700;
     color: #ffffff;
     margin-left: 5px;
 }
