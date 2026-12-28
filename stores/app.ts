@@ -31,6 +31,7 @@ export const useAppStore = defineStore('app', () => {
             const res = await apiGetVersionConfig({ channel: CHANNEL });
             versionConfig.value = res.data;
             uni.setStorageSync('version_config', versionConfig.value);
+            // console.log('version config', versionConfig.value);
         } catch (e) {
             console.warn('Fetch version config failed, keep cached/default config:', e);
         }

@@ -1,27 +1,37 @@
 <template>
     <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
         <popup-navigation-dialog />
-        <view class="status-holder" :style="{ height: `${statusBarHeight}px` }"></view>
 
-        <template v-if="!loggedOut">
-            <view class="header">
-                <view class="back-btn" @click="goBack">
-                    <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="backIconColor"></mdi-icon>
+        <view v-if="!loggedOut" class="confirm-stage" :class="isLeaving ? 'confirm-stage--leaving' : ''">
+            <view class="header" :style="{ paddingTop: `${statusBarHeight + 6}px` }">
+                <view class="header-inner">
+                    <view
+                        class="back-btn"
+                        :class="settingsStore.isDark ? 'is-dark' : ''"
+                        hover-class="back-btn--active"
+                        :hover-stay-time="80"
+                        @click="goBack"
+                    >
+                        <mdi-icon path="/static/icons/arrow-left.svg" size="19px" :color="backIconColor"></mdi-icon>
+                    </view>
+                    <text class="header-title">{{ t('logoutPage.title') }}</text>
+                    <view class="header-placeholder"></view>
                 </view>
-                <text class="header-title">{{ t('logoutPage.title') }}</text>
-                <view class="header-placeholder"></view>
             </view>
 
             <view class="center-content">
                 <view class="panel">
-                    <view class="logout-icon-wrap">
-                        <mdi-icon path="/static/icons/exit-to-app.svg" size="40px" color="#E5322D"></mdi-icon>
+                    <view class="logout-icon-stage">
+                        <view class="logout-icon-ring"></view>
+                        <view class="logout-icon-wrap">
+                            <mdi-icon path="/static/icons/exit-to-app.svg" size="38px" color="#E5322D"></mdi-icon>
+                        </view>
                     </view>
 
                     <text class="main-title">{{ t('logoutPage.askTitle') }}</text>
                     <text class="desc">{{ t('logoutPage.askDesc') }}</text>
 
-                    <view class="account-card">
+                    <view class="account-card" :class="settingsStore.isDark ? 'is-dark' : ''">
                         <image class="avatar" :src="profileAvatar" mode="aspectFill"></image>
                         <view class="account-meta">
                             <text class="account-name">{{ profileName }}</text>
@@ -32,39 +42,56 @@
                     <view class="btn-group">
                         <view
                             class="confirm-btn"
-                            :class="{ 'confirm-btn--loading': isSubmitting }"
+                            :class="{
+                                'confirm-btn--loading': isSubmitting,
+                                'confirm-btn--success': isSuccess,
+                            }"
+                            hover-class="btn--active"
+                            :hover-stay-time="80"
                             @click="(isSubmitting || isSuccess) ? null : onConfirm()"
                         >
                             <view v-if="isSubmitting" class="btn-spinner"></view>
-                            <mdi-icon v-else-if="isSuccess" path="/static/icons/check.svg" size="20px" color="#ffffff"></mdi-icon>
+                            <view v-else-if="isSuccess" class="btn-check-pop">
+                                <mdi-icon path="/static/icons/check.svg" size="20px" color="#ffffff"></mdi-icon>
+                            </view>
                             <mdi-icon v-else path="/static/icons/exit-to-app.svg" size="20px" color="#ffffff"></mdi-icon>
                             <text class="confirm-btn__text">
                                 {{ isSuccess ? t('logoutPage.doneTitle') : (isSubmitting ? (t('logoutPage.loggingOut') || t('common.processing')) : t('logoutPage.confirm')) }}
                             </text>
                         </view>
-                        <view class="cancel-btn" @click="(isSubmitting || isSuccess) ? null : goBack()">
+                        <view
+                            class="cancel-btn"
+                            :class="settingsStore.isDark ? 'is-dark' : ''"
+                            hover-class="btn--active"
+                            :hover-stay-time="80"
+                            @click="(isSubmitting || isSuccess) ? null : goBack()"
+                        >
                             <text class="cancel-btn__text">{{ t('logoutPage.cancel') }}</text>
                         </view>
                     </view>
                 </view>
             </view>
-        </template>
+        </view>
 
-        <template v-else>
-            <view class="success-content">
-                <image class="success-emoji" src="/static/images/successful.svg" mode="aspectFit"></image>
-                <text class="success-title">{{ t('logoutPage.doneTitle') }}</text>
-                <text class="success-desc">{{ tp('logoutPage.doneDesc', { name: profileShortName }) }}</text>
-                <view class="back-user-btn" @click="backToUser">
-                    <text class="back-user-btn__text">{{ t('logoutPage.backUser') }}</text>
-                </view>
+        <view v-else class="success-content" :style="{ paddingTop: `${statusBarHeight + 60}px` }">
+            <image class="success-emoji" src="/static/images/successful.svg" mode="aspectFit"></image>
+            <text class="success-title">{{ t('logoutPage.doneTitle') }}</text>
+            <text class="success-desc">{{ tp('logoutPage.doneDesc', { name: doneDisplayName }) }}</text>
+            <view
+                class="back-user-btn"
+                :class="settingsStore.isDark ? 'is-dark' : ''"
+                hover-class="btn--active"
+                :hover-stay-time="80"
+                @click="backToUser"
+            >
+                <text class="back-user-btn__text" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('logoutPage.backUser') }}</text>
             </view>
-        </template>
+        </view>
     </view>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onMounted } from 'vue';
+import { computed, ref, onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useTranslateParams } from '@/utils/i18n';
 import { useUserStore } from '@/stores/user';
@@ -78,36 +105,52 @@ const userStore = useUserStore();
 const settingsStore = useSettingsStore();
 
 const pageMinHeight = computed(() => getPageMinHeight());
-const backIconColor = computed(() => (settingsStore.isDark ? '#e5e7eb' : '#374151'));
+const backIconColor = computed(() => (settingsStore.isDark ? '#f4f8ff' : '#1e293b'));
 const statusBarHeight = ref(getStatusBarHeight() || 0);
 const loggedOut = ref(false);
+const isLeaving = ref(false);
 const isSubmitting = ref(false);
 const isSuccess = ref(false);
+const savedShortName = ref('');
+
+let leaveTimer: any = 0;
+let doneTimer: any = 0;
 
 onMounted(() => {
     const sb = getStatusBarHeight();
     if (sb > 0) statusBarHeight.value = sb;
 });
 
+onUnmounted(() => {
+    if (leaveTimer) clearTimeout(leaveTimer);
+    if (doneTimer) clearTimeout(doneTimer);
+});
+
 const profileName = computed(() => String((userStore.userinfo?.profile as any)?.nickname || userStore.userinfo?.nickname || 'User'));
 const profileShortName = computed(() => profileName.value.split(' ')[0] || 'User');
+const doneDisplayName = computed(() => savedShortName.value || profileShortName.value);
 const profileEmail = computed(() => String(userStore.userinfo?.email || 'user@example.com'));
 const profileAvatar = computed(() => String(userStore.userinfo?.profile?.avatar || '/static/images/pics/default_avatar.svg'));
 
 const onConfirm = async () => {
     if (isSubmitting.value || isSuccess.value) return;
+    savedShortName.value = profileShortName.value;
     isSubmitting.value = true;
 
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await new Promise((resolve) => setTimeout(resolve, 420));
     userStore.clearUserData();
 
     isSubmitting.value = false;
     isSuccess.value = true;
     triggerLightHaptic();
 
-    setTimeout(() => {
-        loggedOut.value = true;
-    }, 450);
+    leaveTimer = setTimeout(() => {
+        isLeaving.value = true;
+        doneTimer = setTimeout(() => {
+            loggedOut.value = true;
+            isLeaving.value = false;
+        }, 220);
+    }, 360);
 };
 
 const goBack = () => navigateBackOr('/pages/settings/settings');
@@ -121,41 +164,69 @@ const backToUser = () => uni.switchTab({ url: '/pages/user/index' });
     flex-direction: column;
 }
 
-.status-holder {
-    width: 100%;
+.confirm-stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.confirm-stage--leaving {
+    animation-name: logoutStageOut;
+    animation-duration: 0.22s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
 }
 
 .header {
-    height: 56px;
+    padding: 0 16px 8px;
+}
+
+.header-inner {
+    height: 44px;
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 0 15px;
 }
 
 .back-btn {
-    width: 30px;
-    height: 30px;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    background-color: rgba(15, 23, 42, 0.06);
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
+}
+
+.back-btn.is-dark {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.back-btn--active {
+    opacity: 0.72;
+    transform: scale(0.94);
 }
 
 .header-title {
     flex: 1;
     text-align: center;
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .header-placeholder {
-    width: 30px;
-    height: 30px;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
 }
 
 .center-content {
-    padding: 50px 18px 24px 18px;
+    padding: 46px 18px 24px 18px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -166,17 +237,54 @@ const backToUser = () => uni.switchTab({ url: '/pages/user/index' });
     display: flex;
     flex-direction: column;
     align-items: center;
+    opacity: 0;
+    transform: translateY(16px);
+    animation-name: logoutFadeUpIn;
+    animation-duration: 0.34s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.logout-icon-stage {
+    position: relative;
+    width: 84px;
+    height: 84px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
+}
+
+.logout-icon-ring {
+    position: absolute;
+    width: 74px;
+    height: 74px;
+    border-radius: 999px;
+    background-color: rgba(229, 50, 45, 0.14);
+    opacity: 0.45;
+    transform: scale(1);
+    animation-name: logoutRingPulse;
+    animation-duration: 2.2s;
+    animation-timing-function: ease-out;
+    animation-iteration-count: infinite;
 }
 
 .logout-icon-wrap {
-    width: 75px;
-    height: 75px;
+    width: 74px;
+    height: 74px;
     border-radius: 999px;
-    background-color: rgba(229, 50, 45, 0.1);
+    background-color: rgba(229, 50, 45, 0.12);
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-bottom: 20px;
+    opacity: 0;
+    transform: scale(0.72);
+    animation-name: logoutIconPop;
+    animation-duration: 0.44s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
 }
 
 .main-title {
@@ -192,19 +300,23 @@ const backToUser = () => uni.switchTab({ url: '/pages/user/index' });
     color: var(--text-tertiary);
     text-align: center;
     line-height: 20px;
-    margin-bottom: 22px;
+    margin-bottom: 24px;
 }
 
 .account-card {
     width: 100%;
-    padding: 14px;
-    border-radius: 14px;
-    background-color: var(--panel-background);
+    padding: 14px 16px;
+    border-radius: 16px;
+    background-color: #ffffff;
     display: flex;
     flex-direction: row;
     align-items: center;
     margin-bottom: 24px;
     box-sizing: border-box;
+}
+
+.account-card.is-dark {
+    background-color: #22232a;
 }
 
 .avatar {
@@ -248,12 +360,18 @@ const backToUser = () => uni.switchTab({ url: '/pages/user/index' });
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    border: none;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
+    transition-property: background-color, opacity, transform;
+    transition-duration: 0.22s;
+    transition-timing-function: ease-out;
 }
 
 .confirm-btn--loading {
-    opacity: 0.78;
+    opacity: 0.82;
+}
+
+.confirm-btn--success {
+    background-color: #10b981;
 }
 
 .confirm-btn__text {
@@ -267,10 +385,15 @@ const backToUser = () => uni.switchTab({ url: '/pages/user/index' });
     width: 100%;
     height: 48px;
     border-radius: 12px;
-    background-color: var(--panel-background);
+    background-color: #ffffff;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
+}
+
+.cancel-btn.is-dark {
+    background-color: #22232a;
 }
 
 .cancel-btn__text {
@@ -279,12 +402,37 @@ const backToUser = () => uni.switchTab({ url: '/pages/user/index' });
     color: var(--text-primary);
 }
 
+.btn--active {
+    opacity: 0.82;
+    transform: scale(0.98);
+}
+
 .btn-spinner {
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
     border-radius: 999px;
-    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-width: 2px;
+    border-style: solid;
+    border-color: rgba(255, 255, 255, 0.35);
     border-top-color: #ffffff;
+    transform: rotate(0deg);
+    animation-name: logoutSpin;
+    animation-duration: 0.75s;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+}
+
+.btn-check-pop {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transform: scale(0.72);
+    animation-name: logoutIconPop;
+    animation-duration: 0.3s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
 }
 
 .success-content {
@@ -299,7 +447,13 @@ const backToUser = () => uni.switchTab({ url: '/pages/user/index' });
 .success-emoji {
     width: 120px;
     height: 120px;
-    margin-bottom: 20px;
+    margin-bottom: 22px;
+    opacity: 0;
+    transform: scale(0.72) translateY(12px);
+    animation-name: logoutSuccessBounce;
+    animation-duration: 0.48s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
 }
 
 .success-title {
@@ -308,6 +462,13 @@ const backToUser = () => uni.switchTab({ url: '/pages/user/index' });
     color: var(--text-primary);
     margin-bottom: 8px;
     text-align: center;
+    opacity: 0;
+    transform: translateY(16px);
+    animation-name: logoutFadeUpIn;
+    animation-duration: 0.36s;
+    animation-delay: 0.08s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
 }
 
 .success-desc {
@@ -315,23 +476,117 @@ const backToUser = () => uni.switchTab({ url: '/pages/user/index' });
     color: var(--text-tertiary);
     text-align: center;
     line-height: 21px;
-    margin-bottom: 30px;
+    margin-bottom: 32px;
+    opacity: 0;
+    transform: translateY(16px);
+    animation-name: logoutFadeUpIn;
+    animation-duration: 0.36s;
+    animation-delay: 0.14s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
 }
 
 .back-user-btn {
     width: 100%;
     height: 48px;
     border-radius: 12px;
-    background-color: #18202a;
+    background-color: #1a1d2b;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
-    border: none;
+    opacity: 0;
+    transform: translateY(16px);
+    animation-name: logoutFadeUpIn;
+    animation-duration: 0.36s;
+    animation-delay: 0.2s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.back-user-btn.is-dark {
+    background-color: #ffffff;
 }
 
 .back-user-btn__text {
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 700;
     color: #ffffff;
+}
+
+.back-user-btn__text.is-dark {
+    color: #1a1d2b;
+}
+
+@keyframes logoutFadeUpIn {
+    0% {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes logoutStageOut {
+    0% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-14px);
+    }
+}
+
+@keyframes logoutIconPop {
+    0% {
+        opacity: 0;
+        transform: scale(0.72);
+    }
+    65% {
+        opacity: 1;
+        transform: scale(1.06);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes logoutSuccessBounce {
+    0% {
+        opacity: 0;
+        transform: scale(0.72) translateY(12px);
+    }
+    65% {
+        opacity: 1;
+        transform: scale(1.05) translateY(-2px);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+@keyframes logoutRingPulse {
+    0% {
+        opacity: 0.45;
+        transform: scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(1.26);
+    }
+}
+
+@keyframes logoutSpin {
+    0% {
+        transform: rotate(0deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
 }
 </style>

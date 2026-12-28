@@ -30,7 +30,7 @@ export const useSettingsStore = defineStore(
             column: 2,
             width: 100,
 
-            theme: 'dark',
+            theme: 'auto',
             language: 'auto',
             previewType: 'classic',
             clockStyle: 'ios-classic',

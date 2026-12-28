@@ -14,6 +14,10 @@ svgtofont({
     css: true,
     outSVGReact: false,
     outSVGPath: false,
+    svgicons2svgfont: {
+        fontHeight: 1024,
+        normalize: true,
+    },
 })
     .then(() => {
         // 清理 svgtofont 附带生成的预处理器与框架文件

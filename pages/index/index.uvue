@@ -170,7 +170,7 @@
                                     <view :id="`home-avatar-${item.id}`" class="avatar-row__thumb">
                                         <image class="avatar-image" :src="item.smallPicurl" mode="aspectFill" lazy-load></image>
                                     </view>
-                                    <view class="avatar-row__body" :class="{ 'avatar-row__body--last': rowIdx === col.length - 1 }">
+                                    <view class="avatar-row__body">
                                         <view class="avatar-row__info">
                                             <text class="avatar-row__title" max-lines="1">{{ getWallTitle(item) }}</text>
                                             <view class="avatar-row__sub">
@@ -2514,12 +2514,7 @@ onShareTimeline(() => ({
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    border-bottom: 1px solid var(--panel-border);
     box-sizing: border-box;
-}
-
-.avatar-row__body--last {
-    border-bottom-width: 0;
 }
 
 .avatar-row__info {

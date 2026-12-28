@@ -318,7 +318,7 @@
             </view>
         </view>
 
-        <!-- 弹窗 5：去评分（底部弹窗，沿用原项目弧形五角星视觉） -->
+        <!-- 弹窗 5：去评分（底部弹窗，还原立体五星评分视觉） -->
         <view
             v-if="sheets.rate.visible"
             class="sheet-mask"
@@ -331,33 +331,21 @@
                 :style="{ paddingBottom: sheetPaddingBottom }"
                 @click.stop
             >
-                <view class="rate-sheet__head">
-                    <view class="rate-sheet__spacer"></view>
-                    <view class="sheet-close" @click="closeSheet('rate')">
-                        <mdi-icon path="/static/icons/close-circle.svg" size="30px" color="var(--text-tertiary)"></mdi-icon>
-                    </view>
-                </view>
-
                 <view class="rate-sheet__body">
-                    <view class="rate-popup__stars">
-                        <view class="rate-star rate-star--xs">
-                            <mdi-icon path="/static/icons/star.svg" size="24px" color="#ffbf0b"></mdi-icon>
-                        </view>
-                        <view class="rate-star rate-star--sm">
-                            <mdi-icon path="/static/icons/star.svg" size="40px" color="#ffbf0b"></mdi-icon>
-                        </view>
-                        <view class="rate-star rate-star--lg">
-                            <mdi-icon path="/static/icons/star.svg" size="64px" color="#ffbf0b"></mdi-icon>
-                        </view>
-                        <view class="rate-star rate-star--sm">
-                            <mdi-icon path="/static/icons/star.svg" size="40px" color="#ffbf0b"></mdi-icon>
-                        </view>
-                        <view class="rate-star rate-star--xs">
-                            <mdi-icon path="/static/icons/star.svg" size="24px" color="#ffbf0b"></mdi-icon>
-                        </view>
+                    <view class="sheet-close rate-sheet__close" hover-class="sheet-close--active" :hover-stay-time="80" @click="closeSheet('rate')">
+                        <mdi-icon path="/static/icons/close-circle.svg" size="30px" color="var(--text-tertiary)"></mdi-icon>
                     </view>
 
                     <text class="rate-popup__title">{{ t('settings.ratePopup.title') }}</text>
+
+                    <view class="rate-popup__stars">
+                        <image class="rate-star rate-star--xs" src="/static/images/rate-star-3d.png" mode="aspectFit"></image>
+                        <image class="rate-star rate-star--sm" src="/static/images/rate-star-3d.png" mode="aspectFit"></image>
+                        <image class="rate-star rate-star--lg" src="/static/images/rate-star-3d.png" mode="aspectFit"></image>
+                        <image class="rate-star rate-star--sm" src="/static/images/rate-star-3d.png" mode="aspectFit"></image>
+                        <image class="rate-star rate-star--xs" src="/static/images/rate-star-3d.png" mode="aspectFit"></image>
+                    </view>
+
                     <text class="rate-popup__desc">{{ t('settings.ratePopup.desc') }}</text>
 
                     <view
@@ -818,6 +806,13 @@ const sections = computed(() => {
                     value: cacheSizeText.value,
                     action: clearCache,
                 },
+                {
+                    key: 'privacy_permissions',
+                    icon: '/static/icons/shield-check.svg',
+                    label: t('settings.items.privacyPermissions.label'),
+                    sublabel: t('settings.items.privacyPermissions.sublabel'),
+                    action: () => uni.navigateTo({ url: '/pages/settings/revoke-auth' }),
+                },
             ],
         },
         {
@@ -852,37 +847,10 @@ const sections = computed(() => {
                     icon: '/static/icons/information.svg',
                     label: t('settings.items.about.label'),
                     sublabel: t('settings.items.about.sublabel'),
+                    value: `v${APP_INFO.appVersion || '1.6.2'}`,
                     action: () => {
                         openSheet('about');
                     },
-                },
-                {
-                    key: 'check_update',
-                    icon: '/static/icons/cached.svg',
-                    label: t('settings.items.checkUpdate.label'),
-                    sublabel: t('settings.items.checkUpdate.sublabel'),
-                    action: checkUpdate,
-                },
-                {
-                    key: 'privacy_permissions',
-                    icon: '/static/icons/shield-check.svg',
-                    label: t('settings.items.privacyPermissions.label'),
-                    sublabel: t('settings.items.privacyPermissions.sublabel'),
-                    action: () => uni.navigateTo({ url: '/pages/settings/revoke-auth' }),
-                },
-                {
-                    key: 'privacy',
-                    icon: '/static/icons/lock.svg',
-                    label: t('settings.items.privacy.label'),
-                    sublabel: t('settings.items.privacy.sublabel'),
-                    action: () => openLegalAgreement('privacy'),
-                },
-                {
-                    key: 'agreement',
-                    icon: '/static/icons/wallet-bifold.svg',
-                    label: t('settings.items.agreement.label'),
-                    sublabel: t('settings.items.agreement.sublabel'),
-                    action: () => openLegalAgreement('terms'),
                 },
             ],
         },
@@ -1040,7 +1008,7 @@ onShow(() => {
 }
 
 .section {
-    margin-bottom: 12px;
+    margin-bottom: 14px;
     display: flex;
     flex-direction: column;
 }
@@ -1050,12 +1018,12 @@ onShow(() => {
     font-weight: 700;
     color: var(--text-tertiary);
     margin-bottom: 7px;
-    padding-left: 0;
+    padding-left: 4px;
 }
 
 .card {
     background: var(--page-background-secondary);
-    border-radius: 14px;
+    border-radius: 16px;
     overflow: hidden;
 }
 
@@ -1067,7 +1035,7 @@ onShow(() => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 14px 12px;
+    padding: 14px 14px;
     border-bottom: 1px solid var(--panel-border);
 }
 
@@ -1124,8 +1092,9 @@ onShow(() => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    min-height: 48px;
-    padding: 5px 12px;
+    min-height: 52px;
+    padding: 8px 14px;
+    box-sizing: border-box;
     border-bottom: 1px solid var(--panel-border);
 }
 
@@ -1142,7 +1111,7 @@ onShow(() => {
     flex-direction: row;
     align-items: center;
     flex: 1;
-    margin-right: 8px;
+    margin-right: 10px;
 }
 
 .icon-box {
@@ -1162,7 +1131,7 @@ onShow(() => {
 
 .label-block {
     flex: 1;
-    margin-left: 9px;
+    margin-left: 10px;
     display: flex;
     flex-direction: column;
 }
@@ -1180,9 +1149,9 @@ onShow(() => {
 
 .sublabel {
     font-size: 11px;
-    line-height: 15px;
+    line-height: 16px;
     color: var(--text-tertiary);
-    margin-top: 1px;
+    margin-top: 2px;
 }
 
 .row-right {
@@ -1367,13 +1336,15 @@ onShow(() => {
 .sheet-close {
     width: 32px;
     height: 32px;
-    border-radius: 999px;
-    background: var(--popup-option-background);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+}
+
+.sheet-close--active {
+    opacity: 0.65;
 }
 
 .option-list {
@@ -1629,27 +1600,31 @@ onShow(() => {
     color: var(--text-tertiary);
 }
 
-/* 底部评分弹窗（沿用原项目弧形五角星视觉） */
-.rate-sheet__head {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.rate-sheet__spacer {
-    width: 32px;
-    height: 32px;
-}
-
+/* 底部评分弹窗（还原立体五星评分视觉） */
 .rate-sheet__body {
-    padding: 4px 10px 6px;
+    position: relative;
+    padding: 12px 12px 10px;
     display: flex;
     flex-direction: column;
     align-items: center;
 }
 
+.rate-sheet__close {
+    position: absolute;
+    top: 0;
+    right: 0;
+}
+
+.rate-popup__title {
+    font-size: 22px;
+    line-height: 30px;
+    font-weight: 800;
+    color: var(--text-primary);
+    text-align: center;
+}
+
 .rate-popup__stars {
+    margin-top: 22px;
     display: flex;
     flex-direction: row;
     align-items: flex-end;
@@ -1657,49 +1632,45 @@ onShow(() => {
 }
 
 .rate-star {
-    margin: 0 5px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.rate-star--lg {
-    margin-bottom: 0;
-}
-
-.rate-star--sm {
-    margin-bottom: 10px;
+    flex-shrink: 0;
 }
 
 .rate-star--xs {
-    margin-bottom: 22px;
+    width: 32px;
+    height: 32px;
+    margin: 0 2px;
 }
 
-.rate-popup__title {
-    margin-top: 20px;
-    font-size: 20px;
-    line-height: 26px;
-    font-weight: 800;
-    color: var(--text-primary);
-    text-align: center;
+.rate-star--sm {
+    width: 58px;
+    height: 58px;
+    margin: 0 3px;
+}
+
+.rate-star--lg {
+    width: 106px;
+    height: 106px;
+    margin: 0 4px;
 }
 
 .rate-popup__desc {
-    margin-top: 8px;
-    font-size: 14px;
-    line-height: 21px;
+    margin-top: 20px;
+    font-size: 16px;
+    line-height: 24px;
     color: var(--text-secondary);
     text-align: center;
 }
 
 .rate-popup__button {
-    margin-top: 24px;
-    margin-bottom: 4px;
-    width: 100%;
+    margin-top: 26px;
+    margin-bottom: 6px;
+    min-width: 168px;
+    padding: 0 36px;
     height: 48px;
     border-radius: 999px;
-    background-color: #15171c;
+    background-color: #1a1d2b;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
 }
@@ -1710,16 +1681,16 @@ onShow(() => {
 
 .rate-popup__button--active {
     opacity: 0.84;
-    transform: scale(0.98);
+    transform: scale(0.97);
 }
 
 .rate-popup__button-text {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 700;
     color: #ffffff;
 }
 
 .rate-popup__button-text.is-dark {
-    color: #15171c;
+    color: #1a1d2b;
 }
 </style>

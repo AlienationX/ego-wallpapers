@@ -8,8 +8,8 @@
                     <text class="sheet-title">{{ t('redeem.title') }}</text>
                     <text class="sheet-subtitle">{{ t('redeem.subtitle') }}</text>
                 </view>
-                <view class="close-btn" @click="close">
-                    <mdi-icon path="/static/icons/close-circle.svg" size="30px" color="var(--text-secondary)"></mdi-icon>
+                <view class="close-btn" hover-class="close-btn--active" :hover-stay-time="80" @click="close">
+                    <mdi-icon path="/static/icons/close-circle.svg" size="30px" color="var(--text-tertiary)"></mdi-icon>
                 </view>
             </view>
 
@@ -346,13 +346,15 @@ defineExpose({ open, close });
 .close-btn {
     width: 32px;
     height: 32px;
-    border-radius: 50%;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    background: var(--panel-background-strong);
+}
+
+.close-btn--active {
+    opacity: 0.65;
 }
 
 .input-card {
@@ -406,7 +408,7 @@ defineExpose({ open, close });
 .redeem-btn {
     width: 100%;
     height: 46px;
-    border-radius: 50px;
+    border-radius: 12px;
     background: linear-gradient(to right, #d9487d 0%, #b83265 100%);
     display: flex;
     flex-direction: row;

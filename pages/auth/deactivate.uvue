@@ -1,34 +1,60 @@
 <template>
     <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
         <popup-navigation-dialog />
-        <view class="status-holder" :style="{ height: `${statusBarHeight}px` }"></view>
 
-        <view class="header">
-            <view class="back-btn" @click="onBack">
-                <mdi-icon path="/static/icons/arrow-left.svg" size="20px" :color="backIconColor"></mdi-icon>
+        <view class="header" :style="{ paddingTop: `${statusBarHeight + 6}px` }">
+            <view class="header-inner">
+                <view
+                    class="back-btn"
+                    :class="settingsStore.isDark ? 'is-dark' : ''"
+                    hover-class="back-btn--active"
+                    :hover-stay-time="80"
+                    @click="onBack"
+                >
+                    <mdi-icon path="/static/icons/arrow-left.svg" size="19px" :color="backIconColor"></mdi-icon>
+                </view>
+                <text class="header-title">{{ headerTitle }}</text>
+                <view class="header-placeholder"></view>
             </view>
-            <text class="header-title">{{ headerTitle }}</text>
-            <view class="header-placeholder"></view>
+
+            <!-- 三步进度条 -->
+            <view class="step-track">
+                <view
+                    class="step-seg"
+                    :class="[settingsStore.isDark ? 'is-dark' : '', stepIndex >= 0 ? 'step-seg--active' : '']"
+                ></view>
+                <view
+                    class="step-seg"
+                    :class="[settingsStore.isDark ? 'is-dark' : '', stepIndex >= 1 ? 'step-seg--active' : '']"
+                ></view>
+                <view
+                    class="step-seg step-seg--last"
+                    :class="[settingsStore.isDark ? 'is-dark' : '', stepIndex >= 2 ? 'step-seg--active' : '']"
+                ></view>
+            </view>
         </view>
 
         <view class="content">
             <!-- 步骤 1：风险提示与原因选择 -->
-            <view class="panel" v-if="step === 'warn'">
+            <view class="panel" :class="panelAnimClass" v-if="step === 'warn'">
                 <view class="warn-hero">
-                    <view class="hero-icon">
-                        <mdi-icon path="/static/icons/account-remove.svg" size="40px" color="#E5322D"></mdi-icon>
+                    <view class="hero-icon-stage">
+                        <view class="hero-icon-ring"></view>
+                        <view class="hero-icon">
+                            <mdi-icon path="/static/icons/account-remove.svg" size="36px" color="#E5322D"></mdi-icon>
+                        </view>
                     </view>
                     <text class="hero-title">{{ t('deactivate.warnTitle') }}</text>
                     <text class="hero-desc">{{ t('deactivate.warnDesc') }}</text>
                 </view>
 
                 <text class="section-title">{{ t('deactivate.happenTitle') }}</text>
-                <view class="list-card">
+                <view class="list-card" :class="settingsStore.isDark ? 'is-dark' : ''">
                     <view
                         v-for="(item, idx) in happenList"
                         :key="item.title"
                         class="list-row"
-                        :class="{ 'list-row--last': idx === happenList.length - 1 }"
+                        :class="{ 'list-row--last': idx === happenList.length - 1, 'is-dark': settingsStore.isDark }"
                     >
                         <view class="list-icon">
                             <mdi-icon :path="item.icon" size="20px" :color="listIconColor"></mdi-icon>
@@ -41,13 +67,15 @@
                 </view>
 
                 <text class="section-title">{{ t('deactivate.reasonTitle') }}</text>
-                <view class="list-card">
+                <view class="list-card" :class="settingsStore.isDark ? 'is-dark' : ''">
                     <view
                         v-for="(reasonItem, idx) in reasonList"
                         :key="reasonItem"
                         class="list-row list-row--selectable"
-                        :class="{ 'list-row--last': idx === reasonList.length - 1 }"
-                        @click="reason = reasonItem"
+                        :class="{ 'list-row--last': idx === reasonList.length - 1, 'is-dark': settingsStore.isDark }"
+                        hover-class="row--active"
+                        :hover-stay-time="80"
+                        @click="selectReason(reasonItem)"
                     >
                         <text class="reason-text" :class="{ 'reason-text--active': reason === reasonItem }">{{ reasonItem }}</text>
                         <view class="radio" :class="{ 'radio--on': reason === reasonItem }">
@@ -57,19 +85,30 @@
                 </view>
 
                 <view class="btn-group">
-                    <view class="primary-btn" @click="step = 'confirm'">
-                        <mdi-icon path="/static/icons/alert-box.svg" size="20px" color="#ffffff"></mdi-icon>
+                    <view
+                        class="primary-btn"
+                        hover-class="btn--active"
+                        :hover-stay-time="80"
+                        @click="goToStep('confirm', 'forward')"
+                    >
+                        <mdi-icon path="/static/icons/alert-box.svg" size="19px" color="#ffffff"></mdi-icon>
                         <text class="primary-btn__text">{{ t('deactivate.continue') }}</text>
                     </view>
-                    <view class="secondary-btn" @click="onBack">
+                    <view
+                        class="secondary-btn"
+                        :class="settingsStore.isDark ? 'is-dark' : ''"
+                        hover-class="btn--active"
+                        :hover-stay-time="80"
+                        @click="onBack"
+                    >
                         <text class="secondary-btn__text">{{ t('deactivate.keep') }}</text>
                     </view>
                 </view>
             </view>
 
             <!-- 步骤 2：最终身份确认 -->
-            <view class="panel" v-else-if="step === 'confirm'">
-                <view class="warning-card">
+            <view class="panel" :class="panelAnimClass" v-else-if="step === 'confirm'">
+                <view class="warning-card" :class="settingsStore.isDark ? 'is-dark' : ''">
                     <view class="warning-icon">
                         <mdi-icon path="/static/icons/alert-box.svg" size="20px" color="#dc2626"></mdi-icon>
                     </view>
@@ -81,8 +120,11 @@
 
                 <template v-if="isEmailUser">
                     <text class="section-title">{{ t('deactivate.passwordLabel') }}</text>
-                    <view class="confirm-card">
-                        <view class="input-box" :class="{ 'input-box--focused': focusKey === 'password' }">
+                    <view class="confirm-card" :class="settingsStore.isDark ? 'is-dark' : ''">
+                        <view
+                            class="input-box"
+                            :class="[settingsStore.isDark ? 'is-dark' : '', { 'input-box--focused': focusKey === 'password' }]"
+                        >
                             <mdi-icon
                                 path="/static/icons/lock.svg"
                                 size="18px"
@@ -94,21 +136,24 @@
                                 :password="!showPassword"
                                 v-model="password"
                                 :placeholder="t('deactivate.passwordPlaceholder')"
+                                placeholder-style="color: #71717a;"
                                 @focus="focusKey = 'password'"
                                 @blur="focusKey = ''"
                             />
                             <view class="eye-btn" @click.stop="showPassword = !showPassword">
                                 <mdi-icon
                                     :path="showPassword ? '/static/icons/eye-off.svg' : '/static/icons/eye.svg'"
-                                    size="20px"
+                                    size="19px"
                                     :color="iconMutedColor"
                                 ></mdi-icon>
                             </view>
                         </view>
 
-                        <view class="check-line" @click="agree = !agree">
-                            <view class="check-box" :class="{ 'check-box--on': agree }">
-                                <mdi-icon v-if="agree" path="/static/icons/check.svg" size="16px" color="#ffffff"></mdi-icon>
+                        <view class="check-line" hover-class="row--active" :hover-stay-time="80" @click="toggleAgree">
+                            <view class="check-box" :class="[settingsStore.isDark ? 'is-dark' : '', { 'check-box--on': agree }]">
+                                <view v-if="agree" class="check-pop">
+                                    <mdi-icon path="/static/icons/check.svg" size="14px" color="#ffffff"></mdi-icon>
+                                </view>
                             </view>
                             <text class="check-text">{{ t('deactivate.agree') }}</text>
                         </view>
@@ -117,17 +162,21 @@
 
                 <template v-else>
                     <text class="section-title">{{ t('deactivate.typeToConfirm') }}</text>
-                    <view class="confirm-card" :class="{ 'confirm-card--confirmed': isConfirmed }">
+                    <view class="confirm-card" :class="settingsStore.isDark ? 'is-dark' : ''">
                         <input
                             v-model="confirmText"
                             class="confirm-input"
+                            :class="[settingsStore.isDark ? 'is-dark' : '', { 'confirm-input--confirmed': isConfirmed }]"
                             :placeholder="t('deactivate.placeholder')"
+                            placeholder-style="color: #71717a;"
                             @input="onConfirmInput"
                         />
 
-                        <view class="check-line" @click="agree = !agree">
-                            <view class="check-box" :class="{ 'check-box--on': agree }">
-                                <mdi-icon v-if="agree" path="/static/icons/check.svg" size="16px" color="#ffffff"></mdi-icon>
+                        <view class="check-line" hover-class="row--active" :hover-stay-time="80" @click="toggleAgree">
+                            <view class="check-box" :class="[settingsStore.isDark ? 'is-dark' : '', { 'check-box--on': agree }]">
+                                <view v-if="agree" class="check-pop">
+                                    <mdi-icon path="/static/icons/check.svg" size="14px" color="#ffffff"></mdi-icon>
+                                </view>
                             </view>
                             <text class="check-text">{{ t('deactivate.agree') }}</text>
                         </view>
@@ -137,33 +186,47 @@
                 <view class="btn-group">
                     <view
                         class="primary-btn"
-                        :class="{ 'primary-btn--loading': submitting, 'primary-btn--disabled': !canSubmit }"
+                        :class="{
+                            'primary-btn--loading': submitting,
+                            'primary-btn--disabled': !canSubmit && !isSuccess,
+                            'primary-btn--success': isSuccess,
+                        }"
+                        hover-class="btn--active"
+                        :hover-stay-time="80"
                         @click="(!canSubmit || submitting || isSuccess) ? null : onDeactivate()"
                     >
                         <view v-if="submitting" class="btn-spinner"></view>
-                        <mdi-icon v-else-if="isSuccess" path="/static/icons/check.svg" size="20px" color="#ffffff"></mdi-icon>
-                        <mdi-icon v-else path="/static/icons/account-remove.svg" size="20px" color="#ffffff"></mdi-icon>
+                        <view v-else-if="isSuccess" class="check-pop">
+                            <mdi-icon path="/static/icons/check.svg" size="20px" color="#ffffff"></mdi-icon>
+                        </view>
+                        <mdi-icon v-else path="/static/icons/account-remove.svg" size="19px" color="#ffffff"></mdi-icon>
                         <text class="primary-btn__text">
                             {{ isSuccess ? t('deactivate.doneHeader') : (submitting ? (t('deactivate.deactivating') || t('common.processing')) : t('deactivate.button')) }}
                         </text>
                     </view>
-                    <view class="secondary-btn" @click="(submitting || isSuccess) ? null : onBack()">
+                    <view
+                        class="secondary-btn"
+                        :class="settingsStore.isDark ? 'is-dark' : ''"
+                        hover-class="btn--active"
+                        :hover-stay-time="80"
+                        @click="(submitting || isSuccess) ? null : onBack()"
+                    >
                         <text class="secondary-btn__text">{{ t('deactivate.cancel') }}</text>
                     </view>
                 </view>
             </view>
 
             <!-- 步骤 3：停用完成 -->
-            <view class="panel" v-else>
+            <view class="panel" :class="panelAnimClass" v-else>
                 <view class="done-hero">
                     <view class="done-icon">
-                        <mdi-icon path="/static/icons/check.svg" size="24px" color="#e5322d"></mdi-icon>
+                        <mdi-icon path="/static/icons/check.svg" size="28px" color="#e5322d"></mdi-icon>
                     </view>
                     <text class="done-title">{{ t('deactivate.doneTitle') }}</text>
                     <text class="done-desc">{{ t('deactivate.doneDesc') }}</text>
                 </view>
 
-                <view class="done-card">
+                <view class="done-card" :class="settingsStore.isDark ? 'is-dark' : ''">
                     <text class="done-card-title">{{ t('deactivate.doneNextTitle') }}</text>
                     <view class="done-item" v-for="item in doneList" :key="item">
                         <view class="dot"></view>
@@ -171,8 +234,14 @@
                     </view>
                 </view>
 
-                <view class="dark-btn" @click="onBack">
-                    <text class="dark-btn__text">{{ t('deactivate.backSettings') }}</text>
+                <view
+                    class="dark-btn"
+                    :class="settingsStore.isDark ? 'is-dark' : ''"
+                    hover-class="btn--active"
+                    :hover-stay-time="80"
+                    @click="onBack"
+                >
+                    <text class="dark-btn__text" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('deactivate.backSettings') }}</text>
                 </view>
             </view>
         </view>
@@ -180,7 +249,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onMounted } from 'vue';
+import { computed, ref, onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useUserStore } from '@/stores/user';
 import { useSettingsStore } from '@/stores/settings';
@@ -193,17 +262,17 @@ const userStore = useUserStore();
 const settingsStore = useSettingsStore();
 
 const pageMinHeight = computed(() => getPageMinHeight());
-const backIconColor = computed(() => (settingsStore.isDark ? '#e5e7eb' : '#1e293b'));
+const backIconColor = computed(() => (settingsStore.isDark ? '#f4f8ff' : '#1e293b'));
 const listIconColor = computed(() => (settingsStore.isDark ? '#94a3b8' : '#475569'));
 const iconMutedColor = '#9ca3af';
 const statusBarHeight = ref(getStatusBarHeight() || 0);
 
-onMounted(() => {
-    const sb = getStatusBarHeight();
-    if (sb > 0) statusBarHeight.value = sb;
-});
+type StepKey = 'warn' | 'confirm' | 'done';
+type AnimState = 'enter-up' | 'enter-right' | 'enter-left' | 'leave-left' | 'leave-right';
 
-const step = ref<'warn' | 'confirm' | 'done'>('warn');
+const step = ref<StepKey>('warn');
+const animState = ref<AnimState>('enter-up');
+const isTransitioning = ref(false);
 const confirmText = ref('');
 const password = ref('');
 const showPassword = ref(false);
@@ -212,6 +281,27 @@ const agree = ref(false);
 const reason = ref('');
 const submitting = ref(false);
 const isSuccess = ref(false);
+
+let stepTimer: any = 0;
+let successTimer: any = 0;
+
+onMounted(() => {
+    const sb = getStatusBarHeight();
+    if (sb > 0) statusBarHeight.value = sb;
+});
+
+onUnmounted(() => {
+    if (stepTimer) clearTimeout(stepTimer);
+    if (successTimer) clearTimeout(successTimer);
+});
+
+const stepIndex = computed(() => {
+    if (step.value === 'done') return 2;
+    if (step.value === 'confirm') return 1;
+    return 0;
+});
+
+const panelAnimClass = computed(() => `panel--${animState.value}`);
 
 const isEmailUser = computed(() => isValidEmail(userStore.userinfo?.email));
 const headerTitle = computed(() => {
@@ -241,6 +331,29 @@ const reasonList = computed(() => [
 
 const doneList = computed(() => [t('deactivate.done1'), t('deactivate.done2'), t('deactivate.done3')]);
 
+const goToStep = (nextStep: StepKey, direction: 'forward' | 'backward') => {
+    if (isTransitioning.value || step.value === nextStep) return;
+    isTransitioning.value = true;
+    animState.value = direction === 'forward' ? 'leave-left' : 'leave-right';
+
+    stepTimer = setTimeout(() => {
+        step.value = nextStep;
+        animState.value = direction === 'forward' ? 'enter-right' : 'enter-left';
+        isTransitioning.value = false;
+        uni.pageScrollTo({ scrollTop: 0, duration: 120 });
+    }, 170);
+};
+
+const selectReason = (item: string) => {
+    reason.value = item;
+    triggerLightHaptic();
+};
+
+const toggleAgree = () => {
+    agree.value = !agree.value;
+    triggerLightHaptic();
+};
+
 const onConfirmInput = (e: any) => {
     const value = typeof e === 'string' ? e : e?.detail?.value;
     if (typeof value === 'string') {
@@ -265,10 +378,10 @@ const onDeactivate = async () => {
         isSuccess.value = true;
         triggerLightHaptic();
 
-        setTimeout(() => {
-            step.value = 'done';
+        successTimer = setTimeout(() => {
+            goToStep('done', 'forward');
             isSuccess.value = false;
-        }, 500);
+        }, 420);
     } catch (err: any) {
         submitting.value = false;
         uni.showToast({
@@ -279,8 +392,9 @@ const onDeactivate = async () => {
 };
 
 const onBack = () => {
+    if (isTransitioning.value) return;
     if (step.value === 'confirm') {
-        step.value = 'warn';
+        goToStep('warn', 'backward');
         return;
     }
     navigateBackOr('/pages/settings/settings');
@@ -294,46 +408,140 @@ const onBack = () => {
     flex-direction: column;
 }
 
-.status-holder {
-    width: 100%;
+.header {
+    padding: 0 16px 8px;
 }
 
-.header {
-    height: 56px;
+.header-inner {
+    height: 44px;
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 0 15px;
 }
 
 .back-btn {
-    width: 30px;
-    height: 30px;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    background-color: rgba(15, 23, 42, 0.06);
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
+}
+
+.back-btn.is-dark {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.back-btn--active {
+    opacity: 0.72;
+    transform: scale(0.94);
 }
 
 .header-title {
     flex: 1;
     text-align: center;
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .header-placeholder {
-    width: 30px;
-    height: 30px;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+}
+
+/* 三步进度条 */
+.step-track {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.step-seg {
+    flex: 1;
+    height: 3px;
+    border-radius: 999px;
+    background-color: rgba(15, 23, 42, 0.08);
+    margin-right: 6px;
+    transition-property: background-color;
+    transition-duration: 0.28s;
+    transition-timing-function: ease-out;
+}
+
+.step-seg.is-dark {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.step-seg--last {
+    margin-right: 0;
+}
+
+.step-seg--active {
+    background-color: #e5322d;
+}
+
+.step-seg.is-dark.step-seg--active {
+    background-color: #e5322d;
 }
 
 .content {
-    padding: 10px 16px 32px 16px;
+    padding: 10px 16px 36px 16px;
+    overflow: hidden;
 }
 
 .panel {
     display: flex;
     flex-direction: column;
+}
+
+.panel--enter-up {
+    opacity: 0;
+    transform: translateY(16px);
+    animation-name: deactivateFadeUpIn;
+    animation-duration: 0.34s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.panel--enter-right {
+    opacity: 0;
+    transform: translateX(26px);
+    animation-name: deactivateSlideInRight;
+    animation-duration: 0.3s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.panel--enter-left {
+    opacity: 0;
+    transform: translateX(-26px);
+    animation-name: deactivateSlideInLeft;
+    animation-duration: 0.3s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.panel--leave-left {
+    opacity: 1;
+    transform: translateX(0);
+    animation-name: deactivateSlideOutLeft;
+    animation-duration: 0.17s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+.panel--leave-right {
+    opacity: 1;
+    transform: translateX(0);
+    animation-name: deactivateSlideOutRight;
+    animation-duration: 0.17s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
 }
 
 .warn-hero {
@@ -343,15 +551,46 @@ const onBack = () => {
     padding: 12px 8px 20px 8px;
 }
 
+.hero-icon-stage {
+    position: relative;
+    width: 78px;
+    height: 78px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+}
+
+.hero-icon-ring {
+    position: absolute;
+    width: 68px;
+    height: 68px;
+    border-radius: 999px;
+    background-color: rgba(229, 50, 45, 0.14);
+    opacity: 0.45;
+    transform: scale(1);
+    animation-name: deactivateRingPulse;
+    animation-duration: 2.2s;
+    animation-timing-function: ease-out;
+    animation-iteration-count: infinite;
+}
+
 .hero-icon {
     width: 68px;
     height: 68px;
     border-radius: 999px;
-    background-color: rgba(229, 50, 45, 0.1);
+    background-color: rgba(229, 50, 45, 0.12);
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-bottom: 12px;
+    opacity: 0;
+    transform: scale(0.68);
+    animation-name: deactivateIconPop;
+    animation-duration: 0.42s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
 }
 
 .hero-title {
@@ -370,27 +609,35 @@ const onBack = () => {
 }
 
 .section-title {
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
-    color: var(--text-secondary);
+    color: var(--text-tertiary);
     margin-bottom: 8px;
     margin-top: 4px;
+    padding-left: 4px;
 }
 
 .list-card {
-    background-color: var(--panel-background);
-    border: 1px solid var(--panel-border);
-    border-radius: 13px;
-    padding: 4px 12px;
-    margin-bottom: 14px;
+    background-color: #ffffff;
+    border-radius: 16px;
+    padding: 4px 14px;
+    margin-bottom: 16px;
+}
+
+.list-card.is-dark {
+    background-color: #22232a;
 }
 
 .list-row {
     display: flex;
     flex-direction: row;
     align-items: flex-start;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--panel-border);
+    padding: 13px 0;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.05);
+}
+
+.list-row.is-dark {
+    border-bottom-color: rgba(255, 255, 255, 0.05);
 }
 
 .list-row--selectable {
@@ -402,8 +649,12 @@ const onBack = () => {
     border-bottom-width: 0;
 }
 
+.row--active {
+    opacity: 0.72;
+}
+
 .list-icon {
-    margin-right: 10px;
+    margin-right: 11px;
     margin-top: 2px;
 }
 
@@ -438,13 +689,19 @@ const onBack = () => {
 }
 
 .radio {
-    width: 18px;
-    height: 18px;
+    width: 19px;
+    height: 19px;
     border-radius: 999px;
-    border: 2px solid var(--panel-border);
+    border-width: 2px;
+    border-style: solid;
+    border-color: rgba(148, 163, 184, 0.45);
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
+    transition-property: border-color;
+    transition-duration: 0.2s;
+    transition-timing-function: ease-out;
 }
 
 .radio--on {
@@ -456,21 +713,30 @@ const onBack = () => {
     height: 9px;
     border-radius: 999px;
     background-color: #e5322d;
+    opacity: 0;
+    transform: scale(0.4);
+    animation-name: deactivateDotPop;
+    animation-duration: 0.22s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
 }
 
 .warning-card {
     display: flex;
     flex-direction: row;
     align-items: flex-start;
-    padding: 12px;
-    border-radius: 12px;
+    padding: 13px 14px;
+    border-radius: 14px;
     background-color: rgba(220, 38, 38, 0.08);
-    border: 1px solid rgba(220, 38, 38, 0.2);
-    margin-bottom: 14px;
+    margin-bottom: 16px;
+}
+
+.warning-card.is-dark {
+    background-color: rgba(220, 38, 38, 0.14);
 }
 
 .warning-icon {
-    margin-right: 8px;
+    margin-right: 9px;
     margin-top: 2px;
 }
 
@@ -483,7 +749,7 @@ const onBack = () => {
 .warning-title {
     font-size: 14px;
     font-weight: 700;
-    color: #dc2626;
+    color: #ef4444;
     margin-bottom: 3px;
 }
 
@@ -494,15 +760,14 @@ const onBack = () => {
 }
 
 .confirm-card {
-    background-color: var(--panel-background);
-    border: 1px solid var(--panel-border);
-    border-radius: 13px;
-    padding: 12px;
-    margin-bottom: 18px;
+    background-color: #ffffff;
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 20px;
 }
 
-.confirm-card--confirmed {
-    border-color: #e5322d;
+.confirm-card.is-dark {
+    background-color: #22232a;
 }
 
 .input-box {
@@ -510,14 +775,27 @@ const onBack = () => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 0 10px;
-    border-radius: 9px;
-    background-color: var(--page-background);
-    border: 1px solid var(--panel-border);
-    margin-bottom: 12px;
+    padding: 0 12px;
+    border-radius: 12px;
+    background-color: #f3f5f8;
+    border-width: 1.5px;
+    border-style: solid;
+    border-color: transparent;
+    margin-bottom: 14px;
+    transition-property: border-color;
+    transition-duration: 0.2s;
+    transition-timing-function: ease-out;
+}
+
+.input-box.is-dark {
+    background-color: #18191e;
 }
 
 .input-box--focused {
+    border-color: #e5322d;
+}
+
+.input-box.is-dark.input-box--focused {
     border-color: #e5322d;
 }
 
@@ -533,6 +811,7 @@ const onBack = () => {
     width: 30px;
     height: 30px;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
 }
@@ -540,36 +819,78 @@ const onBack = () => {
 .confirm-input {
     height: 46px;
     padding: 0 12px;
-    border-radius: 9px;
-    background-color: var(--page-background);
-    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    background-color: #f3f5f8;
+    border-width: 1.5px;
+    border-style: solid;
+    border-color: transparent;
     font-size: 15px;
     font-weight: 700;
     color: var(--text-primary);
-    margin-bottom: 12px;
+    margin-bottom: 14px;
+    transition-property: border-color;
+    transition-duration: 0.2s;
+    transition-timing-function: ease-out;
+}
+
+.confirm-input.is-dark {
+    background-color: #18191e;
+}
+
+.confirm-input--confirmed {
+    border-color: #e5322d;
+}
+
+.confirm-input.is-dark.confirm-input--confirmed {
+    border-color: #e5322d;
 }
 
 .check-line {
     display: flex;
     flex-direction: row;
     align-items: center;
+    padding: 2px 0;
 }
 
 .check-box {
-    width: 18px;
-    height: 18px;
-    border-radius: 5px;
-    border: 1px solid var(--panel-border);
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background-color: rgba(15, 23, 42, 0.08);
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-right: 8px;
+    margin-right: 9px;
     flex-shrink: 0;
+    transition-property: background-color;
+    transition-duration: 0.2s;
+    transition-timing-function: ease-out;
+}
+
+.check-box.is-dark {
+    background-color: rgba(255, 255, 255, 0.12);
 }
 
 .check-box--on {
     background-color: #e5322d;
-    border-color: #e5322d;
+}
+
+.check-box.is-dark.check-box--on {
+    background-color: #e5322d;
+}
+
+.check-pop {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transform: scale(0.4);
+    animation-name: deactivateDotPop;
+    animation-duration: 0.22s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
 }
 
 .check-text {
@@ -593,16 +914,23 @@ const onBack = () => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    border: none;
-    margin-bottom: 10px;
+    margin-bottom: 11px;
+    transition-property: background-color, opacity, transform;
+    transition-duration: 0.22s;
+    transition-timing-function: ease-out;
 }
 
 .primary-btn--loading {
-    opacity: 0.78;
+    opacity: 0.82;
 }
 
 .primary-btn--disabled {
-    opacity: 0.45;
+    opacity: 0.42;
+}
+
+.primary-btn--success {
+    background-color: #10b981;
+    opacity: 1;
 }
 
 .primary-btn__text {
@@ -616,11 +944,15 @@ const onBack = () => {
     width: 100%;
     height: 48px;
     border-radius: 12px;
-    background-color: var(--panel-background);
-    border: 1px solid var(--panel-border);
+    background-color: #ffffff;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
+}
+
+.secondary-btn.is-dark {
+    background-color: #22232a;
 }
 
 .secondary-btn__text {
@@ -629,34 +961,54 @@ const onBack = () => {
     color: var(--text-primary);
 }
 
+.btn--active {
+    opacity: 0.82;
+    transform: scale(0.98);
+}
+
 .btn-spinner {
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
     border-radius: 999px;
-    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-width: 2px;
+    border-style: solid;
+    border-color: rgba(255, 255, 255, 0.35);
     border-top-color: #ffffff;
+    transform: rotate(0deg);
+    animation-name: deactivateSpin;
+    animation-duration: 0.75s;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
 }
 
 .done-hero {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 20px 8px 20px 8px;
+    padding: 24px 8px 22px 8px;
 }
 
 .done-icon {
-    width: 56px;
-    height: 56px;
+    width: 64px;
+    height: 64px;
     border-radius: 999px;
-    background-color: rgba(229, 50, 45, 0.1);
+    background-color: rgba(229, 50, 45, 0.12);
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
+    opacity: 0;
+    transform: scale(0.68);
+    animation-name: deactivateIconPop;
+    animation-duration: 0.44s;
+    animation-delay: 0.06s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
 }
 
 .done-title {
-    font-size: 19px;
+    font-size: 20px;
     font-weight: 700;
     color: var(--text-primary);
     margin-bottom: 6px;
@@ -671,11 +1023,21 @@ const onBack = () => {
 }
 
 .done-card {
-    background-color: var(--panel-background);
-    border: 1px solid var(--panel-border);
-    border-radius: 13px;
-    padding: 14px;
-    margin-bottom: 20px;
+    background-color: #ffffff;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 22px;
+    opacity: 0;
+    transform: translateY(16px);
+    animation-name: deactivateFadeUpIn;
+    animation-duration: 0.36s;
+    animation-delay: 0.12s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.done-card.is-dark {
+    background-color: #22232a;
 }
 
 .done-card-title {
@@ -689,7 +1051,7 @@ const onBack = () => {
     display: flex;
     flex-direction: row;
     align-items: flex-start;
-    margin-bottom: 7px;
+    margin-bottom: 8px;
 }
 
 .dot {
@@ -698,7 +1060,7 @@ const onBack = () => {
     border-radius: 3px;
     background-color: #e5322d;
     margin-top: 6px;
-    margin-right: 8px;
+    margin-right: 9px;
     flex-shrink: 0;
 }
 
@@ -713,16 +1075,136 @@ const onBack = () => {
     width: 100%;
     height: 48px;
     border-radius: 12px;
-    background-color: #18202a;
+    background-color: #1a1d2b;
     display: flex;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
-    border: none;
+    opacity: 0;
+    transform: translateY(16px);
+    animation-name: deactivateFadeUpIn;
+    animation-duration: 0.36s;
+    animation-delay: 0.18s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.dark-btn.is-dark {
+    background-color: #ffffff;
 }
 
 .dark-btn__text {
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 700;
     color: #ffffff;
+}
+
+.dark-btn__text.is-dark {
+    color: #1a1d2b;
+}
+
+@keyframes deactivateFadeUpIn {
+    0% {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes deactivateSlideInRight {
+    0% {
+        opacity: 0;
+        transform: translateX(26px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes deactivateSlideInLeft {
+    0% {
+        opacity: 0;
+        transform: translateX(-26px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes deactivateSlideOutLeft {
+    0% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    100% {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+}
+
+@keyframes deactivateSlideOutRight {
+    0% {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    100% {
+        opacity: 0;
+        transform: translateX(20px);
+    }
+}
+
+@keyframes deactivateIconPop {
+    0% {
+        opacity: 0;
+        transform: scale(0.68);
+    }
+    65% {
+        opacity: 1;
+        transform: scale(1.06);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes deactivateDotPop {
+    0% {
+        opacity: 0;
+        transform: scale(0.4);
+    }
+    65% {
+        opacity: 1;
+        transform: scale(1.12);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes deactivateRingPulse {
+    0% {
+        opacity: 0.45;
+        transform: scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(1.26);
+    }
+}
+
+@keyframes deactivateSpin {
+    0% {
+        transform: rotate(0deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
 }
 </style>

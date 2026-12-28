@@ -2656,9 +2656,9 @@ const handleCopyWatermarkId = () => {
 }
 
 .extra-disclaimer {
+    width: 100%;
     display: flex;
-    flex-direction: row;
-    align-items: flex-start;
+    flex-direction: column;
     padding-bottom: 12px;
     margin-bottom: 12px;
     border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
@@ -2669,9 +2669,10 @@ const handleCopyWatermarkId = () => {
 }
 
 .disclaimer-text {
+    width: 100%;
     font-size: 11px;
     color: #94a3b8;
-    line-height: 1.5;
+    line-height: 17px;
 }
 
 .disclaimer-text.is-light {

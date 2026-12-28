@@ -1,5 +1,5 @@
 <template>
-    <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="[layoutStyle, { minHeight: pageMinHeight }]">
+    <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
         <popup-navigation-dialog />
         <glass-status-bar
             :is-scrolled="isScrolled"
@@ -37,18 +37,44 @@
                         </view>
                     </view>
 
-                    <view class="checkin-section" :class="{ 'is-dark': settingsStore.isDark }">
-                        <view class="energy-info" @click="showEnergyHint">
-                            <view class="energy-hint">
-                                <mdi-icon path="/static/icons/help-circle.svg" size="20px" color="var(--text-tertiary)"></mdi-icon>
+                    <view class="checkin-section" :class="settingsStore.isDark ? 'is-dark' : 'is-light'">
+                        <view class="energy-info" hover-class="energy-info--active" :hover-stay-time="80" @click="showEnergyHint">
+                            <view class="energy-badge" :class="settingsStore.isDark ? 'is-dark' : 'is-light'">
+                                <mdi-icon
+                                    path="/static/icons/flash.svg"
+                                    size="20px"
+                                    :color="settingsStore.isDark ? '#fbbf24' : '#d97706'"
+                                ></mdi-icon>
                             </view>
-                            <text class="energy-text">
-                                {{ t('user.profile.currentEnergy') }}: {{ userStore.userinfo.profile.energy || 0 }}
-                            </text>
+                            <view class="energy-meta">
+                                <view class="energy-label-row">
+                                    <text class="energy-label" :class="settingsStore.isDark ? 'is-dark' : 'is-light'">{{ t('user.profile.currentEnergy') }}</text>
+                                    <mdi-icon
+                                        path="/static/icons/help-circle.svg"
+                                        size="13px"
+                                        :color="settingsStore.isDark ? 'rgba(247, 247, 251, 0.5)' : 'rgba(49, 46, 129, 0.45)'"
+                                    ></mdi-icon>
+                                </view>
+                                <text class="energy-value" :class="settingsStore.isDark ? 'is-dark' : 'is-light'">{{ userStore.userinfo.profile.energy || 0 }}</text>
+                            </view>
                         </view>
-                        <view class="checkin-btn" :class="{ 'checked-in': hasCheckedInToday }" @click="checkin">
-                            <mdi-icon path="/static/icons/refresh.svg" size="18px" color="#28B389"></mdi-icon>
-                            <text class="checkin-btn__text" :class="{ 'is-checked': hasCheckedInToday }">{{ hasCheckedInToday ? t('user.profile.checkedIn') : t('user.profile.checkin') }}</text>
+                        <view
+                            class="checkin-btn"
+                            hover-class="checkin-btn--active"
+                            :hover-stay-time="80"
+                            @click="checkin"
+                        >
+                            <text
+                                class="checkin-btn__text"
+                                :class="[settingsStore.isDark ? 'is-dark' : 'is-light', { 'is-checked': hasCheckedInToday }]"
+                            >{{ hasCheckedInToday ? t('user.profile.checkedIn') : t('user.profile.checkin') }}</text>
+                            <mdi-icon
+                                :path="hasCheckedInToday ? '/static/icons/check.svg' : '/static/icons/chevron-right.svg'"
+                                :size="hasCheckedInToday ? '13px' : '16px'"
+                                :color="hasCheckedInToday
+                                    ? (settingsStore.isDark ? 'rgba(247, 247, 251, 0.55)' : 'rgba(49, 46, 129, 0.5)')
+                                    : (settingsStore.isDark ? '#c4b5fd' : '#6d28d9')"
+                            ></mdi-icon>
                         </view>
                     </view>
                 </template>
@@ -75,48 +101,61 @@
                     </view>
                 </view>
 
-                <view v-if="appStore.versionConfig?.pay_enabled" class="vip-banner-card"
-                    :class="{ 'is-active-vip': vipInfo.isVip, 'is-near-expiry': vipInfo.isNearExpiry }"
-                    @click="toMembership">
+                <view
+                    v-if="appStore.versionConfig?.pay_enabled"
+                    class="vip-banner-card"
+                    :class="[settingsStore.isDark ? 'is-dark' : 'is-light', { 'is-active-vip': vipInfo.isVip, 'is-near-expiry': vipInfo.isNearExpiry }]"
+                    hover-class="vip-banner-card--active"
+                    :hover-stay-time="80"
+                    @click="toMembership"
+                >
+                    <view class="vip-icon-badge" :class="settingsStore.isDark ? 'is-dark' : 'is-light'">
+                        <mdi-icon
+                            path="/static/icons/crown-circle.svg"
+                            size="22px"
+                            :color="settingsStore.isDark ? '#fbbf24' : '#fde047'"
+                        ></mdi-icon>
+                    </view>
                     <view class="vip-banner-content">
-                        <view class="vip-banner-title-row">
-                            <mdi-icon path="/static/icons/crown-circle.svg" size="22px" color="#FBBF24"></mdi-icon>
-                            <text class="vip-banner-title">
-                                {{ locale === 'en' ? 'Ego VIP Membership' : '尊享 VIP 会员' }}
-                            </text>
-                        </view>
+                        <text class="vip-banner-title" :class="settingsStore.isDark ? 'is-dark' : 'is-light'">
+                            {{ locale === 'en' ? 'Ego VIP Membership' : '尊享 VIP 会员' }}
+                        </text>
                         <text class="vip-banner-desc">{{ vipInfo.desc }}</text>
                     </view>
                     <view class="vip-action-pill">
-                        <text class="action-text">{{ vipInfo.actionText }}</text>
-                        <mdi-icon path="/static/icons/chevron-right.svg" size="14px" color="#FBBF24"></mdi-icon>
+                        <text class="action-text" :class="settingsStore.isDark ? 'is-dark' : 'is-light'">{{ vipInfo.actionText }}</text>
+                        <mdi-icon
+                            path="/static/icons/chevron-right.svg"
+                            size="16px"
+                            :color="settingsStore.isDark ? '#fde68a' : '#ffffff'"
+                        ></mdi-icon>
                     </view>
                 </view>
             </view>
 
             <view class="stats-section">
-                <view class="stats-card heart-card" :class="{ 'is-dark': settingsStore.isDark }" @click="toMyFavorite">
+                <view class="stats-card heart-card" :class="settingsStore.isDark ? 'is-dark' : 'is-light'" @click="toMyFavorite">
                     <view class="stats-row">
                         <view class="stats-icon heart">
-                            <mdi-icon path="/static/icons/heart.svg" size="32px" color="#ff6b9d"></mdi-icon>
+                            <mdi-icon path="/static/icons/heart.svg" size="30px" color="#ff6b9d"></mdi-icon>
                         </view>
                         <text class="stats-number">{{ userStore.userinfo.count ? userStore.userinfo.count.favorite_count : 0 }}</text>
                     </view>
                     <text class="stats-label">{{ t('user.profile.myFavorite') }}</text>
                 </view>
-                <view class="stats-card download-card" :class="{ 'is-dark': settingsStore.isDark }" @click="toMyDownload">
+                <view class="stats-card download-card" :class="settingsStore.isDark ? 'is-dark' : 'is-light'" @click="toMyDownload">
                     <view class="stats-row">
                         <view class="stats-icon download">
-                            <mdi-icon path="/static/icons/download.svg" size="32px" color="#28B389"></mdi-icon>
+                            <mdi-icon path="/static/icons/download.svg" size="30px" color="#28B389"></mdi-icon>
                         </view>
                         <text class="stats-number">{{ userStore.userinfo.count ? userStore.userinfo.count.download_count : 0 }}</text>
                     </view>
                     <text class="stats-label">{{ t('user.profile.myDownload') }}</text>
                 </view>
-                <view class="stats-card star-card" :class="{ 'is-dark': settingsStore.isDark }" @click="toMyScore">
+                <view class="stats-card star-card" :class="settingsStore.isDark ? 'is-dark' : 'is-light'" @click="toMyScore">
                     <view class="stats-row">
                         <view class="stats-icon star">
-                            <mdi-icon path="/static/icons/star.svg" size="32px" color="#ffc107"></mdi-icon>
+                            <mdi-icon path="/static/icons/star.svg" size="30px" color="#ffc107"></mdi-icon>
                         </view>
                         <text class="stats-number">{{ userStore.userinfo.count ? userStore.userinfo.count.rate_count : 0 }}</text>
                     </view>
@@ -134,14 +173,14 @@
                     v-for="(group, gIdx) in menuGroups"
                     :key="group.key"
                     class="menu-card"
-                    :class="{ 'is-dark': settingsStore.isDark }"
+                    :class="settingsStore.isDark ? 'is-dark' : 'is-light'"
                     :style="{ animationDelay: `${(0.32 + gIdx * 0.08).toFixed(2)}s` }"
                 >
                     <view
                         v-for="(item, idx) in group.items"
                         :key="item.left_text"
                         class="menu-row"
-                        :class="{ 'is-last': idx === group.items.length - 1, 'is-dark': settingsStore.isDark }"
+                        :class="[settingsStore.isDark ? 'is-dark' : 'is-light', { 'is-last': idx === group.items.length - 1 }]"
                         @click="item.click"
                     >
                         <view class="menu-row__left">
@@ -166,6 +205,70 @@
 
         <popup-redeem-code ref="redeemPopup" @change="onRedeemChange" @success="onRedeemSuccess"></popup-redeem-code>
 
+        <!-- 能量指南底部弹窗（常驻 Portal） -->
+        <view class="energy-portal" :class="{ 'is-open': energySheetMounted }">
+            <template v-if="energySheetMounted">
+                <view
+                    class="energy-mask"
+                    :class="energySheetClosing ? 'is-leaving' : 'is-entering'"
+                    @click="closeEnergySheet"
+                ></view>
+                <view
+                    class="energy-sheet"
+                    :class="[settingsStore.isDark ? 'is-dark' : 'is-light', energySheetClosing ? 'is-leaving' : 'is-entering']"
+                    :style="{ paddingBottom: energySheetPaddingBottom }"
+                    @click.stop
+                >
+                    <view class="energy-sheet__head">
+                        <view class="energy-sheet__title-wrap">
+                            <view class="energy-sheet__icon" :class="settingsStore.isDark ? 'is-dark' : 'is-light'">
+                                <mdi-icon
+                                    path="/static/icons/flash.svg"
+                                    size="18px"
+                                    :color="settingsStore.isDark ? '#fbbf24' : '#d97706'"
+                                ></mdi-icon>
+                            </view>
+                            <text class="energy-sheet__title">{{ t('user.profile.energyHintTitle') }}</text>
+                            <view class="energy-sheet__pill" :class="settingsStore.isDark ? 'is-dark' : 'is-light'">
+                                <text class="energy-sheet__pill-text" :class="settingsStore.isDark ? 'is-dark' : 'is-light'">{{ userStore.userinfo.profile.energy || 0 }}</text>
+                            </view>
+                        </view>
+                        <view class="energy-sheet__close" hover-class="energy-sheet__close--active" :hover-stay-time="80" @click="closeEnergySheet">
+                            <mdi-icon path="/static/icons/close-circle.svg" size="30px" color="var(--text-tertiary)"></mdi-icon>
+                        </view>
+                    </view>
+
+                    <view
+                        v-for="(sec, sIdx) in energyGuideSections"
+                        :key="sIdx"
+                        class="energy-guide-box"
+                        :class="settingsStore.isDark ? 'is-dark' : 'is-light'"
+                    >
+                        <text v-if="sec.title" class="energy-guide-box__title">{{ sec.title }}</text>
+                        <view
+                            v-for="(line, lIdx) in sec.items"
+                            :key="lIdx"
+                            class="energy-guide-row"
+                            :class="{ 'energy-guide-row--last': lIdx === sec.items.length - 1 }"
+                        >
+                            <view class="energy-guide-dot" :class="sIdx === 0 ? 'energy-guide-dot--earn' : 'energy-guide-dot--use'"></view>
+                            <text class="energy-guide-text">{{ line }}</text>
+                        </view>
+                    </view>
+
+                    <view
+                        class="energy-sheet__btn"
+                        :class="settingsStore.isDark ? 'is-dark' : 'is-light'"
+                        hover-class="energy-sheet__btn--active"
+                        :hover-stay-time="80"
+                        @click="closeEnergySheet"
+                    >
+                        <text class="energy-sheet__btn-text" :class="settingsStore.isDark ? 'is-dark' : 'is-light'">{{ t('common.confirm') }}</text>
+                    </view>
+                </view>
+            </template>
+        </view>
+
         <glass-tab-bar
             current-path="/pages/user/index"
             :theme="settingsStore.isDark ? 'dark' : 'light'"
@@ -175,11 +278,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { apiPostEarnEnergy } from '@/api/wallpaper';
-import { getPageMinHeight, getStatusBarHeight, getTabBarHeight } from '@/utils/layout';
-import { showNavigationDialog, showNoticeDialog } from '@/utils/navigation-dialog';
+import { getPageMinHeight, getSafeAreaBottom, getStatusBarHeight, getTabBarHeight } from '@/utils/layout';
+import { showNavigationDialog } from '@/utils/navigation-dialog';
 import { useUserStore } from '@/stores/user';
 import { useLibraryStore } from '@/stores/library';
 import { useSettingsStore } from '@/stores/settings';
@@ -202,7 +305,6 @@ const appStore = useAppStore();
 const userPaddingBottom = computed(() => `${getTabBarHeight() + 20}px`);
 const hasCheckedInToday = ref(false);
 const statusBarHeight = ref(getStatusBarHeight() || 0);
-const tabBarHeight = ref(getTabBarHeight() || 0);
 
 const userHeaderPaddingTop = computed(() => {
     // #ifdef MP-WEIXIN
@@ -219,9 +321,6 @@ const userHeaderPaddingTop = computed(() => {
 });
 
 const pageMinHeight = computed(() => getPageMinHeight());
-const layoutStyle = computed(() => ({
-    '--tab-bar-height': `${tabBarHeight.value}px`,
-}));
 
 const showNavDialog = (config: {
     title?: string;
@@ -241,12 +340,57 @@ const showNavDialog = (config: {
     });
 };
 
+const energySheetMounted = ref(false);
+const energySheetClosing = ref(false);
+let energySheetTimer: any = 0;
+
+const energySheetPaddingBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 14)}px`);
+
+const energyGuideSections = computed(() => {
+    const raw = String(t('user.profile.energyHintContent') || '');
+    return raw
+        .split(/\n\n+/)
+        .map((block) => {
+            const lines = block
+                .split('\n')
+                .map((l) => l.trim())
+                .filter((l) => l.length > 0);
+            if (!lines.length) return { title: '', items: [] as string[] };
+            if (lines.length === 1) {
+                return { title: '', items: [lines[0].replace(/^(\d+\.\s*|•\s*)/, '')] };
+            }
+            return {
+                title: lines[0].replace(/[:：]\s*$/, ''),
+                items: lines.slice(1).map((l) => l.replace(/^(\d+\.\s*|•\s*)/, '')),
+            };
+        })
+        .filter((s) => s.title || s.items.length > 0);
+});
+
 const showEnergyHint = () => {
-    showNoticeDialog({
-        title: t('user.profile.currentEnergy'),
-        description: t('user.profile.energyHintContent'),
-    });
+    if (energySheetTimer) {
+        clearTimeout(energySheetTimer);
+        energySheetTimer = 0;
+    }
+    energySheetClosing.value = false;
+    energySheetMounted.value = true;
+    isTabBarVisible.value = false;
 };
+
+const closeEnergySheet = () => {
+    if (!energySheetMounted.value || energySheetClosing.value) return;
+    energySheetClosing.value = true;
+    energySheetTimer = setTimeout(() => {
+        energySheetMounted.value = false;
+        energySheetClosing.value = false;
+        energySheetTimer = 0;
+        isTabBarVisible.value = true;
+    }, 240);
+};
+
+onUnmounted(() => {
+    if (energySheetTimer) clearTimeout(energySheetTimer);
+});
 
 const toLogin = () => {
     uni.navigateTo({ url: '/pages/auth/signin' });
@@ -501,27 +645,33 @@ onShow(() => {
 .layout {
     width: 100%;
     box-sizing: border-box;
-    background: var(--page-background);
+    background-color: var(--page-background);
+}
+
+.layout.theme-light {
+    background-color: #eef1f4;
+}
+
+.layout.theme-dark {
+    background-color: #181818;
 }
 
 .page-content {
     width: 100%;
     box-sizing: border-box;
+    overflow: visible;
 }
 
 .userInfo {
     padding: 0 12px 15px;
     box-sizing: border-box;
+    overflow: visible;
 }
 
 @keyframes userProfileReveal {
     0% {
         opacity: 0;
-        transform: translateY(-10px) scale(0.96);
-    }
-    60% {
-        opacity: 1;
-        transform: translateY(1px) scale(1.01);
+        transform: translateY(-8px) scale(0.98);
     }
     100% {
         opacity: 1;
@@ -532,7 +682,7 @@ onShow(() => {
 @keyframes userBlockRise {
     0% {
         opacity: 0;
-        transform: translateY(20px) scale(0.97);
+        transform: translateY(14px) scale(0.98);
     }
     100% {
         opacity: 1;
@@ -546,9 +696,10 @@ onShow(() => {
     align-items: center;
     padding: 8px 0 12px;
     opacity: 0;
+    transform: translateY(-8px) scale(0.98);
     animation-name: userProfileReveal;
-    animation-duration: 0.95s;
-    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+    animation-duration: 0.45s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
 }
 
@@ -657,15 +808,17 @@ onShow(() => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    background: var(--page-background-secondary);
+    background-color: #e4ddff;
+    background-image: linear-gradient(to right, #e9e4ff 0%, #ddd6fe 100%);
     border-radius: 14px;
-    padding: 8px 10px;
-    margin-bottom: 12px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
     opacity: 0;
+    transform: translateY(14px) scale(0.98);
     animation-name: userBlockRise;
-    animation-duration: 0.9s;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-    animation-delay: 0.08s;
+    animation-duration: 0.45s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-delay: 0.05s;
     animation-fill-mode: forwards;
 }
 
@@ -673,41 +826,112 @@ onShow(() => {
     display: flex;
     flex-direction: row;
     align-items: center;
+    flex: 1;
+    margin-right: 10px;
 }
 
-.energy-hint {
+.energy-info--active {
+    opacity: 0.72;
+}
+
+.energy-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background-color: rgba(245, 158, 11, 0.14);
     display: flex;
+    flex-direction: row;
     align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-right: 11px;
+}
+
+.energy-badge.is-light {
+    background-color: rgba(245, 158, 11, 0.14);
+}
+
+.energy-badge.is-dark {
+    background-color: rgba(251, 191, 36, 0.16);
+}
+
+.energy-meta {
+    display: flex;
+    flex-direction: column;
+}
+
+.energy-label-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.energy-label {
+    font-size: 11px;
+    color: rgba(49, 46, 129, 0.62);
     margin-right: 4px;
 }
 
-.energy-text {
-    font-size: 12px;
-    color: var(--text-secondary);
+.energy-label.is-light {
+    color: rgba(49, 46, 129, 0.62);
+}
+
+.energy-label.is-dark {
+    color: rgba(247, 247, 251, 0.62);
+}
+
+.energy-value {
+    font-size: 16px;
+    line-height: 20px;
+    font-weight: 800;
+    color: #1e1b4b;
+    margin-top: 2px;
+}
+
+.energy-value.is-light {
+    color: #1e1b4b;
+}
+
+.energy-value.is-dark {
+    color: #f7f7fb;
 }
 
 .checkin-btn {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 5px 10px;
-    border-radius: 999px;
-    background: rgba(40, 179, 137, 0.12);
+    justify-content: center;
+    padding: 6px 0 6px 8px;
+    flex-shrink: 0;
 }
 
-.checkin-btn.checked-in {
-    background: rgba(120, 120, 120, 0.12);
+.checkin-btn--active {
+    opacity: 0.65;
 }
 
 .checkin-btn__text {
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 700;
-    color: #28b389;
-    margin-left: 3px;
+    color: #6d28d9;
+    margin-right: 2px;
 }
 
-.checkin-btn__text.is-checked {
-    color: var(--text-tertiary);
+.checkin-btn__text.is-light {
+    color: #6d28d9;
+}
+
+.checkin-btn__text.is-dark {
+    color: #c4b5fd;
+}
+
+.checkin-btn__text.is-light.is-checked {
+    font-weight: 600;
+    color: rgba(49, 46, 129, 0.52);
+}
+
+.checkin-btn__text.is-dark.is-checked {
+    font-weight: 600;
+    color: rgba(247, 247, 251, 0.55);
 }
 
 .vip-banner-card {
@@ -715,66 +939,115 @@ onShow(() => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-top: 6px;
-    padding: 12px 15px;
-    border-radius: 12px;
-    background: linear-gradient(to bottom right, #1e1b4b 0%, #312e81 50%, #4c1d95 100%);
+    padding: 12px 14px;
+    border-radius: 14px;
+    background-color: #b09cfc;
+    background-image: linear-gradient(to right, #9b93fb 0%, #b29dfc 55%, #c5a6fd 100%);
     opacity: 0;
+    transform: translateY(14px) scale(0.98);
     animation-name: userBlockRise;
-    animation-duration: 0.95s;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-    animation-delay: 0.14s;
+    animation-duration: 0.45s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-delay: 0.1s;
     animation-fill-mode: forwards;
 }
 
-.vip-banner-card.is-active-vip {
-    background: linear-gradient(to bottom right, #2e1065 0%, #581c87 50%, #701a75 100%);
+.vip-banner-card.is-light {
+    background-color: #b09cfc;
+    background-image: linear-gradient(to right, #9b93fb 0%, #b29dfc 55%, #c5a6fd 100%);
 }
 
-.vip-banner-card.is-near-expiry {
-    /* 与原页面一致：临期态不改变背景 */
+.vip-banner-card.is-light.is-active-vip {
+    background-color: #b192fa;
+    background-image: linear-gradient(to right, #9a82f6 0%, #b192fa 55%, #c7a2fd 100%);
+}
+
+.vip-banner-card.is-dark {
+    background-color: #6852c2;
+    background-image: linear-gradient(to right, #5246a8 0%, #6852c2 55%, #7f5fd6 100%);
+}
+
+.vip-banner-card.is-dark.is-active-vip {
+    background-color: #784ac4;
+    background-image: linear-gradient(to right, #603ba8 0%, #784ac4 55%, #915bd9 100%);
+}
+
+.vip-banner-card--active {
+    opacity: 0.88;
+}
+
+.vip-icon-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.16);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-right: 11px;
+}
+
+.vip-icon-badge.is-light {
+    background-color: rgba(255, 255, 255, 0.18);
+}
+
+.vip-icon-badge.is-dark {
+    background-color: rgba(251, 191, 36, 0.16);
 }
 
 .vip-banner-content {
     flex: 1;
     margin-right: 10px;
     overflow: hidden;
-}
-
-.vip-banner-title-row {
     display: flex;
-    flex-direction: row;
-    align-items: center;
+    flex-direction: column;
 }
 
 .vip-banner-title {
     font-size: 15px;
+    line-height: 20px;
     font-weight: 800;
-    color: #FBBF24;
-    margin-left: 5px;
+    color: #ffffff;
+}
+
+.vip-banner-title.is-light {
+    color: #ffffff;
+}
+
+.vip-banner-title.is-dark {
+    color: #fbbf24;
 }
 
 .vip-banner-desc {
     font-size: 11px;
-    color: rgba(255, 255, 255, 0.88);
-    margin-top: 4px;
+    line-height: 15px;
+    color: rgba(255, 255, 255, 0.86);
+    margin-top: 2px;
 }
 
 .vip-action-pill {
     display: flex;
     flex-direction: row;
     align-items: center;
-    padding: 5px 10px;
-    border-radius: 15px;
-    background: rgba(251, 191, 36, 0.18);
+    padding: 4px 0 4px 6px;
     flex-shrink: 0;
 }
 
 .action-text {
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 700;
-    color: #FDE68A;
-    margin-right: 2px;
+    color: #ffffff;
+    margin-right: 1px;
+}
+
+.action-text.is-light {
+    color: #ffffff;
+}
+
+.action-text.is-dark {
+    color: #fde68a;
 }
 
 .stats-section {
@@ -782,31 +1055,33 @@ onShow(() => {
     flex-direction: row;
     padding: 0 2px 0 12px;
     margin-bottom: 14px;
+    overflow: visible;
 }
 
 .stats-card {
     flex: 1;
-    padding: 12px 10px 11px;
+    padding: 12px 11px 11px;
     border-radius: 14px;
-    background: var(--page-background-secondary);
+    background-color: var(--page-background-secondary);
     margin-right: 10px;
     opacity: 0;
+    transform: translateY(14px) scale(0.98);
     animation-name: userBlockRise;
-    animation-duration: 0.95s;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-duration: 0.45s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
 }
 
 .heart-card {
-    animation-delay: 0.16s;
+    animation-delay: 0.14s;
 }
 
 .download-card {
-    animation-delay: 0.24s;
+    animation-delay: 0.19s;
 }
 
 .star-card {
-    animation-delay: 0.32s;
+    animation-delay: 0.24s;
 }
 
 .stats-row {
@@ -817,13 +1092,14 @@ onShow(() => {
 }
 
 .stats-icon {
-    width: 26px;
-    height: 26px;
+    width: 34px;
+    height: 34px;
     background: transparent;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
+    overflow: visible;
 }
 
 .stats-number {
@@ -835,34 +1111,38 @@ onShow(() => {
 .stats-label {
     font-size: 11px;
     color: var(--text-secondary);
-    margin-top: 7px;
+    margin-top: 6px;
     text-align: left;
 }
 
 .user-flow-ad-wrap {
     padding: 0 12px;
     margin-bottom: 12px;
+    overflow: visible;
     opacity: 0;
+    transform: translateY(14px) scale(0.98);
     animation-name: userBlockRise;
-    animation-duration: 0.85s;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-    animation-delay: 0.28s;
+    animation-duration: 0.45s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-delay: 0.26s;
     animation-fill-mode: forwards;
 }
 
 .menu-section {
     padding: 0 12px;
+    overflow: visible;
 }
 
 .menu-card {
-    background: var(--page-background-secondary);
+    background-color: var(--page-background-secondary);
     border-radius: 14px;
     overflow: hidden;
     margin-bottom: 12px;
     opacity: 0;
+    transform: translateY(14px) scale(0.98);
     animation-name: userBlockRise;
-    animation-duration: 0.95s;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-duration: 0.45s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
 }
 
@@ -929,17 +1209,35 @@ onShow(() => {
     margin-right: 5px;
 }
 
-/* ── 暗色模式覆盖（与原页面 user.vue 的 .theme-dark 覆盖块保持一致） ── */
+/* ── 浅色 / 暗色模式成对显式覆盖（避免暗→浅切回时背景残留） ── */
+.checkin-section.is-light {
+    background-color: #e4ddff;
+    background-image: linear-gradient(to right, #e9e4ff 0%, #ddd6fe 100%);
+}
+
 .checkin-section.is-dark {
-    background: #1e1e22;
+    background-color: #292244;
+    background-image: linear-gradient(to right, #241f3a 0%, #2f254f 100%);
+}
+
+.stats-card.is-light {
+    background-color: #ffffff;
 }
 
 .stats-card.is-dark {
-    background: #1e1e22;
+    background-color: #1e1e22;
+}
+
+.menu-card.is-light {
+    background-color: #ffffff;
 }
 
 .menu-card.is-dark {
-    background: #1e1e22;
+    background-color: #1e1e22;
+}
+
+.menu-row.is-light {
+    border-bottom-color: rgba(30, 41, 59, 0.06);
 }
 
 .menu-row.is-dark {
@@ -953,5 +1251,289 @@ onShow(() => {
 
 .badge-text.is-dark {
     color: #fbbf24;
+}
+
+/* ── 能量指南底部弹窗（常驻 Portal） ── */
+.energy-portal {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 1000;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.energy-portal.is-open {
+    pointer-events: auto;
+}
+
+.energy-mask {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.48);
+    opacity: 0;
+}
+
+.energy-mask.is-entering {
+    animation-name: userSheetMaskIn;
+    animation-duration: 0.24s;
+    animation-timing-function: ease-out;
+    animation-fill-mode: forwards;
+}
+
+.energy-mask.is-leaving {
+    opacity: 1;
+    animation-name: userSheetMaskOut;
+    animation-duration: 0.22s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+.energy-sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-top-left-radius: 22px;
+    border-top-right-radius: 22px;
+    background-color: #ffffff;
+    padding: 18px 18px 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(100%);
+}
+
+.energy-sheet.is-light {
+    background-color: #ffffff;
+}
+
+.energy-sheet.is-dark {
+    background-color: #24252c;
+}
+
+.energy-sheet.is-entering {
+    animation-name: userSheetPanelIn;
+    animation-duration: 0.32s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: forwards;
+}
+
+.energy-sheet.is-leaving {
+    transform: translateY(0);
+    animation-name: userSheetPanelOut;
+    animation-duration: 0.24s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+}
+
+.energy-sheet__head {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+.energy-sheet__title-wrap {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.energy-sheet__icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background-color: rgba(245, 158, 11, 0.14);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-right: 9px;
+}
+
+.energy-sheet__icon.is-dark {
+    background-color: rgba(251, 191, 36, 0.16);
+}
+
+.energy-sheet__title {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.energy-sheet__pill {
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background-color: rgba(245, 158, 11, 0.14);
+}
+
+.energy-sheet__pill.is-dark {
+    background-color: rgba(251, 191, 36, 0.16);
+}
+
+.energy-sheet__pill-text {
+    font-size: 12px;
+    font-weight: 800;
+    color: #d97706;
+}
+
+.energy-sheet__pill-text.is-dark {
+    color: #fbbf24;
+}
+
+.energy-sheet__close {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.energy-sheet__close--active {
+    opacity: 0.65;
+}
+
+.energy-guide-box {
+    border-radius: 14px;
+    background-color: rgba(15, 23, 42, 0.04);
+    padding: 13px 14px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+}
+
+.energy-guide-box.is-light {
+    background-color: rgba(15, 23, 42, 0.04);
+}
+
+.energy-guide-box.is-dark {
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.energy-guide-box__title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 9px;
+}
+
+.energy-guide-row {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    margin-bottom: 7px;
+}
+
+.energy-guide-row--last {
+    margin-bottom: 0;
+}
+
+.energy-guide-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    margin-top: 7px;
+    margin-right: 9px;
+    flex-shrink: 0;
+}
+
+.energy-guide-dot--earn {
+    background-color: #f59e0b;
+}
+
+.energy-guide-dot--use {
+    background-color: #7c3aed;
+}
+
+.energy-guide-text {
+    flex: 1;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--text-secondary);
+}
+
+.energy-sheet__btn {
+    margin-top: 4px;
+    width: 100%;
+    height: 46px;
+    border-radius: 12px;
+    background-color: #1a1d2b;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.energy-sheet__btn.is-light {
+    background-color: #1a1d2b;
+}
+
+.energy-sheet__btn.is-dark {
+    background-color: #ffffff;
+}
+
+.energy-sheet__btn--active {
+    opacity: 0.84;
+    transform: scale(0.98);
+}
+
+.energy-sheet__btn-text {
+    font-size: 15px;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.energy-sheet__btn-text.is-light {
+    color: #ffffff;
+}
+
+.energy-sheet__btn-text.is-dark {
+    color: #1a1d2b;
+}
+
+@keyframes userSheetMaskIn {
+    0% {
+        opacity: 0;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+@keyframes userSheetMaskOut {
+    0% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+    }
+}
+
+@keyframes userSheetPanelIn {
+    0% {
+        transform: translateY(100%);
+    }
+    100% {
+        transform: translateY(0);
+    }
+}
+
+@keyframes userSheetPanelOut {
+    0% {
+        transform: translateY(0);
+    }
+    100% {
+        transform: translateY(100%);
+    }
 }
 </style>

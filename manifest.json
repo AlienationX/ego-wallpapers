@@ -2,8 +2,8 @@
     "name" : "本我壁纸",
     "appid" : "__UNI__098B24F",
     "description" : "探索壁纸，亦探索自我。",
-    "versionName" : "1.6.1",
-    "versionCode" : "161",
+    "versionName" : "1.6.2",
+    "versionCode" : "162",
     "locale" : "auto",
     "fallbackLocale" : "en",
     "uni-app-x" : {
@@ -63,28 +63,28 @@
             "targetSdkVersion" : 36,
             "abiFilters" : [ "arm64-v8a" ],
             "icons" : {
-                "hdpi" : "unpackage/res/icons/72x72.png",
-                "xhdpi" : "unpackage/res/icons/96x96.png",
-                "xxhdpi" : "unpackage/res/icons/144x144.png",
-                "xxxhdpi" : "unpackage/res/icons/192x192.png"
+                "hdpi" : "nativeResources/icons/android/72x72.png",
+                "xhdpi" : "nativeResources/icons/android/96x96.png",
+                "xxhdpi" : "nativeResources/icons/android/144x144.png",
+                "xxxhdpi" : "nativeResources/icons/android/192x192.png"
             },
             "splashScreens" : {
                 "default" : {
-                    "xhdpi" : "unpackage/res/splash/splash_xhdpi.9.png",
-                    "xxhdpi" : "unpackage/res/splash/splash_xxhdpi.9.png",
-                    "xxxhdpi" : "unpackage/res/splash/splash_xxxhdpi.9.png"
+                    "xhdpi" : "nativeResources/splash/android/splash_xhdpi.9.png",
+                    "xxhdpi" : "nativeResources/splash/android/splash_xxhdpi.9.png",
+                    "xxxhdpi" : "nativeResources/splash/android/splash_xxxhdpi.9.png"
                 },
                 "background" : "#eef1f4",
                 "background@night" : "#181818",
                 "icon" : {
-                    "xhdpi" : "unpackage/res/splash/splash_icon_xhdpi.png",
-                    "xxhdpi" : "unpackage/res/splash/splash_icon_xxhdpi.png",
-                    "xxxhdpi" : "unpackage/res/splash/splash_icon_xxxhdpi.png"
+                    "xhdpi" : "nativeResources/splash/android/splash_icon_xhdpi.png",
+                    "xxhdpi" : "nativeResources/splash/android/splash_icon_xxhdpi.png",
+                    "xxxhdpi" : "nativeResources/splash/android/splash_icon_xxxhdpi.png"
                 },
                 "brand" : {
-                    "xhdpi" : "unpackage/res/splash/splash_brand_xhdpi.png",
-                    "xxhdpi" : "unpackage/res/splash/splash_brand_xxhdpi.png",
-                    "xxxhdpi" : "unpackage/res/splash/splash_brand_xxxhdpi.png"
+                    "xhdpi" : "nativeResources/splash/android/splash_brand_xhdpi.png",
+                    "xxhdpi" : "nativeResources/splash/android/splash_brand_xxhdpi.png",
+                    "xxxhdpi" : "nativeResources/splash/android/splash_brand_xxxhdpi.png"
                 }
             }
         }
@@ -93,9 +93,10 @@
         "distribute" : {
             "modules" : {},
             "icons" : {
-                "appstore" : "/Users/tangzy/Documents/apps/wallpapers/logo/logo_wp_1024_1024.png"
+                "appstore" : "nativeResources/icons/ios/logo_wp_1024_1024.png"
             },
-            "splashScreens" : {}
+            "splashScreens" : {},
+            "appid" : "com.ego.app.ios.wallpaper"
         }
     },
     "app-harmony" : {
@@ -103,11 +104,11 @@
             "bundleName" : "com.ego.app.hmos.wallpaper",
             "deviceTypes" : [ "phone", "tablet" ],
             "splashScreens" : {
-                "startWindowIcon" : "/Users/tangzy/Documents/apps/wallpapers/harmonyOS/launch.png"
+                "startWindowIcon" : "nativeResources/splash/harmony/launch.png"
             },
             "icons" : {
-                "foreground" : "/Users/tangzy/Documents/apps/wallpapers/harmonyOS/logo-foreground.png",
-                "background" : "/Users/tangzy/Documents/apps/wallpapers/harmonyOS/logo-background.png"
+                "foreground" : "nativeResources/icons/harmony/logo-foreground.png",
+                "background" : "nativeResources/icons/harmony/logo-background.png"
             },
             "signingConfigs" : {
                 "default" : {

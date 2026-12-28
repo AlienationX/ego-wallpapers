@@ -23,7 +23,7 @@ export const APP_STORE_CONFIG = {
     // iOS App Store 数字 ID（如 '6740000000'，留空时评分将展示提示）
     iosAppId: '',
     // Android 应用包名（如 'cn.egofish.wallpapers'，留空时评分将展示提示）
-    androidPackageName: '',
+    androidPackageName: 'com.wallpaper.app.ego',
     // 应用分享落地页 / 下载链接（留空时仅分享纯文案）
     shareUrl: '',
 };

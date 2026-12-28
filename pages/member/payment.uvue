@@ -5,16 +5,16 @@
 
         <!-- Hero 渐变头部 -->
         <view class="hero" :class="settingsStore.isDark ? 'hero--dark' : 'hero--light'">
-            <view class="nav-row" :style="{ paddingTop: statusBarHeight + 'px' }">
+            <view class="nav-row" :style="{ paddingTop: `${statusBarHeight + 6}px` }">
                 <view class="nav-side">
-                    <view class="back-btn" @click="goBack">
-                        <mdi-icon path="/static/icons/arrow-left.svg" size="20px" color="#ffffff"></mdi-icon>
+                    <view class="back-btn" hover-class="hero-btn--active" :hover-stay-time="80" @click="goBack">
+                        <mdi-icon path="/static/icons/arrow-left.svg" size="19px" color="#ffffff"></mdi-icon>
                     </view>
                 </view>
                 <text class="nav-title">{{ t('membership.navTitle') }}</text>
                 <view class="nav-side nav-side--right">
                     <!-- #ifndef MP-WEIXIN -->
-                    <view class="redeem-pill" @click="openRedeem">
+                    <view class="redeem-pill" hover-class="hero-btn--active" :hover-stay-time="80" @click="openRedeem">
                         <mdi-icon path="/static/icons/credit-card-chip.svg" size="14px" color="#ffffff"></mdi-icon>
                         <text class="redeem-pill__text">{{ t('membership.redeemCode') }}</text>
                     </view>
@@ -31,14 +31,14 @@
                     <text class="hero-subtitle">{{ t('membership.subtitle') }}</text>
                 </view>
                 <view class="crown-badge">
-                    <mdi-icon path="/static/icons/crown-circle.svg" size="44px" color="#fbbf24"></mdi-icon>
+                    <mdi-icon path="/static/icons/crown-circle.svg" size="46px" color="#fbbf24"></mdi-icon>
                 </view>
             </view>
 
-            <view class="benefits">
+            <view class="benefits" :class="settingsStore.isDark ? 'is-dark' : ''">
                 <view v-for="(benefit, index) in benefits" :key="index" class="benefit-item">
                     <view class="benefit-dot">
-                        <mdi-icon path="/static/icons/check.svg" size="12px" color="#ffffff"></mdi-icon>
+                        <mdi-icon path="/static/icons/check.svg" size="11px" color="#ffffff"></mdi-icon>
                     </view>
                     <text class="benefit-text">{{ benefit }}</text>
                 </view>
@@ -49,7 +49,7 @@
         <view class="main">
             <view class="plans">
                 <template v-if="isLoading">
-                    <view v-for="i in 4" :key="i" class="plan-skeleton">
+                    <view v-for="i in 4" :key="i" class="plan-skeleton" :class="settingsStore.isDark ? 'is-dark' : ''">
                         <view class="skeleton-line skeleton-line--title"></view>
                         <view class="skeleton-line skeleton-line--sub"></view>
                     </view>
@@ -59,7 +59,9 @@
                         v-for="(card, index) in membershipCards"
                         :key="card.id"
                         class="plan-card"
-                        :class="{ 'plan-card--selected': selectedCard === index }"
+                        :class="{ 'is-dark': settingsStore.isDark, 'plan-card--selected': selectedCard === index }"
+                        hover-class="plan-card--active"
+                        :hover-stay-time="80"
                         @click="selectCard(index)"
                     >
                         <view v-if="card.recommended" class="plan-badge">
@@ -73,7 +75,7 @@
                             <text v-if="card.originalPrice > card.price" class="plan-original">
                                 {{ formatMoney(card.originalPrice, card.currency) }}
                             </text>
-                            <text class="plan-price">{{ formatMoney(card.price, card.currency) }}</text>
+                            <text class="plan-price" :class="{ 'plan-price--selected': selectedCard === index, 'is-dark': settingsStore.isDark }">{{ formatMoney(card.price, card.currency) }}</text>
                             <text class="plan-avg">{{ card.avgText }}</text>
                         </view>
                     </view>
@@ -86,7 +88,7 @@
                     v-for="method in paymentMethods"
                     :key="method.id"
                     class="method-row"
-                    :class="{ 'method-row--active': selectedPayment === method.id }"
+                    :class="{ 'is-dark': settingsStore.isDark, 'method-row--active': selectedPayment === method.id }"
                     @click="selectedPayment = method.id"
                 >
                     <view class="method-icon-box">
@@ -107,7 +109,13 @@
 
         <!-- 底部固定操作区 -->
         <view class="footer">
-            <view class="cta-btn" :class="{ 'cta-btn--disabled': selectedCard < 0 }" @click="handlePurchase">
+            <view
+                class="cta-btn"
+                :class="{ 'cta-btn--disabled': selectedCard < 0 }"
+                hover-class="cta-btn--active"
+                :hover-stay-time="80"
+                @click="handlePurchase"
+            >
                 <text class="cta-btn__text">{{ t('membership.continue') }}</text>
             </view>
             <view class="terms">
@@ -125,14 +133,14 @@
             <view class="sheet" :class="checkoutClosing ? 'is-leaving' : 'is-entering'">
                 <view class="sheet-head">
                     <text class="sheet-title">{{ t('membership.checkoutTitle') }}</text>
-                    <view class="sheet-close" @click="closeCheckout">
-                        <mdi-icon path="/static/icons/close-circle.svg" size="30px" color="var(--text-secondary)"></mdi-icon>
+                    <view class="sheet-close" hover-class="sheet-close--active" :hover-stay-time="80" @click="closeCheckout">
+                        <mdi-icon path="/static/icons/close-circle.svg" size="30px" color="var(--text-tertiary)"></mdi-icon>
                     </view>
                 </view>
 
-                <view class="checkout-product">
+                <view class="checkout-product" :class="settingsStore.isDark ? 'is-dark' : ''">
                     <view class="checkout-product-left">
-                        <mdi-icon path="/static/icons/crown-circle.svg" size="24px" color="#fbbf24"></mdi-icon>
+                        <mdi-icon path="/static/icons/crown-circle.svg" size="26px" color="#fbbf24"></mdi-icon>
                         <view class="checkout-product-info">
                             <text class="checkout-product-title">{{ activeCardTitle }}</text>
                             <text class="checkout-product-desc">{{ activeCardDesc }}</text>
@@ -141,12 +149,12 @@
                     <text class="checkout-product-price">{{ activeCardPrice }}</text>
                 </view>
 
-                <view class="checkout-detail">
+                <view class="checkout-detail" :class="settingsStore.isDark ? 'is-dark' : ''">
                     <view class="detail-row">
                         <text class="detail-label">{{ t('membership.method') }}</text>
                         <text class="detail-value">{{ activePaymentName }}</text>
                     </view>
-                    <view class="detail-divider"></view>
+                    <view class="detail-divider" :class="settingsStore.isDark ? 'is-dark' : ''"></view>
                     <view class="detail-row">
                         <text class="detail-label">{{ t('membership.total') }}</text>
                         <text class="detail-total">{{ activeCardPrice }}</text>
@@ -158,7 +166,7 @@
                     <text class="security-text">{{ t('membership.secureConnection') }}</text>
                 </view>
 
-                <view class="pay-btn" @click="confirmAndExecutePayment">
+                <view class="pay-btn" hover-class="cta-btn--active" :hover-stay-time="80" @click="confirmAndExecutePayment">
                     <text class="pay-btn__text">{{ t('membership.confirmPay') }}</text>
                 </view>
                 <view :style="{ height: safeAreaBottom + 'px' }"></view>
@@ -632,18 +640,18 @@ const goBack = () => {
 /* ── Hero ───────────────────────────────────────────── */
 .hero {
     width: 100%;
-    padding: 0 16px 20px;
+    padding: 0 16px 22px;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
 }
 
 .hero--light {
-    background: linear-gradient(to bottom, #7573f6 0%, #918ffa 35%, #b8b6fc 62%, var(--page-background) 100%);
+    background: linear-gradient(to bottom, #5b54f0 0%, #7a73f8 40%, #b4b0fd 74%, var(--page-background) 100%);
 }
 
 .hero--dark {
-    background: linear-gradient(to bottom, #5b53d6 0%, #463ebb 35%, #262257 70%, var(--page-background) 100%);
+    background: linear-gradient(to bottom, #4c44c8 0%, #362f8c 40%, #201d42 74%, var(--page-background) 100%);
 }
 
 .nav-row {
@@ -651,11 +659,11 @@ const goBack = () => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding-bottom: 8px;
+    padding-bottom: 10px;
 }
 
 .nav-side {
-    width: 90px;
+    width: 96px;
     flex-direction: row;
     align-items: center;
 }
@@ -665,15 +673,19 @@ const goBack = () => {
 }
 
 .back-btn {
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.18);
-    border: 1px solid rgba(255, 255, 255, 0.25);
+    background-color: rgba(255, 255, 255, 0.16);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
+}
+
+.hero-btn--active {
+    opacity: 0.72;
+    transform: scale(0.95);
 }
 
 .nav-title {
@@ -685,21 +697,20 @@ const goBack = () => {
 }
 
 .redeem-pill {
-    height: 28px;
-    padding: 0 11px;
+    height: 32px;
+    padding: 0 12px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.18);
-    border: 1px solid rgba(255, 255, 255, 0.25);
+    background-color: rgba(255, 255, 255, 0.16);
     flex-direction: row;
     align-items: center;
     justify-content: center;
 }
 
 .redeem-pill__text {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     color: #ffffff;
-    margin-left: 4px;
+    margin-left: 5px;
 }
 
 .hero-banner {
@@ -707,55 +718,54 @@ const goBack = () => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    margin-top: 12px;
+    margin-top: 10px;
 }
 
 .hero-left {
     flex: 1;
     flex-direction: column;
-    padding-right: 10px;
+    padding-right: 12px;
 }
 
 .vip-pill {
     align-self: flex-start;
-    padding: 2px 8px;
+    padding: 3px 10px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.2);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    margin-bottom: 6px;
+    background-color: rgba(255, 255, 255, 0.16);
+    margin-bottom: 8px;
 }
 
 .vip-pill__text {
     font-size: 10px;
     font-weight: 800;
-    color: #fbbf24;
+    color: #fde047;
     letter-spacing: 1px;
 }
 
 .hero-title {
-    font-size: 22px;
+    font-size: 23px;
     font-weight: 800;
     line-height: 1.25;
     color: #ffffff;
 }
 
 .hero-subtitle {
-    font-size: 12px;
-    color: rgba(255, 255, 255, 0.85);
-    line-height: 1.4;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.86);
+    line-height: 1.45;
     margin-top: 5px;
 }
 
 .crown-badge {
-    width: 55px;
-    height: 55px;
+    width: 60px;
+    height: 60px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.18);
-    border: 1px solid rgba(255, 255, 255, 0.4);
+    background-color: rgba(255, 255, 255, 0.14);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
 }
 
 .benefits {
@@ -763,21 +773,29 @@ const goBack = () => {
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: space-between;
-    margin-top: 14px;
+    margin-top: 16px;
+    padding: 12px 14px 4px;
+    box-sizing: border-box;
+    border-radius: 14px;
+    background-color: rgba(24, 20, 72, 0.16);
+}
+
+.benefits.is-dark {
+    background-color: rgba(255, 255, 255, 0.08);
 }
 
 .benefit-item {
     width: 48%;
     flex-direction: row;
     align-items: center;
-    margin-bottom: 7px;
+    margin-bottom: 8px;
 }
 
 .benefit-dot {
-    width: 13px;
-    height: 13px;
+    width: 15px;
+    height: 15px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.25);
+    background-color: rgba(255, 255, 255, 0.24);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -787,15 +805,15 @@ const goBack = () => {
 
 .benefit-text {
     flex: 1;
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.92);
-    margin-left: 5px;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.94);
+    margin-left: 6px;
 }
 
 /* ── 主内容 ─────────────────────────────────────────── */
 .main {
     width: 100%;
-    padding: 4px 16px 0;
+    padding: 2px 16px 0;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -809,16 +827,20 @@ const goBack = () => {
 
 .plan-skeleton {
     width: 100%;
-    height: 74px;
-    border-radius: 12px;
-    background: var(--panel-background);
-    margin-bottom: 10px;
-    padding: 14px;
+    height: 78px;
+    border-radius: 16px;
+    background-color: #ffffff;
+    margin-bottom: 12px;
+    padding: 16px;
     box-sizing: border-box;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+}
+
+.plan-skeleton.is-dark {
+    background-color: #22232a;
 }
 
 .skeleton-line {
@@ -837,35 +859,50 @@ const goBack = () => {
 
 .plan-card {
     width: 100%;
-    border-radius: 12px;
-    background: var(--panel-background);
-    border: 1px solid var(--panel-border);
-    padding: 14px 12px;
+    border-radius: 16px;
+    background-color: #ffffff;
+    border-width: 1.5px;
+    border-style: solid;
+    border-color: transparent;
+    padding: 16px 15px;
     box-sizing: border-box;
-    margin-bottom: 10px;
+    margin-bottom: 11px;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
     position: relative;
 }
 
+.plan-card.is-dark {
+    background-color: #22232a;
+}
+
 .plan-card--selected {
     border-color: #7c5cf0;
-    background: var(--panel-background-strong);
+    background-color: rgba(124, 92, 240, 0.08);
+}
+
+.plan-card.is-dark.plan-card--selected {
+    border-color: #8b72ff;
+    background-color: rgba(124, 92, 240, 0.16);
+}
+
+.plan-card--active {
+    opacity: 0.88;
 }
 
 .plan-badge {
     position: absolute;
-    top: -1px;
-    right: 12px;
-    padding: 2px 7px;
-    border-bottom-left-radius: 6px;
-    border-bottom-right-radius: 6px;
-    background: #fbbf24;
+    top: 0;
+    right: 14px;
+    padding: 2px 9px;
+    border-bottom-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+    background: linear-gradient(to right, #fbbf24 0%, #f59e0b 100%);
 }
 
 .plan-badge__text {
-    font-size: 9px;
+    font-size: 10px;
     font-weight: 800;
     color: #3b2a00;
 }
@@ -873,17 +910,17 @@ const goBack = () => {
 .plan-info {
     flex: 1;
     flex-direction: column;
-    padding-right: 10px;
+    padding-right: 12px;
 }
 
 .plan-title {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 700;
     color: var(--text-primary);
 }
 
 .plan-desc {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--text-tertiary);
     margin-top: 4px;
 }
@@ -894,19 +931,27 @@ const goBack = () => {
 }
 
 .plan-original {
-    font-size: 10px;
+    font-size: 11px;
     color: var(--text-tertiary);
     text-decoration-line: line-through;
 }
 
 .plan-price {
-    font-size: 18px;
+    font-size: 21px;
     font-weight: 800;
     color: var(--text-primary);
 }
 
+.plan-price--selected {
+    color: #6d4aff;
+}
+
+.plan-price--selected.is-dark {
+    color: #a78bfa;
+}
+
 .plan-avg {
-    font-size: 10px;
+    font-size: 11px;
     color: var(--text-tertiary);
     margin-top: 2px;
 }
@@ -915,60 +960,71 @@ const goBack = () => {
     width: 100%;
     display: flex;
     flex-direction: column;
-    margin-top: 6px;
+    margin-top: 10px;
 }
 
 .methods-title {
     font-size: 12px;
-    font-weight: 700;
-    color: var(--text-secondary);
+    font-weight: 600;
+    color: var(--text-tertiary);
     margin-bottom: 8px;
+    padding-left: 4px;
 }
 
 .method-row {
     width: 100%;
-    border-radius: 12px;
-    background: var(--panel-background);
-    border: 1px solid var(--panel-border);
-    padding: 11px 12px;
+    border-radius: 14px;
+    background-color: #ffffff;
+    padding: 13px 14px;
     box-sizing: border-box;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
     flex-direction: row;
     align-items: center;
 }
 
+.method-row.is-dark {
+    background-color: #22232a;
+}
+
 .method-row--active {
-    border-color: #7c5cf0;
+    background-color: rgba(124, 92, 240, 0.08);
+}
+
+.method-row.is-dark.method-row--active {
+    background-color: rgba(124, 92, 240, 0.15);
 }
 
 .method-icon-box {
-    width: 26px;
-    height: 26px;
-    border-radius: 6px;
-    background: var(--panel-background-strong);
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    overflow: hidden;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
 }
 
 .method-icon {
-    width: 18px;
-    height: 18px;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
 }
 
 .method-name {
     flex: 1;
     font-size: 14px;
+    font-weight: 600;
     color: var(--text-primary);
-    margin-left: 9px;
+    margin-left: 10px;
 }
 
 .method-radio {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
     border-radius: 999px;
-    border: 1px solid var(--panel-border);
+    background-color: rgba(148, 163, 184, 0.22);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -976,8 +1032,7 @@ const goBack = () => {
 }
 
 .method-radio--active {
-    border-color: #7c5cf0;
-    background: #7c5cf0;
+    background-color: #7c5cf0;
 }
 
 /* ── 底部操作区 ─────────────────────────────────────── */
@@ -987,19 +1042,18 @@ const goBack = () => {
     right: 0;
     bottom: 0;
     z-index: 900;
-    padding: 10px 16px 0;
+    padding: 12px 16px 0;
     box-sizing: border-box;
-    background: var(--page-background);
-    border-top: 1px solid var(--panel-border);
+    background-color: var(--page-background);
     display: flex;
     flex-direction: column;
 }
 
 .cta-btn {
     width: 100%;
-    height: 46px;
+    height: 48px;
     border-radius: 999px;
-    background: linear-gradient(to right, #4f46e5 0%, #9333ea 100%);
+    background: linear-gradient(to right, #5b52f0 0%, #8b3dff 100%);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -1008,6 +1062,11 @@ const goBack = () => {
 
 .cta-btn--disabled {
     opacity: 0.45;
+}
+
+.cta-btn--active {
+    opacity: 0.86;
+    transform: scale(0.98);
 }
 
 .cta-btn__text {
@@ -1156,8 +1215,6 @@ const goBack = () => {
 .sheet-close {
     width: 32px;
     height: 32px;
-    border-radius: 999px;
-    background: var(--panel-background-strong);
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -1165,16 +1222,23 @@ const goBack = () => {
     flex-shrink: 0;
 }
 
+.sheet-close--active {
+    opacity: 0.65;
+}
+
 .checkout-product {
     width: 100%;
-    border-radius: 12px;
-    background: var(--page-background-secondary);
-    border: 1px solid var(--panel-border);
-    padding: 12px;
+    border-radius: 14px;
+    background-color: rgba(15, 23, 42, 0.04);
+    padding: 14px;
     box-sizing: border-box;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+}
+
+.checkout-product.is-dark {
+    background-color: rgba(255, 255, 255, 0.05);
 }
 
 .checkout-product-left {
@@ -1186,11 +1250,11 @@ const goBack = () => {
 .checkout-product-info {
     flex: 1;
     flex-direction: column;
-    margin-left: 8px;
+    margin-left: 10px;
 }
 
 .checkout-product-title {
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
     color: var(--text-primary);
 }
@@ -1202,21 +1266,24 @@ const goBack = () => {
 }
 
 .checkout-product-price {
-    font-size: 17px;
+    font-size: 18px;
     font-weight: 800;
     color: var(--text-primary);
 }
 
 .checkout-detail {
     width: 100%;
-    border-radius: 12px;
-    background: var(--page-background-secondary);
-    border: 1px solid var(--panel-border);
-    padding: 4px 12px;
+    border-radius: 14px;
+    background-color: rgba(15, 23, 42, 0.04);
+    padding: 4px 14px;
     box-sizing: border-box;
     margin-top: 10px;
     display: flex;
     flex-direction: column;
+}
+
+.checkout-detail.is-dark {
+    background-color: rgba(255, 255, 255, 0.05);
 }
 
 .detail-row {
@@ -1224,21 +1291,22 @@ const goBack = () => {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 0;
+    padding: 11px 0;
 }
 
 .detail-label {
-    font-size: 12px;
+    font-size: 13px;
     color: var(--text-secondary);
 }
 
 .detail-value {
-    font-size: 12px;
+    font-size: 13px;
+    font-weight: 500;
     color: var(--text-primary);
 }
 
 .detail-total {
-    font-size: 16px;
+    font-size: 17px;
     font-weight: 800;
     color: #7c5cf0;
 }
@@ -1246,7 +1314,11 @@ const goBack = () => {
 .detail-divider {
     width: 100%;
     height: 1px;
-    background: var(--panel-border);
+    background-color: rgba(15, 23, 42, 0.06);
+}
+
+.detail-divider.is-dark {
+    background-color: rgba(255, 255, 255, 0.06);
 }
 
 .security-row {
@@ -1254,20 +1326,20 @@ const goBack = () => {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    margin: 12px 0;
+    margin: 14px 0;
 }
 
 .security-text {
-    font-size: 10px;
+    font-size: 11px;
     color: var(--text-tertiary);
-    margin-left: 4px;
+    margin-left: 5px;
 }
 
 .pay-btn {
     width: 100%;
-    height: 46px;
+    height: 48px;
     border-radius: 999px;
-    background: linear-gradient(to right, #4f46e5 0%, #9333ea 100%);
+    background: linear-gradient(to right, #5b52f0 0%, #8b3dff 100%);
     display: flex;
     flex-direction: row;
     align-items: center;

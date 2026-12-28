@@ -1023,8 +1023,8 @@
             "security": "SECURITY",
             "notifications": "NOTIFICATIONS",
             "preferences": "PREFERENCES",
-            "data": "DATA",
-            "support": "SUPPORT",
+            "data": "DATA & PRIVACY",
+            "support": "SUPPORT & ABOUT",
             "appInformation": "APP INFORMATION",
             "others": "OTHERS",
             "account": "ACCOUNT"

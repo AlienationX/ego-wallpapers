@@ -6,15 +6,14 @@
         <view class="ad-prompt">
             <view
                 class="ad-prompt__close"
-                :class="settingsStore.isDark ? 'is-dark' : ''"
                 hover-class="ad-prompt__close--active"
                 :hover-stay-time="80"
                 @click="close"
             >
                 <mdi-icon
-                    path="/static/icons/close.svg"
-                    size="18px"
-                    :color="settingsStore.isDark ? '#e5e7eb' : '#2f3949'"
+                    path="/static/icons/close-circle.svg"
+                    size="30px"
+                    color="var(--text-tertiary)"
                 ></mdi-icon>
             </view>
 
@@ -308,22 +307,16 @@ defineExpose({
     position: absolute;
     top: 12px;
     right: 12px;
-    width: 28px;
-    height: 28px;
-    border-radius: 999px;
+    width: 32px;
+    height: 32px;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    background-color: rgba(15, 23, 42, 0.06);
-}
-
-.ad-prompt__close.is-dark {
-    background-color: rgba(255, 255, 255, 0.08);
 }
 
 .ad-prompt__close--active {
-    opacity: 0.8;
+    opacity: 0.65;
 }
 
 .ad-prompt__image {
