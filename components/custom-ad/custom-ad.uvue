@@ -12,7 +12,7 @@
             :class="skeletonClass"
             :style="skeletonStyle"
         >
-            <text class="custom-ad-watermark">{{ watermark }}</text>
+            <text class="custom-ad-watermark" :class="settingsStore.isDark ? 'is-dark' : 'is-light'">{{ watermark }}</text>
         </view>
 
         <view
@@ -143,20 +143,39 @@ const canShowAd = computed(() => {
     // #endif
 });
 
-// 计算容器与占位高度：
-// - 竖屏默认 310px
+// App 端双列瀑布流单列宽度与按比例推算的竖屏广告尺寸：
+// - 竖版信息流若只传 width: 100% 且无高度上限，Android 原生 SDK 可能按全屏宽（~390px）拉取 9:16 视频（~700px 高），导致单列被异常拉成整屏长条
+// - 按单列真实宽度（约 (windowWidth - 34) / 2）推算 9:16 比例高度及最大高度上限（约 colWidth * 2.0，限制在 300~380px）
+const getAppVerticalMetrics = () => {
+    let winWidth = 375;
+    try {
+        const info = uni.getWindowInfo ? uni.getWindowInfo() : null;
+        if (info && info.windowWidth > 0) winWidth = info.windowWidth;
+    } catch (e) {}
+    const colWidth = Math.max(140, Math.floor((winWidth - 34) / 2));
+    // 9:16 视频主体 + 底部标题/按钮区估算高度，约 1.85 倍列宽，上限 2.0 倍列宽（300~380px）
+    const idealHeight = Math.min(360, Math.max(280, Math.round(colWidth * 1.85)));
+    const maxHeight = Math.min(380, Math.max(300, Math.round(colWidth * 2.0)));
+    return { colWidth, idealHeight, maxHeight };
+};
+
+const appVerticalMetrics = getAppVerticalMetrics();
+
+// 计算骨架屏占位高度（App 端横版加载后自然撑开；竖版按单列比例给占位高与最大高度上限）：
+// - 竖屏：App 端按单列宽 × 1.85 估算占位（约 310~350px），微信端保持 310px
 // - 横屏：
-//   · App 国际版（IS_INTERNATIONAL，Google AdMob 自适应横版模板）：固定 106px
-//   · App 国内版（!IS_INTERNATIONAL，穿山甲/优量汇/快手/小米信息流模板）：占位 190px，加载后按原生模板真实高度自适应
+//   · App 国际版（IS_INTERNATIONAL，Google AdMob 自适应横版模板）：估算占位 106px
+//   · App 国内版（!IS_INTERNATIONAL，穿山甲/优量汇/快手/小米信息流模板）：估算占位 180px
 //   · 微信小程序端（#ifndef APP）：保持 190px 不变
 const containerHeight = computed(() => {
     if (props.height) return props.height;
-    if (props.direction === 'vertical') return '310px';
     // #ifdef APP
+    if (props.direction === 'vertical') return `${appVerticalMetrics.idealHeight}px`;
     if (IS_INTERNATIONAL) return '106px';
-    return '190px';
+    return '180px';
     // #endif
     // #ifndef APP
+    if (props.direction === 'vertical') return '310px';
     return '190px';
     // #endif
 });
@@ -188,8 +207,14 @@ const containerStyle = computed(() => {
     // #ifdef APP
     const radius = appBorderRadius.value;
     if (props.direction === 'vertical') {
-        return { height: h, minHeight: h, maxHeight: h, borderRadius: radius };
+        const maxH = props.height || `${appVerticalMetrics.maxHeight}px`;
+        return {
+            minHeight: isLoaded.value ? '0px' : h,
+            maxHeight: maxH,
+            borderRadius: radius,
+        };
     }
+    // 横版加载前由骨架屏占大概高度，加载后释放高度自然撑开
     return { minHeight: isLoaded.value ? '0px' : h, borderRadius: radius };
     // #endif
     // #ifndef APP
@@ -200,16 +225,29 @@ const containerStyle = computed(() => {
     // #endif
 });
 
-const skeletonStyle = computed(() => ({
-    width: '100%',
-    height: containerHeight.value,
+const skeletonStyle = computed(() => {
     // #ifdef APP
-    borderRadius: appBorderRadius.value,
+    if (isLoaded.value) {
+        return {
+            width: '100%',
+            height: '100%',
+            borderRadius: appBorderRadius.value,
+        };
+    }
+    return {
+        width: '100%',
+        height: containerHeight.value,
+        borderRadius: appBorderRadius.value,
+    };
     // #endif
     // #ifndef APP
-    borderRadius: props.borderRadius || '14px',
+    return {
+        width: '100%',
+        height: containerHeight.value,
+        borderRadius: props.borderRadius || '14px',
+    };
     // #endif
-}));
+});
 
 const cardStyle = computed(() => {
     if (isFailed.value || isClosed.value) {
@@ -228,22 +266,27 @@ const cardStyle = computed(() => {
     if (props.background) {
         style.background = props.background;
     }
-    // #endif
     if (props.direction === 'vertical') {
         style.height = containerHeight.value;
     }
+    // #endif
     return style;
 });
 
-// App 端原生 ad 标签的具体样式（确保传递明确的高度值，避免原生 SDK 无法获取高度而崩溃）
+// App 端原生 <ad> 标签：
+// - 横版仅给 width: 100%，由原生广告 SDK 自然撑开
+// - 竖版显式传入单列 px 宽度与按比例计算的最大高度上限，防止原生 SDK 误按全屏宽拉取超长 9:16 视频模板
 const appAdStyle = computed(() => {
-    const style: Record<string, string> = { width: '100%' };
     if (props.direction === 'vertical') {
-        style.height = containerHeight.value;
-    } else {
-        style.minHeight = isLoaded.value ? '0px' : containerHeight.value;
+        const maxH = props.height || `${appVerticalMetrics.maxHeight}px`;
+        return {
+            width: `${appVerticalMetrics.colWidth}px`,
+            maxHeight: maxH,
+        };
     }
-    return style;
+    return {
+        width: '100%',
+    };
 });
 
 const containerClass = computed(() => {
@@ -264,7 +307,7 @@ const containerClass = computed(() => {
 });
 
 const skeletonClass = computed(() => {
-    const list = ['custom-ad-skeleton'];
+    const list = ['custom-ad-skeleton', settingsStore.isDark ? 'is-dark' : 'is-light'];
     if (isLoaded.value) list.push('custom-ad-skeleton--covered');
     // #ifdef APP
     list.push(IS_INTERNATIONAL ? 'is-international' : 'is-domestic');
@@ -402,33 +445,27 @@ defineExpose({
     box-sizing: border-box;
     line-height: 1;
     position: relative;
-    max-height: 600px;
     /* #ifdef APP */
-    /* 严格贴合宿主容器宽度与圆角，防止原生广告溢出屏幕或裁切角标 */
+    /* 严格贴合宿主容器宽度与圆角，不锁死高度，让原生广告自然撑开 */
     overflow: hidden;
     /* #endif */
     /* #ifndef APP */
+    max-height: 600px;
     overflow: visible;
     /* #endif */
 }
 
 .custom-ad-container--vertical {
     width: 100%;
+    /* #ifndef APP */
     height: 310px;
     min-height: 310px;
+    /* #endif */
 }
-
-/* #ifdef APP */
-.custom-ad-container--horizontal.is-domestic {
-    max-height: 360px;
-}
-/* #endif */
 
 .custom-ad-skeleton {
     width: 100%;
     /* #ifdef APP */
-    height: 190px;
-    min-height: 106px;
     border-radius: 8px;
     /* #endif */
     /* #ifndef APP */
@@ -443,23 +480,30 @@ defineExpose({
     justify-content: center;
     position: relative;
     z-index: 1;
-    background-color: var(--page-background-secondary);
+    background-color: #e4e8ee;
+    background-image: linear-gradient(to right, #e4e8ee 0%, #edf0f5 50%, #e4e8ee 100%);
     animation-name: custom-ad-skeleton-breathe;
     animation-duration: 1.6s;
     animation-timing-function: ease-in-out;
     animation-iteration-count: infinite;
 }
 
+.custom-ad-skeleton.is-light {
+    background-color: #e4e8ee;
+    background-image: linear-gradient(to right, #e4e8ee 0%, #edf0f5 50%, #e4e8ee 100%);
+}
+
+.custom-ad-skeleton.is-dark {
+    background-color: #24252c;
+    background-image: linear-gradient(to right, #22232a 0%, #2c2d36 50%, #22232a 100%);
+}
+
 /* #ifdef APP */
 .custom-ad-skeleton.is-international {
-    height: 106px;
-    min-height: 106px;
     border-radius: 0;
 }
 
 .custom-ad-skeleton.is-domestic {
-    height: 190px;
-    min-height: 190px;
     border-radius: 8px;
 }
 /* #endif */
@@ -480,10 +524,17 @@ defineExpose({
     font-size: 13px;
     font-weight: 600;
     letter-spacing: 3px;
-    color: var(--text-tertiary);
-    opacity: 0.65;
+    color: rgba(15, 23, 42, 0.34);
     pointer-events: none;
     text-align: center;
+}
+
+.custom-ad-watermark.is-light {
+    color: rgba(15, 23, 42, 0.34);
+}
+
+.custom-ad-watermark.is-dark {
+    color: rgba(255, 255, 255, 0.28);
 }
 
 .custom-ad-card {
@@ -503,7 +554,9 @@ defineExpose({
 
 .custom-ad-card--vertical {
     width: 100%;
+    /* #ifndef APP */
     height: 100%;
+    /* #endif */
     background: transparent;
     box-shadow: none;
     border: none;
@@ -559,18 +612,20 @@ defineExpose({
 }
 
 .custom-ad-content.is-vertical {
+    /* #ifndef APP */
     height: 100%;
+    /* #endif */
 }
 
 @keyframes custom-ad-skeleton-breathe {
     0% {
-        opacity: 0.55;
+        opacity: 0.72;
     }
     50% {
         opacity: 1;
     }
     100% {
-        opacity: 0.55;
+        opacity: 0.72;
     }
 }
 </style>

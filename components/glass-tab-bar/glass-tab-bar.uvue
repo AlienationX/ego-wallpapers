@@ -162,19 +162,23 @@ const handleSwitch = (item: TabItem) => {
 }
 
 .custom-tab-bar.mode-floating.theme-light {
-    background: rgba(255, 255, 255, 0.72);
-    --tab-text-color: #64748b;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.12);
+    --tab-text-color: #475569;
     --tab-text-active: #0f172a;
-    --tab-active-bg: rgba(15, 23, 42, 0.08);
-    --tab-icon-opacity: 0.65;
+    --tab-active-bg: rgba(15, 23, 42, 0.09);
+    --tab-icon-opacity: 0.78;
 }
 
 .custom-tab-bar.mode-floating.theme-dark {
-    background: rgba(20, 20, 24, 0.68);
-    --tab-text-color: rgba(255, 255, 255, 0.72);
+    background: rgba(28, 30, 36, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+    --tab-text-color: rgba(241, 245, 249, 0.76);
     --tab-text-active: #ffffff;
     --tab-active-bg: rgba(255, 255, 255, 0.16);
-    --tab-icon-opacity: 0.78;
+    --tab-icon-opacity: 0.82;
 }
 
 /* 经典贴底底栏模式 */
@@ -192,8 +196,9 @@ const handleSwitch = (item: TabItem) => {
 
 .custom-tab-bar.mode-classic.theme-light {
     background-color: var(--tabbar-background, #f8fafc);
+    border-top: 1px solid rgba(15, 23, 42, 0.07);
     box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.05);
-    --tab-text-color: #94a3b8;
+    --tab-text-color: #64748b;
     --tab-text-active: #28b389;
     --tab-active-bg: transparent;
     --tab-icon-opacity: 1;
@@ -201,8 +206,9 @@ const handleSwitch = (item: TabItem) => {
 
 .custom-tab-bar.mode-classic.theme-dark {
     background-color: var(--tabbar-background, #222226);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
     box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.45);
-    --tab-text-color: #71717a;
+    --tab-text-color: #9ca3af;
     --tab-text-active: #28b389;
     --tab-active-bg: transparent;
     --tab-icon-opacity: 1;

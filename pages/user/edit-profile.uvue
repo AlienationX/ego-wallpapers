@@ -80,29 +80,44 @@
                 <view class="field-row-grid">
                     <view class="field-col field-col--left">
                         <text class="field-label">{{ t('editProfile.gender') }}</text>
-                        <picker :range="genderRange" :value="form.gender" @change="onGenderChange">
-                            <view class="input-box" :class="settingsStore.isDark ? 'is-dark' : ''">
-                                <mdi-icon path="/static/icons/account-circle.svg" size="17px" :color="iconMutedColor"></mdi-icon>
-                                <text class="field-select-text" max-lines="1">{{ genderRange[form.gender] || t('editProfile.genders.secret') }}</text>
-                                <mdi-icon path="/static/icons/chevron-down.svg" size="16px" :color="iconMutedColor"></mdi-icon>
-                            </view>
-                        </picker>
+                        <view
+                            class="input-box"
+                            :class="settingsStore.isDark ? 'is-dark' : ''"
+                            hover-class="input-box--pressed"
+                            :hover-stay-time="80"
+                            @click="openGenderSheet"
+                        >
+                            <mdi-icon path="/static/icons/account-circle.svg" size="17px" :color="iconMutedColor"></mdi-icon>
+                            <text
+                                class="field-select-text"
+                                :class="form.gender === 0 ? 'field-select-text--muted' : ''"
+                                max-lines="1"
+                            >
+                                {{ genderLabel }}
+                            </text>
+                            <mdi-icon path="/static/icons/chevron-down.svg" size="16px" :color="iconMutedColor"></mdi-icon>
+                        </view>
                     </view>
 
                     <view class="field-col">
                         <text class="field-label">{{ t('editProfile.birthday') }}</text>
-                        <picker mode="date" :value="form.birthday" @change="onBirthdayChange">
-                            <view class="input-box" :class="settingsStore.isDark ? 'is-dark' : ''">
-                                <mdi-icon path="/static/icons/calendar.svg" size="17px" :color="iconMutedColor"></mdi-icon>
-                                <text
-                                    class="field-select-text"
-                                    :class="{ 'field-select-text--muted': !form.birthday }"
-                                    max-lines="1"
-                                >
-                                    {{ form.birthday || t('editProfile.placeholders.birthday') }}
-                                </text>
-                            </view>
-                        </picker>
+                        <view
+                            class="input-box"
+                            :class="settingsStore.isDark ? 'is-dark' : ''"
+                            hover-class="input-box--pressed"
+                            :hover-stay-time="80"
+                            @click="openBirthdaySheet"
+                        >
+                            <mdi-icon path="/static/icons/calendar.svg" size="17px" :color="iconMutedColor"></mdi-icon>
+                            <text
+                                class="field-select-text"
+                                :class="!form.birthday ? 'field-select-text--muted' : ''"
+                                max-lines="1"
+                            >
+                                {{ form.birthday || t('editProfile.placeholders.birthday') }}
+                            </text>
+                            <mdi-icon path="/static/icons/chevron-down.svg" size="16px" :color="iconMutedColor"></mdi-icon>
+                        </view>
                     </view>
                 </view>
 
@@ -110,10 +125,26 @@
 
                 <view class="field-item">
                     <text class="field-label">{{ t('editProfile.email') }}</text>
-                    <view class="input-box input-box--readonly" :class="settingsStore.isDark ? 'is-dark' : ''">
+                    <view v-if="hasExistingEmail" class="input-box input-box--readonly" :class="settingsStore.isDark ? 'is-dark' : ''">
                         <mdi-icon path="/static/icons/email.svg" size="18px" :color="iconMutedColor"></mdi-icon>
-                        <text class="field-select-text field-select-text--muted" max-lines="1">{{ form.email || '--' }}</text>
+                        <text class="field-select-text field-select-text--muted" max-lines="1">{{ form.email }}</text>
                         <mdi-icon path="/static/icons/lock.svg" size="15px" :color="iconMutedColor"></mdi-icon>
+                    </view>
+                    <view v-else class="input-box" :class="[settingsStore.isDark ? 'is-dark' : '', { 'input-box--focused': focusKey === 'email' }]">
+                        <mdi-icon
+                            path="/static/icons/email.svg"
+                            size="18px"
+                            :color="focusKey === 'email' ? '#e5322d' : iconMutedColor"
+                        ></mdi-icon>
+                        <input
+                            v-model="form.email"
+                            type="text"
+                            class="field-input"
+                            :placeholder="t('editProfile.placeholders.email')"
+                            placeholder-style="color: #71717a;"
+                            @focus="focusKey = 'email'"
+                            @blur="focusKey = ''"
+                        />
                     </view>
                 </view>
             </view>
@@ -179,6 +210,85 @@
                 </view>
             </view>
         </view>
+
+        <!-- 性别选择底部弹窗（Vapor 原生兼容） -->
+        <view v-if="showGenderSheet" class="sheet-mask" @click="showGenderSheet = false">
+            <view
+                class="sheet-panel"
+                :class="settingsStore.isDark ? 'is-dark' : ''"
+                :style="{ paddingBottom: `${safeBottom + 16}px` }"
+                @click.stop
+            >
+                <view class="sheet-handle-wrap">
+                    <view class="sheet-handle" :class="settingsStore.isDark ? 'is-dark' : ''"></view>
+                </view>
+                <view class="sheet-header">
+                    <text class="sheet-title">{{ t('editProfile.gender') }}</text>
+                </view>
+                <view class="sheet-options">
+                    <view
+                        v-for="(label, idx) in genderRange"
+                        :key="idx"
+                        class="sheet-option"
+                        :class="[settingsStore.isDark ? 'is-dark' : '', form.gender === idx ? 'is-selected' : '']"
+                        hover-class="sheet-option--pressed"
+                        :hover-stay-time="80"
+                        @click="selectGender(idx)"
+                    >
+                        <text
+                            class="sheet-option__text"
+                            :class="form.gender === idx ? 'is-selected' : ''"
+                        >
+                            {{ label }}
+                        </text>
+                        <mdi-icon v-if="form.gender === idx" path="/static/icons/check.svg" size="18px" color="#e5322d"></mdi-icon>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <!-- 生日选择底部弹窗（使用 Vapor 内置 picker-view） -->
+        <view v-if="showBirthdaySheet" class="sheet-mask" @click="showBirthdaySheet = false">
+            <view
+                class="sheet-panel"
+                :class="settingsStore.isDark ? 'is-dark' : ''"
+                :style="{ paddingBottom: `${safeBottom + 14}px` }"
+                @click.stop
+            >
+                <view class="sheet-handle-wrap">
+                    <view class="sheet-handle" :class="settingsStore.isDark ? 'is-dark' : ''"></view>
+                </view>
+                <view class="sheet-header sheet-header--actions">
+                    <text class="sheet-action sheet-action--cancel" @click="showBirthdaySheet = false">{{ t('common.cancel') }}</text>
+                    <text class="sheet-title">{{ t('editProfile.birthday') }}</text>
+                    <text class="sheet-action sheet-action--confirm" @click="confirmBirthday">{{ t('common.confirm') }}</text>
+                </view>
+                <picker-view
+                    class="date-picker-view"
+                    :value="birthdayPickerVal"
+                    :indicator-style="pickerIndicatorStyle"
+                    :mask-top-style="pickerMaskTopStyle"
+                    :mask-bottom-style="pickerMaskBottomStyle"
+                    @change="onBirthdayPickerChange"
+                >
+                    <picker-view-column>
+                        <view v-for="y in birthYears" :key="y" class="date-picker-item">
+                            <text class="date-picker-item__text">{{ y }}</text>
+                        </view>
+                    </picker-view-column>
+                    <picker-view-column>
+                        <view v-for="m in birthMonths" :key="m" class="date-picker-item">
+                            <text class="date-picker-item__text">{{ m }}</text>
+                        </view>
+                    </picker-view-column>
+                    <picker-view-column>
+                        <view v-for="d in birthDays" :key="d" class="date-picker-item">
+                            <text class="date-picker-item__text">{{ d }}</text>
+                        </view>
+                    </picker-view-column>
+                </picker-view>
+            </view>
+        </view>
     </view>
 </template>
 
@@ -212,6 +322,9 @@ onMounted(() => {
 });
 
 const profile = (userStore.userinfo?.profile || {}) as Record<string, any>;
+const parsedGender = Number(profile.gender ?? 0);
+const safeInitialGender = Number.isNaN(parsedGender) ? 0 : Math.min(2, Math.max(0, parsedGender));
+
 const form = reactive({
     avatar: String(profile.avatar || '/static/images/pics/default_avatar.svg'),
     nickname: String(profile.nickname || userStore.userinfo?.nickname || ''),
@@ -219,9 +332,11 @@ const form = reactive({
     phone_number: String(profile.phone_number || ''),
     region: String(profile.region || ''),
     description: String(profile.description || ''),
-    gender: Number(profile.gender ?? 0),
+    gender: safeInitialGender,
     birthday: String(profile.birthday || ''),
 });
+
+const hasExistingEmail = computed(() => Boolean(String(userStore.userinfo?.email || '').trim()));
 
 const genderRange = computed(() => [
     t('editProfile.genders.secret'),
@@ -229,12 +344,97 @@ const genderRange = computed(() => [
     t('editProfile.genders.female'),
 ]);
 
-const onGenderChange = (e: any) => {
-    form.gender = parseInt(String(e?.detail?.value || '0'), 10);
+const genderLabel = computed(() => genderRange.value[form.gender] || t('editProfile.genders.secret'));
+
+const showGenderSheet = ref(false);
+const showBirthdaySheet = ref(false);
+
+const openGenderSheet = () => {
+    focusKey.value = '';
+    showGenderSheet.value = true;
 };
 
-const onBirthdayChange = (e: any) => {
-    form.birthday = String(e?.detail?.value || '').replace(/\//g, '-');
+const selectGender = (idx: number) => {
+    form.gender = idx;
+    showGenderSheet.value = false;
+};
+
+const currentYear = new Date().getFullYear();
+const birthYears: string[] = [];
+for (let y = 1940; y <= currentYear; y++) {
+    birthYears.push(String(y));
+}
+const birthMonths: string[] = [];
+for (let m = 1; m <= 12; m++) {
+    birthMonths.push(String(m).padStart(2, '0'));
+}
+
+const birthdayPickerVal = ref<number[]>([Math.max(0, 2000 - 1940), 0, 0]);
+
+const getDaysInMonth = (year: number, month: number) => new Date(year, month, 0).getDate();
+
+const birthDays = computed(() => {
+    const year = Number(birthYears[birthdayPickerVal.value[0]] || 2000);
+    const month = Number(birthMonths[birthdayPickerVal.value[1]] || 1);
+    const maxDay = getDaysInMonth(year, month);
+    const list: string[] = [];
+    for (let d = 1; d <= maxDay; d++) {
+        list.push(String(d).padStart(2, '0'));
+    }
+    return list;
+});
+
+const pickerIndicatorStyle = computed(() =>
+    settingsStore.isDark
+        ? 'height: 40px; border-top: 1px solid rgba(255,255,255,0.08); border-bottom: 1px solid rgba(255,255,255,0.08);'
+        : 'height: 40px; border-top: 1px solid rgba(15,23,42,0.08); border-bottom: 1px solid rgba(15,23,42,0.08);'
+);
+
+const pickerMaskTopStyle = computed(() =>
+    settingsStore.isDark
+        ? 'background-image: linear-gradient(to bottom, rgba(30, 31, 38, 0.92), rgba(30, 31, 38, 0.25));'
+        : 'background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.25));'
+);
+
+const pickerMaskBottomStyle = computed(() =>
+    settingsStore.isDark
+        ? 'background-image: linear-gradient(to top, rgba(30, 31, 38, 0.92), rgba(30, 31, 38, 0.25));'
+        : 'background-image: linear-gradient(to top, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.25));'
+);
+
+const openBirthdaySheet = () => {
+    focusKey.value = '';
+    const raw = form.birthday.trim();
+    const match = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (match) {
+        const yIdx = Math.max(0, birthYears.indexOf(match[1]));
+        const mIdx = Math.min(11, Math.max(0, Number(match[2]) - 1));
+        const maxD = getDaysInMonth(Number(match[1]), mIdx + 1);
+        const dIdx = Math.min(maxD - 1, Math.max(0, Number(match[3]) - 1));
+        birthdayPickerVal.value = [yIdx, mIdx, dIdx];
+    } else {
+        const defaultYIdx = Math.max(0, birthYears.indexOf('2000'));
+        birthdayPickerVal.value = [defaultYIdx, 0, 0];
+    }
+    showBirthdaySheet.value = true;
+};
+
+const onBirthdayPickerChange = (e: any) => {
+    const val = Array.isArray(e?.detail?.value) ? e.detail.value : [0, 0, 0];
+    const yIdx = Math.min(birthYears.length - 1, Math.max(0, Number(val[0] || 0)));
+    const mIdx = Math.min(11, Math.max(0, Number(val[1] || 0)));
+    const maxD = getDaysInMonth(Number(birthYears[yIdx] || 2000), mIdx + 1);
+    const dIdx = Math.min(maxD - 1, Math.max(0, Number(val[2] || 0)));
+    birthdayPickerVal.value = [yIdx, mIdx, dIdx];
+};
+
+const confirmBirthday = () => {
+    const [yIdx, mIdx, dIdx] = birthdayPickerVal.value;
+    const y = birthYears[yIdx] || '2000';
+    const m = birthMonths[mIdx] || '01';
+    const d = birthDays.value[dIdx] || '01';
+    form.birthday = `${y}-${m}-${d}`;
+    showBirthdaySheet.value = false;
 };
 
 const showPermissionModal = () => {
@@ -289,6 +489,14 @@ const handleSave = async () => {
         return;
     }
 
+    const emailVal = form.email.trim();
+    if (!hasExistingEmail.value && emailVal) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+            uni.showToast({ title: t('editProfile.invalidEmail'), icon: 'none' });
+            return;
+        }
+    }
+
     // #ifdef MP-WEIXIN
     const isNameSafe = await validateTextSecurity(nickname);
     if (!isNameSafe) return;
@@ -300,7 +508,7 @@ const handleSave = async () => {
 
     isSaving.value = true;
     try {
-        const payload = {
+        const payload: Record<string, any> = {
             nickname,
             phone_number: form.phone_number.trim(),
             region: form.region.trim(),
@@ -308,6 +516,9 @@ const handleSave = async () => {
             gender: form.gender,
             birthday: form.birthday || null,
         };
+        if (!hasExistingEmail.value && emailVal) {
+            payload.email = emailVal;
+        }
 
         const isRemoteOrStatic = form.avatar.startsWith('http') || form.avatar.startsWith('/static/');
         const res = isRemoteOrStatic
@@ -317,6 +528,7 @@ const handleSave = async () => {
         const updatedProfile = (res?.data || {}) as Record<string, any>;
         userStore.userinfo = {
             ...userStore.userinfo,
+            email: !hasExistingEmail.value && emailVal ? emailVal : userStore.userinfo?.email,
             profile: {
                 ...userStore.userinfo.profile,
                 ...updatedProfile,
@@ -331,9 +543,10 @@ const handleSave = async () => {
         setTimeout(() => {
             navigateBackOr('/pages/settings/settings');
         }, 700);
-    } catch (error) {
+    } catch (error: any) {
         isSaving.value = false;
-        uni.showToast({ title: t('editProfile.saveFailed'), icon: 'none' });
+        const errMsg = error?.data?.error || error?.message || t('editProfile.saveFailed');
+        uni.showToast({ title: String(errMsg), icon: 'none' });
     }
 };
 
@@ -488,6 +701,7 @@ const goBack = () => navigateBackOr('/pages/settings/settings');
 }
 
 .input-box {
+    width: 100%;
     height: 44px;
     display: flex;
     flex-direction: row;
@@ -504,6 +718,10 @@ const goBack = () => navigateBackOr('/pages/settings/settings');
 }
 
 .input-box--readonly {
+    opacity: 0.78;
+}
+
+.input-box--pressed {
     opacity: 0.78;
 }
 
@@ -614,5 +832,143 @@ const goBack = () => navigateBackOr('/pages/settings/settings');
     border-radius: 999px;
     border: 2px solid rgba(255, 255, 255, 0.4);
     border-top-color: #ffffff;
+}
+
+/* 底部选择弹窗 */
+.sheet-mask {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.52);
+    z-index: 990;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.sheet-panel {
+    width: 100%;
+    background-color: #ffffff;
+    border-top-left-radius: 20px;
+    border-top-right-radius: 20px;
+    padding: 0 16px 16px;
+    box-sizing: border-box;
+}
+
+.sheet-panel.is-dark {
+    background-color: #1e1f26;
+}
+
+.sheet-handle-wrap {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    padding: 10px 0 6px;
+}
+
+.sheet-handle {
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background-color: rgba(15, 23, 42, 0.16);
+}
+
+.sheet-handle.is-dark {
+    background-color: rgba(255, 255, 255, 0.18);
+}
+
+.sheet-header {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    height: 42px;
+}
+
+.sheet-header--actions {
+    justify-content: space-between;
+}
+
+.sheet-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.sheet-action {
+    font-size: 14px;
+    font-weight: 600;
+    padding: 6px 4px;
+}
+
+.sheet-action--cancel {
+    color: var(--text-secondary);
+}
+
+.sheet-action--confirm {
+    color: #e5322d;
+}
+
+.sheet-options {
+    display: flex;
+    flex-direction: column;
+    padding-top: 6px;
+}
+
+.sheet-option {
+    height: 48px;
+    padding: 0 14px;
+    border-radius: 12px;
+    background-color: #f3f5f8;
+    margin-bottom: 8px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+}
+
+.sheet-option.is-dark {
+    background-color: #272932;
+}
+
+.sheet-option.is-selected {
+    background-color: rgba(229, 50, 45, 0.1);
+}
+
+.sheet-option--pressed {
+    opacity: 0.76;
+}
+
+.sheet-option__text {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.sheet-option__text.is-selected {
+    color: #e5322d;
+    font-weight: 700;
+}
+
+.date-picker-view {
+    width: 100%;
+    height: 210px;
+}
+
+.date-picker-item {
+    height: 40px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.date-picker-item__text {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
 }
 </style>

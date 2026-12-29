@@ -2,8 +2,8 @@
     "name" : "本我壁纸",
     "appid" : "__UNI__098B24F",
     "description" : "探索壁纸，亦探索自我。",
-    "versionName" : "1.6.2",
-    "versionCode" : "162",
+    "versionName" : "2.0.0",
+    "versionCode" : "200",
     "locale" : "auto",
     "fallbackLocale" : "en",
     "uni-app-x" : {
@@ -17,7 +17,16 @@
         "distribute" : {
             "icons" : {},
             "modules" : {
-                "uni-ad" : {}
+                "uni-ad" : {
+                    "applovin" : {},
+                    "gg" : {},
+                    "inmobi" : {},
+                    "ironsource" : {},
+                    "liftoff" : {},
+                    "mintegral" : {},
+                    "pg" : {},
+                    "unity" : {}
+                }
             }
         }
     },
@@ -86,7 +95,8 @@
                     "xxhdpi" : "nativeResources/splash/android/splash_brand_xxhdpi.png",
                     "xxxhdpi" : "nativeResources/splash/android/splash_brand_xxxhdpi.png"
                 }
-            }
+            },
+            "packagename" : "com.wallpaper.app.ego"
         }
     },
     "app-ios" : {

@@ -92,7 +92,7 @@
                         <view class="sk-card sk-card--hero"></view>
                         <view v-for="i in 4" :key="i" class="sk-card"></view>
                     </view>
-                    <scroll-view v-else direction="horizontal" class="home-scroll" :class="{ 'is-stagger-entering': isDailyStaggerEntering }" :show-scrollbar="false">
+                    <horizontal-scroll v-else :viewport-class="isDailyStaggerEntering ? 'is-stagger-entering' : ''">
                         <view class="home-scroll__inner">
                             <view
                                 class="box press-card"
@@ -121,7 +121,7 @@
                                 </template>
                             </view>
                         </view>
-                    </scroll-view>
+                    </horizontal-scroll>
                 </view>
             </view>
 
@@ -150,7 +150,7 @@
                             </view>
                         </view>
                     </view>
-                    <scroll-view v-else direction="horizontal" class="home-scroll" :show-scrollbar="false">
+                    <horizontal-scroll v-else>
                         <view class="home-scroll__inner">
                             <view
                                 class="avatar-col"
@@ -160,11 +160,11 @@
                             >
                                 <view
                                     class="avatar-row press-card"
-                                    v-for="(item, rowIdx) in col"
-                                    :key="item.id"
                                     hover-class="press-card--subtle-active"
                                     :hover-start-time="30"
                                     :hover-stay-time="100"
+                                    v-for="(item, rowIdx) in col"
+                                    :key="item.id"
                                     @click="goPreview(item.id, avatarList, `#home-avatar-${item.id}`, 90)"
                                 >
                                     <view :id="`home-avatar-${item.id}`" class="avatar-row__thumb">
@@ -188,7 +188,7 @@
                                 </view>
                             </view>
                         </view>
-                    </scroll-view>
+                    </horizontal-scroll>
                 </view>
             </view>
 
@@ -205,16 +205,16 @@
                     <view v-if="!dailyFeaturedList.length" class="sk-scroll-row">
                         <view v-for="i in 5" :key="i" class="sk-card"></view>
                     </view>
-                    <scroll-view v-else direction="horizontal" class="home-scroll" :show-scrollbar="false">
+                    <horizontal-scroll v-else>
                         <view class="home-scroll__inner">
                             <view
                                 class="box press-card"
-                                v-for="item in dailyFeaturedList"
-                                :key="item.id"
-                                :id="`home-benefit-${item.id}`"
                                 hover-class="press-card--active"
                                 :hover-start-time="30"
                                 :hover-stay-time="100"
+                                v-for="item in dailyFeaturedList"
+                                :key="item.id"
+                                :id="`home-benefit-${item.id}`"
                                 @click="goPreview(item.id, dailyFeaturedList, `#home-benefit-${item.id}`)"
                             >
                                 <image class="box-image" :src="item.smallPicurl" mode="aspectFill" lazy-load></image>
@@ -229,7 +229,7 @@
                                 </view>
                             </view>
                         </view>
-                    </scroll-view>
+                    </horizontal-scroll>
                 </view>
             </view>
 
@@ -258,15 +258,15 @@
                             <view class="sk-bar sk-desktop-line sk-desktop-line--sub"></view>
                         </view>
                     </view>
-                    <scroll-view v-else direction="horizontal" class="home-scroll" :show-scrollbar="false">
+                    <horizontal-scroll v-else>
                         <view class="home-scroll__inner">
                             <view
                                 class="desktop-box press-card"
-                                v-for="item in desktopList"
-                                :key="item.id"
                                 hover-class="press-card--subtle-active"
                                 :hover-start-time="30"
                                 :hover-stay-time="100"
+                                v-for="item in desktopList"
+                                :key="item.id"
                                 @click="goPreview(item.id, desktopList, `#home-desktop-${item.id}`)"
                             >
                                 <view :id="`home-desktop-${item.id}`" class="desktop-box__media">
@@ -295,7 +295,7 @@
                                 </view>
                             </view>
                         </view>
-                    </scroll-view>
+                    </horizontal-scroll>
                 </view>
             </view>
 
@@ -354,10 +354,7 @@
                 <view class="tags-scroll-wrapper">
                     <view class="tags-fade tags-fade--left" :class="[settingsStore.isDark ? 'theme-dark' : 'theme-light', { 'is-visible': tagsScrolledLeft }]"></view>
 
-                    <scroll-view
-                        direction="horizontal"
-                        class="tags-scroll"
-                        :show-scrollbar="false"
+                    <horizontal-scroll
                         :scroll-left="tagsScrollLeft"
                         @scroll="onTagsScroll"
                         @scrolltolower="onTagsScrollToLower"
@@ -381,7 +378,7 @@
                                 <mdi-icon path="/static/icons/chevron-right.svg" size="10px" color="var(--text-tertiary)"></mdi-icon>
                             </view>
                         </view>
-                    </scroll-view>
+                    </horizontal-scroll>
 
                     <view class="tags-fade tags-fade--right" :class="[settingsStore.isDark ? 'theme-dark' : 'theme-light', { 'is-hidden': tagsAtEnd }]"></view>
                 </view>
@@ -421,7 +418,6 @@
                             <view v-if="item.is_ad" class="waterfall-card waterfall-card--ad">
                                 <custom-ad
                                     direction="vertical"
-                                    height="310px"
                                     border-radius="14px"
                                     @error="onWaterfallAdError(String(item.id))"
                                     @close="onWaterfallAdError(String(item.id))"
@@ -468,9 +464,25 @@
                                     <view class="waterfall-card__err" v-if="item.loadError">
                                         <mdi-icon path="/static/icons/image.svg" size="26px" color="var(--text-tertiary)"></mdi-icon>
                                     </view>
+                                    <!-- 手机壁纸：底部阴影遮罩 + 画面内文字，保持沉浸感 -->
+                                    <view v-if="!isBelowTextWall(item)" class="waterfall-card__scrim"></view>
+                                    <view v-if="!isBelowTextWall(item)" class="waterfall-card__overlay">
+                                        <text class="overlay-title" max-lines="2">{{ getWallTitle(item) }}</text>
+                                        <view class="overlay-footer">
+                                            <text class="overlay-tag" max-lines="1">{{ getWallTag(item) }}</text>
+                                            <view class="overlay-score" v-if="item.score">
+                                                <mdi-icon path="/static/icons/star.svg" size="11px" color="#fbbf24"></mdi-icon>
+                                                <text class="overlay-score-num">{{ item.score }}</text>
+                                            </view>
+                                        </view>
+                                    </view>
                                 </view>
-                                <!-- 上图下文：底部外置精简信息区，完全不遮挡画面 -->
-                                <view class="waterfall-card__info">
+                                <!-- 仅头像与桌面壁纸使用上图下文外置信息区 -->
+                                <view
+                                    v-if="isBelowTextWall(item)"
+                                    class="waterfall-card__info"
+                                    :class="settingsStore.isDark ? 'is-dark' : ''"
+                                >
                                     <text class="meta-title" max-lines="1">{{ getWallTitle(item) }}</text>
                                     <view class="meta-footer">
                                         <text class="meta-tag" max-lines="1">{{ getWallTag(item) }}</text>
@@ -489,7 +501,6 @@
                             <view v-if="item.is_ad" class="waterfall-card waterfall-card--ad">
                                 <custom-ad
                                     direction="vertical"
-                                    height="310px"
                                     border-radius="14px"
                                     @error="onWaterfallAdError(String(item.id))"
                                     @close="onWaterfallAdError(String(item.id))"
@@ -535,8 +546,23 @@
                                     <view class="waterfall-card__err" v-if="item.loadError">
                                         <mdi-icon path="/static/icons/image.svg" size="26px" color="var(--text-tertiary)"></mdi-icon>
                                     </view>
+                                    <view v-if="!isBelowTextWall(item)" class="waterfall-card__scrim"></view>
+                                    <view v-if="!isBelowTextWall(item)" class="waterfall-card__overlay">
+                                        <text class="overlay-title" max-lines="2">{{ getWallTitle(item) }}</text>
+                                        <view class="overlay-footer">
+                                            <text class="overlay-tag" max-lines="1">{{ getWallTag(item) }}</text>
+                                            <view class="overlay-score" v-if="item.score">
+                                                <mdi-icon path="/static/icons/star.svg" size="11px" color="#fbbf24"></mdi-icon>
+                                                <text class="overlay-score-num">{{ item.score }}</text>
+                                            </view>
+                                        </view>
+                                    </view>
                                 </view>
-                                <view class="waterfall-card__info">
+                                <view
+                                    v-if="isBelowTextWall(item)"
+                                    class="waterfall-card__info"
+                                    :class="settingsStore.isDark ? 'is-dark' : ''"
+                                >
                                     <text class="meta-title" max-lines="1">{{ getWallTitle(item) }}</text>
                                     <view class="meta-footer">
                                         <text class="meta-tag" max-lines="1">{{ getWallTag(item) }}</text>
@@ -575,16 +601,16 @@
 
                     <view class="content select-content">
                         <rotate-loading v-if="!classify.data?.length" style="height: 100%"></rotate-loading>
-                        <scroll-view v-else direction="horizontal" class="home-scroll" :show-scrollbar="false">
+                        <horizontal-scroll v-else>
                             <view class="home-scroll__inner">
                                 <view
                                     class="box press-card"
-                                    v-for="item in classify.data"
-                                    :key="item.id"
-                                    :id="`home-cls-${classify.id}-${item.id}`"
                                     hover-class="press-card--active"
                                     :hover-start-time="30"
                                     :hover-stay-time="100"
+                                    v-for="item in classify.data"
+                                    :key="item.id"
+                                    :id="`home-cls-${classify.id}-${item.id}`"
                                     @click="goPreview(item.id, classify.data, `#home-cls-${classify.id}-${item.id}`)"
                                 >
                                 <image class="box-image" :src="item.smallPicurl" mode="aspectFill" lazy-load></image>
@@ -593,7 +619,7 @@
                                 </view>
                                 </view>
                             </view>
-                        </scroll-view>
+                        </horizontal-scroll>
                     </view>
                 </view>
             </view>
@@ -766,7 +792,7 @@ const updateRecommendCols = () => {
         if (!item.aspectRatio) {
             item.aspectRatio = `${w} / ${h}`;
         }
-        const virtualHeight = (h / w) * 100 + 34;
+        const virtualHeight = (h / w) * 100 + (isBelowTextWall(item) ? 34 : 0);
 
         if (leftH <= rightH) {
             left.push(item);
@@ -897,6 +923,12 @@ const getWallTypeLabel = (item: WallItem): string => {
     if (type === 2) return isEn.value ? 'Desktop' : '桌面';
     if (type === 4) return isEn.value ? 'Avatar' : '头像';
     return '';
+};
+
+// 仅桌面(2)与头像(4)采用上图下文外置信息区，手机壁纸文字叠加在壁纸底部阴影遮罩上
+const isBelowTextWall = (item: WallItem): boolean => {
+    const type = Number(item?.classify_type || 0);
+    return type === 2 || type === 4;
 };
 
 const currentBanner = ref(0);
@@ -1423,7 +1455,6 @@ onShareTimeline(() => ({
     width: 100%;
     background-color: var(--page-background);
     box-sizing: border-box;
-    overflow: hidden;
 }
 
 .home-page.theme-light {
@@ -1437,7 +1468,6 @@ onShareTimeline(() => ({
 .home-content {
     width: 100%;
     box-sizing: border-box;
-    overflow: hidden;
 }
 
 .banner {
@@ -1984,6 +2014,7 @@ onShareTimeline(() => ({
 .tags-scroll-wrapper {
     position: relative;
     width: 100%;
+    height: 40px;
     overflow: hidden;
 }
 
@@ -2184,16 +2215,19 @@ onShareTimeline(() => ({
 }
 
 .waterfall-card.is-dark {
-    background-color: #1c1e26;
+    background-color: #272a34;
 }
 
 .waterfall-card--ad {
-    height: 310px;
-    background-color: transparent;
-    box-shadow: none;
     /* #ifdef APP */
+    height: auto;
     border-radius: 0;
     /* #endif */
+    /* #ifndef APP */
+    height: 310px;
+    /* #endif */
+    background-color: transparent;
+    box-shadow: none;
 }
 
 .waterfall-card__media {
@@ -2247,12 +2281,84 @@ onShareTimeline(() => ({
     pointer-events: none;
 }
 
+.waterfall-card__scrim {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 104px;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.36) 44%, rgba(0, 0, 0, 0.86) 100%);
+    pointer-events: none;
+    z-index: 2;
+}
+
+.waterfall-card__overlay {
+    position: absolute;
+    left: 9px;
+    right: 9px;
+    bottom: 9px;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    pointer-events: none;
+}
+
+.overlay-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #ffffff;
+    line-height: 17px;
+    max-height: 34px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.overlay-footer {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 4px;
+}
+
+.overlay-tag {
+    flex: 1;
+    min-width: 0;
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 14px;
+    color: rgba(255, 255, 255, 0.78);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-right: 6px;
+}
+
+.overlay-score {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.overlay-score-num {
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.92);
+    margin-left: 3px;
+}
+
 .waterfall-card__info {
     width: 100%;
     padding: 8px 9px 9px;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
+    background-color: #ffffff;
+}
+
+.waterfall-card__info.is-dark {
+    background-color: #272a34;
 }
 
 .meta-title {

@@ -157,7 +157,6 @@
                         <view v-if="item.is_ad" class="wall-card wall-card--wf wall-card--ad">
                             <custom-ad
                                 direction="vertical"
-                                height="310px"
                                 border-radius="14px"
                                 @error="onAdFail(String(item.id))"
                                 @close="onAdFail(String(item.id))"
@@ -195,7 +194,6 @@
                         <view v-if="item.is_ad" class="wall-card wall-card--wf wall-card--ad">
                             <custom-ad
                                 direction="vertical"
-                                height="310px"
                                 border-radius="14px"
                                 @error="onAdFail(String(item.id))"
                                 @close="onAdFail(String(item.id))"
@@ -1028,11 +1026,14 @@ onPageScroll((e: any) => {
 }
 
 .wall-card--ad {
-    height: 310px;
-    background: transparent;
     /* #ifdef APP */
+    height: auto;
     border-radius: 0;
     /* #endif */
+    /* #ifndef APP */
+    height: 310px;
+    /* #endif */
+    background: transparent;
 }
 
 .wall-card__image {

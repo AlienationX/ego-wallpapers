@@ -20,7 +20,7 @@
             </view>
 
             <view class="group">
-                <text class="group__title">{{ t('helpCentre.faq') }}</text>
+                <text class="group__title">{{ t('helpCentre.faqTitle') }}</text>
                 <view class="row" @click="contactSupport">
                     <text class="row__label">{{ t('helpCentre.contactSupport') }}</text>
                     <mdi-icon path="/static/icons/chevron-right.svg" size="17px" color="#94a3b8"></mdi-icon>

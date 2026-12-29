@@ -140,7 +140,11 @@
                                 <text class="box__text">{{ t('previewPage.rate') }}</text>
                             </view>
                             <view class="box" hover-class="box--active" :hover-stay-time="80" @click.stop="handleApplyWallpaper">
-                                <mdi-icon :path="currentInfo.is_locked ? '/static/icons/lock.svg' : '/static/icons/download.svg'" size="24px" color="#1a1a1a"></mdi-icon>
+                                <mdi-icon
+                                    :path="downloadActionIcon"
+                                    size="24px"
+                                    color="#1a1a1a"
+                                ></mdi-icon>
                                 <text class="box__text">{{ t('common.download') }}</text>
                             </view>
                         </view>
@@ -177,7 +181,7 @@
                                 </view>
                                 <view class="action-item" hover-class="action-item--active" :hover-stay-time="80" @click.stop="handleApplyWallpaper">
                                     <mdi-icon
-                                        :path="currentInfo.is_locked ? '/static/icons/lock.svg' : '/static/icons/download.svg'"
+                                        :path="downloadActionIcon"
                                         size="36px"
                                         color="#ffffff"
                                         shadow="0 0 2px rgba(0, 0, 0, 0.62), 0 2px 6px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.35)"
@@ -461,12 +465,16 @@
                         </view>
                         <view class="edit-row">
                             <text class="edit-field__label">{{ t('previewPage.category') }}</text>
-                            <picker :range="classifyList" range-key="classify_name" @change="onClassifyChange" :value="getClassifyIndex()">
-                                <view class="input picker-input" :class="settingsStore.isDark ? 'is-dark' : ''">
-                                    <text class="picker-input__text" :class="getClassifyName() ? '' : 'is-placeholder'" max-lines="1">{{ getClassifyName() || t('previewPage.selectCategory') }}</text>
-                                    <mdi-icon path="/static/icons/chevron-right.svg" size="18px" :color="settingsStore.isDark ? '#71717a' : '#94a3b8'"></mdi-icon>
-                                </view>
-                            </picker>
+                            <view
+                                class="input picker-input"
+                                :class="settingsStore.isDark ? 'is-dark' : ''"
+                                hover-class="picker-input--pressed"
+                                :hover-stay-time="80"
+                                @click="openEditClassifySheet"
+                            >
+                                <text class="picker-input__text" :class="getClassifyName() ? '' : 'is-placeholder'" max-lines="1">{{ getClassifyName() || t('previewPage.selectCategory') }}</text>
+                                <mdi-icon path="/static/icons/chevron-right.svg" size="18px" :color="settingsStore.isDark ? '#71717a' : '#94a3b8'"></mdi-icon>
+                            </view>
                         </view>
                         <view class="edit-row">
                             <text class="edit-field__label">{{ t('previewPage.publisher') }}</text>
@@ -516,12 +524,15 @@
                             </view>
                             <view class="inline-item inline-item--last" :class="settingsStore.isDark ? 'is-dark' : ''">
                                 <text class="inline-item__label">权限</text>
-                                <picker :range="accessLevelOptions" range-key="label" @change="onAccessLevelChange" :value="getAccessLevelIndex()">
-                                    <view class="picker-short-pill">
-                                        <text class="picker-short-text">{{ getAccessLevelShortLabel(editForm.access_level) }}</text>
-                                        <mdi-icon path="/static/icons/chevron-right.svg" size="14px" color="#28b389"></mdi-icon>
-                                    </view>
-                                </picker>
+                                <view
+                                    class="picker-short-pill"
+                                    hover-class="picker-short-pill--pressed"
+                                    :hover-stay-time="80"
+                                    @click="openEditAccessSheet"
+                                >
+                                    <text class="picker-short-text">{{ getAccessLevelShortLabel(editForm.access_level) }}</text>
+                                    <mdi-icon path="/static/icons/chevron-right.svg" size="14px" color="#e5322d"></mdi-icon>
+                                </view>
                             </view>
                         </view>
                     </view>
@@ -529,6 +540,93 @@
                 <view class="pop-footer">
                     <view class="save-level-btn" hover-class="save-level-btn--active" @click="saveEdit">
                         <text class="save-level-btn__text">{{ t('previewPage.adminSave') }}</text>
+                    </view>
+                </view>
+            </view>
+        </view>
+
+        <!-- 管理员编辑：分类选择子弹窗 -->
+        <view v-if="editClassifySheetVisible" class="overlay-root overlay-root--sub" @click="editClassifySheetVisible = false">
+            <view class="overlay-mask"></view>
+            <view
+                class="picker-sheet"
+                :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'"
+                :style="{ paddingBottom: sheetPaddingBottom }"
+                @click.stop="noop"
+            >
+                <view class="pop-header">
+                    <text class="pop-header__title" :class="settingsStore.isDark ? 'is-dark' : ''">{{ t('previewPage.category') }}</text>
+                    <view class="pop-header__close" @click="editClassifySheetVisible = false">
+                        <mdi-icon path="/static/icons/close-circle.svg" size="30px" :color="settingsStore.isDark ? '#a1a1aa' : '#888888'"></mdi-icon>
+                    </view>
+                </view>
+                <scroll-view direction="vertical" class="picker-sheet-scroll" :show-scrollbar="false">
+                    <view class="picker-sheet-list">
+                        <view
+                            v-for="item in classifyList"
+                            :key="item.classify_id"
+                            class="picker-sheet-item"
+                            :class="[settingsStore.isDark ? 'is-dark' : '', editForm.classify_id === item.classify_id ? 'is-selected' : '']"
+                            hover-class="picker-sheet-item--pressed"
+                            :hover-stay-time="80"
+                            @click="selectEditClassify(item.classify_id)"
+                        >
+                            <text
+                                class="picker-sheet-item__text"
+                                :class="editForm.classify_id === item.classify_id ? 'is-selected' : ''"
+                                max-lines="1"
+                            >
+                                {{ item.classify_name }}
+                            </text>
+                            <mdi-icon
+                                v-if="editForm.classify_id === item.classify_id"
+                                path="/static/icons/check.svg"
+                                size="18px"
+                                color="#e5322d"
+                            ></mdi-icon>
+                        </view>
+                    </view>
+                </scroll-view>
+            </view>
+        </view>
+
+        <!-- 管理员编辑：权限选择子弹窗 -->
+        <view v-if="editAccessSheetVisible" class="overlay-root overlay-root--sub" @click="editAccessSheetVisible = false">
+            <view class="overlay-mask"></view>
+            <view
+                class="picker-sheet"
+                :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'"
+                :style="{ paddingBottom: sheetPaddingBottom }"
+                @click.stop="noop"
+            >
+                <view class="pop-header">
+                    <text class="pop-header__title" :class="settingsStore.isDark ? 'is-dark' : ''">权限</text>
+                    <view class="pop-header__close" @click="editAccessSheetVisible = false">
+                        <mdi-icon path="/static/icons/close-circle.svg" size="30px" :color="settingsStore.isDark ? '#a1a1aa' : '#888888'"></mdi-icon>
+                    </view>
+                </view>
+                <view class="picker-sheet-list">
+                    <view
+                        v-for="opt in accessLevelOptions"
+                        :key="opt.value"
+                        class="picker-sheet-item"
+                        :class="[settingsStore.isDark ? 'is-dark' : '', editForm.access_level === opt.value ? 'is-selected' : '']"
+                        hover-class="picker-sheet-item--pressed"
+                        :hover-stay-time="80"
+                        @click="selectEditAccessLevel(opt.value)"
+                    >
+                        <text
+                            class="picker-sheet-item__text"
+                            :class="editForm.access_level === opt.value ? 'is-selected' : ''"
+                        >
+                            {{ opt.label }}
+                        </text>
+                        <mdi-icon
+                            v-if="editForm.access_level === opt.value"
+                            path="/static/icons/check.svg"
+                            size="18px"
+                            color="#e5322d"
+                        ></mdi-icon>
                     </view>
                 </view>
             </view>
@@ -1256,6 +1354,19 @@ const maskChange = () => {
 };
 
 const currentInfo = ref<any>(null);
+
+// 下载按钮图标按壁纸权限区分：VIP专属 -> 皇冠，看广告 -> 锁，免费 -> 下载
+const isCurrentVipOnly = computed(() => {
+    const info = currentInfo.value;
+    return info?.effective_access_level === 2 || info?.unlock_type === 'vip_only' || info?.access_level === 2;
+});
+
+const downloadActionIcon = computed(() => {
+    const info = currentInfo.value;
+    if (isCurrentVipOnly.value) return '/static/icons/crown-circle.svg';
+    if (info?.effective_access_level === 1 || info?.is_locked) return '/static/icons/lock.svg';
+    return '/static/icons/download.svg';
+});
 // App 端延迟到上滑详情区再挂载广告避免 AdMob 滞留 Activity；微信端保持原有直接挂载
 let defaultPreviewAdMounted = true;
 // #ifdef APP
@@ -1368,6 +1479,8 @@ const closeScore = () => {
 };
 
 const showEditPopup = ref(false);
+const editClassifySheetVisible = ref(false);
+const editAccessSheetVisible = ref(false);
 const classifyList = ref<any[]>([]);
 const accessLevelOptions = [
     { value: 0, label: '0. 免费壁纸' },
@@ -1417,40 +1530,33 @@ const openEdit = async () => {
 };
 
 const closeEdit = () => {
+    editClassifySheetVisible.value = false;
+    editAccessSheetVisible.value = false;
     editPopupVisible.value = false;
     showEditPopup.value = false;
+};
+
+const openEditClassifySheet = () => {
+    editClassifySheetVisible.value = true;
+};
+
+const selectEditClassify = (classifyId: any) => {
+    editForm.value.classify_id = classifyId;
+    editClassifySheetVisible.value = false;
+};
+
+const openEditAccessSheet = () => {
+    editAccessSheetVisible.value = true;
+};
+
+const selectEditAccessLevel = (level: number) => {
+    editForm.value.access_level = level;
+    editAccessSheetVisible.value = false;
 };
 
 const getAccessLevelShortLabel = (val: number) => {
     const map: Record<number, string> = { 0: '免费壁纸', 1: '看广告/VIP', 2: 'VIP专属' };
     return map[val] || '免费壁纸';
-};
-
-const getAccessLevelIndex = () => {
-    const index = accessLevelOptions.findIndex((opt) => opt.value === editForm.value.access_level);
-    return index >= 0 ? index : 0;
-};
-
-const onAccessLevelChange = (e: any) => {
-    const index = Number(e.detail.value);
-    if (index >= 0 && index < accessLevelOptions.length) {
-        editForm.value.access_level = accessLevelOptions[index].value;
-    }
-};
-
-const onEditActiveChange = (e: any) => {
-    editForm.value.is_active = !!e.detail.value;
-};
-
-const onClassifyChange = (e: any) => {
-    const index = e.detail.value;
-    if (index >= 0 && index < classifyList.value.length) {
-        editForm.value.classify_id = classifyList.value[index].classify_id;
-    }
-};
-
-const getClassifyIndex = () => {
-    return classifyList.value.findIndex((item) => item.classify_id === editForm.value.classify_id);
 };
 
 const getClassifyName = () => {
@@ -2776,6 +2882,10 @@ const handleCopyWatermarkId = () => {
     justify-content: center;
 }
 
+.overlay-root--sub {
+    z-index: 200;
+}
+
 .overlay-mask {
     position: absolute;
     top: 0;
@@ -3189,7 +3299,7 @@ const handleCopyWatermarkId = () => {
 }
 
 .edit-switch.is-on {
-    background-color: #28b389;
+    background-color: #e5322d;
 }
 
 .edit-switch__thumb {
@@ -3216,6 +3326,10 @@ const handleCopyWatermarkId = () => {
     padding: 0 12px;
 }
 
+.picker-input--pressed {
+    opacity: 0.78;
+}
+
 .picker-input__text {
     flex: 1;
     font-size: 14px;
@@ -3233,16 +3347,79 @@ const handleCopyWatermarkId = () => {
     display: flex;
     flex-direction: row;
     align-items: center;
-    background-color: rgba(40, 179, 137, 0.14);
+    background-color: rgba(229, 50, 45, 0.12);
     border-radius: 999px;
     padding: 4px 10px;
 }
 
+.picker-short-pill--pressed {
+    opacity: 0.76;
+}
+
 .picker-short-text {
     font-size: 12px;
-    color: #28b389;
+    color: #e5322d;
     font-weight: 700;
     margin-right: 2px;
+}
+
+.picker-sheet {
+    position: relative;
+    width: 100%;
+    background-color: var(--popup-background);
+    padding: 15px 16px 0;
+    border-radius: 22px 22px 0 0;
+    overflow: hidden;
+    z-index: 100;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+
+.picker-sheet-scroll {
+    max-height: 360px;
+}
+
+.picker-sheet-list {
+    display: flex;
+    flex-direction: column;
+    padding: 6px 0 10px;
+}
+
+.picker-sheet-item {
+    height: 46px;
+    padding: 0 14px;
+    border-radius: 12px;
+    background-color: var(--popup-option-background);
+    margin-bottom: 8px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+}
+
+.picker-sheet-item.is-selected {
+    background-color: rgba(229, 50, 45, 0.12);
+}
+
+.picker-sheet-item--pressed {
+    opacity: 0.76;
+}
+
+.picker-sheet-item__text {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.picker-sheet-item__text.is-selected {
+    color: #e5322d;
+    font-weight: 700;
 }
 
 .input,
@@ -3312,20 +3489,19 @@ const handleCopyWatermarkId = () => {
 
 .save-level-btn {
     width: 100%;
-    height: 46px;
-    border-radius: 999px;
-    background-image: linear-gradient(to right, #28b389, #10b981);
+    height: 48px;
+    border-radius: 12px;
+    background-image: linear-gradient(to bottom right, #e5322d 0%, #f0483e 100%);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    box-shadow: 0 6px 18px rgba(40, 179, 137, 0.28);
 }
 
 .save-level-btn--active {
-    opacity: 0.88;
-    transform: scale(0.985);
+    opacity: 0.9;
+    transform: scale(0.98);
 }
 
 .save-level-btn__text {
@@ -3745,13 +3921,13 @@ const handleCopyWatermarkId = () => {
 }
 
 .level-card.is-selected {
-    border-color: #28b389;
-    background-color: rgba(40, 179, 137, 0.1);
+    border-color: #e5322d;
+    background-color: rgba(229, 50, 45, 0.08);
 }
 
 .level-card.is-dark.is-selected {
-    border-color: #28b389;
-    background-color: rgba(40, 179, 137, 0.14);
+    border-color: #e5322d;
+    background-color: rgba(229, 50, 45, 0.14);
 }
 
 .level-icon {
@@ -3796,7 +3972,7 @@ const handleCopyWatermarkId = () => {
 }
 
 .level-name.is-selected {
-    color: #28b389;
+    color: #e5322d;
 }
 
 .level-desc {
@@ -3825,7 +4001,7 @@ const handleCopyWatermarkId = () => {
     width: 22px;
     height: 22px;
     border-radius: 999px;
-    background-color: #28b389;
+    background-color: #e5322d;
     display: flex;
     flex-direction: row;
     align-items: center;

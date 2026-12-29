@@ -1,0 +1,303 @@
+<template>
+    <!-- #ifdef APP-ANDROID -->
+    <view
+        class="hscroll-viewport"
+        :class="viewportClass"
+        @touchstart="onTouchStart"
+        @touchmove="onTouchMove"
+        @touchend="onTouchEnd"
+        @touchcancel="onTouchCancel"
+    >
+        <view class="hscroll-track" :style="trackStyle">
+            <slot />
+        </view>
+    </view>
+    <!-- #endif -->
+    <!-- #ifndef APP-ANDROID -->
+    <scroll-view
+        direction="horizontal"
+        class="hscroll-native"
+        :class="viewportClass"
+        :show-scrollbar="false"
+        :scroll-left="scrollLeft"
+        @scroll="onNativeScroll"
+        @scrolltolower="onNativeScrollToLower"
+    >
+        <slot />
+    </scroll-view>
+    <!-- #endif -->
+</template>
+
+<script setup lang="ts">
+import { computed, getCurrentInstance, onMounted, onUnmounted, ref, watch } from 'vue';
+
+defineOptions({
+    name: 'HorizontalScroll',
+});
+
+const props = defineProps({
+    viewportClass: {
+        type: String,
+        default: '',
+    },
+    scrollLeft: {
+        type: Number,
+        default: 0,
+    },
+});
+
+const emit = defineEmits(['scroll', 'scrolltolower']);
+
+const onNativeScroll = (e: any) => {
+    emit('scroll', e);
+};
+
+const onNativeScrollToLower = (e: any) => {
+    emit('scrolltolower', e);
+};
+
+// #ifdef APP-ANDROID
+const instance = getCurrentInstance();
+const offsetX = ref(0);
+let viewportWidth = 0;
+let trackWidth = 0;
+let maxScroll = 0;
+
+let isTouching = false;
+let lockDir: 'none' | 'horizontal' | 'vertical' = 'none';
+let startX = 0;
+let startY = 0;
+let startOffset = 0;
+let lastX = 0;
+let lastTime = 0;
+let velocity = 0; // px / ms
+let reachedEndEmitted = false;
+let animTimer: ReturnType<typeof setTimeout> | null = null;
+let mountTimer1: ReturnType<typeof setTimeout> | null = null;
+let mountTimer2: ReturnType<typeof setTimeout> | null = null;
+
+const trackStyle = computed(() => ({
+    transform: `translateX(${Math.round(offsetX.value * 10) / 10}px)`,
+}));
+
+const stopAnim = () => {
+    if (animTimer !== null) {
+        clearTimeout(animTimer);
+        animTimer = null;
+    }
+};
+
+const measureBounds = () => {
+    if (!instance?.proxy) return;
+    try {
+        const query = uni.createSelectorQuery().in(instance.proxy);
+        query.select('.hscroll-viewport').boundingClientRect();
+        query.select('.hscroll-track').boundingClientRect();
+        query.exec((res: any) => {
+            if (!Array.isArray(res) || res.length < 2) return;
+            const vp = res[0];
+            const tr = res[1];
+            if (vp && vp.width > 0) viewportWidth = Number(vp.width);
+            if (tr && tr.width > 0) trackWidth = Number(tr.width);
+            maxScroll = Math.max(0, trackWidth - viewportWidth);
+            if (offsetX.value < -maxScroll) {
+                offsetX.value = -maxScroll;
+            }
+        });
+    } catch (e) {}
+};
+
+const notifyScroll = () => {
+    const sl = Math.max(0, -offsetX.value);
+    emit('scroll', { detail: { scrollLeft: sl } });
+    if (maxScroll > 0 && sl >= maxScroll - 16) {
+        if (!reachedEndEmitted) {
+            reachedEndEmitted = true;
+            emit('scrolltolower', {});
+        }
+    } else {
+        reachedEndEmitted = false;
+    }
+};
+
+const animateTo = (target: number) => {
+    stopAnim();
+    const step = () => {
+        const diff = target - offsetX.value;
+        if (Math.abs(diff) < 0.8) {
+            offsetX.value = target;
+            notifyScroll();
+            animTimer = null;
+            return;
+        }
+        offsetX.value += diff * 0.28;
+        notifyScroll();
+        animTimer = setTimeout(step, 16);
+    };
+    animTimer = setTimeout(step, 16);
+};
+
+const startInertia = () => {
+    stopAnim();
+    let v = velocity * 16; // px per 16ms frame
+    if (Math.abs(v) < 1.2) {
+        if (offsetX.value > 0) animateTo(0);
+        else if (offsetX.value < -maxScroll) animateTo(-maxScroll);
+        return;
+    }
+    const tick = () => {
+        offsetX.value += v;
+        if (offsetX.value > 0) {
+            offsetX.value = 0;
+            notifyScroll();
+            animTimer = null;
+            return;
+        }
+        if (offsetX.value < -maxScroll) {
+            offsetX.value = -maxScroll;
+            notifyScroll();
+            animTimer = null;
+            return;
+        }
+        v *= 0.92;
+        notifyScroll();
+        if (Math.abs(v) < 0.5) {
+            animTimer = null;
+            return;
+        }
+        animTimer = setTimeout(tick, 16);
+    };
+    animTimer = setTimeout(tick, 16);
+};
+
+const onTouchStart = (e: any) => {
+    stopAnim();
+    measureBounds();
+    const touch = e?.touches?.[0] || e?.changedTouches?.[0];
+    if (!touch) return;
+    isTouching = true;
+    lockDir = 'none';
+    startX = Number(touch.clientX ?? touch.pageX ?? 0);
+    startY = Number(touch.clientY ?? touch.pageY ?? 0);
+    startOffset = offsetX.value;
+    lastX = startX;
+    lastTime = Date.now();
+    velocity = 0;
+};
+
+const onTouchMove = (e: any) => {
+    if (!isTouching) return;
+    const touch = e?.touches?.[0] || e?.changedTouches?.[0];
+    if (!touch) return;
+    const x = Number(touch.clientX ?? touch.pageX ?? 0);
+    const y = Number(touch.clientY ?? touch.pageY ?? 0);
+    const dx = x - startX;
+    const dy = y - startY;
+
+    if (lockDir === 'none') {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        if (Math.abs(dy) >= Math.abs(dx) || maxScroll <= 0) {
+            // 纵向滑动或内容不足以横滑：绝不调用 preventDefault，把滚动权完全交还外层页面
+            lockDir = 'vertical';
+            return;
+        }
+        lockDir = 'horizontal';
+    }
+
+    if (lockDir !== 'horizontal') return;
+
+    if (typeof e?.preventDefault === 'function') {
+        e.preventDefault();
+    }
+
+    const now = Date.now();
+    const dt = Math.max(1, now - lastTime);
+    const instV = (x - lastX) / dt;
+    velocity = velocity * 0.4 + instV * 0.6;
+    lastX = x;
+    lastTime = now;
+
+    let next = startOffset + dx;
+    if (next > 0) {
+        next = next * 0.28;
+    } else if (next < -maxScroll) {
+        next = -maxScroll + (next + maxScroll) * 0.28;
+    }
+    offsetX.value = next;
+    notifyScroll();
+};
+
+const finishTouch = () => {
+    if (!isTouching) return;
+    isTouching = false;
+    const wasHorizontal = lockDir === 'horizontal';
+    lockDir = 'none';
+    if (!wasHorizontal) return;
+
+    if (offsetX.value > 0) {
+        animateTo(0);
+    } else if (offsetX.value < -maxScroll) {
+        animateTo(-maxScroll);
+    } else if (Date.now() - lastTime < 90) {
+        startInertia();
+    }
+};
+
+const onTouchEnd = () => finishTouch();
+const onTouchCancel = () => finishTouch();
+
+watch(
+    () => props.scrollLeft,
+    (val) => {
+        const next = -Math.max(0, Math.min(maxScroll || 99999, Number(val || 0)));
+        if (Math.abs(next - offsetX.value) > 1) {
+            offsetX.value = next;
+        }
+    },
+);
+
+onMounted(() => {
+    mountTimer1 = setTimeout(measureBounds, 120);
+    mountTimer2 = setTimeout(measureBounds, 400);
+});
+
+onUnmounted(() => {
+    stopAnim();
+    if (mountTimer1 !== null) {
+        clearTimeout(mountTimer1);
+        mountTimer1 = null;
+    }
+    if (mountTimer2 !== null) {
+        clearTimeout(mountTimer2);
+        mountTimer2 = null;
+    }
+});
+// #endif
+</script>
+
+<style lang="scss">
+.hscroll-viewport {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    box-sizing: border-box;
+}
+
+.hscroll-track {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    flex-shrink: 0;
+}
+
+.hscroll-native {
+    width: 100%;
+    height: 100%;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    box-sizing: border-box;
+}
+</style>

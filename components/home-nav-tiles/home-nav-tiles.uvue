@@ -1,6 +1,7 @@
 <template>
-    <scroll-view class="nav-pills-scroll" direction="horizontal" :show-scrollbar="false">
-        <view class="nav-pills-bar" :class="themeClass">
+    <view class="nav-pills-wrap">
+        <horizontal-scroll>
+            <view class="nav-pills-bar" :class="themeClass">
             <view class="pill-item" @click="goHot">
                 <view class="pill-item__icon">
                     <mdi-icon path="/static/icons/fire.svg" size="16px" :color="settingsStore.isDark ? '#f8fafc' : '#ffffff'"></mdi-icon>
@@ -36,8 +37,9 @@
                 </view>
             </view>
             <!-- #endif -->
-        </view>
-    </scroll-view>
+            </view>
+        </horizontal-scroll>
+    </view>
 </template>
 
 <script setup lang="ts">
@@ -75,11 +77,9 @@ const goRotate = () => uni.navigateTo({ url: '/pages/settings/rotate' });
 </script>
 
 <style lang="scss">
-.nav-pills-scroll {
-    /* 横向滚动必须在 scroll-view 自身声明 row + nowrap */
+.nav-pills-wrap {
     width: 100%;
-    flex-direction: row;
-    flex-wrap: nowrap;
+    height: 57px;
 }
 
 .nav-pills-bar {

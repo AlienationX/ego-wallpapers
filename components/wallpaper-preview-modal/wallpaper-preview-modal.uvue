@@ -250,7 +250,7 @@
             </view>
             <view class="footer-btn" hover-class="pressed" @click="handleDownload">
                 <mdi-icon
-                    :path="currentItem?.is_locked ? '/static/icons/lock.svg' : '/static/icons/download.svg'"
+                    :path="downloadActionIcon"
                     size="22px"
                     color="#ffffff"
                 ></mdi-icon>
@@ -368,6 +368,18 @@ const stageTransformStyle = computed(() => {
 const chromeMounted = computed(() => {
     const stage = previewStore.animStage;
     return stage === 'entered' || stage === 'closing';
+});
+
+const isCurrentVipOnly = computed(() => {
+    const item = currentItem.value;
+    return item?.effective_access_level === 2 || item?.unlock_type === 'vip_only' || item?.access_level === 2;
+});
+
+const downloadActionIcon = computed(() => {
+    const item = currentItem.value;
+    if (isCurrentVipOnly.value) return '/static/icons/crown-circle.svg';
+    if (item?.effective_access_level === 1 || item?.is_locked) return '/static/icons/lock.svg';
+    return '/static/icons/download.svg';
 });
 
 const getThumbImageUrl = (item: any): string => {

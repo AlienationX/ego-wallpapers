@@ -63,8 +63,13 @@
                 <text class="empty__title" :class="themeClass">{{ t('timeline.empty') }}</text>
             </view>
 
-            <view v-else>
-                <view v-for="(month, mIdx) in monthGroups" :key="month.key" class="month-section">
+            <view v-else class="timeline-list">
+                <view
+                    v-for="(month, mIdx) in monthGroups"
+                    :key="month.key"
+                    class="month-section"
+                    :class="mIdx === monthGroups.length - 1 ? 'month-section--last' : ''"
+                >
                     <view class="month-section__head" :style="{ animationDelay: `${mIdx * 0.22 + 0.1}s` }">
                         <text class="month-section__ghost" :class="themeClass">{{ month.monthText }}</text>
                         <view class="month-section__meta">
@@ -74,7 +79,12 @@
                         </view>
                     </view>
 
-                    <view v-for="(day, dayIdx) in month.days" :key="day.key" class="day-section">
+                    <view
+                        v-for="(day, dayIdx) in month.days"
+                        :key="day.key"
+                        class="day-section"
+                        :class="dayIdx === month.days.length - 1 ? 'day-section--last' : ''"
+                    >
                         <view
                             class="day-section__marker"
                             :style="{ animationDelay: `${dayIdx < 5 ? dayIdx * 0.18 + 0.12 : 0}s` }"
@@ -87,83 +97,152 @@
                             <text class="day-section__label" :class="themeClass">{{ day.label }}</text>
                         </view>
 
+                        <!-- 显式按行纵排，彻底规避 Android Vapor 下 flex-wrap: wrap 分页追加后高度测量偏小导致的底部裁切 -->
                         <view class="editorial-grid">
-                            <template v-for="(item, idx) in day.items" :key="item.id">
-                                <!-- A. 跨天每 8 张穿插卡片广告：左侧横版占通栏，右侧竖版单列并排（与原项目一致） -->
+                            <template v-for="row in day.rows" :key="row.key">
+                                <!-- 1. 当天首张通栏宽卡 -->
                                 <view
-                                    v-if="item.is_ad && !failedAdMap[String(item.id)]"
-                                    class="timeline-ad-card"
-                                    :class="item.is_horizontal ? 'timeline-ad-card--horizontal' : 'timeline-ad-card--vertical'"
-                                    :style="getAdCardStyle(item)"
-                                >
-                                    <custom-ad
-                                        :direction="item.is_horizontal ? 'horizontal' : 'vertical'"
-                                        :height="item.is_horizontal ? '' : '310px'"
-                                        border-radius="14px"
-                                        @error="onCustomAdFail(String(item.id))"
-                                        @close="onCustomAdFail(String(item.id))"
-                                    />
-                                </view>
-
-                                <!-- B. 壁纸卡片（外层负责入场动画与排版，内层负责按压缩放，避免 forwards 锁死 hover-class） -->
-                                <view
-                                    v-else-if="!item.is_ad"
-                                    class="timeline-card-slot"
-                                    :class="[
-                                        item._wallIdx === 0 ? 'timeline-card--wide' : '',
-                                        item._cardCol === 0 && item._wallIdx > 0 ? 'timeline-card--odd' : '',
-                                        item._cardCol === 1 ? 'timeline-card--even' : '',
-                                    ]"
-                                    :style="getCardStyle(item, idx)"
+                                    v-if="row.type === 'wide' && row.item"
+                                    class="timeline-card-slot timeline-card--wide"
+                                    :class="row.item._isAppended ? 'timeline-card-slot--static' : ''"
+                                    :style="getCardStyle(row.item, row.item._dayItemIdx || 0)"
                                 >
                                     <view
-                                        :id="`timeline-card-${item.id}`"
+                                        :id="`timeline-card-${row.item.id}`"
                                         class="timeline-card press-card"
                                         :class="themeClass"
-                                        :hover-class="item._wallIdx === 0 ? 'press-card--subtle-active' : 'press-card--active'"
+                                        hover-class="press-card--subtle-active"
                                         :hover-start-time="30"
                                         :hover-stay-time="100"
-                                        @click="goPreview(item.id)"
+                                        @click="goPreview(row.item.id)"
                                     >
                                         <image
                                             class="timeline-card__image"
-                                            :src="item._wallIdx === 0 ? item.mediumPicurl : item.smallPicurl"
+                                            :src="row.item.mediumPicurl"
                                             mode="aspectFill"
                                             lazy-load
                                         ></image>
-                                        <view class="timeline-card__lock" v-if="item.is_locked">
+                                        <view class="timeline-card__lock" v-if="row.item.is_locked">
                                             <mdi-icon path="/static/icons/lock.svg" size="18px" color="#F9E9B5"></mdi-icon>
                                         </view>
                                         <view class="timeline-card__overlay" :class="themeClass"></view>
                                         <view
                                             class="timeline-card__content"
-                                            :style="{ animationDelay: `${getCardDelay(idx) + 0.16}s` }"
+                                            :class="row.item._isAppended ? 'timeline-card__content--static' : ''"
+                                            :style="getContentStyle(row.item, row.item._dayItemIdx || 0)"
                                         >
                                             <view class="timeline-card__classify">
                                                 <text class="timeline-card__classify-text">{{
-                                                    getLocalizedItem(item).classify_name || t('top10.wallpaper')
+                                                    getLocalizedItem(row.item).classify_name || t('top10.wallpaper')
                                                 }}</text>
                                             </view>
                                             <text class="timeline-card__title" max-lines="2">{{
-                                                getLocalizedItem(item).description || getLocalizedItem(item).classify_name || `#${item.id}`
+                                                getLocalizedItem(row.item).description || getLocalizedItem(row.item).classify_name || `#${row.item.id}`
                                             }}</text>
                                             <view class="timeline-card__footer">
                                                 <view class="timeline-card__footer-left">
-                                                    <text class="timeline-card__time">{{ formatTime(item) }}</text>
+                                                    <text class="timeline-card__time">{{ formatTime(row.item) }}</text>
                                                 </view>
                                                 <view class="timeline-card__score">
                                                     <mdi-icon path="/static/icons/star.svg" size="14px" color="#ffbf66"></mdi-icon>
-                                                    <text class="timeline-card__score-text">{{ item.score ?? '--' }}</text>
+                                                    <text class="timeline-card__score-text">{{ row.item.score ?? '--' }}</text>
                                                 </view>
                                             </view>
                                         </view>
                                     </view>
                                 </view>
 
-                                <view v-if="!item.is_ad && item.isLastViewedBoundary" class="last-viewed-divider" :class="themeClass">
+                                <!-- 2. 横版通栏广告 -->
+                                <view
+                                    v-else-if="row.type === 'ad-horizontal' && row.item && !failedAdMap[String(row.item.id)]"
+                                    class="timeline-ad-card timeline-ad-card--horizontal"
+                                    :style="getAdCardStyle(row.item)"
+                                >
+                                    <custom-ad
+                                        direction="horizontal"
+                                        border-radius="14px"
+                                        @error="onCustomAdFail(String(row.item.id))"
+                                        @close="onCustomAdFail(String(row.item.id))"
+                                    />
+                                </view>
+
+                                <!-- 3. 上次浏览分界线 -->
+                                <view v-else-if="row.type === 'divider'" class="last-viewed-divider" :class="themeClass">
                                     <view class="last-viewed-divider__line" :class="themeClass"></view>
                                     <text class="last-viewed-divider__text" :class="themeClass">{{ t('timeline.aboveNewWallpapers') }}</text>
                                     <view class="last-viewed-divider__line" :class="themeClass"></view>
+                                </view>
+
+                                <!-- 4. 双列并排行（普通壁纸卡或右侧竖版单列广告） -->
+                                <view v-else-if="row.type === 'pair' && row.items && row.items.length" class="editorial-row">
+                                    <template v-for="item in row.items" :key="item.id">
+                                        <view
+                                            v-if="item.is_ad && !failedAdMap[String(item.id)]"
+                                            class="timeline-ad-card timeline-ad-card--vertical"
+                                            :style="getAdCardStyle(item)"
+                                        >
+                                            <custom-ad
+                                                direction="vertical"
+                                                border-radius="14px"
+                                                @error="onCustomAdFail(String(item.id))"
+                                                @close="onCustomAdFail(String(item.id))"
+                                            />
+                                        </view>
+
+                                        <view
+                                            v-else-if="!item.is_ad"
+                                            class="timeline-card-slot"
+                                            :class="[
+                                                item._cardCol === 0 ? 'timeline-card--odd' : 'timeline-card--even',
+                                                item._isAppended ? 'timeline-card-slot--static' : '',
+                                            ]"
+                                            :style="getCardStyle(item, item._dayItemIdx || 0)"
+                                        >
+                                            <view
+                                                :id="`timeline-card-${item.id}`"
+                                                class="timeline-card press-card"
+                                                :class="themeClass"
+                                                hover-class="press-card--active"
+                                                :hover-start-time="30"
+                                                :hover-stay-time="100"
+                                                @click="goPreview(item.id)"
+                                            >
+                                                <image
+                                                    class="timeline-card__image"
+                                                    :src="item.smallPicurl"
+                                                    mode="aspectFill"
+                                                    lazy-load
+                                                ></image>
+                                                <view class="timeline-card__lock" v-if="item.is_locked">
+                                                    <mdi-icon path="/static/icons/lock.svg" size="18px" color="#F9E9B5"></mdi-icon>
+                                                </view>
+                                                <view class="timeline-card__overlay" :class="themeClass"></view>
+                                                <view
+                                                    class="timeline-card__content"
+                                                    :class="item._isAppended ? 'timeline-card__content--static' : ''"
+                                                    :style="getContentStyle(item, item._dayItemIdx || 0)"
+                                                >
+                                                    <view class="timeline-card__classify">
+                                                        <text class="timeline-card__classify-text">{{
+                                                            getLocalizedItem(item).classify_name || t('top10.wallpaper')
+                                                        }}</text>
+                                                    </view>
+                                                    <text class="timeline-card__title" max-lines="2">{{
+                                                        getLocalizedItem(item).description || getLocalizedItem(item).classify_name || `#${item.id}`
+                                                    }}</text>
+                                                    <view class="timeline-card__footer">
+                                                        <view class="timeline-card__footer-left">
+                                                            <text class="timeline-card__time">{{ formatTime(item) }}</text>
+                                                        </view>
+                                                        <view class="timeline-card__score">
+                                                            <mdi-icon path="/static/icons/star.svg" size="14px" color="#ffbf66"></mdi-icon>
+                                                            <text class="timeline-card__score-text">{{ item.score ?? '--' }}</text>
+                                                        </view>
+                                                    </view>
+                                                </view>
+                                            </view>
+                                        </view>
+                                    </template>
                                 </view>
                             </template>
                         </view>
@@ -171,9 +250,9 @@
                 </view>
             </view>
 
-            <view v-if="latestList.length" class="load-more-box">
+            <view v-if="latestList.length && (isLoading || noMoreData)" class="load-more-box">
                 <view v-if="isLoading" class="load-more-pill">
-                    <rotate-loading :size="20"></rotate-loading>
+                    <rotate-loading :size="16"></rotate-loading>
                     <text class="load-more-text">{{ t('common.loading') }}</text>
                 </view>
                 <text v-else-if="noMoreData" class="load-more-text">{{ t('index.feedNoMore') }}</text>
@@ -221,7 +300,16 @@ interface TimelineWall {
     isLastViewedBoundary?: boolean;
     _wallIdx?: number;
     _cardCol?: number;
+    _dayItemIdx?: number;
+    _isAppended?: boolean;
     [key: string]: any;
+}
+
+interface TimelineRow {
+    key: string;
+    type: 'wide' | 'pair' | 'ad-horizontal' | 'divider';
+    item?: TimelineWall;
+    items?: TimelineWall[];
 }
 
 interface DayGroup {
@@ -229,6 +317,7 @@ interface DayGroup {
     day: string;
     label: string;
     items: TimelineWall[];
+    rows: TimelineRow[];
     wallCount: number;
     currentCol: number;
 }
@@ -263,7 +352,7 @@ const showScrollTop = ref(false);
 const currentScrollTop = ref(0);
 
 const timelineWrapPaddingTop = computed(() => `${statusBarHeight.value + 10}px`);
-const timelineWrapPaddingBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 20)}px`);
+const timelineWrapPaddingBottom = computed(() => `${Math.max(18, getSafeAreaBottom() + 12)}px`);
 const pageMinHeight = computed(() => getPageMinHeight());
 
 // 动态计算双列小卡宽度，保证任意屏宽下左右间距恒定为 10px（与骨架屏 1:1 对齐）
@@ -271,25 +360,38 @@ const winInfo = uni.getWindowInfo ? uni.getWindowInfo() : ({} as any);
 const timelineInnerWidth = Math.min(Number(winInfo?.windowWidth || 375), 430) - 24;
 const smallCardWidth = Math.floor((timelineInnerWidth - 10) / 2);
 
-const getCardDelay = (idx: number): number => (idx < 8 ? idx * 0.2 + 0.18 : 0);
+const getCardDelay = (idx: number): number => (idx < 6 ? idx * 0.06 : 0);
 const getCardStyle = (item: TimelineWall, idx: number) => {
-    const base: Record<string, string> = {
-        animationDelay: `${getCardDelay(idx)}s`,
-    };
+    const base: Record<string, string> = {};
+    if (!item._isAppended) {
+        base.animationDelay = `${getCardDelay(idx)}s`;
+    }
     if (item._wallIdx !== 0) {
         base.width = `${smallCardWidth}px`;
     }
     return base;
 };
 
+const getContentStyle = (item: TimelineWall, idx: number) => {
+    if (item._isAppended) return {};
+    return { animationDelay: `${getCardDelay(idx) + 0.16}s` };
+};
+
 const getAdCardStyle = (item: TimelineWall) => {
     if (item.is_horizontal) {
         return { width: '100%' };
     }
+    // #ifdef APP
+    return {
+        width: `${smallCardWidth}px`,
+    };
+    // #endif
+    // #ifndef APP
     return {
         width: `${smallCardWidth}px`,
         height: '310px',
     };
+    // #endif
 };
 
 const unreadCount = ref(0);
@@ -373,6 +475,7 @@ const monthGroups = computed<MonthGroup[]>(() => {
                 day: String(date.getDate()).padStart(2, '0'),
                 label: commonGetDayLabel(date, isZh.value),
                 items: [],
+                rows: [],
                 wallCount: 0,
                 currentCol: 0,
             };
@@ -386,14 +489,46 @@ const monthGroups = computed<MonthGroup[]>(() => {
             isLastViewedBoundary: unreadCount.value > 0 && index === unreadCount.value - 1,
             _wallIdx: targetDay.wallCount++,
             _cardCol: targetDay.currentCol,
+            _dayItemIdx: targetDay.items.length,
         };
         targetDay.items.push(markedItem);
         globalWallCount++;
 
-        if (markedItem._wallIdx === 0 || markedItem.isLastViewedBoundary) {
+        if (markedItem._wallIdx === 0) {
+            targetDay.rows.push({
+                key: `wide-${markedItem.id}`,
+                type: 'wide',
+                item: markedItem,
+            });
             targetDay.currentCol = 0;
+        } else if (targetDay.currentCol === 0) {
+            targetDay.rows.push({
+                key: `pair-${markedItem.id}`,
+                type: 'pair',
+                items: [markedItem],
+            });
+            targetDay.currentCol = 1;
         } else {
-            targetDay.currentCol = targetDay.currentCol === 0 ? 1 : 0;
+            const lastRow = targetDay.rows[targetDay.rows.length - 1];
+            if (lastRow && lastRow.type === 'pair' && lastRow.items) {
+                lastRow.items.push(markedItem);
+            } else {
+                targetDay.rows.push({
+                    key: `pair-${markedItem.id}`,
+                    type: 'pair',
+                    items: [markedItem],
+                });
+            }
+            targetDay.currentCol = 0;
+        }
+
+        if (markedItem.isLastViewedBoundary) {
+            targetDay.rows.push({
+                key: `divider-${markedItem.id}`,
+                type: 'divider',
+                item: markedItem,
+            });
+            targetDay.currentCol = 0;
         }
 
         // 跨天每 AD_INTERVAL (8) 张壁纸后穿插 1 个卡片广告（无上限限制）
@@ -404,11 +539,30 @@ const monthGroups = computed<MonthGroup[]>(() => {
             const adId = `timeline_ad_${adIndex}`;
             if (!failedAdMap[adId]) {
                 const isHorizontal = targetDay.currentCol === 0;
-                targetDay.items.push({
+                const adItem: TimelineWall = {
                     is_ad: true,
                     is_horizontal: isHorizontal,
                     id: adId,
-                });
+                };
+                targetDay.items.push(adItem);
+                if (isHorizontal) {
+                    targetDay.rows.push({
+                        key: adId,
+                        type: 'ad-horizontal',
+                        item: adItem,
+                    });
+                } else {
+                    const lastRow = targetDay.rows[targetDay.rows.length - 1];
+                    if (lastRow && lastRow.type === 'pair' && lastRow.items) {
+                        lastRow.items.push(adItem);
+                    } else {
+                        targetDay.rows.push({
+                            key: `pair-${adId}`,
+                            type: 'pair',
+                            items: [adItem],
+                        });
+                    }
+                }
                 targetDay.currentCol = 0;
             }
         }
@@ -423,12 +577,19 @@ const getLatest = async (isAppend = false) => {
         isLoading.value = true;
         const res = await apiGetClassList(queryParams.value);
         const rawList = (res.data as any[]) || [];
-        const newData = rawList.map((item) => handlePicUrl(item)) as TimelineWall[];
+        const newData = rawList.map((item) => ({
+            ...(handlePicUrl(item) as TimelineWall),
+            _isAppended: isAppend,
+        })) as TimelineWall[];
 
         if (isAppend) {
             const currentMap = new Map<number | string, TimelineWall>();
             latestList.value.forEach((item) => currentMap.set(item.id, item));
-            newData.forEach((item) => currentMap.set(item.id, item));
+            newData.forEach((item) => {
+                if (!currentMap.has(item.id)) {
+                    currentMap.set(item.id, item);
+                }
+            });
             const merged = Array.from(currentMap.values());
             merged.sort((a, b) => toDate(b).getTime() - toDate(a).getTime());
             latestList.value = merged;
@@ -525,6 +686,12 @@ onShow(() => {
     width: 100%;
     background: var(--page-background);
     box-sizing: border-box;
+    overflow: visible;
+}
+
+.timeline-list {
+    width: 100%;
+    overflow: visible;
 }
 
 .timeline-wrap {
@@ -534,6 +701,7 @@ onShow(() => {
     padding-left: 12px;
     padding-right: 12px;
     box-sizing: border-box;
+    overflow: visible;
 }
 
 .topbar {
@@ -602,7 +770,8 @@ onShow(() => {
     display: flex;
     flex-direction: column;
     margin-bottom: 26px;
-    padding: 5px 4px 0;
+    padding: 6px 4px 0;
+    overflow: visible;
     opacity: 0;
     animation-name: heroTextReveal;
     animation-duration: 1.06s;
@@ -611,8 +780,9 @@ onShow(() => {
 }
 
 .hero__headline {
-    font-size: 41px;
-    line-height: 1.08;
+    font-size: 40px;
+    line-height: 1.24;
+    padding-top: 2px;
     font-weight: 900;
     letter-spacing: -1px;
 }
@@ -674,6 +844,11 @@ onShow(() => {
 
 .month-section {
     margin-bottom: 30px;
+    overflow: visible;
+}
+
+.month-section--last {
+    margin-bottom: 8px;
 }
 
 @keyframes monthHeadReveal {
@@ -689,6 +864,7 @@ onShow(() => {
 
 .month-section__head {
     margin-bottom: 14px;
+    overflow: visible;
     opacity: 0;
     animation-name: monthHeadReveal;
     animation-duration: 0.96s;
@@ -698,7 +874,7 @@ onShow(() => {
 
 .month-section__ghost {
     font-size: 43px;
-    line-height: 1;
+    line-height: 1.22;
     font-weight: 900;
     letter-spacing: -1px;
 }
@@ -712,7 +888,7 @@ onShow(() => {
 }
 
 .month-section__meta {
-    margin-top: -11px;
+    margin-top: -5px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -755,6 +931,11 @@ onShow(() => {
 
 .day-section {
     margin-bottom: 20px;
+    overflow: visible;
+}
+
+.day-section--last {
+    margin-bottom: 0;
 }
 
 @keyframes dateMarkerReveal {
@@ -773,6 +954,7 @@ onShow(() => {
     flex-direction: row;
     align-items: center;
     margin-bottom: 10px;
+    overflow: visible;
     opacity: 0;
     animation-name: dateMarkerReveal;
     animation-duration: 0.92s;
@@ -783,7 +965,7 @@ onShow(() => {
 .day-section__number {
     margin-right: 8px;
     font-size: 27px;
-    line-height: 1;
+    line-height: 1.22;
     font-weight: 900;
 }
 
@@ -840,18 +1022,23 @@ onShow(() => {
 
 .editorial-grid {
     display: flex;
+    flex-direction: column;
+    overflow: visible;
+}
+
+.editorial-row {
+    width: 100%;
+    display: flex;
     flex-direction: row;
-    flex-wrap: wrap;
+    align-items: flex-start;
     justify-content: space-between;
+    overflow: visible;
 }
 
 @keyframes timelineWideReveal {
     0% {
         opacity: 0;
-        transform: translateY(90px) scale(0.94);
-    }
-    55% {
-        opacity: 0.85;
+        transform: translateY(18px) scale(0.97);
     }
     100% {
         opacity: 1;
@@ -862,22 +1049,22 @@ onShow(() => {
 @keyframes timelineLeftReveal {
     0% {
         opacity: 0;
-        transform: translate(-12px, 80px) scale(0.92);
+        transform: translateY(18px) scale(0.97);
     }
     100% {
         opacity: 1;
-        transform: translate(0, 0) scale(1);
+        transform: translateY(0) scale(1);
     }
 }
 
 @keyframes timelineRightReveal {
     0% {
         opacity: 0;
-        transform: translate(12px, 80px) scale(0.92);
+        transform: translateY(18px) scale(0.97);
     }
     100% {
         opacity: 1;
-        transform: translate(0, 0) scale(1);
+        transform: translateY(0) scale(1);
     }
 }
 
@@ -903,13 +1090,20 @@ onShow(() => {
 }
 
 .timeline-ad-card--vertical {
+    /* #ifdef APP */
+    height: auto;
+    /* #endif */
+    /* #ifndef APP */
     height: 310px;
+    /* #endif */
     overflow: hidden;
 }
 
 .timeline-card-slot {
     opacity: 0;
+    transform: translateY(18px) scale(0.97);
     margin-bottom: 10px;
+    overflow: visible;
 }
 
 .timeline-card {
@@ -931,8 +1125,8 @@ onShow(() => {
     width: 100%;
     height: 220px;
     animation-name: timelineWideReveal;
-    animation-duration: 1.08s;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-duration: 0.44s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
 }
 
@@ -940,8 +1134,8 @@ onShow(() => {
     width: 170px;
     height: 310px;
     animation-name: timelineLeftReveal;
-    animation-duration: 1.02s;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-duration: 0.42s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
 }
 
@@ -949,9 +1143,15 @@ onShow(() => {
     width: 170px;
     height: 310px;
     animation-name: timelineRightReveal;
-    animation-duration: 1.02s;
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    animation-duration: 0.42s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     animation-fill-mode: forwards;
+}
+
+.timeline-card-slot--static {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    animation-name: none;
 }
 
 .timeline-card__image {
@@ -1007,6 +1207,12 @@ onShow(() => {
     animation-duration: 0.92s;
     animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
     animation-fill-mode: forwards;
+}
+
+.timeline-card__content--static {
+    opacity: 1;
+    transform: translate(0, 0);
+    animation-name: none;
 }
 
 .timeline-card__classify {
@@ -1109,7 +1315,7 @@ onShow(() => {
 }
 
 .load-more-box {
-    padding: 16px 0 12px;
+    padding: 6px 0 10px;
     display: flex;
     flex-direction: row;
     align-items: center;

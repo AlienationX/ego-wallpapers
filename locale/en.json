@@ -1251,6 +1251,7 @@
         "saveChanges": "Save Changes",
         "profileSaved": "Profile Saved!",
         "enterName": "Please enter name",
+        "invalidEmail": "Please enter a valid email address",
         "saveFailed": "Save failed",
         "placeholders": {
             "fullName": "Enter full name",
@@ -1269,6 +1270,7 @@
         "title": "Help Centre",
         "introTitle": "How can we help?",
         "introDesc": "Find quick answers for account, privacy, and wallpaper usage.",
+        "faqTitle": "Support & Legal",
         "contactSupport": "Contact Support",
         "privacy": "Privacy Policy",
         "agreement": "User Agreement",
