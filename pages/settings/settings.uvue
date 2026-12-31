@@ -1,8 +1,8 @@
 <template>
     <view class="layout" :class="settingsStore.isDark ? 'theme-dark' : 'theme-light'" :style="{ minHeight: pageMinHeight }">
         <popup-navigation-dialog />
-        <!-- 顶部导航栏 -->
-        <view class="header" :style="{ paddingTop: `${statusBarHeight + 6}px` }">
+        <!-- 顶部固定导航栏（下滑始终保留返回键与标题） -->
+        <view class="header" :class="settingsStore.isDark ? 'is-dark' : ''" :style="{ paddingTop: `${statusBarHeight + 6}px` }">
             <view class="header-inner" :style="{ height: `${titleBarHeight}px` }">
                 <view
                     class="back-btn"
@@ -21,8 +21,14 @@
                 <view class="header-placeholder"></view>
             </view>
         </view>
+        <!-- 吸顶导航栏下沿柔和渐隐羽化边（滚动时淡入，避免硬切线） -->
+        <view
+            class="header-fade"
+            :class="[settingsStore.isDark ? 'is-dark' : 'is-light', isScrolled ? 'is-visible' : '']"
+            :style="{ top: headerBottom }"
+        ></view>
 
-        <view class="content" :style="{ paddingBottom: contentPaddingBottom }">
+        <view class="content" :style="{ paddingTop: contentPaddingTop, paddingBottom: contentPaddingBottom }">
             <!-- 个人资料卡（已登录） -->
             <view class="section" v-if="userStore.isLoggedIn">
                 <text class="section-title">{{ t('settings.sections.profile') }}</text>
@@ -403,8 +409,11 @@ const userStore = useUserStore();
 
 const statusBarHeight = ref(getStatusBarHeight() || 0);
 const titleBarHeight = ref((getTitleBarHeight() || 44) + 6);
+const isScrolled = ref(false);
 const pageMinHeight = computed(() => getPageMinHeight());
-const contentPaddingBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 16)}px`);
+const headerBottom = computed(() => `${statusBarHeight.value + titleBarHeight.value + 10}px`);
+const contentPaddingTop = computed(() => `${statusBarHeight.value + titleBarHeight.value + 16}px`);
+const contentPaddingBottom = computed(() => `${Math.max(12, getSafeAreaBottom() + 6)}px`);
 // 底部弹窗安全区：避免选项贴底
 const sheetPaddingBottom = computed(() => `${Math.max(24, getSafeAreaBottom() + 16)}px`);
 
@@ -922,7 +931,7 @@ function selectLanguage(pref: string) {
 
 function selectTheme(theme: 'auto' | 'light' | 'dark') {
     if (theme === 'auto') {
-        settingsStore.osTheme = getSystemTheme();
+        settingsStore.osTheme = getSystemTheme(true);
     }
     settingsStore.applyTheme(theme);
     uni.showToast({ title: t('settings.toast.themeChanged'), icon: 'none' });
@@ -942,6 +951,13 @@ onLoad(() => {
 onShow(() => {
     updateCacheSize();
 });
+
+onPageScroll((e: any) => {
+    const scrolled = Number(e?.scrollTop || 0) > 6;
+    if (isScrolled.value !== scrolled) {
+        isScrolled.value = scrolled;
+    }
+});
 </script>
 
 <style lang="scss">
@@ -952,10 +968,44 @@ onShow(() => {
 }
 
 .header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
     width: 100%;
-    background: var(--page-background);
+    background-color: #eef1f4;
     padding-bottom: 4px;
     box-sizing: border-box;
+}
+
+.header.is-dark {
+    background-color: #181818;
+}
+
+.header-fade {
+    position: fixed;
+    left: 0;
+    right: 0;
+    height: 16px;
+    z-index: 99;
+    pointer-events: none;
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.2s;
+    transition-timing-function: ease-out;
+}
+
+.header-fade.is-light {
+    background-image: linear-gradient(to bottom, #eef1f4 0%, rgba(238, 241, 244, 0) 100%);
+}
+
+.header-fade.is-dark {
+    background-image: linear-gradient(to bottom, #181818 0%, rgba(24, 24, 24, 0) 100%);
+}
+
+.header-fade.is-visible {
+    opacity: 1;
 }
 
 .header-inner {
@@ -1003,7 +1053,8 @@ onShow(() => {
 }
 
 .content {
-    padding: 12px 15px;
+    padding-left: 15px;
+    padding-right: 15px;
     box-sizing: border-box;
 }
 
@@ -1197,7 +1248,7 @@ onShow(() => {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 12px 0 20px;
+    padding: 4px 0 0;
 }
 
 .about-legal__links {

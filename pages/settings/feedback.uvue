@@ -242,6 +242,9 @@ const chooseImage = () => {
     if (remain <= 0) return;
     uni.chooseImage({
         count: remain,
+        // #ifdef APP-ANDROID
+        albumMode: 'system',
+        // #endif
         success: (res: any) => {
             const paths = (res.tempFilePaths || []).slice(0, remain);
             images.value = [...images.value, ...paths];

@@ -460,6 +460,9 @@ const chooseAvatar = () => {
         count: 1,
         sizeType: ['compressed'],
         sourceType: ['album', 'camera'],
+        // #ifdef APP-ANDROID
+        albumMode: 'system',
+        // #endif
         success: async (res) => {
             const file = res.tempFilePaths?.[0];
             if (!file) return;

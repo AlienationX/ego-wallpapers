@@ -248,6 +248,9 @@ const chooseFromAlbum = () => {
         count: remain,
         sizeType: ['original', 'compressed'],
         sourceType: ['album', 'camera'],
+        // #ifdef APP-ANDROID
+        albumMode: 'system',
+        // #endif
         success: async (res: any) => {
             const rawPaths: string[] = res.tempFilePaths || [];
             if (!rawPaths.length) return;

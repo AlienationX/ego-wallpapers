@@ -685,6 +685,9 @@ const pickLocalImage = () => {
         count: 1,
         sizeType: ['compressed'],
         sourceType: ['album'],
+        // #ifdef APP-ANDROID
+        albumMode: 'system',
+        // #endif
         success: async (res: any) => {
             const tempPath = res.tempFilePaths?.[0] || '';
             // #ifdef MP-WEIXIN
