@@ -18,14 +18,10 @@
             "icons" : {},
             "modules" : {
                 "uni-ad" : {
-                    "applovin" : {},
-                    "gg" : {},
-                    "inmobi" : {},
-                    "ironsource" : {},
-                    "liftoff" : {},
-                    "mintegral" : {},
-                    "pg" : {},
-                    "unity" : {}
+                    "bd" : {},
+                    "gdt" : {},
+                    "gm" : {},
+                    "ks" : {}
                 }
             }
         }

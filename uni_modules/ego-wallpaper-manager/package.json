@@ -18,6 +18,7 @@
     "type": "uts"
   },
   "uni_modules": {
+    "supportsAndroidR8": true,
     "dependencies": [],
     "encrypt": [],
     "platforms": {
