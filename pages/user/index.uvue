@@ -668,17 +668,6 @@ onShow(() => {
     overflow: visible;
 }
 
-@keyframes userProfileReveal {
-    0% {
-        opacity: 0;
-        transform: translateY(-8px) scale(0.98);
-    }
-    100% {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
-}
-
 @keyframes userBlockRise {
     0% {
         opacity: 0;
@@ -695,12 +684,6 @@ onShow(() => {
     flex-direction: row;
     align-items: center;
     padding: 8px 0 12px;
-    opacity: 0;
-    transform: translateY(-8px) scale(0.98);
-    animation-name: userProfileReveal;
-    animation-duration: 0.45s;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    animation-fill-mode: forwards;
 }
 
 .user-content--guest {
@@ -813,13 +796,6 @@ onShow(() => {
     border-radius: 14px;
     padding: 12px 14px;
     margin-bottom: 10px;
-    opacity: 0;
-    transform: translateY(14px) scale(0.98);
-    animation-name: userBlockRise;
-    animation-duration: 0.45s;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    animation-delay: 0.05s;
-    animation-fill-mode: forwards;
 }
 
 .energy-info {
@@ -943,13 +919,6 @@ onShow(() => {
     border-radius: 14px;
     background-color: #b09cfc;
     background-image: linear-gradient(to right, #9b93fb 0%, #b29dfc 55%, #c5a6fd 100%);
-    opacity: 0;
-    transform: translateY(14px) scale(0.98);
-    animation-name: userBlockRise;
-    animation-duration: 0.45s;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    animation-delay: 0.1s;
-    animation-fill-mode: forwards;
 }
 
 .vip-banner-card.is-light {
@@ -1119,13 +1088,6 @@ onShow(() => {
     padding: 0 12px;
     margin-bottom: 12px;
     overflow: visible;
-    opacity: 0;
-    transform: translateY(14px) scale(0.98);
-    animation-name: userBlockRise;
-    animation-duration: 0.45s;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    animation-delay: 0.26s;
-    animation-fill-mode: forwards;
 }
 
 .menu-section {
