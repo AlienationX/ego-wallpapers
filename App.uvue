@@ -39,12 +39,44 @@ if (isPCWechat()) {
 }
 // #endif
 
-// 拉取版本配置 + 写入启动日志
+// 同步系统真实深浅色（仅更新 osTheme，settingsStore.isDark 与状态栏 watch 会自动响应）
+function syncOsTheme(allowDeviceInfo: boolean) {
+    const latestOsTheme = getSystemTheme(allowDeviceInfo);
+    if (settingsStore.osTheme !== latestOsTheme) {
+        settingsStore.osTheme = latestOsTheme;
+    }
+}
+
+// 同步系统语言（仅在隐私同意后读取 uni.getDeviceInfo().osLanguage）
+function syncOsLanguage() {
+    const latestOsLang = uni.getDeviceInfo().osLanguage || uni.getAppBaseInfo().hostLanguage || 'en';
+    settingsStore.osLanguage = latestOsLang;
+    if (getLanguagePreference() === LANGUAGE_PREF_AUTO) {
+        applyLanguagePreference(LANGUAGE_PREF_AUTO);
+    }
+}
+
+// 弹出隐私授权弹窗，等待用户点击同意后再初始化
+const openPrivacyDialog = () => {
+    uni.openDialogPage({
+        url: '/pages/privacy/index',
+    });
+    uni.$once('privacyAgreed', initAppData);
+};
+
+// 拉取版本配置 + 写入启动日志（仅在隐私授权通过后执行）
 const initAppData = () => {
+    appStore.privacyAgreed = true;
+    try {
+        uni.setStorageSync('ego_privacy_agreed', '1');
+    } catch (e) {}
+    // 隐私同意后再同步系统真实深浅色与语言
+    syncOsTheme(true);
+    syncOsLanguage();
     // 异步获取版本最新配置，主要是广告、支付的开关
-	appStore.fetchVersionConfig();
-	// 写入启动日志
-	writeAccessLog();
+    appStore.fetchVersionConfig();
+    // 写入启动日志
+    writeAccessLog();
 };
 
 function syncStatusBarColor(dark: boolean) {
@@ -54,11 +86,6 @@ function syncStatusBarColor(dark: boolean) {
             backgroundColor: dark ? '#181818' : '#eef1f4',
         });
     } catch (e) {}
-}
-
-function applyAppTheme(theme: string) {
-    const target: 'auto' | 'light' | 'dark' = theme === 'auto' ? 'auto' : theme === 'dark' ? 'dark' : 'light';
-    settingsStore.applyTheme(target);
 }
 
 watch(
@@ -76,41 +103,43 @@ onLaunch((options) => {
     uni.hideTabBar({ animation: false, fail: () => {} });
 
     checkPCPlatformIntercept(options);
-	
-	// #ifdef APP
-	// APP端 隐私协议检查
-	uni.getPrivacySetting({
-		success: (res) => {
-			if (res.needAuthorization) {
-				uni.openDialogPage({
-					url: '/pages/privacy/index',
-				});
-				uni.$once('privacyAgreed', initAppData);
-			} else {
-				initAppData();
-			}
-		},
-		fail: () => initAppData(),
-	});
-	// #endif
-	
-	// #ifndef APP
-	initAppData();
-	// #endif
 
-    // 主题初始化（优先读取持久化 store，其次读取本地 theme）
-    const savedTheme = (settingsStore.options.theme || uni.getStorageSync('theme') || 'auto') as string;
-    applyAppTheme(savedTheme);
-    syncStatusBarColor(settingsStore.isDark);
+    // #ifdef APP
+    // APP端 隐私协议检查：未同意（或接口异常且本地未记录同意）时均弹窗阻断，待用户点击同意后再初始化
+    uni.getPrivacySetting({
+        success: (res) => {
+            if (res.needAuthorization) {
+                openPrivacyDialog();
+            } else {
+                initAppData();
+            }
+        },
+        fail: () => {
+            if (uni.getStorageSync('ego_privacy_agreed') === '1') {
+                initAppData();
+            } else {
+                openPrivacyDialog();
+            }
+        },
+    });
+    // #endif
+
+    // #ifndef APP
+    initAppData();
+    // #endif
+
+    // 主题初始化：仅启动时调用一次，后续系统深浅色切换只更新 osTheme，由 computed + watch 自动响应
+    const rawTheme = (settingsStore.options.theme || uni.getStorageSync('theme') || 'auto') as string;
+    const savedTheme: 'auto' | 'light' | 'dark' = rawTheme === 'dark' ? 'dark' : rawTheme === 'light' ? 'light' : 'auto';
+    settingsStore.applyTheme(savedTheme);
 
     // 语言初始化
     applyLanguagePreference(getLanguagePreference());
 
     // 监听系统主题变化
     uni.onOsThemeChange((res) => {
-        const newTheme = (res?.theme as 'light' | 'dark') || getSystemTheme();
+        const newTheme = (res?.theme as 'light' | 'dark') || getSystemTheme(appStore.privacyAgreed);
         settingsStore.osTheme = newTheme;
-        applyAppTheme(settingsStore.options.theme);
     });
 
     // TODO(S2): 深链 / 自动换壁纸
@@ -119,31 +148,13 @@ onLaunch((options) => {
 onAppShow(() => {
     console.log('App Show');
 
-    // 切回前台时同步系统主题
-    const latestOsTheme = getSystemTheme();
-    const isAuto = (settingsStore.options.theme || 'auto') === 'auto';
-    if (isAuto && settingsStore.osTheme !== latestOsTheme) {
-        settingsStore.osTheme = latestOsTheme;
-        applyAppTheme('auto');
-    }
-
-    // 同步系统语言（iOS/鸿蒙切语言不重启；App 端需在同意隐私政策后再读取设备信息）
-    const syncOsLanguage = () => {
-        const latestOsLang = uni.getDeviceInfo().osLanguage || uni.getAppBaseInfo().hostLanguage || 'en';
-        settingsStore.osLanguage = latestOsLang;
-        if (getLanguagePreference() === LANGUAGE_PREF_AUTO) {
-            applyLanguagePreference(LANGUAGE_PREF_AUTO);
-        }
-    };
+    // 切回前台时同步系统主题与语言（未同意隐私前禁止触发 uni.getDeviceInfo）
+    syncOsTheme(appStore.privacyAgreed);
 
     // #ifdef APP
-	// 补丁：再次校验隐私协议是否勾选
-	uni.getPrivacySetting({
-		success: (res) => {
-			if (!res.needAuthorization) syncOsLanguage();
-		},
-		fail: () => syncOsLanguage(),
-	});
+    if (appStore.privacyAgreed) {
+        syncOsLanguage();
+    }
     // #endif
     // #ifndef APP
     syncOsLanguage();

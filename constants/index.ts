@@ -16,6 +16,11 @@ export const RIGHT_ICP = '京ICP备2025123451号-7A';
 // 客服邮箱
 export const SERVICE_EMAIL = 'le7yi_ss@163.com';
 
+// 即时客服微信与服务时间
+export const SERVICE_WECHAT = 'xinfeifushu';
+export const SERVICE_HOURS = '工作日 09:00-18:00';
+export const SERVICE_HOURS_EN = 'Mon–Fri 09:00–18:00';
+
 // ─────────────────────────────────────────────────────────────
 // 应用商店评分与分享配置（上架后替换为真实 ID / 链接）
 // ─────────────────────────────────────────────────────────────

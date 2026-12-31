@@ -28,9 +28,9 @@ export function resolveAppLocale(pref: string | null | undefined): string {
     if (normalized === LANGUAGE_PREF_AUTO) {
         let sys = '';
         try {
-            const device = uni.getDeviceInfo ? uni.getDeviceInfo() : null;
+            // 模块启动阶段避免调用 uni.getDeviceInfo() 触发读取 AndroidID，改用 uni.getAppBaseInfo()
             const baseInfo = uni.getAppBaseInfo ? uni.getAppBaseInfo() : null;
-            sys = device?.osLanguage || baseInfo?.hostLanguage || '';
+            sys = baseInfo?.language || baseInfo?.hostLanguage || '';
         } catch (e) {}
         // uni-app x 无 uni.getLocale，仅在可用时兜底（旧版 API 兼容）
         if (!sys) {

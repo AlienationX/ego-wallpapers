@@ -128,8 +128,9 @@ const effectiveAdpid = computed(() => {
         : AD_CONFIG.app.customHorizontalAdpid;
 });
 
-// 是否满足基础展示条件（非 VIP、后台开启广告功能 且 对应端配置了广告位）
+// 是否满足基础展示条件（已同意隐私协议、非 VIP、后台开启广告功能 且 对应端配置了广告位）
 const canShowAd = computed(() => {
+    if (!appStore.privacyAgreed) return false;
     if (userStore.isVip) return false;
     if (appStore.versionConfig?.ad_enabled === false) return false;
     // #ifdef MP-WEIXIN

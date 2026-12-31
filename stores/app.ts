@@ -5,6 +5,13 @@ import { apiGetVersionConfig } from '@/api/wallpaper';
 import { CHANNEL } from '@/constants';
 
 export const useAppStore = defineStore('app', () => {
+    // App 端须等待隐私政策同意后再渲染广告与读取设备标识
+    let initialPrivacyAgreed = true;
+    // #ifdef APP
+    initialPrivacyAgreed = false;
+    // #endif
+    const privacyAgreed = ref<boolean>(initialPrivacyAgreed);
+
     // 跨页面共享的壁纸列表
     const wallList = ref<unknown[]>([]);
 
@@ -38,6 +45,7 @@ export const useAppStore = defineStore('app', () => {
     };
 
     return {
+        privacyAgreed,
         wallList,
         classifyList,
         versionConfig,

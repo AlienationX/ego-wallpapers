@@ -96,7 +96,7 @@ const containerStyle = computed(() => {
     return style;
 });
 
-const showAd = computed(() => !userStore.isVip && Boolean(appStore.versionConfig?.ad_enabled));
+const showAd = computed(() => appStore.privacyAgreed && !userStore.isVip && Boolean(appStore.versionConfig?.ad_enabled));
 
 const isLoaded = ref(false);
 const isError = ref(false);

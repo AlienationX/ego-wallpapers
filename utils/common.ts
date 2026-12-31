@@ -1,6 +1,7 @@
 // utils/common.ts —— 通用工具（由 utils/common.js 迁移）
-import { PICS_BASE_URL } from '@/constants';
-import { showNoticeDialog } from '@/utils/navigation-dialog';
+import { PICS_BASE_URL, SERVICE_HOURS, SERVICE_HOURS_EN, SERVICE_WECHAT } from '@/constants';
+import { getCurrentLocale } from '@/utils/i18n';
+import { showNavigationDialog, showNoticeDialog } from '@/utils/navigation-dialog';
 
 export function compareTimestamp(timestamp: number, isEn = false): string | null {
     const currentTime = new Date().getTime();
@@ -45,6 +46,7 @@ export interface PicItem {
     picurl?: string;
     cover_url?: string;
     preview_walls?: string[];
+    preview_walls_small?: string[];
     smallPicurl?: string;
     mediumPicurl?: string;
     largePicurl?: string;
@@ -57,29 +59,33 @@ export function handlePicUrl<T extends PicItem>(item: T, prefix: string = PICS_B
     if (!item) return item;
     const newItem: T = { ...item };
 
+    const normalizeUrl = (url: string) =>
+        url.startsWith('http://') || url.startsWith('https://') ? url : `${prefix}/${url.replace(/^\/+/, '')}`;
+    const toThumb = (fullUrl: string, suffix: string) =>
+        fullUrl.replace(/(\/?)pics\//, '$1thumbs/').replace(/\.[^/.]+$/, suffix);
+
     // 1. 处理主图片
     if (newItem.picurl) {
-        const prefixedUrl = `${prefix}/${newItem.picurl}`;
+        const prefixedUrl = normalizeUrl(newItem.picurl);
         newItem.picurl = prefixedUrl;
-        // 将原图路径中的 /pics/ 映射为 /thumbs/ 目录
-        const thumbBaseUrl = prefixedUrl.replace(/(\/?)pics\//, '$1thumbs/');
-        newItem.smallPicurl = thumbBaseUrl.replace(/\.[^/.]+$/, '_small.webp');
-        newItem.mediumPicurl = thumbBaseUrl.replace(/\.[^/.]+$/, '_medium.webp');
-        newItem.largePicurl = thumbBaseUrl.replace(/\.[^/.]+$/, '_large.webp');
+        newItem.smallPicurl = toThumb(prefixedUrl, '_small.webp');
+        newItem.mediumPicurl = toThumb(prefixedUrl, '_medium.webp');
+        newItem.largePicurl = toThumb(prefixedUrl, '_large.webp');
     }
 
     // 2. 处理专题封面图
     if (newItem.cover_url) {
-        const prefixedCover = `${prefix}/${newItem.cover_url}`;
+        const prefixedCover = normalizeUrl(newItem.cover_url);
         newItem.cover_url = prefixedCover;
-        const thumbBaseCover = prefixedCover.replace(/(\/?)pics\//, '$1thumbs/');
-        newItem.cover_small = thumbBaseCover.replace(/\.[^/.]+$/, '_small.webp');
-        newItem.cover_medium = thumbBaseCover.replace(/\.[^/.]+$/, '_medium.webp');
+        newItem.cover_small = toThumb(prefixedCover, '_small.webp');
+        newItem.cover_medium = toThumb(prefixedCover, '_medium.webp');
     }
 
-    // 3. 处理专题预览壁纸数组
+    // 3. 处理专题预览壁纸数组（保留原图数组，同时统一生成 _small.webp 缩略图数组）
     if (newItem.preview_walls && Array.isArray(newItem.preview_walls)) {
-        newItem.preview_walls = newItem.preview_walls.map((url) => `${prefix}/${url}`);
+        const normalized = newItem.preview_walls.map((url) => normalizeUrl(String(url || '')));
+        newItem.preview_walls = normalized;
+        newItem.preview_walls_small = normalized.map((fullUrl) => toThumb(fullUrl, '_small.webp'));
     }
 
     return newItem;
@@ -156,5 +162,36 @@ export function formatPreviewDate(date: Date, isZh: boolean): string {
 export function openLegalAgreement(type = 'privacy'): void {
     uni.navigateTo({
         url: `/pages/webview/index?url=${encodeURIComponent(type)}`,
+    });
+}
+
+/** 一键复制官方客服微信号 */
+export function copyServiceWechat(): void {
+    const isEn = String(getCurrentLocale() || '').toLowerCase().startsWith('en');
+    uni.setClipboardData({
+        data: SERVICE_WECHAT,
+        success: () => {
+            uni.showToast({
+                title: isEn ? 'WeChat ID copied. Open WeChat to add us.' : '已复制客服微信号，请打开微信添加',
+                icon: 'none',
+            });
+        },
+    });
+}
+
+/** 弹出即时客服信息弹窗（支持一键复制微信号） */
+export function openCustomerServiceDialog(): void {
+    const isEn = String(getCurrentLocale() || '').toLowerCase().startsWith('en');
+    const hours = isEn ? SERVICE_HOURS_EN : SERVICE_HOURS;
+    showNavigationDialog({
+        title: isEn ? 'Customer Service' : '联系客服',
+        description: isEn
+            ? `For VIP after-sales or assistance, please add our official WeChat:\nWeChat ID: ${SERVICE_WECHAT}\nHours: ${hours}`
+            : `如需会员售后或使用咨询，请添加官方客服微信：\n微信号：${SERVICE_WECHAT}\n服务时间：${hours}`,
+        confirmText: isEn ? 'Copy WeChat ID' : '复制微信号',
+        cancelText: isEn ? 'Close' : '关闭',
+        onConfirm: () => {
+            copyServiceWechat();
+        },
     });
 }

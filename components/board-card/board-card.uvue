@@ -76,7 +76,7 @@
 import { computed } from 'vue';
 import { useSettingsStore } from '@/stores/settings';
 import { useTranslateParams } from '@/utils/i18n';
-import { PICS_BASE_URL } from '@/constants';
+import { handlePicUrl } from '@/utils/common';
 
 export interface BoardCardItem {
     id: number | string;
@@ -108,23 +108,11 @@ defineEmits(['click']);
 const settingsStore = useSettingsStore();
 const { t, tp } = useTranslateParams();
 
-const formatImgUrl = (url: string): string => {
-    if (!url) return '';
-    let fullUrl =
-        url.startsWith('http://') || url.startsWith('https://')
-            ? url
-            : `${PICS_BASE_URL}/${url.replace(/^\/+/, '')}`;
-    if (fullUrl.includes('/pics/')) {
-        fullUrl = fullUrl.replace(/(\/?)pics\//, '$1thumbs/').replace(/\.[^/.]+$/, '_small.webp');
-    }
-    return fullUrl;
-};
-
 const previewImages = computed<string[]>(() => {
     const list = Array.isArray((props.board as BoardCardItem)?.preview_images)
         ? ((props.board as BoardCardItem).preview_images as string[])
         : [];
-    return list.map(formatImgUrl).filter(Boolean);
+    return list.map((url) => (url ? handlePicUrl({ picurl: url }).smallPicurl || '' : '')).filter(Boolean);
 });
 </script>
 

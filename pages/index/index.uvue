@@ -233,8 +233,8 @@
                 </view>
             </view>
 
-            <!-- 首页推荐流横版原生广告卡片 -->
-            <view class="home-ad-wrap">
+            <!-- 首页推荐流横版原生广告卡片（隐私同意后再挂载，避免提前初始化广告 SDK） -->
+            <view v-if="appStore.privacyAgreed" class="home-ad-wrap">
                 <custom-ad border-radius="14px" />
             </view>
 
@@ -1425,7 +1425,13 @@ onMounted(() => {
                     onPrivacyGranted();
                 }
             },
-            fail: () => onPrivacyGranted(),
+            fail: () => {
+                if (uni.getStorageSync('ego_privacy_agreed') === '1') {
+                    onPrivacyGranted();
+                } else {
+                    uni.$once('privacyAgreed', onPrivacyGranted);
+                }
+            },
         });
         return;
     }

@@ -293,11 +293,7 @@ const saveCover = async () => {
 
         classifyList.value = classifyList.value.map((item) => {
             if (item.id !== classifyId) return item;
-            return {
-                ...item,
-                picurl: draftCoverUrl.value,
-                smallPicurl: draftCoverUrl.value.replace('.jpg', '_small.webp'),
-            };
+            return handlePicUrl({ ...item, picurl });
         });
         originalCoverUrl.value = draftCoverUrl.value;
         uni.showToast({ title: '保存成功', icon: 'none' });

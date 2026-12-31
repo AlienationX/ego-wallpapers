@@ -6,15 +6,18 @@ import { ref, reactive, computed } from 'vue';
  * 跨平台安全获取当前宿主环境/操作系统的实际主题 ('light' | 'dark')
  * uni-app x：App 端用 getDeviceInfo().osTheme，Web/小程序用 getAppBaseInfo().hostTheme
  */
-export function getSystemTheme(): 'light' | 'dark' {
-    try {
-        const dev = uni.getDeviceInfo();
-        if (dev.osTheme === 'dark' || dev.osTheme === 'light') return dev.osTheme;
-    } catch (e) {}
+export function getSystemTheme(allowDeviceInfo = false): 'light' | 'dark' {
+    if (allowDeviceInfo) {
+        try {
+            const dev = uni.getDeviceInfo();
+            if (dev.osTheme === 'dark' || dev.osTheme === 'light') return dev.osTheme;
+        } catch (e) {}
+    }
 
     try {
         const app = uni.getAppBaseInfo();
         if (app.hostTheme === 'dark' || app.hostTheme === 'light') return app.hostTheme;
+        if (app.theme === 'dark' || app.theme === 'light') return app.theme;
     } catch (e) {}
 
     return 'light';
@@ -53,9 +56,9 @@ export const useSettingsStore = defineStore(
             firstLogin: false,
         });
 
-        // 跨平台统一获取系统/宿主当前主题
-        const osTheme = ref<'light' | 'dark'>(getSystemTheme());
-        const osLanguage = ref(uni.getDeviceInfo().osLanguage || uni.getAppBaseInfo().hostLanguage || 'en');
+        // 跨平台统一获取系统/宿主当前主题（初始阶段不调用 uni.getDeviceInfo，避免隐私同意前读取 AndroidID）
+        const osTheme = ref<'light' | 'dark'>(getSystemTheme(false));
+        const osLanguage = ref(uni.getAppBaseInfo().language || uni.getAppBaseInfo().hostLanguage || 'en');
 
         const switchViewIcon = computed(() => (options.view === 'window' ? 'map-filled' : 'list'));
         const switchIcon = computed(() => (options.theme === 'light' ? 'mdi-weather-night' : 'mdi-weather-sunny'));

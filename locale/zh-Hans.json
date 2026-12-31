@@ -1617,5 +1617,15 @@
         "localSelectedPhotos": "本地已选图片",
         "selectWallpaper": "选择壁纸",
         "albumSelectFailed": "选择相册失败"
+    },
+    "customerService": {
+        "title": "联系客服",
+        "wechatLabel": "客服微信",
+        "wechatShort": "微信客服",
+        "hoursLabel": "服务时间",
+        "hoursValue": "工作日 09:00-18:00",
+        "copyBtn": "复制",
+        "paymentTitle": "售后与咨询客服",
+        "paymentSub": "客服微信：{wechat} · 工作日 09:00-18:00"
     }
 }

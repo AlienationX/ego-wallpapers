@@ -50,6 +50,12 @@ export const getDeviceId = (): string => {
 
     let deviceId: string = uni.getStorageSync('deviceId');
     if (!deviceId) {
+        // #ifdef APP
+        // 隐私政策未同意前禁止调用 uni.getDeviceInfo() 读取 AndroidID
+        if (uni.getStorageSync('ego_privacy_agreed') !== '1') {
+            return 'pending_consent';
+        }
+        // #endif
         try {
             deviceId = uni.getDeviceInfo().deviceId || '';
             if (!deviceId) {
@@ -67,10 +73,24 @@ export const getDeviceId = (): string => {
 let _platform: string | null = null;
 const getPlatform = (): string => {
     if (_platform) return _platform;
-    try {
-        _platform = uni.getDeviceInfo()?.platform || uni.getAppBaseInfo()?.uniPlatform || 'unknown';
-    } catch (e) {
-        _platform = 'unknown';
+    // #ifdef APP-ANDROID
+    _platform = 'android';
+    // #endif
+    // #ifdef APP-IOS
+    _platform = 'ios';
+    // #endif
+    // #ifdef APP-HARMONY
+    _platform = 'harmonyos';
+    // #endif
+    // #ifdef MP-WEIXIN
+    _platform = 'mp-weixin';
+    // #endif
+    if (!_platform) {
+        try {
+            _platform = uni.getAppBaseInfo()?.uniPlatform || 'unknown';
+        } catch (e) {
+            _platform = 'unknown';
+        }
     }
     return _platform;
 };
